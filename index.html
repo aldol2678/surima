@@ -606,8 +606,8 @@
     renderer.toneMappingExposure = 1.12;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x8ec9ee);
-    scene.fog = new THREE.Fog(0xa9cfe9, 55, 150);
+    scene.background = new THREE.Color(0x88c7f0);
+    scene.fog = new THREE.Fog(0xb6dcf5, 78, 225);
 
     const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 400);
     /* ---------------- 화면 비율 대응 (세로로 든 폰) ----------------
@@ -789,56 +789,95 @@
     }
 
     /* ---------------- 지형 · 배경 ---------------- */
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x77b255, roughness: 1 });
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x6fae4c, roughness: 1 });
     const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 48), groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // 흙길 (스폰 → 집)
-    const pathMat = new THREE.MeshStandardMaterial({ color: 0xc9a266, roughness: 1 });
+    // 흙길 (스폰 → 집 메인 길 + 갈림길 → 석탑 지선)
+    const pathMat = new THREE.MeshStandardMaterial({ color: 0xcba66e, roughness: 1 });
     const pathPts = [[0, 15.5], [-1.5, 10], [-4, 4], [-6.5, -2], [-8.5, -8], [-9.8, -12.5]];
-    for (let i = 0; i < pathPts.length - 1; i++) {
-      const [x0, z0] = pathPts[i], [x1, z1] = pathPts[i + 1];
-      const len = Math.hypot(x1 - x0, z1 - z0);
-      const seg = new THREE.Mesh(boxGeo(2.0, 0.06, len + 0.6), pathMat);
-      seg.position.set((x0 + x1) / 2, 0.03, (z0 + z1) / 2);
-      seg.rotation.y = Math.atan2(x1 - x0, z1 - z0);
-      seg.receiveShadow = true;
-      scene.add(seg);
+    const towerPathPts = [[-3.8, 3.6], [0.5, -0.5], [5.5, -5.5], [9.5, -10.5], [11.8, -14.2]];
+    const allPathSegs = [];
+    function buildRoad(pts, width) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, z0] = pts[i], [x1, z1] = pts[i + 1];
+        allPathSegs.push([x0, z0, x1, z1, width * 0.5 + 0.55]);
+        const len = Math.hypot(x1 - x0, z1 - z0);
+        const seg = new THREE.Mesh(boxGeo(width, 0.06, len + 0.65), pathMat);
+        seg.position.set((x0 + x1) / 2, 0.03, (z0 + z1) / 2);
+        seg.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+        seg.receiveShadow = true;
+        scene.add(seg);
+      }
     }
+    buildRoad(pathPts, 2.15);
+    buildRoad(towerPathPts, 1.7);
 
-    // 멀리 언덕 + 구름 — 언덕은 수평선 위로 뚜렷이 솟아야 한다 (예전엔 중심이 묻혀 정상이 지면과 같았다)
-    const hillMat = new THREE.MeshStandardMaterial({ color: 0x4e9a3d, roughness: 1, flatShading: true });
-    const hillMat2 = new THREE.MeshStandardMaterial({ color: 0x5fb04a, roughness: 1, flatShading: true });
+    // 멀리 언덕 + 구름 — 언덕은 수평선 위로 뚜렷이 솟아야 한다
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x4b943a, roughness: 1, flatShading: true });
+    const hillMat2 = new THREE.MeshStandardMaterial({ color: 0x5aa644, roughness: 1, flatShading: true });
     const hillMeshes = [];
-    // 언덕 표면을 등고선 띠로 칠한다: 테라스 고리(표면 복셀 링)가 놓이는 높이마다 밝기가 바뀌고,
-    // 암석 지층 높이에는 회갈색 띠가 들어간다. 멀리서(시작 화면에서) 복셀 큐브만으로는 고리·지층이 읽히지 않아
-    // 바탕 면에 같은 구조를 그려 넣는 것이다. 색만 바꾸므로 지형 판정(hillY)·복셀 물리·드로우콜은 그대로다.
-    const HILL_RINGS = IS_TOUCH ? 4 : 6; // 아래 표면 복셀 테라스 링 수와 같아야 띠 경계에 큐브가 놓인다
-    const hillBandY = (r, f) => -r * 0.18 + r * 0.78 * Math.sqrt(1 - f * f); // 중심에서 수평 거리 f·r 지점의 표면 높이
+    // 언덕 표면을 계단식 테라스 링 + 두 줄의 암석 지층(황토 사암층 · 회청 석회암층)으로 조형·채색한다.
+    // 정점 반경을 미세하게 단차화해 햇빛이 테라스 선반과 절벽 면을 자연스럽게 나누고, 시작 시점에서도 또렷이 읽힌다.
+    const HILL_RINGS = IS_TOUCH ? 5 : 6;
+    const hillBandY = (r, f) => -r * 0.18 + r * 0.78 * Math.sqrt(1 - f * f);
     function paintHill(geo, r, base) {
       const pos = geo.attributes.position;
-      const col = new Float32Array(pos.count * 3);
       const edges = [];
-      for (let ri = 1; ri <= HILL_RINGS; ri++) edges.push(hillBandY(r, 1 - (ri / (HILL_RINGS + 1)) * 0.72));
-      const strataY = hillBandY(r, 0.62), strataH = r * 0.045;
-      const c = new THREE.Color(), rock = new THREE.Color(0x8f8672), rockDark = new THREE.Color(0x776c58);
+      for (let ri = 1; ri <= HILL_RINGS; ri++) edges.push(hillBandY(r, 1 - (ri / (HILL_RINGS + 1)) * 0.74));
+      const strataLowY = hillBandY(r, 0.68), strataLowH = r * 0.048;
+      const strataHighY = hillBandY(r, 0.44), strataHighH = r * 0.038;
+
+      // 미세한 테라스 단차 조형 (지형 판정 hillY 오차를 작게 유지하면서 햇빛 대비를 확보)
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+        const wy = vy * 0.78 - r * 0.18;
+        if (wy > 0.5) {
+          let band = 0;
+          for (let e = 0; e < edges.length; e++) if (wy > edges[e]) band++;
+          const prevE = band > 0 ? edges[band - 1] : 0;
+          const nextE = band < edges.length ? edges[band] : r * 0.6;
+          const t = Math.max(0, Math.min(1, (wy - prevE) / Math.max(0.1, nextE - prevE)));
+          // 테라스 아래쪽은 살짝 안으로 들어가고(절벽 면), 윗부분은 살짝 나와 선반 느낌을 준다
+          const shelf = 1 + (t < 0.28 ? -0.022 : (t > 0.78 ? 0.018 : 0.004));
+          pos.setXYZ(i, vx * shelf, vy, vz * shelf);
+        }
+      }
+      geo.computeVertexNormals();
+
+      const col = new Float32Array(pos.count * 3);
+      const c = new THREE.Color();
+      const sandLight = new THREE.Color(0xc29e6d), sandDark = new THREE.Color(0x947349), sandLine = new THREE.Color(0x695136);
+      const slateLight = new THREE.Color(0x9aa0a6), slateDark = new THREE.Color(0x6d747c);
       for (let t = 0; t < pos.count; t += 3) {
-        const y = (pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3 * 0.78 - r * 0.18; // 삼각형 중심의 월드 높이
+        const y = (pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3 * 0.78 - r * 0.18;
         let band = 0;
         for (let e = 0; e < edges.length; e++) if (y > edges[e]) band++;
-        let step = false; // 띠 경계 바로 아래 한 줄은 어둡게 — 테라스 단의 그늘처럼 보여 고리가 또렷해진다
-        for (let e = 0; e < edges.length; e++) if (y <= edges[e] && y > edges[e] - r * 0.04) step = true;
-        if (Math.abs(y - strataY) < strataH) c.copy(band % 2 ? rock : rockDark);
-        else { c.copy(base); c.multiplyScalar(step ? 0.6 : (band % 2 ? 1.2 : 0.9)); }
-        for (let k = 0; k < 3; k++) { col[(t + k) * 3] = c.r; col[(t + k) * 3 + 1] = c.g; col[(t + k) * 3 + 2] = c.b; }
+        let riser = false;
+        for (let e = 0; e < edges.length; e++) if (y <= edges[e] && y > edges[e] - r * 0.046) riser = true;
+        if (Math.abs(y - strataLowY) < strataLowH) {
+          if (y < strataLowY - strataLowH * 0.45) c.copy(sandLine);
+          else c.copy(y > strataLowY + strataLowH * 0.15 ? sandLight : sandDark);
+        } else if (Math.abs(y - strataHighY) < strataHighH) {
+          c.copy(y > strataHighY ? slateLight : slateDark);
+        } else {
+          c.copy(base);
+          if (riser) {
+            c.multiplyScalar(0.56);
+            c.r *= 1.08; // 절벽 단차 그늘에 약간의 흙빛을 섞어 등고선이 더 또렷하게
+          } else {
+            c.multiplyScalar(band % 2 ? 1.24 : 0.88);
+          }
+        }
+        for (let k = 0; k < 3; k++) { col[(t + k) * 3] = Math.min(1, c.r); col[(t + k) * 3 + 1] = Math.min(1, c.g); col[(t + k) * 3 + 2] = Math.min(1, c.b); }
       }
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     }
     const hillPaintMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, vertexColors: true });
     [[-70, -60, 34], [55, -75, 42], [85, 10, 30], [-85, 25, 38], [10, -95, 46], [-40, 80, 30]].forEach(([x, z, r], hi) => {
-      const geo = new THREE.SphereGeometry(r, 32, 24).toNonIndexed(); // 삼각형마다 한 가지 색(또렷한 띠 경계)
+      const geo = new THREE.SphereGeometry(r, 40, 32).toNonIndexed();
       geo.parameters = { radius: r }; // 발사체 충돌 판정이 geometry.parameters.radius를 읽는다
       paintHill(geo, r, (hi % 2 ? hillMat2 : hillMat).color);
       const hill = new THREE.Mesh(geo, hillPaintMat);
@@ -847,26 +886,100 @@
       scene.add(hill);
       hillMeshes.push(hill);
     });
-    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, transparent: true, opacity: 0.92 });
-    const clouds = [];
-    for (let i = 0; i < 7; i++) {
-      const g = new THREE.Group();
-      const n = 3 + (i % 3);
-      for (let j = 0; j < n; j++) {
-        // 구름도 마이크로복셀 큐브 덩어리로 — 둥근 구 대신 각진 블록을 겹친다
-        const s = new THREE.Mesh(boxGeo(2.6 + Math.random() * 3.4, 1.0 + Math.random() * 0.8, 1.8 + Math.random() * 1.7), cloudMat);
-        s.position.set(j * 3 - n * 1.4, Math.random() * 0.7, Math.random() * 2 - 1);
-        g.add(s);
-        const cap = new THREE.Mesh(boxGeo(1.4 + Math.random() * 1.6, 0.7 + Math.random() * 0.5, 1.2 + Math.random() * 1.0), cloudMat);
-        cap.position.set(s.position.x + (Math.random() - 0.5) * 1.2, s.position.y + 0.75, s.position.z);
-        g.add(cap);
+
+    // 마이크로복셀 구름: InstancedMesh 1회 드로우콜로 합쳐 성능과 하늘 실루엣을 동시에 챙긴다
+    // 시작 시점(북쪽 하늘)에 4개의 구름이 구도에 맞게 걸리도록 결정적 시드로 배치한다
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xcfe8ff, emissiveIntensity: 0.28, roughness: 0.95, flatShading: true, transparent: true, opacity: 0.94 });
+    const CLOUD_SPECS = [
+      { x: -24, y: 27, z: -68, s: 1.25 },
+      { x: 14,  y: 31, z: -78, s: 1.45 },
+      { x: 46,  y: 26, z: -62, s: 1.15 },
+      { x: -56, y: 30, z: -52, s: 1.3 },
+      { x: -6,  y: 34, z: -102, s: 1.6 },
+      { x: 72,  y: 29, z: -15, s: 1.2 },
+      { x: -72, y: 28, z: 18,  s: 1.2 },
+      { x: 20,  y: 32, z: 58,  s: 1.3 },
+      { x: -34, y: 30, z: 66,  s: 1.15 },
+    ];
+    const cloudVoxels = [];
+    const cloudClusters = [];
+    {
+      let cs = 133742;
+      const cr = () => { cs = (cs * 1664525 + 1013904223) >>> 0; return cs / 4294967296; };
+      const cTop = new THREE.Color(0xffffff), cMid = new THREE.Color(0xf2f8ff), cBot = new THREE.Color(0xd7eafc);
+      for (const spec of CLOUD_SPECS) {
+        const startIdx = cloudVoxels.length;
+        const lobes = 4 + (cr() * 3 | 0);
+        for (let j = 0; j < lobes; j++) {
+          const lx = (j - (lobes - 1) * 0.5) * 3.1 * spec.s + (cr() - 0.5) * 0.9;
+          const lz = (cr() - 0.5) * 2.4 * spec.s;
+          const bw = (3.0 + cr() * 2.4) * spec.s, bh = (1.1 + cr() * 0.55) * spec.s, bd = (2.1 + cr() * 1.4) * spec.s;
+          // 하단 그림자 층
+          cloudVoxels.push({ ox: lx, oy: -0.35 * spec.s, oz: lz, sx: bw * 0.96, sy: bh * 0.55, sz: bd * 0.96, col: cBot });
+          // 중심 밝은 몸통
+          cloudVoxels.push({ ox: lx, oy: 0.35 * spec.s, oz: lz, sx: bw, sy: bh, sz: bd, col: cMid });
+          // 상단 햇빛 봉우리
+          if (j > 0 && j < lobes - 1 || cr() < 0.65) {
+            cloudVoxels.push({ ox: lx + (cr() - 0.5) * 0.8, oy: 1.05 * spec.s, oz: lz * 0.7, sx: bw * 0.62, sy: bh * 0.82, sz: bd * 0.68, col: cTop });
+          }
+        }
+        cloudClusters.push({ x: spec.x, y: spec.y, z: spec.z, speed: 0.38 + cr() * 0.25, start: startIdx, end: cloudVoxels.length });
       }
-      g.position.set(Math.random() * 160 - 80, 26 + Math.random() * 10, Math.random() * 160 - 80);
-      scene.add(g);
-      clouds.push(g);
+    }
+    const cloudMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), cloudMat, cloudVoxels.length);
+    const _cloudObj = new THREE.Object3D();
+    function updateCloudMesh(dt) {
+      for (const cl of cloudClusters) {
+        if (dt) { cl.x += dt * cl.speed; if (cl.x > 115) cl.x = -115; }
+        for (let i = cl.start; i < cl.end; i++) {
+          const v = cloudVoxels[i];
+          _cloudObj.position.set(cl.x + v.ox, cl.y + v.oy, cl.z + v.oz);
+          _cloudObj.rotation.set(0, 0, 0);
+          _cloudObj.scale.set(v.sx, v.sy, v.sz);
+          _cloudObj.updateMatrix();
+          cloudMesh.setMatrixAt(i, _cloudObj.matrix);
+        }
+      }
+      cloudMesh.instanceMatrix.needsUpdate = true;
+    }
+    for (let i = 0; i < cloudVoxels.length; i++) cloudMesh.setColorAt(i, cloudVoxels[i].col);
+    if (cloudMesh.instanceColor) cloudMesh.instanceColor.needsUpdate = true;
+    cloudMesh.frustumCulled = false;
+    updateCloudMesh(0);
+    scene.add(cloudMesh);
+
+    // 길·화단·구조물 회피 판정 (풀/꽃/복셀이 길이나 화단 안으로 침범하지 않게)
+    function distToSegSq(px, pz, x0, z0, x1, z1) {
+      const dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - x0) * dx + (pz - z0) * dz) / l2)) : 0;
+      const qx = x0 + t * dx, qz = z0 + t * dz;
+      return (px - qx) * (px - qx) + (pz - qz) * (pz - qz);
+    }
+    function onAnyPath(x, z, pad) {
+      const extra = pad || 0;
+      for (let i = 0; i < allPathSegs.length; i++) {
+        const s = allPathSegs[i], r = s[4] + extra;
+        if (distToSegSq(x, z, s[0], s[1], s[2], s[3]) < r * r) return true;
+      }
+      return false;
+    }
+    // 화단·주요 소품 금지 구역 (시작 시점 전경 화단 2곳 + 집 앞 2곳 + 석탑 앞 1곳 + 우물)
+    const EARLY_BLOCKERS = [
+      { x: -10, z: -14, r: 5.8 }, { x: 12, z: -18, r: 4.8 }, { x: 0, z: 17, r: 3.4 },
+      { x: 1.3, z: 5.2, r: 3.1 }, { x: -6.8, z: 7.8, r: 2.6 },
+      { x: -12.3, z: -9.7, r: 2.9 }, { x: -7.5, z: -9.7, r: 2.7 }, { x: 12, z: -13.5, r: 3.3 },
+      { x: -16.0, z: -11.2, r: 2.2 },
+    ];
+    function meadowClear(x, z) {
+      if (onAnyPath(x, z, 0.25)) return false;
+      for (let i = 0; i < EARLY_BLOCKERS.length; i++) {
+        const b = EARLY_BLOCKERS[i], dx = x - b.x, dz = z - b.z;
+        if (dx * dx + dz * dz < b.r * b.r) return false;
+      }
+      return true;
     }
 
-    // 풀 + 꽃 (인스턴싱, 비물리 장식)
+    // 풀 + 들꽃 (인스턴싱, 비물리 장식 — 길과 화단 바깥 초원에만 배치)
     function scatterInstanced(geo, mat, count, placer) {
       const m = new THREE.InstancedMesh(geo, mat, count);
       const d = new THREE.Object3D();
@@ -879,26 +992,40 @@
       const a = Math.random() * Math.PI * 2, r = minR + Math.random() * (maxR - minR);
       return [Math.cos(a) * r, Math.sin(a) * r];
     }
-    const grassGeo = new THREE.ConeGeometry(0.09, 0.55, 4);
-    const grassMat = new THREE.MeshStandardMaterial({ color: 0x5da244, roughness: 1 });
-    scatterInstanced(grassGeo, grassMat, 900, (d) => {
-      const [x, z] = randMeadow(3, 62);
-      d.position.set(x, 0.26, z);
-      d.rotation.set((Math.random() - 0.5) * 0.35, Math.random() * Math.PI, (Math.random() - 0.5) * 0.35);
-      const s = 0.7 + Math.random() * 0.9; d.scale.set(s, s, s);
-    });
-    const flowerGeo = new THREE.IcosahedronGeometry(0.11, 0);
-    const flowerMat = new THREE.MeshStandardMaterial({ roughness: 0.7, flatShading: true });
-    const flowerMesh = scatterInstanced(flowerGeo, flowerMat, 260, (d) => {
-      const [x, z] = randMeadow(2, 55);
-      d.position.set(x, 0.22 + Math.random() * 0.15, z);
-      d.rotation.set(Math.random() * 3, Math.random() * 3, 0);
-      const s = 0.8 + Math.random() * 0.7; d.scale.set(s, s, s);
+    function randCleanMeadow(minR, maxR) {
+      for (let k = 0; k < 20; k++) {
+        const p = randMeadow(minR, maxR);
+        if (meadowClear(p[0], p[1])) return p;
+      }
+      return [38, 38];
+    }
+    const grassCount = IS_TOUCH ? 480 : 760;
+    const grassGeo = new THREE.ConeGeometry(0.075, 0.42, 4);
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+    const grassMesh = scatterInstanced(grassGeo, grassMat, grassCount, (d) => {
+      const [x, z] = randCleanMeadow(3.5, 62);
+      d.position.set(x, 0.19, z);
+      d.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI, (Math.random() - 0.5) * 0.3);
+      const s = 0.65 + Math.random() * 0.85; d.scale.set(s, s, s);
     });
     {
-      const cols = [new THREE.Color(0xff5d7a), new THREE.Color(0xffd23e), new THREE.Color(0xffffff), new THREE.Color(0x7ab8ff), new THREE.Color(0xff9d3c)];
+      const gCols = [new THREE.Color(0x66b046), new THREE.Color(0x7ac254), new THREE.Color(0x53963c), new THREE.Color(0x88cc62)];
+      for (let i = 0; i < grassCount; i++) grassMesh.setColorAt(i, gCols[i % gCols.length]);
+      grassMesh.instanceColor.needsUpdate = true;
+    }
+    const wildFlowerCount = IS_TOUCH ? 90 : 150;
+    const flowerGeo = new THREE.IcosahedronGeometry(0.095, 0);
+    const flowerMat = new THREE.MeshStandardMaterial({ roughness: 0.75, flatShading: true });
+    const flowerMesh = scatterInstanced(flowerGeo, flowerMat, wildFlowerCount, (d) => {
+      const [x, z] = randCleanMeadow(9, 55); // 전경 화단 주변은 비워 색 띠 화단이 깔끔히 읽히게
+      d.position.set(x, 0.2 + Math.random() * 0.12, z);
+      d.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+      const s = 0.75 + Math.random() * 0.6; d.scale.set(s, s, s);
+    });
+    {
+      const cols = [new THREE.Color(0xff748c), new THREE.Color(0xffe066), new THREE.Color(0xfffaf0), new THREE.Color(0x8cc4ff), new THREE.Color(0xffb05c)];
       const c = new THREE.Color();
-      for (let i = 0; i < 260; i++) { c.copy(cols[i % cols.length]); flowerMesh.setColorAt(i, c); }
+      for (let i = 0; i < wildFlowerCount; i++) { c.copy(cols[i % cols.length]); flowerMesh.setColorAt(i, c); }
       flowerMesh.instanceColor.needsUpdate = true;
     }
 
@@ -1058,25 +1185,27 @@
       voxSink.push({ x, y, z, sx, sy, sz, ry: ry || 0,
         r: Math.min(1, _vc.r * j), g: Math.min(1, _vc.g * j), b: Math.min(1, _vc.b * j) });
     }
-    // 건물·길·스폰·물리 오브젝트(나무·바위)와 겹치지 않게 하는 금지 구역
+    // 건물·길·스폰·물리 오브젝트(나무·바위)·화단·소품과 겹치지 않게 하는 금지 구역
     const VOX_BLOCKERS = [
-      { x: HX, z: HZ, r: 5.6 }, { x: TX, z: TZ, r: 4.6 }, { x: 0, z: 17, r: 3.2 },
+      { x: HX, z: HZ, r: 5.8 }, { x: TX, z: TZ, r: 4.8 }, { x: 0, z: 17, r: 3.4 },
       { x: -20, z: -6, r: 2.6 }, { x: 20, z: -8, r: 2.8 }, { x: -24, z: -22, r: 2.4 }, { x: 24, z: 4, r: 2.4 },
       { x: -4, z: -26, r: 2.6 }, { x: 6, z: 8, r: 2.2 }, { x: -18, z: 10, r: 2.4 }, { x: 28, z: -24, r: 2.6 },
       { x: -14, z: 2, r: 1.4 }, { x: 16, z: -2, r: 1.2 }, { x: -2, z: -20, r: 1.6 }, { x: 22, z: -16, r: 1.1 },
       { x: -26, z: -12, r: 1.3 }, { x: 4, z: -6, r: 1.0 },
-      // 화단 자리: 흩뿌리는 장식(풀·꽃·조약돌)이 화단 안에 섞여 들어가 띠를 흐리지 않게 비워 둔다
-      { x: HX - 2.1, z: HZ + 4.1, r: 2.5 }, { x: HX + 2.4, z: HZ + 4.1, r: 2.3 }, { x: TX, z: TZ + 4.3, r: 2.9 }, { x: 0, z: 4.6, r: 2.2 },
+      // 화단 자리: 흩뿌리는 장식(풀·꽃·조약돌)이 화단 안에 섞여 들어가 색 띠를 흐리지 않게 비워 둔다
+      { x: HX - 2.3, z: HZ + 4.3, r: 2.9 }, { x: HX + 2.5, z: HZ + 4.3, r: 2.7 },
+      { x: TX, z: TZ + 4.5, r: 3.3 },
+      { x: 1.3, z: 5.2, r: 3.1 }, { x: -6.8, z: 7.8, r: 2.6 },
+      // 집·석탑 주변 소품(우물·장작·벤치·화로)
+      { x: HX - 6.0, z: HZ + 2.8, r: 2.2 }, { x: -5.8, z: -5.5, r: 1.4 },
+      { x: TX - 3.0, z: TZ + 3.1, r: 1.3 }, { x: TX + 3.0, z: TZ + 3.1, r: 1.3 },
     ];
-    const pathPtsV = [[0, 15.5], [-1.5, 10], [-4, 4], [-6.5, -2], [-8.5, -8], [-9.8, -12.5]];
+    const pathPtsV = pathPts;
     function voxClear(x, z) {
+      if (onAnyPath(x, z, 0.25)) return false;
       for (const b of VOX_BLOCKERS) {
         const dx = x - b.x, dz = z - b.z, r = b.r;
         if (dx * dx + dz * dz < r * r) return false;
-      }
-      for (let i = 0; i < pathPtsV.length; i++) {
-        const dx = x - pathPtsV[i][0], dz = z - pathPtsV[i][1];
-        if (dx * dx + dz * dz < 2.1 * 2.1) return false;
       }
       return true;
     }
@@ -1088,198 +1217,228 @@
       return null;
     }
 
-    const GREENS = [0x5da244, 0x6fb354, 0x4c8a3a, 0x7cbf62, 0x558f3e];
-    const GREENS_LIGHT = [0x86cc6a, 0x9ad67e, 0x74bd57];
-    const FLOWER_HEADS = [0xff5d7a, 0xffd23e, 0xffffff, 0x7ab8ff, 0xff9d3c, 0xc58aff];
+    const GREENS = [0x589e40, 0x6ab04e, 0x478536, 0x79bc5e, 0x508a3b];
+    const GREENS_DARK = [0x366e2c, 0x2f6328, 0x3e7a32];
+    const GREENS_LIGHT = [0x84c966, 0x97d478, 0x72ba55];
+    const FLOWER_HEADS = [0xf05270, 0xffd038, 0xfffaf0, 0x6cb2ff, 0xff9238, 0xba7eff];
 
-    const PINE_GREENS = [0x2f7a2e, 0x3a8a34, 0x2a6e2c, 0x469544];
-    // 복셀 소나무: 키 큰 줄기 + 넓고 짙은 층층 수관 — 멀리서도 숲 덩어리로 읽히게
+    const PINE_LOW = [0x235e28, 0x2a692d, 0x1f5424];
+    const PINE_MID = [0x317b33, 0x3b8a39, 0x2d7030];
+    const PINE_TOP = [0x4fa346, 0x62b552, 0x45943e];
+    const PINE_WARM = [0x6e8c34, 0x7e993b, 0x5c7d2e];
+    // 복셀 소나무: 아래는 짙은 그늘, 위로 갈수록 햇빛 받는 밝은 수관으로 입체감을 살린다
     function voxPine(x, z, s, baseY) {
       const u = 0.42 * s;
-      const trunkC = vpick([0x6e4f30, 0x7a5a36]);
+      const trunkC = vpick([0x66472a, 0x735232]);
+      const warmAccent = vrand() < 0.14;
       for (let i = 0; i < 5; i++) addVox(x, baseY + u * (i + 0.5), z, u * 0.85, u, u * 0.85, trunkC);
       const layers = [3, 3, 2, 2, 1, 1, 0];
       for (let L = 0; L < layers.length; L++) {
         const r = layers[L], y = baseY + u * (4 + L + 0.5);
+        const pal = warmAccent ? (L < 2 ? PINE_LOW : PINE_WARM) : (L < 2 ? PINE_LOW : L < 5 ? PINE_MID : PINE_TOP);
         for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
           if (r > 1 && Math.abs(dx) === r && Math.abs(dz) === r && vrand() < 0.35) continue;
-          addVox(x + dx * u, y, z + dz * u, u * 1.04, u * 0.95, u * 1.04, vpick(PINE_GREENS));
+          addVox(x + dx * u, y, z + dz * u, u * 1.04, u * 0.95, u * 1.04, vpick(pal));
         }
       }
-      addVox(x, baseY + u * (4 + layers.length + 0.5), z, u * 0.85, u, u * 0.85, vpick(GREENS_LIGHT));
+      addVox(x, baseY + u * (4 + layers.length + 0.5), z, u * 0.85, u, u * 0.85, vpick(warmAccent ? PINE_WARM : PINE_TOP));
       addVox(x, baseY + u * (4 + layers.length + 1.5), z, u * 0.5, u * 0.8, u * 0.5, vpick(GREENS_LIGHT));
     }
-    // 복셀 덤불
+    // 복셀 덤불: 안쪽 어두운 잎 코어 + 위쪽 밝은 잎 돔 + 간혹 열매·꽃 포인트
     function voxBush(x, z, s) {
-      const n = 9 + (vrand() * 8 | 0);
+      addVox(x, 0.24 * s, z, 0.72 * s, 0.48 * s, 0.72 * s, vpick(GREENS_DARK), vrand() * 3);
+      const n = 7 + (vrand() * 6 | 0);
       for (let i = 0; i < n; i++) {
-        const a = vrand() * Math.PI * 2, rr = vrand() * 0.55 * s;
-        const bs = vrange(0.22, 0.4) * s;
-        addVox(x + Math.cos(a) * rr, bs * 0.5 + (vrand() < 0.3 ? bs * 0.7 : 0), z + Math.sin(a) * rr,
-          bs, bs, bs, vpick(GREENS), vrand() * 3);
+        const a = vrand() * Math.PI * 2, rr = vrand() * 0.52 * s;
+        const bs = vrange(0.24, 0.4) * s;
+        const hi = vrand() < 0.45;
+        addVox(x + Math.cos(a) * rr, bs * 0.5 + (hi ? bs * 0.65 : 0), z + Math.sin(a) * rr,
+          bs, bs, bs, hi ? vpick(GREENS_LIGHT) : vpick(GREENS), vrand() * 3);
       }
-      if (vrand() < 0.5) addVox(x, vrange(0.5, 0.7) * s, z, 0.16 * s, 0.16 * s, 0.16 * s, vpick([0xff5d7a, 0xffd23e, 0xffffff]));
+      if (vrand() < 0.55) {
+        const bc = vpick([0xf05270, 0xffd038, 0xfffaf0]);
+        addVox(x + vrange(-0.22, 0.22) * s, vrange(0.48, 0.68) * s, z + vrange(-0.22, 0.22) * s, 0.16 * s, 0.16 * s, 0.16 * s, bc);
+      }
     }
     // 복셀 풀 포기
     function voxTuft(x, z) {
       const n = 3 + (vrand() * 3 | 0);
       for (let i = 0; i < n; i++) {
-        const h = vrange(0.22, 0.5), w = vrange(0.09, 0.15);
-        addVox(x + vrange(-0.16, 0.16), h / 2, z + vrange(-0.16, 0.16), w, h, w, vpick(GREENS_LIGHT), vrand() * 3);
+        const h = vrange(0.2, 0.46), w = vrange(0.085, 0.14);
+        addVox(x + vrange(-0.18, 0.18), h / 2, z + vrange(-0.18, 0.18), w, h, w, vrand() < 0.35 ? vpick(GREENS) : vpick(GREENS_LIGHT), vrand() * 3);
       }
     }
-    // 복셀 꽃: 줄기 + 머리 + 중심
+    // 복셀 들꽃: 줄기 + 머리 + 중심
     function voxFlower(x, z) {
-      const h = vrange(0.3, 0.48);
-      addVox(x, h / 2, z, 0.055, h, 0.055, 0x4c8a3a);
-      addVox(x, h + 0.07, z, 0.17, 0.13, 0.17, vpick(FLOWER_HEADS), vrand() * 3);
-      addVox(x, h + 0.075, z, 0.08, 0.15, 0.08, 0xfff3b0);
+      const h = vrange(0.28, 0.44);
+      addVox(x, h / 2, z, 0.055, h, 0.055, 0x458236);
+      addVox(x, h + 0.065, z, 0.18, 0.13, 0.18, vpick(FLOWER_HEADS), vrand() * 3);
+      addVox(x, h + 0.07, z, 0.08, 0.15, 0.08, 0xfff3b0);
     }
-    // 복셀 버섯
+    // 복셀 버섯 군락: 큰 버섯 1개 + 옆에 작은 버섯 1~2개 (붉은 점박이·호박색)
+    function voxMushroomSingle(x, z, s, capCol) {
+      addVox(x, 0.12 * s, z, 0.12 * s, 0.24 * s, 0.12 * s, 0xf4ecda);
+      addVox(x, 0.28 * s, z, 0.42 * s, 0.14 * s, 0.42 * s, capCol, vrand() * 3);
+      addVox(x, 0.37 * s, z, 0.24 * s, 0.08 * s, 0.24 * s, capCol, vrand() * 3);
+      addVox(x + 0.08 * s, 0.36 * s, z - 0.06 * s, 0.09 * s, 0.06 * s, 0.09 * s, 0xffffff);
+      addVox(x - 0.09 * s, 0.35 * s, z + 0.07 * s, 0.08 * s, 0.05 * s, 0.08 * s, 0xffffff);
+    }
     function voxMushroom(x, z, s) {
-      addVox(x, 0.13 * s, z, 0.13 * s, 0.26 * s, 0.13 * s, 0xf2ead8);
-      addVox(x, 0.3 * s, z, 0.42 * s, 0.13 * s, 0.42 * s, vpick([0xd84a3a, 0xe07b39]), vrand() * 3);
-      addVox(x, 0.38 * s, z, 0.12 * s, 0.05 * s, 0.12 * s, 0xffffff);
+      const capCol = vpick([0xd94134, 0xe27d32]);
+      voxMushroomSingle(x, z, s, capCol);
+      const sub = 1 + (vrand() < 0.55 ? 1 : 0);
+      for (let i = 0; i < sub; i++) {
+        const a = vrand() * Math.PI * 2, d = vrange(0.32, 0.52) * s;
+        voxMushroomSingle(x + Math.cos(a) * d, z + Math.sin(a) * d, s * vrange(0.55, 0.72), capCol);
+      }
     }
-    // 복셀 조약돌 · 지면 패치
+    // 복셀 조약돌 · 지면 패치 (따뜻한 회색·사암 톤)
     function voxPebble(x, z) {
-      const s = vrange(0.14, 0.36);
-      addVox(x, s * 0.32, z, s, s * 0.62, s * vrange(0.7, 1), vpick([0x9aa1a6, 0x8d9299, 0xb0b6ba, 0x7c838a]), vrand() * 3);
+      const s = vrange(0.14, 0.34);
+      addVox(x, s * 0.3, z, s, s * 0.58, s * vrange(0.7, 1), vpick([0xa4a8ab, 0x8e9399, 0xb8b5aa, 0x9c9282]), vrand() * 3);
     }
     function voxPatch(x, z) {
-      const s = vrange(0.5, 1.15);
-      const dirt = vrand() < 0.14;
-      addVox(x, 0.025, z, s, 0.05, s * vrange(0.7, 1), dirt ? 0xc9a266 : vpick([0x6fb354, 0x86b95e, 0x5da244, 0x8fae4e]), vrand() * 3);
+      const s = vrange(0.55, 1.25);
+      const dirt = vrand() < 0.1;
+      addVox(x, 0.024, z, s, 0.048, s * vrange(0.7, 1), dirt ? 0xc29e67 : vpick([0x69ab4c, 0x7cb858, 0x5c9c42, 0x82b34c]), vrand() * 3);
     }
 
     const voxScale = IS_TOUCH ? 0.55 : 1; // 모바일은 복셀 수를 줄여 프레임 유지
     // ===== 숲: 배경 링 + 시작 시점에서 보이는 북·동·서쪽 군락 =====
-    // 숲 바닥(짙은 패치)을 먼저 깔아 나무 사이가 비어 보이지 않게 한다
     function voxForestFloor(cx, cz, r) {
-      const n = Math.round((10 + r * 1.6) * voxScale);
+      const n = Math.round((10 + r * 1.5) * voxScale);
       for (let i = 0; i < n; i++) {
         const a = vrand() * Math.PI * 2, rr = r * Math.sqrt(vrand());
         const x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
-        const s = vrange(1.2, 2.6);
-        addVox(x, 0.03, z, s, 0.06, s * vrange(0.7, 1), vpick([0x3f7d33, 0x356e2c, 0x4a8a3a, 0x5a6e35]), vrand() * 3);
+        const s = vrange(1.2, 2.5);
+        addVox(x, 0.03, z, s, 0.06, s * vrange(0.7, 1), vpick([0x3c7830, 0x32692a, 0x468538, 0x546a32]), vrand() * 3);
       }
     }
-    const pineN = Math.round(46 * voxScale);
+    const pineN = Math.round(44 * voxScale);
     for (let i = 0; i < pineN; i++) {
       const p = voxScatter(33, 52);
       if (p) voxPine(p[0], p[1], vrange(2.0, 3.4), 0);
     }
-    // 군락 5곳: 중심마다 바닥 패치 + 소나무 6~10그루를 촘촘히
+    // 군락 7곳: 중심마다 바닥 패치 + 소나무 7~10그루를 촘촘히
     const GROVES = [[-36, -34, 10], [34, -36, 11], [-46, 2, 9], [46, -6, 9], [-2, -54, 12], [26, 26, 8], [-30, 30, 8]];
     for (let g = 0; g < GROVES.length; g++) {
       const gx = GROVES[g][0], gz = GROVES[g][1], gr = GROVES[g][2];
       voxForestFloor(gx, gz, gr + 2);
-      const gn = Math.round(vrange(7, 10) * (IS_TOUCH ? 0.7 : 1));
+      const gn = Math.round(vrange(7, 10) * (IS_TOUCH ? 0.68 : 1));
       for (let i = 0; i < gn; i++) {
         const a = vrand() * Math.PI * 2, rr = gr * Math.sqrt(vrand()) * 0.85;
         voxPine(gx + Math.cos(a) * rr, gz + Math.sin(a) * rr, vrange(2.2, 3.6), 0);
       }
       for (let i = 0; i < 3; i++) voxBush(gx + vrange(-gr, gr) * 0.7, gz + vrange(-gr, gr) * 0.7, vrange(1.1, 1.6));
     }
-    // ===== 언덕: 새 지형 높이(중심 -0.18r, 세로 0.78r)에 맞춘 표면 복셀 =====
+    // ===== 언덕: 계단식 테라스 링 + 2단 암석 지층(사암/석회암) 표면 복셀 =====
     const HILLS = [[-70, -60, 34], [55, -75, 42], [85, 10, 30], [-85, 25, 38], [10, -95, 46], [-40, 80, 30]];
     function hillY(hx, hz, r, x, z) {
       const dx = x - hx, dz = z - hz;
       const q = 1 - (dx * dx + dz * dz) / (r * r);
       return q <= 0 ? 0 : -r * 0.18 + r * 0.78 * Math.sqrt(q);
     }
-    // 언덕 비탈용 꽃·풀 (addVox 경유 — 싱크가 파괴 가능 복셀이면 주문에 같이 날아간다)
     function hillFlower(x, z, y) {
-      const h = vrange(0.36, 0.58);
+      const h = vrange(0.36, 0.56);
       addVox(x, y + h / 2, z, 0.07, h, 0.07, 0x3f7d33);
-      addVox(x, y + h + 0.1, z, 0.32, 0.22, 0.32, vpick(FLOWER_HEADS), vrand() * 3);
+      addVox(x, y + h + 0.1, z, 0.34, 0.22, 0.34, vpick(FLOWER_HEADS), vrand() * 3);
       addVox(x, y + h + 0.11, z, 0.14, 0.24, 0.14, 0xfff3b0);
     }
     function hillTuft(x, z, y) {
-      for (let i = 0; i < 3; i++) {
-        const h = vrange(0.3, 0.6), w = vrange(0.12, 0.2);
+      for (let i = 0; i < 2; i++) {
+        const h = vrange(0.3, 0.58), w = vrange(0.13, 0.21);
         addVox(x + vrange(-0.2, 0.2), y + h / 2, z + vrange(-0.2, 0.2), w, h, w, vpick(GREENS_LIGHT), vrand() * 3);
       }
     }
     for (let h = 0; h < HILLS.length; h++) {
       const hx = HILLS[h][0], hz = HILLS[h][1], hr = HILLS[h][2];
       voxSink = dvoxList; // 언덕 표면 복셀은 마법으로 부술 수 있게 따로 모은다
-      // 계단식 테라스 링: 등고선처럼 층층이 큐브를 둘러 언덕 형태를 복셀로 또렷하게
+      // 계단식 테라스 링: 바탕 테라스 단차와 맞물리는 등고선 복셀 고리
       const rings = HILL_RINGS;
       for (let ri = 1; ri <= rings; ri++) {
         const frac = ri / (rings + 1);
-        const rr = hr * (1 - frac * 0.72);
+        const rr = hr * (1 - frac * 0.74);
         const y = hillY(hx, hz, hr, hx + rr, hz);
         if (y < 0.4) continue;
-        // 큐브 수 배분을 뒤집었다: 예전에는 둘레가 가장 긴 아래쪽 링에 큐브가 가장 적어(15~28유닛 간격) 고리로 읽히지 않았다.
-        // 링별 개수의 집합은 그대로라 언덕당 총 개수(= 파괴 카운터)와 시드 난수 소비 순서는 변하지 않는다.
-        const cnt = Math.round((10 + (rings + 1 - ri) * 7) * voxScale);
-        // 링마다 밝은 초록·짙은 초록을 번갈아 써서 바탕 띠와 대비시킨다 (전부 초록이라 연소 판정은 예전과 같다)
-        const ringCols = ri % 2 ? [0x9ad67e, 0x86cc6a, 0xa6de8a, 0x8fd06a] : [0x2f7a2e, 0x357f31, 0x2a6e2c, 0x3a8a34];
+        const cnt = Math.round((10 + (rings + 1 - ri) * 6) * voxScale);
+        const ringCols = ri % 2 ? [0x9bd67c, 0x86cc6a, 0xa8e088] : [0x2b6e2a, 0x347d30, 0x266326];
         for (let i = 0; i < cnt; i++) {
-          const a = (i / cnt) * Math.PI * 2 + vrange(-0.06, 0.06);
+          const a = (i / cnt) * Math.PI * 2 + vrange(-0.05, 0.05);
           const x = hx + Math.cos(a) * rr, z = hz + Math.sin(a) * rr;
-          const s = vrange(1.1, 2.1);
-          addVox(x, y + s * 0.2, z, s, s * 0.75, s, vrand() < 0.1 ? 0x8d9299 : vpick(ringCols), vrand() * 3);
+          const s = vrange(1.2, 2.2);
+          addVox(x, y + s * 0.2, z, s, s * 0.72, s, vrand() < 0.1 ? 0x9aa1a6 : vpick(ringCols), vrand() * 3);
         }
       }
-      const dustN = IS_TOUCH ? 60 : 110;
+      // 흩어진 표면 복셀은 줄여서 테라스 링과 암석 지층의 가독성을 살리고 복셀 예산을 화단에 돌려준다
+      const dustN = IS_TOUCH ? 32 : 56;
       for (let i = 0; i < dustN; i++) {
         const a = vrand() * Math.PI * 2, rr = hr * Math.sqrt(vrand()) * 0.94;
         const x = hx + Math.cos(a) * rr, z = hz + Math.sin(a) * rr;
         const y = hillY(hx, hz, hr, x, z);
         if (y <= 0.15) continue;
-        const s = vrange(0.7, 1.7);
-        addVox(x, y + s * 0.18, z, s, s * 0.7, s, vrand() < 0.14 ? 0x9aa1a6 : vpick(GREENS), vrand() * 3);
+        const s = vrange(0.75, 1.6);
+        addVox(x, y + s * 0.18, z, s, s * 0.68, s, vrand() < 0.14 ? 0x9aa1a6 : vpick(GREENS), vrand() * 3);
       }
-      // 정상 바위 크라운 + 언덕 위 소나무를 더 많이
+      // 정상 바위 크라운
       for (let i = 0; i < 4; i++) {
-        const a = vrand() * Math.PI * 2, rr = hr * vrange(0.04, 0.2);
+        const a = vrand() * Math.PI * 2, rr = hr * vrange(0.04, 0.18);
         const x = hx + Math.cos(a) * rr, z = hz + Math.sin(a) * rr;
-        const s = vrange(1.2, 2.2);
-        addVox(x, hillY(hx, hz, hr, x, z) + s * 0.3, z, s, s * 0.8, s, vpick([0x9aa1a6, 0x8d9299, 0xb0b6ba]), vrand() * 3);
+        const s = vrange(1.3, 2.3);
+        addVox(x, hillY(hx, hz, hr, x, z) + s * 0.3, z, s, s * 0.8, s, vpick([0x9aa1a6, 0x8d9299, 0xb5babd]), vrand() * 3);
       }
-      // 다듬기 추가: 바위 지층 띠 + 자갈밭 + 꽃 군락 + 풀 포기 — 전부 마법으로 날릴 수 있는 복셀이다
-      { // 바위 지층 띠: 중간 높이를 한 바퀴 두르는 회갈색 띠로 비탈에 층을 만든다
-        const rr = hr * 0.62, y = hillY(hx, hz, hr, hx + rr, hz);
+      // 하단 황토 사암 지층 띠 (f = 0.68)
+      {
+        const rr = hr * 0.68, y = hillY(hx, hz, hr, hx + rr, hz);
         if (y > 1) {
           const cnt = Math.round(24 * voxScale) + 8;
           for (let i = 0; i < cnt; i++) {
             const a = (i / cnt) * Math.PI * 2;
             const x = hx + Math.cos(a) * rr, z = hz + Math.sin(a) * rr;
-            const s = vrange(1.5, 2.4);
-            addVox(x, y + s * 0.16, z, s, s * 0.55, s, vpick([0x8d9299, 0x9aa1a6, 0x7a6a55, 0x6e6250]), vrand() * 3);
+            const s = vrange(1.6, 2.5);
+            addVox(x, y + s * 0.16, z, s, s * 0.58, s, vpick([0xc49f6c, 0xa88354, 0x8d6c45, 0xb59162]), vrand() * 3);
           }
         }
       }
-      // 자갈밭: 기슭에 회색 돌무더기
-      const screeN = Math.round(10 * voxScale) + 4;
+      // 상단 석회·슬레이트 암석 지층 띠 (f = 0.44)
+      {
+        const rr = hr * 0.44, y = hillY(hx, hz, hr, hx + rr, hz);
+        if (y > 2) {
+          const cnt = Math.round(16 * voxScale) + 6;
+          for (let i = 0; i < cnt; i++) {
+            const a = (i / cnt) * Math.PI * 2;
+            const x = hx + Math.cos(a) * rr, z = hz + Math.sin(a) * rr;
+            const s = vrange(1.4, 2.2);
+            addVox(x, y + s * 0.16, z, s, s * 0.56, s, vpick([0x9ca2a8, 0x80878f, 0x6c737a, 0xb0b5ba]), vrand() * 3);
+          }
+        }
+      }
+      // 자갈밭: 기슭에 회색·사암 돌무더기
+      const screeN = Math.round(8 * voxScale) + 3;
       for (let i = 0; i < screeN; i++) {
         const a = vrand() * Math.PI * 2, rr = hr * vrange(0.88, 1.0);
         const x = hx + Math.cos(a) * rr, z = hz + Math.sin(a) * rr;
-        const s = vrange(0.5, 1.1);
-        addVox(x, Math.max(0.2, hillY(hx, hz, hr, x, z)) + s * 0.25, z, s, s * 0.7, s, vpick([0x9aa1a6, 0x8d9299, 0xb0b6ba]), vrand() * 3);
+        const s = vrange(0.55, 1.15);
+        addVox(x, Math.max(0.2, hillY(hx, hz, hr, x, z)) + s * 0.25, z, s, s * 0.7, s, vpick([0x9aa1a6, 0x8d9299, 0xb2a692]), vrand() * 3);
       }
-      // 꽃 군락 2곳: 비탈에 색 덩어리를 만든다
+      // 언덕 비탈 꽃 군락 2곳 + 풀 포기
       for (let pi = 0; pi < 2; pi++) {
         const a0 = vrand() * Math.PI * 2, rr0 = hr * vrange(0.3, 0.55);
         const cx = hx + Math.cos(a0) * rr0, cz = hz + Math.sin(a0) * rr0;
-        const fn = 7 + (vrand() * 5 | 0);
+        const fn = 5 + (vrand() * 4 | 0);
         for (let i = 0; i < fn; i++) {
-          const x = cx + vrange(-2.4, 2.4), z = cz + vrange(-2.4, 2.4);
+          const x = cx + vrange(-2.2, 2.2), z = cz + vrange(-2.2, 2.2);
           const y = hillY(hx, hz, hr, x, z);
           if (y > 0.5) hillFlower(x, z, y);
         }
       }
-      // 풀 포기: 비탈 곳곳에 밝은 초록 결을 넣는다
-      const tuftHN = Math.round(14 * voxScale);
+      const tuftHN = Math.round(10 * voxScale);
       for (let i = 0; i < tuftHN; i++) {
         const a = vrand() * Math.PI * 2, rr = hr * vrange(0.25, 0.85);
         const x = hx + Math.cos(a) * rr, z = hz + Math.sin(a) * rr;
         const y = hillY(hx, hz, hr, x, z);
         if (y > 0.3) hillTuft(x, z, y);
       }
-      voxSink = voxList; // 언덕 소나무는 배경 장식으로 고정한다 (복셀 수가 너무 많아진다)
+      voxSink = voxList;
       const np = 3 + (vrand() * 3 | 0);
       for (let i = 0; i < np; i++) {
         const a = vrand() * Math.PI * 2, rr = hr * vrange(0.2, 0.62);
@@ -1288,106 +1447,247 @@
       }
     }
     voxSink = voxList;
-    // 초원 곳곳: 덤불·풀·꽃·버섯·조약돌·지면 패치
-    const bushN = Math.round(26 * voxScale);
-    for (let i = 0; i < bushN; i++) { const p = voxScatter(4, 40); if (p) voxBush(p[0], p[1], vrange(0.8, 1.4)); }
-    const tuftN = Math.round(340 * voxScale);
-    for (let i = 0; i < tuftN; i++) { const p = voxScatter(2.5, 55); if (p) voxTuft(p[0], p[1]); }
-    const flowerN = Math.round(150 * voxScale);
-    for (let i = 0; i < flowerN; i++) { const p = voxScatter(2, 45); if (p) voxFlower(p[0], p[1]); }
-    // 꽃 군락: 몇 군데는 무더기로 피운다
-    const clusterN = Math.round(8 * voxScale);
+    // 초원 곳곳: 덤불·풀·들꽃·버섯·조약돌·지면 패치 (전경 화단 주변 들꽃 노이즈는 줄이고 자연 군락으로 정돈)
+    const bushN = Math.round(30 * voxScale);
+    for (let i = 0; i < bushN; i++) { const p = voxScatter(5, 42); if (p) voxBush(p[0], p[1], vrange(0.85, 1.45)); }
+    const tuftN = Math.round(320 * voxScale);
+    for (let i = 0; i < tuftN; i++) { const p = voxScatter(3.5, 55); if (p) voxTuft(p[0], p[1]); }
+    const flowerN = Math.round(80 * voxScale);
+    for (let i = 0; i < flowerN; i++) { const p = voxScatter(10, 48); if (p) voxFlower(p[0], p[1]); }
+    // 자연 꽃 군락: 초원 중·원경에 무더기로 피워 전경 화단과 역할을 나눈다
+    const clusterN = Math.round(9 * voxScale);
     for (let i = 0; i < clusterN; i++) {
-      const c = voxScatter(3, 42); if (!c) continue;
-      const m = 6 + (vrand() * 5 | 0);
+      const c = voxScatter(11, 44); if (!c) continue;
+      const m = 6 + (vrand() * 4 | 0);
       for (let j = 0; j < m; j++) voxFlower(c[0] + vrange(-0.9, 0.9), c[1] + vrange(-0.9, 0.9));
     }
-    const mushN = Math.round(22 * voxScale);
-    for (let i = 0; i < mushN; i++) { const p = voxScatter(3, 40); if (p) voxMushroom(p[0], p[1], vrange(0.8, 1.3)); }
-    const pebN = Math.round(220 * voxScale);
-    for (let i = 0; i < pebN; i++) { const p = voxScatter(2, 58); if (p) voxPebble(p[0], p[1]); }
-    const patchN = Math.round(320 * voxScale);
-    for (let i = 0; i < patchN; i++) { const p = voxScatter(2, 60); if (p) voxPatch(p[0], p[1]); }
-    // 흙길 위 징검돌: 길을 따라 번갈아 놓는다
-    for (let i = 0; i < pathPtsV.length - 1; i++) {
-      const x0 = pathPtsV[i][0], z0 = pathPtsV[i][1], x1 = pathPtsV[i + 1][0], z1 = pathPtsV[i + 1][1];
-      const len = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(1, Math.floor(len / 1.05));
-      const nx = -(z1 - z0) / len, nz = (x1 - x0) / len;
-      for (let sIdx = 0; sIdx <= steps; sIdx++) {
-        const t = sIdx / steps, off = sIdx % 2 ? 0.42 : -0.42;
-        addVox(x0 + (x1 - x0) * t + nx * off, 0.055, z0 + (z1 - z0) * t + nz * off,
-          vrange(0.5, 0.66), 0.09, vrange(0.42, 0.55), vpick([0xb0a08a, 0x9c8d76, 0xc0b198]), vrand() * 3);
+    // 버섯: 초원 군락 + 나무·바위·울타리 근처 포인트 배치
+    const mushN = Math.round(16 * voxScale);
+    for (let i = 0; i < mushN; i++) { const p = voxScatter(5, 40); if (p) voxMushroom(p[0], p[1], vrange(0.85, 1.25)); }
+    [[-12.6, 2.4], [-7.4, 4.8], [5.8, 6.2], [-15.2, -5.2], [15.5, -1.2], [-3.2, -18.5]].forEach(([mx, mz]) => {
+      voxMushroom(mx, mz, vrange(0.95, 1.25));
+    });
+    const pebN = Math.round(200 * voxScale);
+    for (let i = 0; i < pebN; i++) { const p = voxScatter(3, 56); if (p) voxPebble(p[0], p[1]); }
+    const patchN = Math.round(280 * voxScale);
+    for (let i = 0; i < patchN; i++) { const p = voxScatter(3, 58); if (p) voxPatch(p[0], p[1]); }
+
+    // 흙길 위 징검돌 + 길 가장자리 낮은 테두리 돌 (메인 길 + 석탑 지선)
+    function dressRoad(pts, halfW, withEdge) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const x0 = pts[i][0], z0 = pts[i][1], x1 = pts[i + 1][0], z1 = pts[i + 1][1];
+        const len = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(1, Math.floor(len / 1.0));
+        const nx = -(z1 - z0) / len, nz = (x1 - x0) / len;
+        const ry = Math.atan2(x1 - x0, z1 - z0);
+        for (let sIdx = 0; sIdx <= steps; sIdx++) {
+          const t = sIdx / steps, off = sIdx % 2 ? 0.36 : -0.36;
+          const bx = x0 + (x1 - x0) * t, bz = z0 + (z1 - z0) * t;
+          addVox(bx + nx * off, 0.055, bz + nz * off,
+            vrange(0.56, 0.74), 0.08, vrange(0.46, 0.62), vpick([0xb8aa94, 0xa3957f, 0xc7bba4, 0x9ea3a8]), ry + vrange(-0.18, 0.18));
+          if (withEdge && sIdx % 2 === 0) {
+            const side = (sIdx % 4 === 0) ? 1 : -1;
+            const ex = bx + nx * side * (halfW + 0.14), ez = bz + nz * side * (halfW + 0.14);
+            addVox(ex, 0.08, ez, vrange(0.24, 0.36), vrange(0.12, 0.18), vrange(0.24, 0.36), vpick([0xa8a59b, 0x95989c, 0xbab4a4]), vrand() * 3);
+          }
+        }
       }
     }
-    // ===== 화단: 흙 베드 + 돌 테두리 + 색 띠 꽃밭 — 정돈된 형태로 한눈에 읽히게 =====
+    dressRoad(pathPts, 1.08, true);
+    dressRoad(towerPathPts, 0.85, true);
+
+    // ===== 장면 중심 소품 (집 · 석탑 · 갈림길 · 랜턴 기둥 · 우물 · 울타리) — 정적 voxList + 발광 코어 1 InstancedMesh =====
+    const glowList = [];
+    function addGlow(x, y, z, sx, sy, sz) { glowList.push({ x, y, z, sx, sy, sz }); }
+    // 나무 랜턴 기둥
+    function voxLanternPost(x, z, ry) {
+      const cosR = Math.cos(ry || 0), sinR = Math.sin(ry || 0);
+      const L = (lx, lz) => [x + lx * cosR - lz * sinR, z + lx * sinR + lz * cosR];
+      addVox(x, 0.14, z, 0.44, 0.28, 0.44, 0x95999d, ry); // 돌 받침
+      addVox(x, 1.25, z, 0.2, 2.2, 0.2, 0x6b492b, ry);    // 기둥
+      const arm = L(0.28, 0); addVox(arm[0], 2.25, arm[1], 0.68, 0.14, 0.14, 0x6b492b, ry); // 가로대
+      const lan = L(0.52, 0);
+      addVox(lan[0], 2.12, lan[1], 0.08, 0.16, 0.08, 0x454a50, ry); // 고리
+      addVox(lan[0], 2.02, lan[1], 0.36, 0.08, 0.36, 0x4a4f54, ry); // 뚜껑
+      addGlow(lan[0], 1.84, lan[1], 0.24, 0.28, 0.24);              // 따뜻한 발광 등불
+      addVox(lan[0], 1.66, lan[1], 0.32, 0.08, 0.32, 0x4a4f54, ry); // 바닥
+    }
+    // 나무 표지판 (갈림길: 집 ↔ 석탑)
+    function voxSignpost(x, z) {
+      addVox(x, 0.12, z, 0.42, 0.24, 0.42, 0x999ea2, 0.2);
+      addVox(x, 0.95, z, 0.18, 1.7, 0.18, 0x6b492b, 0.1);
+      addVox(x - 0.34, 1.5, z - 0.14, 0.85, 0.26, 0.09, 0x9e7144, 0.38);  // 집 방향 화살판
+      addVox(x + 0.38, 1.22, z - 0.1, 0.88, 0.26, 0.09, 0x8f643a, -0.45); // 석탑 방향 화살판
+    }
+    // 돌 화로 (석탑 입구 양쪽)
+    function voxBrazier(x, z) {
+      addVox(x, 0.16, z, 0.92, 0.32, 0.92, 0x8b9096, 0);
+      addVox(x, 0.56, z, 0.64, 0.52, 0.64, 0x7b8188, 0);
+      addVox(x, 0.92, z, 0.86, 0.24, 0.86, 0x6b7076, 0);
+      addVox(x, 1.08, z, 0.56, 0.14, 0.56, 0x3b2a20, 0);
+      addGlow(x, 1.22, z, 0.44, 0.24, 0.44);
+      addGlow(x, 1.38, z, 0.24, 0.22, 0.24);
+    }
+    // 작은 돌 우물 (집 마당 왼쪽)
+    function voxWell(x, z) {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        addVox(x + Math.cos(a) * 0.72, 0.4, z + Math.sin(a) * 0.72, 0.56, 0.8, 0.44, vpick([0x9aa0a6, 0x858b92, 0xaab0b5]), -a);
+      }
+      addVox(x, 0.32, z, 1.05, 0.12, 1.05, 0x3c7fb8, 0); // 수면
+      addVox(x - 0.78, 1.35, z, 0.18, 1.5, 0.18, 0x6e4b2c, 0);
+      addVox(x + 0.78, 1.35, z, 0.18, 1.5, 0.18, 0x6e4b2c, 0);
+      addVox(x, 1.48, z, 1.45, 0.12, 0.12, 0x8b623b, 0);
+      // 작은 박공 지붕
+      addVox(x, 2.2, z + 0.45, 2.1, 0.16, 1.05, 0xb5502e, 0);
+      addVox(x, 2.2, z - 0.45, 2.1, 0.16, 1.05, 0xb5502e, 0);
+      addVox(x, 2.48, z, 2.2, 0.24, 0.6, 0x9c4224, 0);
+    }
+    // 나무 통 + 상자 + 장작 더미 + 벤치
+    function voxBarrel(x, z) {
+      addVox(x, 0.44, z, 0.58, 0.88, 0.58, 0x8b5d36, 0.3);
+      addVox(x, 0.26, z, 0.62, 0.08, 0.62, 0x52575e, 0.3);
+      addVox(x, 0.64, z, 0.62, 0.08, 0.62, 0x52575e, 0.3);
+    }
+    function voxCrate(x, z, s, ry) {
+      addVox(x, 0.42 * s, z, 0.84 * s, 0.84 * s, 0.84 * s, 0xa17345, ry || 0);
+      addVox(x, 0.42 * s, z, 0.88 * s, 0.14 * s, 0.88 * s, 0x74502e, ry || 0);
+    }
+    function voxBench(x, z, ry) {
+      const cosR = Math.cos(ry || 0), sinR = Math.sin(ry || 0);
+      const L = (lx, lz) => [x + lx * cosR - lz * sinR, z + lx * sinR + lz * cosR];
+      addVox(x, 0.46, z, 1.65, 0.12, 0.52, 0x98693e, ry);
+      const p1 = L(-0.62, 0), p2 = L(0.62, 0);
+      addVox(p1[0], 0.22, p1[1], 0.18, 0.44, 0.46, 0x6b492b, ry);
+      addVox(p2[0], 0.22, p2[1], 0.18, 0.44, 0.46, 0x6b492b, ry);
+      const bk = L(0, -0.22);
+      addVox(bk[0], 0.78, bk[1], 1.65, 0.28, 0.1, 0x8a5e35, ry);
+    }
+    function voxFirewood(x, z) {
+      for (let row = 0; row < 3; row++) {
+        const n = 4 - row;
+        for (let i = 0; i < n; i++) {
+          addVox(x + (i - (n - 1) * 0.5) * 0.26, 0.12 + row * 0.21, z, 0.22, 0.2, 0.78, vpick([0x7a5432, 0x8c623b, 0x664528]), 0.08);
+        }
+      }
+      addVox(x + 0.9, 0.26, z + 0.25, 0.42, 0.52, 0.42, 0x855c38, 0.4); // 장작 패는 그루터기
+    }
+    // 장식 울타리 구간 (물리 울타리와 겹치지 않게 마당 경계 연장)
+    function voxFenceSpan(x0, z0, x1, z1, posts) {
+      const ry = Math.atan2(x1 - x0, z1 - z0);
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      for (let i = 0; i <= posts; i++) {
+        const t = i / posts;
+        const px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t;
+        addVox(px, 0.48, pz, 0.18, 0.96, 0.18, 0x7d5532, ry);
+        addVox(px, 0.99, pz, 0.22, 0.07, 0.22, 0x94683e, ry);
+      }
+      addVox((x0 + x1) / 2, 0.74, (z0 + z1) / 2, 0.1, 0.13, len, 0x986b42, ry);
+      addVox((x0 + x1) / 2, 0.38, (z0 + z1) / 2, 0.1, 0.13, len, 0x986b42, ry);
+    }
+
+    // 집 앞 디딤판 + 석탑 앞 돌마당
+    addVox(HX, 0.06, HZ + 3.4, 2.2, 0.12, 1.3, 0xb2ada1, 0);
+    addVox(TX, 0.06, TZ + 3.2, 3.6, 0.12, 1.8, 0x9da2a8, 0);
+    addVox(TX, 0.14, TZ + 2.6, 2.4, 0.12, 0.7, 0x8b9198, 0);
+
+    // 갈림길 표지판 + 랜턴 기둥 5개
+    voxSignpost(-2.6, 2.6);
+    voxLanternPost(2.8, 9.6, Math.PI);
+    voxLanternPost(-5.6, 1.8, 0.2);
+    voxLanternPost(HX - 4.4, HZ + 4.4, 0.1);
+    voxLanternPost(HX + 4.6, HZ + 4.4, Math.PI - 0.1);
+    voxLanternPost(8.2, -11.4, -0.5);
+
+    // 집 마당 소품: 우물, 장작더미, 통·상자, 벤치, 마당 울타리 연장
+    voxWell(HX - 6.0, HZ + 2.8);
+    voxFirewood(HX - 4.4, HZ - 0.8);
+    voxBarrel(HX + 4.3, HZ + 0.9);
+    voxBarrel(HX + 4.9, HZ + 0.3);
+    voxCrate(HX + 4.5, HZ - 0.6, 0.95, 0.18);
+    voxBench(-5.8, -5.5, 1.25);
+    voxFenceSpan(-8.4, 9.2, -6.5, 6.4, 2);
+    voxFenceSpan(-13.8, -7.2, -16.8, -7.8, 2);
+
+    // 석탑 주변 소품: 입구 돌 화로 2개, 낮은 석조 경계석, 보급 상자
+    voxBrazier(TX - 3.0, TZ + 3.1);
+    voxBrazier(TX + 3.0, TZ + 3.1);
+    voxCrate(TX - 3.7, TZ + 0.5, 1.0, 0.2);
+    voxCrate(TX - 4.3, TZ - 0.4, 0.78, -0.3);
+    voxBarrel(TX + 3.6, TZ + 0.8);
+    // 석탑 광장 석조 볼라드
+    [[TX - 4.4, TZ + 4.2], [TX + 4.4, TZ + 4.2], [TX - 4.4, TZ + 1.8], [TX + 4.4, TZ + 1.8]].forEach(([bx, bz]) => {
+      addVox(bx, 0.38, bz, 0.46, 0.76, 0.46, 0x8f959c, 0);
+      addVox(bx, 0.8, bz, 0.54, 0.12, 0.54, 0xa7adb3, 0);
+    });
+
+    // ===== 화단: 돌 테두리 + 짙은 흙 + 잎 쿠션 + 계단식 색 띠 꽃밭 — 시작 시점에서 색 띠 화단으로 뚜렷이 읽히게 =====
     function voxFlowerBed(cx, cz, w, d, palette, ry) {
       const cosR = Math.cos(ry || 0), sinR = Math.sin(ry || 0);
       const L = (lx, lz) => [cx + lx * cosR - lz * sinR, cz + lx * sinR + lz * cosR];
-      // 흙 베드 (살짝 솟은 진한 흙)
-      const soilN = Math.ceil(w / 0.55), soilM = Math.ceil(d / 0.55);
+      // 흙 베드 + 초록 잎 쿠션 (꽃 사이 빈틈이 회색/땅으로 비치지 않게 채운다)
+      const soilN = Math.ceil(w / 0.75), soilM = Math.ceil(d / 0.75);
       for (let i = 0; i < soilN; i++) for (let j = 0; j < soilM; j++) {
         const p = L(-w / 2 + (i + 0.5) * (w / soilN), -d / 2 + (j + 0.5) * (d / soilM));
-        addVox(p[0], 0.07, p[1], w / soilN + 0.03, 0.14, d / soilM + 0.03, vpick([0x6e4f30, 0x7a5a36, 0x634628, 0x5a3d24, 0x7d4a2d]), ry);
+        addVox(p[0], 0.09, p[1], w / soilN + 0.04, 0.18, d / soilM + 0.04, vpick([0x694a2c, 0x745433, 0x5c4025]), ry);
+        addVox(p[0], 0.25, p[1], w / soilN + 0.02, 0.16, d / soilM + 0.02, vpick([0x3b7a2f, 0x488c3a, 0x356e2b]), ry);
       }
-      // 돌 테두리 (밝은 회색 큐브를 빙 둘러, 예전보다 높여 윤곽을 또렷하게)
-      const stepB = 0.42;
+      // 밝은 석회암 돌 테두리 (화단 윤곽을 초원 위에서 깔끔히 분리)
+      const stepB = 0.46;
       const bxN = Math.ceil(w / stepB), bzN = Math.ceil(d / stepB);
       for (let i = 0; i <= bxN; i++) {
         const lx = -w / 2 - 0.2 + i * ((w + 0.4) / bxN);
-        let p = L(lx, -d / 2 - 0.2); addVox(p[0], 0.15, p[1], 0.42, 0.3, 0.42, vpick([0xb0b6ba, 0x9aa1a6, 0xc3c9cd]), vrand() * 3);
-        p = L(lx, d / 2 + 0.2); addVox(p[0], 0.15, p[1], 0.42, 0.3, 0.42, vpick([0xb0b6ba, 0x9aa1a6, 0xc3c9cd]), vrand() * 3);
+        let p = L(lx, -d / 2 - 0.2); addVox(p[0], 0.17, p[1], 0.44, 0.34, 0.44, vpick([0xcac6ba, 0xb8b4a8, 0xd6d2c7]), ry);
+        p = L(lx, d / 2 + 0.2); addVox(p[0], 0.17, p[1], 0.44, 0.34, 0.44, vpick([0xcac6ba, 0xb8b4a8, 0xd6d2c7]), ry);
       }
       for (let j = 1; j < bzN; j++) {
         const lz = -d / 2 - 0.2 + j * ((d + 0.4) / bzN);
-        let p = L(-w / 2 - 0.2, lz); addVox(p[0], 0.15, p[1], 0.42, 0.3, 0.42, vpick([0xb0b6ba, 0x9aa1a6, 0xc3c9cd]), vrand() * 3);
-        p = L(w / 2 + 0.2, lz); addVox(p[0], 0.15, p[1], 0.42, 0.3, 0.42, vpick([0xb0b6ba, 0x9aa1a6, 0xc3c9cd]), vrand() * 3);
+        let p = L(-w / 2 - 0.2, lz); addVox(p[0], 0.17, p[1], 0.44, 0.34, 0.44, vpick([0xcac6ba, 0xb8b4a8, 0xd6d2c7]), ry);
+        p = L(w / 2 + 0.2, lz); addVox(p[0], 0.17, p[1], 0.44, 0.34, 0.44, vpick([0xcac6ba, 0xb8b4a8, 0xd6d2c7]), ry);
       }
-      // 꽃: 줄(띠)마다 한 가지 색으로 촘촘히 — 멀리서도 색 띠가 보인다
-      const rows = Math.max(2, Math.floor(d / 0.62));
+      // 연속 색 띠 꽃 군집: 가로 방향으로 팔레트 수만큼 뚜렷한 색 띠를 나누고,
+      // 뒤쪽 줄로 갈수록 살짝 높여(계단식) 시작 시점 눈높이(y=1.7)에서 색 띠 전체가 정면으로 읽히게 한다.
+      const rows = Math.max(2, Math.floor(d / 0.56));
+      const per = Math.max(6, Math.floor(w / 0.44));
       for (let rI = 0; rI < rows; rI++) {
-        const lz = rows === 1 ? 0 : -d / 2 + 0.35 + (d - 0.7) * (rI / (rows - 1));
-        const per = Math.max(3, Math.floor(w / 0.5));
+        const rowT = rows === 1 ? 0.5 : rI / (rows - 1); // 0 = 뒤(-z), 1 = 앞(+z)
+        const lz = -d / 2 + 0.34 + (d - 0.68) * rowT;
+        const slopeH = (1 - rowT) * 0.2; // 뒤쪽 줄이 0.2m 더 높아 시야에서 색 띠 면적이 두 배로 보인다
         for (let i = 0; i < per; i++) {
-          const lx = -w / 2 + 0.35 + (w - 0.7) * (per === 1 ? 0.5 : i / (per - 1)) + vrange(-0.09, 0.09);
-          if (Math.abs(lx) < 0.42 && Math.abs(lz) < 0.42) continue; // 가운데는 돌등 자리
-          const p = L(lx, lz + vrange(-0.09, 0.09));
-          // 색 띠는 화단의 가로 방향으로 나눈다: 예전처럼 깊이 방향 줄마다 색을 바꾸면 정면(시작 시점)에서는
-          // 줄들이 한 선으로 겹쳐 색이 뒤섞인 점으로만 보였다. 이제 정면에서 색 덩어리가 나란히 보인다.
-          const col = palette[Math.min(palette.length - 1, Math.floor(i / per * palette.length))];
-          const tall = (i % 4 === 2); // 네 송이마다 한 송이는 키 큰 포인트 꽃
-          const h = tall ? vrange(0.62, 0.8) : vrange(0.34, 0.52);
-          const hs = tall ? 0.4 : 0.31; // 꽃 머리를 키워 이웃 꽃과 이어진 띠로 보이게 (개수는 그대로)
-          addVox(p[0], 0.14 + h / 2, p[1], 0.055, h, 0.055, 0x3f7d33);
-          addVox(p[0], 0.14 + h + 0.07, p[1], hs, hs * 0.75, hs, col, vrand() * 3);
-          addVox(p[0], 0.14 + h + 0.075, p[1], hs * 0.45, hs * 0.85, hs * 0.45, 0xfff3b0);
-          if (vrand() < 0.55) { const lp = L(lx + 0.14, lz + 0.1); addVox(lp[0], 0.2, lp[1], 0.16, 0.05, 0.1, 0x558f3e, vrand() * 3); }
+          const bandIdx = Math.min(palette.length - 1, Math.floor((i / per) * palette.length));
+          const col = palette[bandIdx];
+          const lx = -w / 2 + 0.32 + (w - 0.64) * (i / (per - 1)) + vrange(-0.04, 0.04);
+          const p = L(lx, lz + vrange(-0.04, 0.04));
+          const baseY = 0.36 + slopeH + vrange(-0.03, 0.05);
+          // 1단 꽃송이 쿠션 (옆 꽃과 틈 없이 이어져 색 띠를 형성)
+          addVox(p[0], baseY + 0.11, p[1], 0.44, 0.22, 0.42, col, ry + vrange(-0.15, 0.15));
+          // 2단 봉우리 + 밝은 꽃술 포인트 (복셀 질감 유지)
+          const tall = (i + rI) % 2 === 0;
+          addVox(p[0], baseY + (tall ? 0.28 : 0.22), p[1], tall ? 0.28 : 0.22, tall ? 0.18 : 0.13, tall ? 0.28 : 0.22, col, vrand() * 3);
+          if (tall) addVox(p[0], baseY + 0.34, p[1], 0.11, 0.09, 0.11, 0xfff5c0, ry);
         }
       }
-      // 모서리 나무 기둥 + 가운데 돌등 — 화단의 윤곽과 중심점을 만든다
+      // 모서리 나무 기둥 (화단 윤곽 고정)
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx2, sz2]) => {
         const p = L(sx2 * (w / 2 + 0.2), sz2 * (d / 2 + 0.2));
-        addVox(p[0], 0.32, p[1], 0.3, 0.64, 0.3, 0x74502e, ry);
-        addVox(p[0], 0.68, p[1], 0.36, 0.1, 0.36, 0x8a6136, ry);
+        addVox(p[0], 0.34, p[1], 0.28, 0.68, 0.28, 0x704c2c, ry);
+        addVox(p[0], 0.72, p[1], 0.35, 0.09, 0.35, 0x8b6137, ry);
       });
-      { const p = L(0, 0);
-        addVox(p[0], 0.26, p[1], 0.4, 0.24, 0.4, 0x8d9299, ry);
-        addVox(p[0], 0.48, p[1], 0.2, 0.24, 0.2, 0x7c838a, ry);
-        addVox(p[0], 0.66, p[1], 0.26, 0.14, 0.26, 0xffd98a, ry); }
       // 모서리 덤불 장식
-      const c1 = L(-w / 2 - 0.55, -d / 2 - 0.55); voxBush(c1[0], c1[1], 0.75);
-      const c2 = L(w / 2 + 0.55, d / 2 + 0.55); voxBush(c2[0], c2[1], 0.75);
+      const c1 = L(-w / 2 - 0.58, -d / 2 - 0.55); voxBush(c1[0], c1[1], 0.72);
+      const c2 = L(w / 2 + 0.58, d / 2 + 0.55); voxBush(c2[0], c2[1], 0.72);
     }
-    // 집 앞 양쪽 화단 + 석탑 앞 화단 + 스폰 옆 화단 — 전부 파괴 가능 복셀로 만든다
+    // 전경 길가 양쪽 화단 + 집 앞 양쪽 화단 + 석탑 앞 화단 — 전부 파괴 가능 복셀(dvoxList)
     voxSink = dvoxList;
-    voxFlowerBed(HX - 2.1, HZ + 4.1, 4.2, 1.9, [0xff5d7a, 0xffd23e, 0xff9d3c], 0);
-    voxFlowerBed(HX + 2.4, HZ + 4.1, 3.8, 1.9, [0xffffff, 0xc58aff, 0x7ab8ff], 0);
-    voxFlowerBed(TX, TZ + 4.3, 5.0, 2.0, [0xffd23e, 0xff5d7a, 0xffffff], 0);
-    // 네 번째 화단은 스폰 옆(3.6, 13.6)에서 길가(0, 4.6)로 옮겼다: 예전 자리는 시작 시점에서 화면 가장자리에 걸리거나
-    // (세로 화면에서는) 아예 시야 밖이었다. 크기·꽃 수는 그대로라 파괴 카운터는 변하지 않는다.
-    voxFlowerBed(0, 4.6, 3.4, 1.6, [0xff9d3c, 0xff5d7a], 0.2);
-    voxBush(HX - 4.6, HZ + 3.4, 1); voxBush(HX + 4.6, HZ + 3.2, 1.1);
-    voxBush(TX - 3.6, TZ + 3.4, 1.1); voxBush(TX + 3.7, TZ - 3.3, 1);
-    voxBush(-6.8, 3.4, 0.9); voxBush(5.4, 12.5, 1);
+    voxFlowerBed(HX - 2.3, HZ + 4.3, 4.4, 2.0, [0xe83b5c, 0xffc82e, 0xff7629], 0);
+    voxFlowerBed(HX + 2.5, HZ + 4.3, 4.0, 2.0, [0xfff8e7, 0xb26bff, 0x529dff], 0);
+    voxFlowerBed(TX, TZ + 4.5, 5.4, 2.1, [0xffc82e, 0xe83b5c, 0xfff8e7], 0);
+    // 시작 시점 전경 오른쪽 메인 색 띠 화단 (PC·모바일 모두 중앙 전경에서 즉시 읽힘)
+    voxFlowerBed(1.3, 5.2, 4.8, 2.0, [0xe83b5c, 0xffc82e, 0xff7629], 0.16);
+    // 시작 시점 전경 왼쪽 길가 색 띠 화단 (PC 전경 좌우 균형 + 차가운 색 띠 대비)
+    voxFlowerBed(-6.8, 7.8, 3.6, 1.6, [0x529dff, 0xfff8e7, 0xb26bff], -0.22);
+    voxBush(HX - 4.9, HZ + 3.4, 1.0); voxBush(HX + 4.9, HZ + 3.2, 1.1);
+    voxBush(TX - 3.8, TZ + 3.8, 1.0); voxBush(TX + 3.9, TZ - 3.3, 1.0);
+    voxBush(-7.8, 3.2, 0.9); voxBush(5.4, 12.2, 1.0);
     voxSink = voxList;
 
     // 복셀 전체를 InstancedMesh 하나로 합쳐 그린다 (드로우 콜 1회)
@@ -1415,6 +1715,37 @@
     voxMesh.receiveShadow = true;
     voxMesh.frustumCulled = false;
     scene.add(voxMesh);
+
+    // 랜턴·화로 발광 코어 (InstancedMesh 1회 드로우콜)
+    if (glowList.length > 0) {
+      const glowMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(1, 1, 1),
+        new THREE.MeshStandardMaterial({ color: 0xffe094, emissive: 0xff9a2e, emissiveIntensity: 1.65, roughness: 0.35 }),
+        glowList.length);
+      const d = new THREE.Object3D();
+      for (let i = 0; i < glowList.length; i++) {
+        const g = glowList[i];
+        d.position.set(g.x, g.y, g.z);
+        d.rotation.set(0, 0, 0);
+        d.scale.set(g.sx, g.sy, g.sz);
+        d.updateMatrix();
+        glowMesh.setMatrixAt(i, d.matrix);
+      }
+      glowMesh.instanceMatrix.needsUpdate = true;
+      glowMesh.frustumCulled = false;
+      scene.add(glowMesh);
+    }
+
+    // 계측용 읽기 전용 스냅샷 (게임플레이·물리에 영향 없음)
+    window.__worldMetrics = () => ({
+      voxCount: voxList.length,
+      dvoxCount: dvoxList.length,
+      cloudVoxCount: cloudVoxels.length,
+      glowVoxCount: glowList.length,
+      piecesCount: pieces.length,
+      calls: renderer.info.render.calls,
+      tris: renderer.info.render.triangles,
+    });
     /* ---------------- 언덕·화단 파괴 가능 복셀 (dvox) ----------------
        언덕 표면·화단 복셀은 voxSink를 dvoxList로 바꿔 따로 모았다.
        Rust 코어가 아닌 JS 간이 물리로 움직인다: 정지 상태에서는 스스로 무너지지 않고,
@@ -4120,11 +4451,8 @@
         camera.rotation.x = player.pitch;
         camera.rotation.z = shake > 0.001 && !cleave.on ? (Math.random() - 0.5) * shake * 0.03 : 0;
 
-        // 구름 이동
-        for (const cl of clouds) {
-          cl.position.x += dt * 0.55;
-          if (cl.position.x > 110) cl.position.x = -110;
-        }
+        // 구름 이동 (InstancedMesh 1회 갱신)
+        updateCloudMesh(dt);
 
         // 토스트
         if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) toastEl.classList.remove('show'); }
