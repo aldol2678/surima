@@ -77,7 +77,6 @@ function bodyInputs(C) {
   }
   return out;
 }
-const RESULT = { fly: 0, impact: 1, rest: 2 };
 // make(입력) → { step(h) → 0|1|2, get() → [X3, Q4, V3, W3, impact] }
 function runBodies(inputs, make) {
   return inputs.map(inp => {
@@ -89,10 +88,20 @@ function runBodies(inputs, make) {
     return { name: inp.name, cols: 14, input: inp, points };
   });
 }
+// 저장된 입력을 게임과 같은 길로 넣는다: 조각을 등록하고 → 덩어리로 묶고 → 한 스텝씩 움직인다
+function rustBodies(e) {
+  return (inp) => {
+    e.clearPieces();
+    inp.parts.forEach((p, i) => { const at = [...p.c, 0, 0, 0, 1]; e.setPiece(i, [...at, ...p.h, p.m, 1, 1, 1, ...at, 0, 0, 0, 0, 0, 0]); });
+    const id = e.newChunk(inp.parts.map((p, i) => i), inp.verts, inp.sup, inp.V, inp.W);
+    return { step: (h) => { e.stepChunks(h); return e.chunkGet(id, 14); }, get: () => Array.from({ length: 14 }, (_, f) => e.chunkGet(id, f)) };
+  };
+}
+// 기준값을 저장할 때만 쓴다: babf763의 index.html에 있던 JS 강체
 function jsBodies(dir) {
   const m = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').match(/\/\* CLEAVE-CORE-BEGIN[\s\S]*?\*\/([\s\S]*?)\/\* CLEAVE-CORE-END \*\//);
-  const C = new Function(m[1] + '\nreturn CleaveCore;')();
-  return { C, make: (i) => { const b = C.makeBody(i.parts, i.verts, i.sup, i.V, i.W); return { step: (h) => RESULT[C.stepBody(b, h)], get: () => [...b.X, ...b.Q, ...b.V, ...b.W, b.impact] }; } };
+  const C = new Function(m[1] + '\nreturn CleaveCore;')(), result = { fly: 0, impact: 1, rest: 2 };
+  return { C, make: (i) => { const b = C.makeBody(i.parts, i.verts, i.sup, i.V, i.W); return { step: (h) => result[C.stepBody(b, h)], get: () => [...b.X, ...b.Q, ...b.V, ...b.W, b.impact] }; } };
 }
 
 (async () => {
@@ -127,7 +136,7 @@ function jsBodies(dir) {
   const base = store.load('core');
   for (const sc of CORE) report(sc.name, [store.compare(base.scenarios.find(b => b.name === sc.name), runCore(e, sc))]);
   const body = store.load('body');
-  const now = runBodies(body.scenarios.map(s => s.input), jsBodies(ROOT).make);
+  const now = runBodies(body.scenarios.map(s => s.input), rustBodies(e));
   report(`덩어리 강체 ${now.length}개`, body.scenarios.map((b, i) => store.compare(b, now[i])));
   if (bad) fail(`${bad}건이 기준값과 다름`);
   console.log(`기준값과 일치 (허용 오차 ${store.TOL}, house.wasm ${bytes.length} B ${sha.slice(0, 8)}…, export ${EXPECTED.length}개)`);

@@ -26,7 +26,7 @@ const med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1], f = (x) => x.
     const rows = [];
     for (let i = 0; i < REP; i++) rows.push(await p.evaluate(async (s) => {
       const frames = (n) => new Promise(r => { let k = 0; const g = () => (++k >= n ? r() : requestAnimationFrame(g)); requestAnimationFrame(g); });
-      if (!window.__steps) { window.__steps = []; const wrap = (e) => { const o = e.step.bind(e); e.step = (...a) => { const t = performance.now(), r = o(...a); __steps.push(performance.now() - t); return r; }; }; wrap(physEngine); }
+      if (!window.__steps) { window.__steps = []; const wrap = (e) => { const o = e.stepPieces.bind(e); e.stepPieces = (...a) => { const t = performance.now(), r = o(...a); __steps.push(performance.now() - t); return r; }; }; wrap(physEngine); }
       selectSpell(7); player.pos.set(s[0], 1.7, s[1]); player.vel.set(0, 0, 0); player.yaw = Math.atan2(s[0] - s[2], s[1] - s[4]); player.pitch = Math.atan2(s[3] - 1.7, Math.hypot(s[2] - s[0], s[4] - s[1]));
       await frames(6); __steps.length = 0; const g0 = performance.now(); await frames(8); const idleGap = (performance.now() - g0) / 8, idleStep = __steps.slice(), idle = perf.updateMs + perf.renderMs;
       const W = innerWidth, H = innerHeight; cleaveBegin(s[5] * W, s[6] * H, 'm'); cleaveMove(s[7] * W, s[8] * H); await frames(3);

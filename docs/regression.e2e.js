@@ -85,7 +85,7 @@ const GROUPS = {
   ],
   mix: [
     { name: '나는 덩어리를 다시 자르기', run: (L) => { const T = __T; T.look(...L); T.cut(0.67, 0.5, 0.33, 0.5); T.run(50); if (chunks.length !== 1) throw Error('덩어리 ' + chunks.length); T.cut(0.44, 0.1, 0.45, 0.8); T.run(200, '두 번째 뒤'); T.cut(0.2, 0.55, 0.8, 0.62); T.run(120, '세 번째 뒤'); T.reset(); }, arg: TOWER },
-    { name: '나는 덩어리에 증기 폭발, 잔해에 용암', run: (L) => { const T = __T; T.look(...L); T.cut(0.67, 0.5, 0.33, 0.5); T.run(45); T.cast(5, 6); if (chunks.length !== 1) throw Error('시전 전에 이미 풀림'); T.run(40, '맞은 뒤'); if (chunks.length) throw Error('덩어리가 풀리지 않음'); T.run(160); T.look(6, -4, 12, 0, -16); T.cast(7, 40); T.run(260, '용암 뒤'); if (!pieces.some(p => p.lift && p.mesh.scale.x < 0.6)) throw Error('녹은 잔해가 없음'); T.reset(); }, arg: TOWER },
+    { name: '나는 덩어리에 증기 폭발, 잔해에 용암', run: (L) => { const T = __T; T.look(...L); T.cut(0.67, 0.5, 0.33, 0.5); const rode = chunks[0].list; T.run(45); T.cast(5, 6); if (chunks.length !== 1) throw Error('시전 전에 이미 풀림'); T.run(40, '맞은 뒤'); if (chunks.length) throw Error('덩어리가 풀리지 않음'); T.run(160); T.look(6, -4, 12, 0, -16); T.cast(7, 40); T.run(260, '용암 뒤'); if (!rode.some(p => p.mesh.scale.x < 0.6)) throw Error('덩어리에서 풀려난 조각 중 녹은 것이 없음'); T.reset(); }, arg: TOWER },
     { name: '벌어지는 집에 불폭풍', run: (L) => { const T = __T; T.look(...L); T.cut(0.5, 0.13, 0.506, 0.9); T.run(4); player.pitch = -0.1; T.cast(6, 20); T.run(290, '뒤'); T.reset(); }, arg: [-10, 2, -10, 3, -14] },
     { name: '부서진 집을 가르기', run: (L) => { const T = __T; T.look(...L); T.cast(4, 80); T.run(70); T.cut(0.1, 0.55, 0.9, 0.5); T.run(200, '뒤'); T.reset(); }, arg: HOUSE },
   ],

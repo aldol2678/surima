@@ -1,5 +1,6 @@
 'use strict';
-// 가르기(Cleave) 절단 코어 단위 테스트. index.html의 CLEAVE-CORE 구간을 그대로 잘라 실행한다.
+// 가르기(Cleave) 절단 기하 단위 테스트. index.html의 CLEAVE-CORE 구간을 그대로 잘라 실행한다.
+// 덩어리 강체 시험은 구현과 함께 Rust로 옮겼다 (rust-core/src/body.rs, 같은 입력·같은 문턱).
 // Plain node, no dependencies. 하나라도 어긋나면 0이 아닌 코드로 끝난다.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -79,29 +80,4 @@ for (let i = 0; i < 4000; i++) {
 ok(worstOv < 1e-9, `상자 겹침 ${worstOv}`);
 console.log(`fitPair: ${boxes}쌍, 절단 축 겹침 최대 ${worstOv.toExponential(1)} (그냥 감싼 상자는 평균 ${(naive / boxes * 100).toFixed(0)}% 겹침)`);
 
-// 3) 덩어리 강체
-const col = (y0, y1, x = 0) => { const parts = [], verts = []; for (let y = y0; y < y1; y++) { parts.push({ m: 1, c: [x, y + 0.5, 0], h: [1, 0.5, 1] }); for (const X of [-1, 1]) for (const Y of [y, y + 1]) for (const Z of [-1, 1]) verts.push([x + X, Y, Z]); } return { parts, verts }; };
-const face = (y, x = 0) => [[x - 1, y, -1], [x + 1, y, -1], [x + 1, y, 1], [x - 1, y, 1]];
-function run(b, T) { let t = 0; const E = []; while (t < T) { const r = C.stepBody(b, C.SUBSTEP); t += C.SUBSTEP; for (const v of b.X.concat(b.V, b.Q)) ok(Number.isFinite(v), '강체 상태가 유한하지 않음'); E.push(b.X[1]); if (r !== 'fly') return { r, t, E }; } return { r: 'fly', t, E }; }
-{ // 받침 위에 가만히 놓인 덩어리는 미끄러지거나 가라앉지 않는다
-  const { parts, verts } = col(5, 9), b = C.makeBody(parts, verts, { n: [0, 1, 0], o: [0, 5, 0], lower: face(5), upper: face(5) }, [0, 0, 0], [0, 0, 0]);
-  const q = run(b, 3); ok(q.r === 'rest', '정지 덩어리: ' + q.r); ok(Math.hypot(b.X[0], b.X[1] - 7, b.X[2]) < 0.03, '정지 덩어리가 움직임 ' + b.X);
-}
-{ // 옆으로 밀린 덩어리는 받침을 벗어나며 기울고 땅에 부딪힌다. 받침 위에 있는 동안은 받침을 뚫지 않는다
-  const { parts, verts } = col(5, 9), b = C.makeBody(parts, verts, { n: [0, 1, 0], o: [0, 5, 0], lower: face(5), upper: face(5) }, [2.4, 0, 0], [0, 0, 0]);
-  let low = 9; while (b.sup && b.X[0] < 0.9) { C.stepBody(b, C.SUBSTEP); low = Math.min(low, b.X[1]); }
-  ok(low > 6.95, '받침을 뚫고 내려감 ' + low);
-  const q = run(b, 6); ok(q.r === 'impact', '낙하 결과: ' + q.r); ok(b.X[0] > 1, '밀린 방향으로 떨어지지 않음'); ok(Math.abs(b.Q[2]) > 0.1, '기울지 않고 떨어짐');
-}
-{ // 비스듬한 절단면(30°): 밀지 않아도 아래쪽으로 미끄러진다
-  const n = C.norm([Math.sin(Math.PI / 6), Math.cos(Math.PI / 6), 0]), src = C.boxPolys(1, 3, 1).map(f => ({ v: f.v.map(p => [p[0], p[1] + 6, p[2]]), cap: false }));
-  const r = C.split(src, n, C.dot(n, [0, 6, 0])), vs = C.uniqueVerts(r.pos), bb = C.bounds(r.pos), c = bb.lo.map((x, k) => (x + bb.hi[k]) / 2);
-  const b = C.makeBody([{ m: 1, c, h: bb.hi.map((x, k) => (x - bb.lo[k]) / 2) }], vs, { n, o: [0, 6, 0], lower: r.section, upper: r.section }, [0, 0, 0], [0, 0, 0]);
-  const q = run(b, 6); ok(q.r === 'impact' && b.X[0] > c[0] + 0.8, '비탈 미끄러짐 실패 ' + q.r + ' ' + b.X);
-}
-{ // 땅을 딛고 벌어지는 덩어리는 넘어가지 않고 멈춘다 (수직 절단)
-  const { parts, verts } = col(0, 2), b = C.makeBody(parts, verts, null, [2.1, 0, 0], [0, 0, -0.55]);
-  const q = run(b, 4); ok(q.r === 'rest', '벌어진 덩어리: ' + q.r); ok(b.X[0] > 0.15 && b.X[0] < 1.5, '이동 거리 ' + b.X[0]); ok(Math.min(...q.E) > 0.9, '땅에 파묻힘');
-}
-console.log('stepBody: 정지·미끄러짐 후 낙하·비탈·지면 벌어짐 모두 기대대로');
-console.log(`ALL PASS (${checks} checks)`);
+console.log(`이상 없음 (${checks} checks)`);

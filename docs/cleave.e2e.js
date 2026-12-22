@@ -78,7 +78,7 @@ async function open(browser, url, o = {}) {
       if (physEngine.blockCount() !== __first.length) d.push('엔진 블록 수 ' + physEngine.blockCount());
       pieces.forEach((p, i) => {
         if (p !== __first[i]) d.push(i + ' 다른 객체');
-        if (p.state !== 'static' || p.chunk || p.frag || p.disturbed || p.lift) d.push(i + ' 상태 ' + [p.state, !!p.chunk, !!p.frag, p.disturbed, p.lift]);
+        if (p.state !== 'static' || p.chunk || p.frag || p.disturbed) d.push(i + ' 상태 ' + [p.state, !!p.chunk, !!p.frag, p.disturbed]);
         const h = [...p.mesh.position.toArray(), ...p.mesh.quaternion.toArray(), ...p.mesh.scale.toArray()];
         if (h.some((x, k) => Math.abs(x - __home[i][k]) > 1e-9)) d.push(i + ' 위치');
         if (!p.mesh.parent) d.push(i + ' 장면에 없음');
@@ -292,5 +292,5 @@ async function open0(browser, url) { try { return await open(browser, url, { mut
     console.log(`  ${((Date.now() - t) / 1000).toFixed(1)}초`); await browser.close();
   }
   srv.close(); if (base) base.close();
-  console.log(failed ? `FAILED ${failed}/${checks}` : `ALL PASS (${checks} checks)`); process.exit(failed ? 1 : 0);
+  console.log(failed ? `FAILED ${failed}/${checks}` : `이상 없음 (${checks} checks)`); process.exit(failed ? 1 : 0);
 })();

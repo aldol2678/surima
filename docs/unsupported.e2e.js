@@ -71,7 +71,7 @@ const CASES = [
     const p = await open(base + 'ok');
     await p.waitForFunction(() => physReady, null, { polling: 50 }); ok(await p.evaluate(() => !document.getElementById('start-btn').disabled && document.getElementById('phys-fail').classList.contains('hidden')), '정상 환경에서 시작 버튼이 잠김');
     await p.click('#start-btn'); await p.waitForFunction(() => locked && started, null, { polling: 50 });
-    await p.evaluate(() => { const m = new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 7, 5, 1, 1, 102, 0, 0, 10, 5, 1, 3, 0, 0, 11])); physEngine.step = new WebAssembly.Instance(m).exports.f; });
+    await p.evaluate(() => { const m = new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 7, 5, 1, 1, 102, 0, 0, 10, 5, 1, 3, 0, 0, 11])); physEngine.stepPieces = new WebAssembly.Instance(m).exports.f; });
     await visible(p); await p.waitForFunction(() => !document.pointerLockElement, null, { polling: 50 }); const r = await read(p);
     ok(r.code === 'crashed' && r.shown && r.onTop && !r.started && !r.playing && !r.physReady, '도중에 멈춤: ' + JSON.stringify(r));
     ok(await p.evaluate(() => document.getElementById('pause-overlay').classList.contains('hidden')), '도중에 멈춤: 일시정지 화면이 겹침');
