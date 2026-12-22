@@ -4,123 +4,8 @@
      node docs/invasion.e2e.js idle tower      일부만: idle fire tower blast retry rules
    필요: playwright + chromium. 시계·난수·오디오를 고정하고 렌더를 건너뛰므로 같은 시드는 매번 같은 판이 된다.
    화면·버튼·터치로 끝까지 가는 확인은 invasion.play.js가 한다. */
-const http = require('node:http'), os = require('node:os'), fs = require('node:fs'), path = require('node:path');
-const { chromium } = require('playwright');
-const ROOT = path.join(__dirname, '..'), PICK = process.argv.slice(2), SEEDS = (process.env.SEEDS || "1,2,3,4,5,6,7,8,9,10").split(",").map(Number);
-
-const serve = () => new Promise(res => {
-  const s = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); fs.createReadStream(path.join(ROOT, 'index.html')).pipe(r); });
-  s.listen(0, '127.0.0.1', () => res({ url: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() }));
-});
-
-async function open(browser, url) {
-  const p = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage(); p.logs = [];
-  p.on('pageerror', e => p.logs.push('pageerror: ' + e.message));
-  p.on('console', m => { if (/error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text())) p.logs.push(m.text()); });
-  await p.addInitScript(() => {
-    window.AudioContext = window.webkitAudioContext = undefined;
-    localStorage.setItem('wizard-sandbox:gfx:v1', JSON.stringify({ v: 1, preset: 'low' }));
-    document.addEventListener('mousemove', e => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
-    window.setInterval = () => 0;
-    let vt = 1000, q = [], s = 7;
-    performance.now = () => vt;
-    window.requestAnimationFrame = f => { q.push(f); return q.length; };
-    Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    window.__seed = (x) => { s = x; };
-    window.__frame = () => { vt += 1000 / 60; const c = q; q = []; lastRenderTs = 1e15; c.forEach(f => f(vt)); };
-  });
-  await p.goto(url);
-  await p.waitForFunction(() => typeof physReady !== 'undefined' && physReady, null, { polling: 50 });
-  await p.click('#invade-btn'); await p.waitForFunction(() => locked, null, { polling: 50 });
-  // 마우스를 붙잡은 채로 두면 헤드리스 브라우저가 가짜 마우스 신호를 끝없이 보내 시험이 몇 배 느려진다 → 풀어 주고, 게임은 붙잡은 상태로 여기게 한다
-  await p.evaluate(async () => {
-    const off = new Promise(r => document.addEventListener('pointerlockchange', () => setTimeout(r, 0)));
-    document.exitPointerLock(); await off;
-    canvas.requestPointerLock = () => {}; // 다시 붙잡지 않는다
-    locked = playing = true; document.body.classList.add('playing'); pauseOverlay.classList.add('hidden');
-  });
-  await p.evaluate(() => {
-    const T = window.__T = {
-      frames(n, each) { for (let i = 0; i < n; i++) { if (each) each(i); __frame(); } },
-      start(seed) { __seed(seed); startInvasion(seed); },
-      // 판을 시작한다. bot은 매 프레임 불린다. 실제 진행은 Node 쪽이 advance를 나눠 부른다 (한 번에 다 돌리면 브라우저가 메모리를 돌려받지 못한다)
-      begin(seed, bot) { T.start(seed); T.bot = bot; T.n = 0; T.skipped = 0; T.last = ''; T.log = []; },
-      time: () => Math.round(run.stats.time + T.skipped),
-      // 아무것도 움직이지 않는 준비 시간은 건너뛴다: 적도, 움직이거나 타는 조각도, 날아가는 주문도 없으면 결과가 같다
-      quiet: () => run.phase === 'prep' && run.left > 0.1 && !run.foes.length && !projectiles.length && !chunks.length && !physSuspended && !pieces.some(p => p.state === 'active' || p.burning > 0),
-      advance(frames) {
-        for (let i = 0; i < frames; i++, T.n++) {
-          if (run.phase === 'won' || run.phase === 'lost') break;
-          if (T.n > 60 * 300) throw Error('5분이 지나도 판이 끝나지 않음');
-          if (T.n % 30 === 0 && T.quiet()) { T.skipped += run.left - 0.05; run.left = 0.05; }
-          if (T.bot) T.bot(T.n);
-          __frame();
-          const w = run.wave + run.phase;
-          if (w !== T.last) { T.last = w; T.log.push(`${run.phase === 'lost' ? '패배' : run.phase === 'won' ? '승리' : run.wave + (run.phase === 'prep' ? '준비' : '웨이브')} ${T.time()}초 집 ${Math.round(invasionWorld.integrity() * 100)}%`); }
-        }
-        return run.phase === 'won' || run.phase === 'lost' ? { phase: run.phase, wave: run.wave, time: T.time(), integrity: +invasionWorld.integrity().toFixed(3), stats: { ...run.stats }, log: T.log } : null;
-      },
-      sync() { scene.updateMatrixWorld(true); camera.updateMatrixWorld(true); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); },
-      aim(x, y, z) { const e = player.pos; player.yaw = Math.atan2(e.x - x, e.z - z); player.pitch = Math.atan2(y - e.y, Math.hypot(x - e.x, z - e.z)); },
-      look() { camera.rotation.order = 'YXZ'; camera.rotation.set(player.pitch, player.yaw, 0); camera.position.copy(player.pos); T.sync(); },
-      // 바라보는 곳을 지나는 대각선으로 가르기를 긋는다. down: 화면에서 선이 내려가는 쪽 (1 오른쪽, -1 왼쪽)
-      slash(down) {
-        T.look(); selectSpell(CLEAVE_IDX);
-        const W = innerWidth, H = innerHeight, r = 0.2 * H;
-        const ok = cleaveBegin(W / 2 - r, H / 2 - down * r, 't'); if (!ok) return false;
-        cleaveMove(W / 2 + r, H / 2 + down * r); __frame(); cleaveEnd(); __frame();
-        return true;
-      },
-      // 준비 시간에 탑 서쪽으로 걸어가 기다리다가, 북동 무리의 선두가 탑 10 m 안에 들면 탑을 북쪽으로 비스듬히 자른다
-      towerBot() {
-        T.cut = false;
-        return () => {
-          if (T.cut) return;
-          const dx = 2 - player.pos.x, dz = -18 - player.pos.z;
-          __T.aim(12, 3.4, -18);
-          if (Math.hypot(dx, dz) > 0.4) { T.walk(dx, dz); return; }
-          T.walk(0, 0);
-          if (run.foes.some(f => f.path === 'ne' && Math.hypot(f.x - 12, f.z + 18) < 10)) { T.cut = true; T.before = run.stats.crushed; T.cutAt = run.stats.time; T.at = [player.pos.x, player.pos.z]; T.slash(-1); }
-        };
-      },
-      // 집이 시야를 가리는가
-      blocked(f) {
-        const e = player.pos, dx = f.x - e.x, dz = f.z - e.z;
-        for (let t = 0.02; t < 0.98; t += 0.02) if (Math.abs(e.x + dx * t + 10) < 3.6 && Math.abs(e.z + dz * t + 14) < 3) return true;
-        return false;
-      },
-      walk(dx, dz) { // 조이스틱으로 걷는다 (세계 방향)
-        const l = Math.hypot(dx, dz), s = Math.sin(player.yaw), c = Math.cos(player.yaw);
-        joyVec.x = l ? (dx * c - dz * s) / l : 0; joyVec.y = l ? (dx * s + dz * c) / l : 0; joyVec.mag = l ? 0.9 : 0;
-      },
-      // 가장 가까운 적에게 불꽃탄만 쏘는 단순한 봇. 반쯤 차지해 쏘고 0.35초 쉰다. 우리 집이 맞는지는 신경 쓰지 않는다.
-      // move: 집이 시야를 가리면 집을 끼고 돌아 걷는다. 그 밖에는 서서 쏜다
-      fireBot(move = true, hold = 0.5) {
-        let rest = 0;
-        return () => {
-          rest -= 1 / 60;
-          let near = null, best = 1e9;
-          for (const f of run.foes) { const d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); if (d < best) { best = d; near = f; } }
-          T.walk(0, 0);
-          if (!near) { charging = false; charge = 0; return; }
-          const t = best / 46, dash = near.act === 'walk' || near.act === 'dash';
-          T.aim(near.x + (dash ? near.vx * t : 0), 0.5 + 1.25 * t * t, near.z + (dash ? near.vz * t : 0));
-          if (move && T.blocked(near)) {
-            const rx = player.pos.x + 10, rz = player.pos.z + 14, l = Math.hypot(rx, rz), side = Math.sign(rx * (near.z + 14) - rz * (near.x + 10)) || 1;
-            T.walk(-rz / l * side + rx / l * (11 - l) * 0.3, rx / l * side + rz / l * (11 - l) * 0.3);
-            return;
-          }
-          if (rest > 0) return;
-          if (!charging) { selectSpell(0); charging = true; charge = 0; return; }
-          if (charge < hold) return;
-          camera.rotation.order = 'YXZ'; camera.rotation.set(player.pitch, player.yaw, 0); T.sync();
-          charging = false; castSpell(0, charge); charge = 0; rest = 0.35;
-        };
-      },
-    };
-  });
-  return p;
-}
+const os = require('node:os'), { serve, launch, open } = require('./invasion.bot.js');
+const PICK = process.argv.slice(2), SEEDS = (process.env.SEEDS || "1,2,3,4,5,6,7,8,9,10").split(",").map(Number);
 
 const pct = (x) => (x * 100).toFixed(1) + '%';
 const loop = async (p, start, arg) => { // 판 하나를 끝까지
@@ -223,6 +108,20 @@ const JOBS = {
     return { ok: fresh && !same.length && z.heap - a.heap < 1 && slow < 3000,
       text: `누른 뒤 준비 시작까지 최대 ${slow} ms, JS 힙 ${rows.map(r => r.heap.toFixed(1)).join(' ')} MB, 지오메트리 ${a.geo}→${z.geo}, 텍스처 ${a.tex}→${z.tex}, 장면 ${a.scene}→${z.scene}, DOM ${a.dom}→${z.dom}${same.length ? ', 달라진 것: ' + same : ''}${fresh ? '' : ', 처음 상태가 아닌 판이 있음 ' + JSON.stringify(rows.map(r => [r.phase, r.wave, r.left, r.home, r.integrity]))}` };
   } }],
+  spells: [{ name: '주문 일곱이 모두 적을 맞히고, 풀차지 한 발에 우리 집이 버틴다', async run(p) {
+    const r = await p.evaluate(() => [0, 1, 2, 3, 4, 5, 6].map(n => {
+      // 적: 트인 풀밭에 떼 넷을 모아 세우고 한 발
+      __T.start(1); player.pos.set(1, 1.7, 4); run.left = 0.05; for (let i = 0; i < 120; i++) __frame();
+      const foes = run.foes.slice(0, 4); run.foes.length = 0; run.queue.length = 0; run.foes.push(...foes);
+      foes.forEach((f, i) => { f.x = 0.4 + (i % 2) * 1.2; f.z = -5 - (i >> 1) * 1.2; f.goal = null; }); for (let i = 0; i < 2; i++) __frame();
+      __T.aim(1, 0.5, -5.5); __T.look(); castSpell(n, 1); __T.frames(150);
+      const dead = foes.filter(f => f.dead).length, hurt = foes.filter(f => f.hp < 40).length;
+      // 집: 동쪽 벽에 한 발
+      __T.start(1); run.left = 1e6; player.pos.set(1, 1.7, -14); __T.aim(-7, 1.4, -14); __T.look(); castSpell(n, 1); __T.frames(60 * 9);
+      return { id: SPELLS[n].name, hurt, dead, drop: 1 - invasionWorld.integrity() };
+    }));
+    return { ok: r.every(x => x.hurt > 0), text: r.map(x => `${x.id}: 넷 중 ${x.dead} 쓰러짐·${x.hurt} 다침, 집 -${pct(x.drop)}`).join(' / ') };
+  } }],
   rules: [{ name: '게이지 · 재건 · 일시정지 · 자유 모드로', async run(p) {
     const bad = await p.evaluate(() => {
       const bad = [], ok = (c, m) => { if (!c) bad.push(m); };
@@ -270,10 +169,10 @@ const JOBS = {
 };
 
 async function worker(url, queue, done) {
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await launch();
   try {
     for (let job; (job = queue.shift());) {
-      const p = await open(browser, url), t = Date.now();
+      const p = await open(browser, url), t = Date.now(); await p.begin();
       const r = await job.run(p).catch(e => ({ ok: false, text: '멈춤: ' + e.message.split('\n').slice(0, 3).join(' ') }));
       if (p.logs.length) { r.ok = false; r.text += ' | 콘솔: ' + p.logs.slice(0, 3).join(' | '); }
       done.push({ ...job, ...r, ms: Date.now() - t });

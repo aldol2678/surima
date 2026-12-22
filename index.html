@@ -4097,6 +4097,8 @@
       return best;
     }
 
+    const pctOf = (x) => Math.floor(x * 100 + 1e-6); // 내림: 진 판에 '40%'가 뜨지 않게
+
     /* --- 규칙이 묻는 것 --- */
     const stands = (p) => !p.chunk && p.state !== 'resetting' && !p.charred && p.pos.distanceToSquared(p.home) <= 0.25;
     const _rm = new THREE.Matrix4();
@@ -4159,7 +4161,7 @@
       $('sub').textContent = won ? '세 번의 침략을 모두 버텼습니다.' : run.wave + '웨이브에서 집 온전도가 40% 아래로 떨어졌습니다.';
       $('waves').textContent = s.survived + ' / ' + InvasionRules.WAVES.length;
       $('kills').textContent = s.kills + '마리'; $('crushed').textContent = s.crushed + '마리';
-      $('biggest').textContent = s.biggest + '조각'; $('house').textContent = Math.round(run.integrity * 100) + '%';
+      $('biggest').textContent = s.biggest + '조각'; $('house').textContent = pctOf(run.integrity) + '%';
       pauseOverlay.classList.add('hidden'); $('overlay').classList.remove('hidden');
       if (document.pointerLockElement) document.exitPointerLock();
       $('again').focus({ preventScroll: true });
@@ -4299,7 +4301,7 @@
     }
     const _mark = new THREE.Vector3();
     function invasionHud() {
-      const prep = run.phase === 'prep', pct = Math.round(run.integrity * 100);
+      const prep = run.phase === 'prep', pct = pctOf(run.integrity);
       setText(invEl('wave'), run.wave + ' / ' + InvasionRules.WAVES.length + ' 웨이브');
       setText(invEl('state'), prep ? '준비 ' + Math.ceil(run.left) + '초' + (run.foes.length ? ' · 남은 적 ' + run.foes.length : '')
         : run.phase === 'wave' ? '적 ' + (run.foes.length + run.queue.length) + ' · ' + Math.ceil(run.left) + '초' : run.phase === 'won' ? '승리' : '패배');
