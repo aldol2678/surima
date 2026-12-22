@@ -64,11 +64,14 @@
 ```sh
 node docs/regression.test.js      # 코어·강체 (Node만, 약 1초)
 node docs/regression.e2e.js       # 게임 전체 (playwright + chromium, 약 1분)
+node docs/wind.e2e.js             # 바람칼이 맞은 곳만 베는지
 node docs/unsupported.e2e.js      # WASM을 못 쓰는 환경의 안내 화면
 node docs/cleave.test.js; node docs/cleave.e2e.js     # 가르기
 node rust-core/build.js --check   # 소스 빌드 == house.wasm == index.html 내장본인지 확인만
 node rust-core/build.js           # Rust를 고친 뒤: 시험 → 빌드 → house.wasm과 index.html 내장본 갱신
 ```
+
+일부러 결과를 바꿔 기준값을 새로 저장할 때는 `--rerecord`로 바뀔 시나리오를 지정한다. 지정하지 않은 것이 하나라도 달라졌으면 저장하지 않는다.
 
 `house.wasm`을 바이트까지 재현하려면 컴파일러가 같아야 해서 `rust-core/rust-toolchain.toml`에 1.99.1로 고정했다.
 
@@ -94,7 +97,8 @@ JS 폴백은 없앴다. 물리 코어가 준비되기 전에는 시작 버튼이
 | 엔진 전환 버튼 | 있음 | 없음 | 전환할 엔진이 없다 |
 | 코어 크기 | `house.wasm` 43,147 B (gzip 15,314 B) | 92,574 B (gzip 32,679 B) | JS에 있던 강체·조각 상태가 들어갔다. `fallback.js`와 JS 물리가 없어져 `index.html` 전체는 3,226,276 → 3,195,397 B로 줄었다 |
 
-플레이 결과(조각 위치·속도·상태, 카운터, 난수를 쓰는 순서)는 달라진 곳이 없다. 기준값 21개 시나리오와 매 틱 비트까지 같다.
+코어 전환으로 플레이 결과(조각 위치·속도·상태, 카운터, 난수를 쓰는 순서)가 달라진 곳은 없다. 기준값 21개 시나리오와 매 틱 비트까지 같다.
+그 뒤 바람칼 버그를 고쳐 바람칼만 달라졌고, 그 2개 시나리오의 기준값을 새로 저장했다. [`BUG_WIND.md`](BUG_WIND.md)
 
 ## 경계 비용: 조각마다 읽기 → 스냅샷 한 번
 
@@ -130,7 +134,6 @@ node docs/core.measure.js /기준본/폴더 .     # 두 폴더를 번갈아 재�
 - **언덕·화단 복셀 물리** (`stepDvox`·`dvoxExplode`·`dvoxPush`): 3,140개(모바일 2,169개)의 독립 낙하·튕김·수면. 조각 물리와 서로 부딪히지 않는 별도 계산이라 이번 범위(가르기 덩어리·재고정·지지 판정)에 넣지 않았다. **"물리가 전부 Rust"는 건물 조각에 한한 말이다.**
 - 발사체 비행과 명중 판정, 플레이어 이동, 토네이도·용암이 조각을 고르는 계산도 JS다.
 - **솔버의 조각 쌍 검사**: 가까운 쌍만 골라내면 한 틱이 크게 줄 여지가 있다. 처리 순서를 지키면 결과를 그대로 둘 수 있을 것으로 보이나 해 보지는 않았다.
-- **바람칼이 빈 땅에서도 모든 조각을 때리는 버그**: 확인했고 고치지 않았다. [`BUG_WIND.md`](BUG_WIND.md)
 
 ## 미검증
 

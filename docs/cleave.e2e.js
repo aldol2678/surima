@@ -251,8 +251,10 @@ async function mobile(browser, url) {
 
 // 기존 주문 7종: 차지 두 단계로 쏜 뒤의 조각 좌표를 뽑는다. 기준본이 있으면 같은 시드로 한 번 더 돌려 비교한다
 async function spells(browser, url, baseUrl) {
-  const run = async (u) => {
+  const run = async (u, old) => {
     const p = await open0(browser, u), out = [];
+    // 기준본의 바람칼에는 모든 조각을 때리는 버그가 있다(BUG_WIND.md). 중심을 복사해 넘겨 그 버그만 없애고 비교한다 → 그 밖의 차이는 그대로 드러난다
+    if (old) await p.evaluate(() => { const push = pushDirectional; pushDirectional = (center, ...a) => push(center.clone(), ...a); });
     for (const k of ONLY || [1, 2, 3, 4, 5, 6, 7]) for (const t of [6, 80]) {
       // 실시간 타이머가 난수 순서에 끼어들지 않게 시전부터 끝까지 한 번의 동기 실행으로 돈다. 6·7은 땅에 놓이는 주문이라 집 바닥을 겨눈다
       out.push(await p.evaluate(([k, t]) => {
@@ -271,7 +273,7 @@ async function spells(browser, url, baseUrl) {
   for (const r of a) ok(r.pos.length === 441 && (r.ch < 0.5 || r.cnt > 0), `주문 ${r.k} 차지 ${r.ch}: 날아간 조각 ${r.cnt}`);
   console.log('  주문:차지:카운터 ' + a.map(r => `${r.k}:${r.ch}:${r.cnt}`).join(' '));
   if (!baseUrl) { console.log('  (BASE_DIR가 없어 기준본 비교는 건너뜀)'); return; }
-  const b = await run(baseUrl); let diff = 0;
+  const b = await run(baseUrl, true); let diff = 0;
   a.forEach((r, i) => { const n = r.pos.filter((x, j) => x !== b[i].pos[j]).length; diff += n; ok(n === 0 && r.cnt === b[i].cnt && r.ch === b[i].ch, `주문 ${r.k} 차지 ${r.ch}: 기준본과 다른 조각 ${n}개, 카운터 ${r.cnt}/${b[i].cnt}`); });
   console.log(`  기준본 비교: ${a.length}회 × 441조각, 좌표가 다른 조각 ${diff}개`);
 }

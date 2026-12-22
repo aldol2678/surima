@@ -2592,8 +2592,7 @@
     function pushDirectional(center, dir, radius, power, upAdd) {
       breakChunksNear(center, radius);
       for (const p of pieces) {
-        _v1.copy(p.pos).sub(center);
-        const d = _v1.length();
+        const d = p.pos.distanceTo(center); // center가 공용 임시 벡터(_v1)일 수 있다: 여기서 _v1에 쓰면 거리가 0이 된다
         if (d > radius + p.radius) continue;
         disturb(p);
         if (physSuspended) continue;
