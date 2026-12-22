@@ -1,6 +1,6 @@
-/* Hand-made Rust->WebAssembly facade, ABI version 2 (no wasm-bindgen).
+/* Hand-made Rust->WebAssembly facade, ABI version 3 (no wasm-bindgen).
  * Every physics rule runs inside house.wasm; only numbers cross the boundary.
- * Exposes the same API shape as fallback.js. One world per wasm instance.
+ * One world per wasm instance. Failures carry a `code` so the page can say why the game cannot run.
  */
 (function (root, factory) {
   const api = factory();
@@ -8,16 +8,27 @@
   root.HouseWasmCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const ABI_VERSION = 2;
+  const ABI_VERSION = 3;
   const EXPECTED = ['tw_abi_version', 'tw_init', 'tw_step', 'tw_block_count', 'tw_block_get',
-    'tw_impulse', 'tw_reset', 'tw_layout', 'tw_explode', 'tw_knockback', 'tw_erupt', 'tw_set_block'];
+    'tw_impulse', 'tw_reset', 'tw_layout', 'tw_explode', 'tw_knockback', 'tw_erupt', 'tw_set_block',
+    'tw_buf', 'tw_pieces_clear', 'tw_piece_set', 'tw_piece_hull', 'tw_piece_scale', 'tw_piece_place', 'tw_piece_disturb', 'tw_supports',
+    'tw_pieces_step', 'tw_pieces_calm', 'tw_pieces_reset', 'tw_snapshot',
+    'tw_chunk_new', 'tw_chunk_drop', 'tw_chunk_release', 'tw_chunks_step', 'tw_chunk_get'];
+
+  // code: unsupported (no WebAssembly) | load (could not fetch) | corrupt (not a valid module) | blocked (CSP) | version (wrong ABI)
+  const fail = (code, message) => Object.assign(Error(message), { code });
 
   function makeFacade(wasm) {
-    if (!wasm || typeof wasm.tw_abi_version !== 'function') throw Error('WASM missing: tw_abi_version');
-    for (const name of EXPECTED) if (typeof wasm[name] !== 'function') throw Error('WASM missing: ' + name);
+    if (!wasm || typeof wasm.tw_abi_version !== 'function') throw fail('version', 'WASM missing: tw_abi_version');
+    for (const name of EXPECTED) if (typeof wasm[name] !== 'function') throw fail('version', 'WASM missing: ' + name);
     const abi = wasm.tw_abi_version();
-    if (abi !== ABI_VERSION) throw Error('Rust WASM ABI mismatch: got ' + abi + ', want ' + ABI_VERSION);
+    if (abi !== ABI_VERSION) throw fail('version', 'Rust WASM ABI mismatch: got ' + abi + ', want ' + ABI_VERSION);
+    if (!wasm.memory || !(wasm.memory.buffer instanceof ArrayBuffer)) throw fail('version', 'WASM missing: memory');
     wasm.tw_init();
+    let memory = new Float64Array(wasm.memory.buffer);
+    // Lists cross the boundary through one f64 scratch buffer
+    const send = (nums) => { const at = wasm.tw_buf(nums.length); new Float64Array(wasm.memory.buffer, at, nums.length).set(nums); };
+    const NONE = [0, 0, 0];
     return {
       mode: 'RUST_WASM',
       abiVersion: () => wasm.tw_abi_version(),
@@ -33,19 +44,58 @@
       explode: (cx, cy, cz, radius, power) => wasm.tw_explode(cx, cy, cz, radius, power),
       knockback: (dx, dy, dz, power) => wasm.tw_knockback(dx, dy, dz, power),
       erupt: (cx, cz, radius, power) => wasm.tw_erupt(cx, cz, radius, power),
+
+      // Pieces: what the page shows. Piece i is always block i.
+      clearPieces: () => wasm.tw_pieces_clear(),
+      /** nums: home 3, home quat xyzw 4, half 3, mass, scale 3, pos 3, quat xyzw 4, velocity 3, state, disturbed, lift */
+      setPiece: (i, nums) => { send(nums); wasm.tw_piece_set(i >>> 0); },
+      setHull: (i, points) => { send(points.flat()); wasm.tw_piece_hull(i >>> 0, points.length); },
+      setScale: (i, x, y, z) => wasm.tw_piece_scale(i >>> 0, x, y, z),
+      placePiece: (i) => wasm.tw_piece_place(i >>> 0),
+      disturb: (i) => wasm.tw_piece_disturb(i >>> 0),
+      /** lists[i]: the pieces that hold up piece i; -1 / -2 = a removed piece that had collapsed / was still standing */
+      setSupports: (lists) => { send(lists.flatMap(l => [l.length, ...l])); wasm.tw_supports(lists.length); },
+      stepPieces: (dt) => wasm.tw_pieces_step(dt),
+      calmPieces: () => wasm.tw_pieces_calm(),
+      resetPieces: () => wasm.tw_pieces_reset(),
+      /** Calls fn(m, at) for each piece that changed since the last call. m[at]: piece number, then pos 3, quat xyzw 4,
+       *  velocity 3, state, disturbed. One boundary crossing however many pieces changed. fn must not call the engine. */
+      eachChanged: (fn) => {
+        const at = wasm.tw_snapshot() / 8;
+        if (memory.buffer !== wasm.memory.buffer) memory = new Float64Array(wasm.memory.buffer); // growing the memory detaches the old view
+        for (let k = 0, n = memory[at]; k < n; k++) fn(memory, at + 1 + k * 13);
+      },
+
+      // Chunks: pieces cut loose by Cleave that move as one rigid body.
+      /** pieces: piece numbers, corners: world points, sup: cut face { n, o, lower: [points], upper: [points] } or null. Returns the id. */
+      newChunk: (pieces, corners, sup, V, W) => {
+        const { n, o, lower, upper } = sup || { n: NONE, o: NONE, lower: [], upper: [] };
+        send([V, W, n, o, pieces, ...corners, ...lower, ...upper].flat());
+        return wasm.tw_chunk_new(pieces.length, corners.length, lower.length, upper.length);
+      },
+      dropChunk: (id) => wasm.tw_chunk_drop(id),
+      /** random: called three times per piece */
+      releaseChunk: (id, pieces, spread, random) => { send(Array.from({ length: pieces * 3 }, () => random())); wasm.tw_chunk_release(id, spread); },
+      stepChunks: (dt) => wasm.tw_chunks_step(dt),
+      chunkGet: (id, field) => wasm.tw_chunk_get(id, field >>> 0),
     };
   }
 
   /** Browser loader: fetch + WebAssembly.instantiate, no import object needed. Throws on any failure. */
   async function load(url) {
-    if (typeof WebAssembly !== 'object') throw Error('WebAssembly is not available');
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw Error('fetch ' + url + ' -> HTTP ' + res.status);
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (typeof WebAssembly !== 'object') throw fail('unsupported', 'WebAssembly is not available');
+    let bytes, instance;
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw Error('HTTP ' + res.status);
+      bytes = new Uint8Array(await res.arrayBuffer());
+    } catch (e) { throw fail('load', 'fetch ' + url.slice(0, 48) + ' -> ' + e.message); }
     if (bytes.length < 8 || bytes[0] !== 0x00 || bytes[1] !== 0x61 || bytes[2] !== 0x73 || bytes[3] !== 0x6d) {
-      throw Error(url + ' is not a WebAssembly binary');
+      throw fail('corrupt', url.slice(0, 48) + ' is not a WebAssembly binary');
     }
-    const { instance } = await WebAssembly.instantiate(bytes, {});
+    // CSP and a broken module are both reported as CompileError; browsers name the policy in the message
+    try { ({ instance } = await WebAssembly.instantiate(bytes, {})); }
+    catch (e) { throw fail(/unsafe-eval|content security policy|\bCSP\b/i.test(e.message) ? 'blocked' : 'corrupt', e.message); }
     return makeFacade(instance.exports);
   }
 

@@ -1,25 +1,42 @@
 //! Browser-facing C ABI for wasm32-unknown-unknown (no wasm-bindgen).
-//! Numbers only cross the boundary: no pointers, no strings, no JS objects.
-//! ABI version 2 (v1 was the pilot's 12-block tower, no rotation).
+//! Only numbers cross the boundary: no strings, no JS objects. Lists go through
+//! one f64 scratch buffer that the caller fills right before the call (`tw_buf`),
+//! and the shown state comes back as one f64 block (`tw_snapshot`).
+//!
+//! Two layers share one world. The block functions drive the bare solver and are
+//! what the stored baselines pin down. The piece/chunk functions are what the
+//! game runs on; piece `i` is always block `i`.
+//!
+//! ABI version 3: pieces and chunks moved here from index.html.
+//! (v2: blocks only, v1: the pilot's 12-block tower without rotation.)
+pub mod body;
+pub mod game;
 pub mod physics;
 
+use body::{Outcome, V3};
+use game::{Game, Piece, Support};
 use physics::World;
 use std::cell::RefCell;
 
 thread_local! {
-    static WORLD: RefCell<World> = RefCell::new(World::new());
+    static GAME: RefCell<Game> = RefCell::new(Game::new());
+    static BUF: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
+    static SNAPSHOT: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
+}
+fn game<R>(f: impl FnOnce(&mut Game) -> R) -> R {
+    GAME.with(|g| f(&mut g.borrow_mut()))
 }
 fn world<R>(f: impl FnOnce(&mut World) -> R) -> R {
-    WORLD.with(|w| f(&mut w.borrow_mut()))
+    game(|g| f(&mut g.world))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_abi_version() -> u32 {
-    2
+    3
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_init() {
-    world(|w| *w = World::new());
+    game(|g| *g = Game::new());
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_step(dt: f64) {
@@ -67,9 +84,13 @@ pub extern "C" fn tw_reset() {
 }
 /// kind: 0 = 12-block tower (pilot baseline), 1 = house + tower (110 blocks),
 /// 2 = flat 21x21 field (441 blocks, game scale). Unknown kind rebuilds the house.
+/// These are bare blocks, so any pieces and chunks are dropped.
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_layout(kind: u32) {
-    world(|w| w.layout(kind));
+    game(|g| {
+        g.clear();
+        g.world.layout(kind);
+    });
 }
 /// Radial explosion: blocks within radius of (cx,cy,cz) are pushed away + up.
 #[unsafe(no_mangle)]
@@ -87,7 +108,6 @@ pub extern "C" fn tw_erupt(cx: f64, cz: f64, radius: f64, power: f64) {
     world(|w| w.erupt(cx, cz, radius, power));
 }
 /// Set (or append, when i == block count) one block with its home pose.
-/// Used by the game integration to load its own 441-piece layout.
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_set_block(
     i: u32,
@@ -103,4 +123,200 @@ pub extern "C" fn tw_set_block(
     hz: f64,
 ) {
     world(|w| w.set_block(i as usize, x, y, z, qw, qx, qy, qz, hx, hy, hz));
+}
+
+/* ---- pieces and chunks ---- */
+
+/// Reads the scratch buffer front to back. Reading past the end yields zeros.
+struct Reader<'a>(&'a [f64]);
+impl Reader<'_> {
+    fn num(&mut self) -> f64 {
+        match self.0.split_first() {
+            Some((v, rest)) => {
+                self.0 = rest;
+                *v
+            }
+            None => 0.0,
+        }
+    }
+    fn arr<const N: usize>(&mut self) -> [f64; N] {
+        std::array::from_fn(|_| self.num())
+    }
+    fn points(&mut self, n: u32) -> Vec<V3> {
+        (0..n).map(|_| self.arr()).collect()
+    }
+}
+fn with_buf<R>(f: impl FnOnce(&mut Game, Reader) -> R) -> R {
+    BUF.with(|b| game(|g| f(g, Reader(&b.borrow()))))
+}
+
+/// Make the scratch buffer hold `len` numbers and return its address. The address
+/// is only good until the next `tw_*` call that takes data or grows the memory.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_buf(len: u32) -> *mut f64 {
+    BUF.with(|b| {
+        let mut b = b.borrow_mut();
+        b.clear();
+        b.resize(len as usize, 0.0);
+        b.as_mut_ptr()
+    })
+}
+/// Remove every piece, chunk and block.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pieces_clear() {
+    game(|g| g.clear());
+}
+/// Set (or append, when i == piece count) one piece and put its block where the piece is shown.
+/// buf: home 3, home quat xyzw 4, half 3, mass, scale 3, shown pos 3, shown quat xyzw 4, velocity 3,
+/// state, disturbed, lift = 27 numbers. Hull and supports start empty.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_piece_set(i: u32) {
+    with_buf(|g, mut r| {
+        let p = Piece {
+            home: r.arr(),
+            home_q: r.arr(),
+            half: r.arr(),
+            mass: r.num(),
+            scale: r.arr(),
+            pos: r.arr(),
+            q: r.arr(),
+            vel: r.arr(),
+            state: r.num() as u32,
+            disturbed: r.num() != 0.0,
+            lift: r.num() != 0.0,
+            ..Piece::default()
+        };
+        g.set_piece(i as usize, p);
+    });
+}
+/// Corners of the shown shape before scaling. buf: n points.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_piece_hull(i: u32, n: u32) {
+    with_buf(|g, mut r| {
+        if let Some(p) = g.pieces.get_mut(i as usize) {
+            p.hull = r.points(n);
+        }
+    });
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_piece_scale(i: u32, x: f64, y: f64, z: f64) {
+    game(|g| {
+        if let Some(p) = g.pieces.get_mut(i as usize) {
+            p.scale = [x, y, z];
+        }
+    });
+}
+/// Put the block back where the piece is shown, full size and at rest.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_piece_place(i: u32) {
+    game(|g| {
+        if (i as usize) < g.pieces.len() {
+            g.place(i as usize, 1.0);
+        }
+    });
+}
+/// Mark a piece as touched by a spell, so it is no longer pinned to its home.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_piece_disturb(i: u32) {
+    game(|g| {
+        if let Some(p) = g.pieces.get_mut(i as usize) {
+            p.disturbed = true;
+        }
+    });
+}
+/// Which pieces hold up which. buf, for pieces 0..n: count, then that many piece numbers;
+/// -1 = a removed piece that had collapsed, -2 = a removed piece that was still standing.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_supports(n: u32) {
+    with_buf(|g, mut r| {
+        for p in g.pieces.iter_mut().take(n as usize) {
+            let count = r.num() as usize;
+            p.supports = (0..count)
+                .map(|_| match r.num() {
+                    -1.0 => Support::Removed(true),
+                    -2.0 => Support::Removed(false),
+                    j => Support::Piece(j as usize),
+                })
+                .collect();
+        }
+    });
+}
+/// One frame: solver, then shown poses, then pinning untouched pieces.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pieces_step(dt: f64) {
+    game(|g| g.step(dt));
+}
+/// Clear every disturbed mark (the page starts to rewind the world).
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pieces_calm() {
+    game(|g| g.calm());
+}
+/// Put every piece back home and drop the chunks (the rewind is over). Disturbed marks stay.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pieces_reset() {
+    game(|g| g.reset());
+}
+/// Everything the page has to redraw: the pieces that changed since the last snapshot, in order.
+/// Returns the address of [count, then count records of 13 numbers]: piece number, pos 3,
+/// quat xyzw 4, velocity 3, state, disturbed. Good until the next `tw_*` call.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_snapshot() -> *const f64 {
+    SNAPSHOT.with(|s| {
+        let mut s = s.borrow_mut();
+        game(|g| g.snapshot(&mut s));
+        s.as_ptr()
+    })
+}
+
+/// Turn pieces into one rigid chunk and return its id (0 = rejected).
+/// buf: velocity 3, spin 3, cut normal 3, point on the cut 3, then the piece numbers, then the
+/// world-space points: all corners, lower cut section, upper cut section.
+/// Without a lower and an upper section the chunk has no cut face to rest on.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_chunk_new(pieces: u32, corners: u32, lower: u32, upper: u32) -> u32 {
+    with_buf(|g, mut r| {
+        let (v, w, n, o) = (r.arr(), r.arr(), r.arr(), r.arr());
+        let list: Vec<usize> = (0..pieces).map(|_| r.num() as usize).collect();
+        let (corners, lower, upper) = (r.points(corners), r.points(lower), r.points(upper));
+        let sup = (!lower.is_empty() && !upper.is_empty()).then_some((n, o, &lower[..], &upper[..]));
+        g.new_chunk(&list, &corners, sup, v, w)
+    })
+}
+/// Forget a chunk; its pieces stay where they are.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_chunk_drop(id: u32) {
+    game(|g| {
+        g.drop_chunk(id);
+    });
+}
+/// Break a chunk up into moving pieces. buf: 3 random numbers in 0..1 per piece.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_chunk_release(id: u32, spread: f64) {
+    with_buf(|g, r| g.release_chunk(id, spread, r.0));
+}
+/// Move every chunk by one frame. Returns how many hit the ground or came to rest and must be released.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_chunks_step(dt: f64) -> u32 {
+    game(|g| g.step_chunks(dt) as u32)
+}
+/// field: 0-2 centre of mass, 3-6 quat xyzw, 7-9 velocity, 10-12 spin, 13 impact speed,
+/// 14 outcome of the last step (0 flying, 1 hit the ground, 2 at rest). Unknown id/field returns 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_chunk_get(id: u32, field: u32) -> f64 {
+    game(|g| {
+        let Some(c) = g.chunk(id) else { return 0.0 };
+        match field {
+            0..=2 => c.body.x[field as usize],
+            3..=6 => c.body.q[field as usize - 3],
+            7..=9 => c.body.v[field as usize - 7],
+            10..=12 => c.body.w[field as usize - 10],
+            13 => c.body.impact,
+            14 => match c.outcome {
+                Outcome::Fly => 0.0,
+                Outcome::Impact => 1.0,
+                Outcome::Rest => 2.0,
+            },
+            _ => 0.0,
+        }
+    })
 }

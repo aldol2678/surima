@@ -1,0 +1,5 @@
+# house.wasm을 바이트까지 재현하려면 컴파일러 버전이 같아야 한다 (house.wasm의 producers 구간에 적힌 버전)
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+targets = ["wasm32-unknown-unknown"]

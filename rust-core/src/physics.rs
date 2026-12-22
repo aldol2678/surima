@@ -11,9 +11,8 @@
 //! overlap at rest and a sphere model blows the stack apart. The 0.72 sphere
 //! radius is kept as a helper for the integration, not used in the solver.
 //!
-//! `fallback.js` mirrors this file operation by operation — only + - * / and
-//! comparisons plus `sqrt`, in the same order — so both engines produce
-//! identical f64 results. Do not "simplify" one side without the other.
+//! Results are pinned to stored f64 baselines (docs/regression.test.js), so do
+//! not reorder arithmetic here: a different last bit changes how a house falls.
 
 pub const GRAV: f64 = 16.5;
 pub const DT: f64 = 1.0 / 60.0;
@@ -177,8 +176,7 @@ fn aabb_half(b: &Block) -> (f64, f64, f64) {
 /// average offset of all corners within 0.01 of it. A flat block rests on
 /// four corners, whose average is centred under the block, so a resting
 /// block gets no spurious torque; a tilted block rests on one corner and
-/// gets the correct rocking torque. Iteration order is fixed and mirrored
-/// in fallback.js.
+/// gets the correct rocking torque. Iteration order is fixed.
 fn lowest_corners(b: &Block) -> (f64, f64, f64, f64) {
     let mut corners = [(0.0, 0.0, 0.0); 8];
     let mut min_y = f64::INFINITY;
