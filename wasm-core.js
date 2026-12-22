@@ -1,4 +1,4 @@
-/* Hand-made Rust->WebAssembly facade, ABI version 3 (no wasm-bindgen).
+/* Hand-made Rust->WebAssembly facade, ABI version 4 (no wasm-bindgen).
  * Every physics rule runs inside house.wasm; only numbers cross the boundary.
  * One world per wasm instance. Failures carry a `code` so the page can say why the game cannot run.
  */
@@ -8,12 +8,13 @@
   root.HouseWasmCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const ABI_VERSION = 3;
+  const ABI_VERSION = 4;
   const EXPECTED = ['tw_abi_version', 'tw_init', 'tw_step', 'tw_block_count', 'tw_block_get',
     'tw_impulse', 'tw_reset', 'tw_layout', 'tw_explode', 'tw_knockback', 'tw_erupt', 'tw_set_block',
     'tw_buf', 'tw_pieces_clear', 'tw_piece_set', 'tw_piece_hull', 'tw_piece_scale', 'tw_piece_place', 'tw_piece_disturb', 'tw_supports',
     'tw_pieces_step', 'tw_pieces_calm', 'tw_pieces_reset', 'tw_snapshot',
-    'tw_chunk_new', 'tw_chunk_drop', 'tw_chunk_release', 'tw_chunks_step', 'tw_chunk_get'];
+    'tw_chunk_new', 'tw_chunk_drop', 'tw_chunk_release', 'tw_chunks_step', 'tw_chunk_get',
+    'tw_durability', 'tw_piece_tough', 'tw_piece_wear', 'tw_damage_sphere', 'tw_take_crush', 'tw_out'];
 
   // code: unsupported (no WebAssembly) | load (could not fetch) | corrupt (not a valid module) | blocked (CSP) | version (wrong ABI)
   const fail = (code, message) => Object.assign(Error(message), { code });
@@ -28,6 +29,7 @@
     let memory = new Float64Array(wasm.memory.buffer);
     // Lists cross the boundary through one f64 scratch buffer
     const send = (nums) => { const at = wasm.tw_buf(nums.length); new Float64Array(wasm.memory.buffer, at, nums.length).set(nums); };
+    const out = (n) => n ? Array.from(new Float64Array(wasm.memory.buffer, wasm.tw_out(), n)) : [];
     const NONE = [0, 0, 0];
     return {
       mode: 'RUST_WASM',
@@ -78,6 +80,16 @@
       releaseChunk: (id, pieces, spread, random) => { send(Array.from({ length: pieces * 3 }, () => random())); wasm.tw_chunk_release(id, spread); },
       stepChunks: (dt) => wasm.tw_chunks_step(dt),
       chunkGet: (id, field) => wasm.tw_chunk_get(id, field >>> 0),
+
+      // Durability and crush: off unless the page turns them on (invasion mode)
+      setDurability: (on) => wasm.tw_durability(on ? 1 : 0),
+      setTough: (i, tough, guard) => wasm.tw_piece_tough(i >>> 0, tough, guard),
+      /** Wears one piece down. own: the player's own spell. Returns true when the piece is loose. */
+      wear: (i, damage, own) => wasm.tw_piece_wear(i >>> 0, damage, own ? 1 : 0) === 1,
+      /** Wears down the pieces in a sphere and blasts the loose ones. Returns the numbers of the pieces that broke. */
+      damageSphere: (cx, cy, cz, radius, damage, power, own) => out(wasm.tw_damage_sphere(cx, cy, cz, radius, damage, power, own ? 1 : 0)),
+      /** targets: [id, x, y, z (feet), radius, height] each. Returns the crush damage for each target. */
+      takeCrush: (targets) => { if (!targets.length) return []; send(targets.flat()); wasm.tw_take_crush(targets.length); return out(targets.length); },
     };
   }
 

@@ -33,7 +33,7 @@
 
 나중에 매 프레임 자르는 주문이 생기거나 물리 없이 서버에서 절단을 재현해야 하면 다시 따져 볼 만하다.
 
-### ABI v3
+### ABI v4
 
 문자열이나 객체는 넘기지 않는다. 길이가 있는 자료는 f64 버퍼 하나(`tw_buf`)에 써 두고 바로 다음 호출이 읽는다. 함수별 설명은 `rust-core/src/lib.rs`에 있다.
 
@@ -42,7 +42,10 @@
 | 블록 (v2와 같음. 기준값 비교가 이것으로 솔버를 직접 돌린다) | `tw_abi_version` `tw_init` `tw_step` `tw_block_count` `tw_block_get` `tw_impulse` `tw_reset` `tw_layout` `tw_explode` `tw_knockback` `tw_erupt` `tw_set_block` |
 | 조각 | `tw_pieces_clear` `tw_piece_set` `tw_piece_hull` `tw_piece_scale` `tw_piece_place` `tw_piece_disturb` `tw_supports` `tw_pieces_step` `tw_pieces_calm` `tw_pieces_reset` `tw_snapshot` |
 | 덩어리 | `tw_chunk_new` `tw_chunk_drop` `tw_chunk_release` `tw_chunks_step` `tw_chunk_get` |
+| 침략 (v4에서 추가. 켜지 않으면 계산이 v3와 비트까지 같다) | `tw_durability` `tw_piece_tough` `tw_piece_wear` `tw_damage_sphere` `tw_take_crush` `tw_out` |
 | 버퍼 | `tw_buf` |
+
+침략용 함수: `tw_durability(1)`로 켜면 조각마다 둔 내구도(`tw_piece_tough`)가 바닥나야 떨어져 나온다. `tw_damage_sphere`는 구 안의 내구도를 깎고 바닥난 조각에만 힘을 준다. 무너진 조각이 옆을 치면 부딪힌 속도만큼만 깎는다. `tw_take_crush`는 떨어지는 조각에 맞은 표적의 피해 `12 × 질량 × (속도 − 3)`를 돌려준다. 쓰임새는 [`INVASION.md`](INVASION.md).
 
 한 프레임: `tw_chunks_step` → 부딪히거나 멈춘 덩어리마다 JS가 연출을 하고 `tw_chunk_release` → `tw_pieces_step`(솔버 → 보이는 자세 → 재고정) → `tw_snapshot`으로 바뀐 조각을 한 번에 받아 화면에 반영.
 
@@ -65,6 +68,9 @@
 node docs/regression.test.js      # 코어·강체 (Node만, 약 1초)
 node docs/regression.e2e.js       # 게임 전체 (playwright + chromium, 약 1분)
 node docs/wind.e2e.js             # 바람칼이 맞은 곳만 베는지
+node docs/invasion.test.js        # 침략 규칙 (Node만, 1초 안)
+node docs/invasion.e2e.js         # 침략 수용 기준: 시드 고정 봇 (약 3분)
+node docs/invasion.play.js        # 침략을 PC·폰 화면에서 끝까지 (약 1분 30초)
 node docs/unsupported.e2e.js      # WASM을 못 쓰는 환경의 안내 화면
 node docs/cleave.test.js; node docs/cleave.e2e.js     # 가르기
 node rust-core/build.js --check   # 소스 빌드 == house.wasm == index.html 내장본인지 확인만
@@ -99,6 +105,8 @@ JS 폴백은 없앴다. 물리 코어가 준비되기 전에는 시작 버튼이
 
 코어 전환으로 플레이 결과(조각 위치·속도·상태, 카운터, 난수를 쓰는 순서)가 달라진 곳은 없다. 기준값 21개 시나리오와 매 틱 비트까지 같다.
 그 뒤 바람칼 버그를 고쳐 바람칼만 달라졌고, 그 2개 시나리오의 기준값을 새로 저장했다. [`BUG_WIND.md`](BUG_WIND.md)
+
+그 뒤 침략 모드 M1에서 내구도와 깔림을 넣어 `house.wasm`은 101,768 B가 됐다. 자유 모드의 기준값 21개는 그대로다.
 
 ## 경계 비용: 조각마다 읽기 → 스냅샷 한 번
 
