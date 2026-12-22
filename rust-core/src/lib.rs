@@ -7,20 +7,21 @@
 //! what the stored baselines pin down. The piece/chunk functions are what the
 //! game runs on; piece `i` is always block `i`.
 //!
-//! ABI version 3: pieces and chunks moved here from index.html.
-//! (v2: blocks only, v1: the pilot's 12-block tower without rotation.)
+//! ABI version 4: piece durability and crush damage (off until `tw_durability(1)`).
+//! (v3: pieces and chunks moved here from index.html, v2: blocks only, v1: the pilot's 12-block tower without rotation.)
 pub mod body;
 pub mod game;
 pub mod physics;
 
 use body::{Outcome, V3};
-use game::{Game, Piece, Support};
+use game::{Game, Piece, Support, Target};
 use physics::World;
 use std::cell::RefCell;
 
 thread_local! {
     static GAME: RefCell<Game> = RefCell::new(Game::new());
     static BUF: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
+    static OUT: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
     static SNAPSHOT: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
 }
 fn game<R>(f: impl FnOnce(&mut Game) -> R) -> R {
@@ -32,7 +33,7 @@ fn world<R>(f: impl FnOnce(&mut World) -> R) -> R {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_abi_version() -> u32 {
-    3
+    4
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_init() {
@@ -319,4 +320,49 @@ pub extern "C" fn tw_chunk_get(id: u32, field: u32) -> f64 {
             _ => 0.0,
         }
     })
+}
+
+/* ---- durability and crush (invasion mode) ---- */
+
+/// Turn durability on (non-zero) or off. While off, every hard hit knocks a piece loose at once (free mode).
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_durability(on: u32) {
+    game(|g| g.durable = on != 0);
+}
+/// Give a piece fresh durability. `guard`: how much of the player's own spell damage gets through (1 = all).
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_piece_tough(i: u32, tough: f64, guard: f64) {
+    game(|g| g.set_tough(i as usize, tough, guard));
+}
+/// Wear one piece down. `own`: non-zero for the player's spells. Returns 1 when the piece is loose (now or already).
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_piece_wear(i: u32, damage: f64, own: u32) -> u32 {
+    game(|g| g.wear(i as usize, damage, own != 0) as u32)
+}
+/// Wear down every piece that touches a sphere and blast the loose ones with `power`.
+/// The player's own damage (`own`) fades toward the edge; an enemy's does not.
+/// Returns how many pieces broke; their numbers are at the address `tw_out` returns.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_damage_sphere(cx: f64, cy: f64, cz: f64, radius: f64, damage: f64, power: f64, own: u32) -> u32 {
+    OUT.with(|o| {
+        let mut o = o.borrow_mut();
+        game(|g| g.damage_sphere([cx, cy, cz], radius, damage, power, own != 0, &mut o));
+        o.len() as u32
+    })
+}
+/// Damage that fast pieces deal to what they overlap. buf: n targets of id, foot 3, radius, height.
+/// The n damages are at the address `tw_out` returns. One piece hits one target once per flight.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_take_crush(n: u32) {
+    OUT.with(|o| {
+        with_buf(|g, mut r| {
+            let targets: Vec<Target> = (0..n).map(|_| Target { id: r.num() as u32, foot: r.arr(), radius: r.num(), height: r.num() }).collect();
+            g.take_crush(&targets, &mut o.borrow_mut());
+        })
+    });
+}
+/// Where the last list result lives. Good until the next `tw_*` call.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_out() -> *const f64 {
+    OUT.with(|o| o.borrow().as_ptr())
 }

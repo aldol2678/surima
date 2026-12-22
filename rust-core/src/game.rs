@@ -4,6 +4,8 @@
 //!   1) 덩어리 운동   — 잘린 덩어리는 강체 하나로 움직이고(body.rs), 부딪히거나 멈추면 조각으로 풀린다
 //!   2) 재고정        — 건드리지 않은 조각을 솔버가 깨우면 원래 자리에 다시 고정한다
 //!   3) 지면 보정     — 쐐기 조각이 땅에 파묻혀 보이지 않게 보이는 위치만 들어 올린다
+//!   4) 내구도        — 켜면(`durable`) 충격이 조각을 바로 떼어 내지 않고 내구도만 깎는다. 끄면 1)~3)만 돈다 (자유 모드)
+//!   5) 깔림          — 빠르게 움직이는 조각이 겹친 상대에게 줄 피해를 셈한다
 //! 조각 번호와 블록 번호는 항상 같다. 난수는 여기서 만들지 않고 호출하는 쪽이 넘긴다.
 
 use crate::body::{self, Body, Outcome, Part, Quat, V3};
@@ -13,6 +15,11 @@ use crate::physics::{World, ST_ACTIVE, ST_STATIC};
 const GONE_DIST_SQ: f64 = 0.25;
 /// 건드린 적 없는 조각도 이보다 빠르면 세게 맞은 것으로 본다
 const KNOCKED_SPEED: f64 = 1.6;
+/// 다른 조각에 받혔을 때 `KNOCKED_SPEED`를 넘는 속도 1 m/s마다 깎이는 내구도
+const HIT_WEAR: f64 = 6.0;
+/// 깔림 피해 = CRUSH × 질량 × (속도 - CRUSH_SPEED)
+const CRUSH: f64 = 12.0;
+const CRUSH_SPEED: f64 = 3.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Support {
@@ -45,6 +52,22 @@ pub struct Piece {
     pub state: u32,
     /// 마지막 스냅샷 뒤로 바뀌었는가
     pub changed: bool,
+    /// 내구도: 처음 값과 남은 값. `Game::durable`일 때만 쓴다
+    pub tough: f64,
+    pub hp: f64,
+    /// 우리 편 주문에 깎이는 비율 (우리 건물은 1보다 작다)
+    pub guard: f64,
+    /// 이번에 날아가는 동안 이미 깔아뭉갠 상대들. 느려지면 비운다
+    pub crushed: Vec<u32>,
+}
+
+/// 깔림을 셈할 상대: 발밑 가운데, 반지름, 키
+#[derive(Clone, Copy, Debug)]
+pub struct Target {
+    pub id: u32,
+    pub foot: V3,
+    pub radius: f64,
+    pub height: f64,
 }
 
 pub struct Chunk {
@@ -59,6 +82,8 @@ pub struct Game {
     pub world: World,
     pub pieces: Vec<Piece>,
     pub chunks: Vec<Chunk>,
+    /// 내구도를 쓸지 (침략 모드)
+    pub durable: bool,
     last_id: u32,
 }
 
@@ -69,7 +94,7 @@ fn dist_sq(a: V3, b: V3) -> f64 {
 
 impl Game {
     pub fn new() -> Self {
-        Game { world: World::new(), pieces: Vec::new(), chunks: Vec::new(), last_id: 0 }
+        Game { world: World::new(), pieces: Vec::new(), chunks: Vec::new(), durable: false, last_id: 0 }
     }
 
     pub fn clear(&mut self) {
@@ -112,6 +137,8 @@ impl Game {
             let p = &mut self.pieces[i];
             (p.pos, p.q, p.vel, p.state) = (p.home, p.home_q, [0.0; 3], ST_STATIC);
             (p.chunk, p.lift, p.changed) = (0, false, false);
+            p.hp = p.tough;
+            p.crushed.clear();
             self.place(i, 1.0);
         }
     }
@@ -143,6 +170,7 @@ impl Game {
     /// 자가 붕괴 방지. 솔버의 지지 판정은 이 배치(문·창문 위 상인방, 굴뚝, 나뭇잎, 울타리 가로대처럼 가장자리로
     /// 얹힌 조각)를 '지지 없음'으로 오판해 건드리지도 않은 건물을 무너뜨린다. 원래 규칙은 '건드리기 전에는 정지'이므로
     /// 솔버가 깨운 조각을 원래 자리에 다시 고정한다. 세게 맞았거나 지지대가 전부 무너진 조각만 그대로 무너지게 둔다.
+    /// 내구도를 쓰면 세게 맞은 조각도 충격만큼 내구도가 깎일 뿐이고, 바닥나야 떨어진다. 연쇄의 크기가 여기서 정해진다.
     fn settle(&mut self) {
         for i in 0..self.pieces.len() {
             let p = &self.pieces[i];
@@ -150,8 +178,10 @@ impl Game {
                 continue;
             }
             let collapsed = !p.supports.is_empty() && p.supports.iter().all(|&s| self.is_gone(s));
+            let speed = body::dot(p.vel, p.vel).sqrt();
+            let durable = self.durable;
             let p = &mut self.pieces[i];
-            if collapsed || body::dot(p.vel, p.vel).sqrt() > KNOCKED_SPEED {
+            if collapsed || (speed > KNOCKED_SPEED && (!durable || p.wear(HIT_WEAR * (speed - KNOCKED_SPEED)))) {
                 p.disturbed = true;
                 continue;
             }
@@ -164,6 +194,93 @@ impl Game {
         match s {
             Support::Removed(gone) => gone,
             Support::Piece(j) => self.pieces.get(j).is_some_and(|p| p.disturbed && dist_sq(p.pos, p.home) > GONE_DIST_SQ),
+        }
+    }
+
+    /// 조각의 내구도를 정하고 새것으로 만든다.
+    pub fn set_tough(&mut self, i: usize, tough: f64, guard: f64) {
+        if let Some(p) = self.pieces.get_mut(i) {
+            (p.tough, p.hp, p.guard) = (tough, tough, guard);
+        }
+    }
+
+    /// 조각 하나의 내구도를 깎는다. 이미 떨어져 나왔거나 이번에 바닥났으면 true: 힘을 받아 움직여도 되는 조각이다.
+    pub fn wear(&mut self, i: usize, damage: f64, own: bool) -> bool {
+        let Some(p) = self.pieces.get_mut(i) else { return false };
+        if p.disturbed {
+            return true;
+        }
+        if !p.wear(damage * if own { p.guard } else { 1.0 }) {
+            return false;
+        }
+        (p.disturbed, p.changed) = (true, true);
+        true
+    }
+
+    /// 구에 닿은 조각의 내구도를 깎는다. 거리는 조각의 겉면까지 잰다.
+    /// 우리 편 주문(`own`)은 폭발처럼 가장자리로 갈수록 약해지고, 적의 공격은 닿은 조각을 똑같이 깎는다.
+    /// 움직여도 되는 조각에만 폭발의 힘(`power`)을 주고, 이번에 바닥난 조각 번호를 `broken`에 적는다.
+    /// 되돌리는 중(`power` 0)이면 힘은 주지 않는다.
+    pub fn damage_sphere(&mut self, c: V3, radius: f64, damage: f64, power: f64, own: bool, broken: &mut Vec<f64>) {
+        broken.clear();
+        for i in 0..self.pieces.len() {
+            let p = &self.pieces[i];
+            let d = body::sub(p.pos, c);
+            let dist = body::dot(d, d).sqrt();
+            let gap = p.gap(c);
+            if p.chunk != 0 || !(gap < radius) {
+                continue;
+            }
+            let was = p.disturbed;
+            if !self.wear(i, if own { damage * (1.0 - gap / radius) } else { damage }, own) {
+                continue;
+            }
+            if !was {
+                broken.push(i as f64);
+            }
+            // World::explode와 같은 힘
+            let n = if dist > 0.0 { d.map(|x| x / dist) } else { [0.0, 1.0, 0.0] };
+            let k = power * (1.0 - dist / radius);
+            if k > 0.0 {
+                self.world.impulse(i, n[0] * k, n[1] * k + 0.35 * k, n[2] * k);
+            }
+        }
+    }
+
+    /// 빠르게 움직이는 조각과 겹친 상대마다 받을 피해를 더해 돌려준다. 조각 하나는 한 번 날아가는 동안 같은 상대를 한 번만 친다.
+    pub fn take_crush(&mut self, targets: &[Target], out: &mut Vec<f64>) {
+        out.clear();
+        out.resize(targets.len(), 0.0);
+        let chunks = &self.chunks;
+        for p in self.pieces.iter_mut() {
+            if p.state != ST_ACTIVE {
+                p.crushed.clear();
+                continue;
+            }
+            // 덩어리를 탄 조각은 덩어리의 회전까지 더한 속도로 떨어진다 (넘어가는 탑의 꼭대기가 가장 빠르다)
+            let v = match chunks.iter().find(|c| c.id == p.chunk) {
+                Some(c) => {
+                    let w = body::cross(c.body.w, body::sub(p.pos, c.body.x));
+                    [c.body.v[0] + w[0], c.body.v[1] + w[1], c.body.v[2] + w[2]]
+                }
+                None => p.vel,
+            };
+            let speed = body::dot(v, v).sqrt();
+            if !(speed > CRUSH_SPEED) {
+                p.crushed.clear();
+                continue;
+            }
+            let (r, h) = (body::quat_mat(p.q), p.half);
+            let reach = [0, 1, 2].map(|a| r[a * 3].abs() * h[0] + r[a * 3 + 1].abs() * h[1] + r[a * 3 + 2].abs() * h[2]);
+            for (t, sum) in targets.iter().zip(out.iter_mut()) {
+                let d = body::sub(p.pos, t.foot);
+                let apart = d[0].abs() > reach[0] + t.radius || d[2].abs() > reach[2] + t.radius || d[1] + reach[1] < 0.0 || d[1] - reach[1] > t.height;
+                if apart || p.crushed.contains(&t.id) {
+                    continue;
+                }
+                p.crushed.push(t.id);
+                *sum += CRUSH * p.mass * (speed - CRUSH_SPEED);
+            }
         }
     }
 
@@ -296,6 +413,19 @@ fn shrink(r: &[f64; 9], h: V3) -> f64 {
 }
 
 impl Piece {
+    /// 점에서 상자 겉면까지의 거리 (안에 있으면 0)
+    fn gap(&self, c: V3) -> f64 {
+        let (r, d) = (body::quat_mat(self.q), body::sub(c, self.pos));
+        let out = [0, 1, 2].map(|a| f64::max(0.0, (r[a] * d[0] + r[a + 3] * d[1] + r[a + 6] * d[2]).abs() - self.half[a]));
+        body::dot(out, out).sqrt()
+    }
+
+    /// 내구도를 깎고, 바닥났는지 돌려준다
+    fn wear(&mut self, damage: f64) -> bool {
+        self.hp -= f64::max(0.0, damage);
+        self.hp <= 0.0
+    }
+
     /// 쐐기 조각과 줄어든 상자는 물리 상자보다 겉모습이 커서 땅에 파묻혀 보일 수 있다 → 보이는 위치만 들어 올린다
     fn raise_to_ground(&mut self) {
         let ([x, y, z, w], s) = (self.q, self.scale);
@@ -430,6 +560,85 @@ mod tests {
         assert_eq!(s[12..], [ST_ACTIVE as f64, 1.0]);
         g.snapshot(&mut s);
         assert_eq!(s, [0.0]);
+    }
+
+    fn tough(mut g: Game, hp: f64, guard: f64) -> Game {
+        g.durable = true;
+        for i in 0..g.pieces.len() {
+            g.set_tough(i, hp, guard);
+        }
+        g
+    }
+
+    #[test]
+    fn a_hit_wears_a_tough_piece_down_before_it_comes_loose() {
+        // 속도 6.6으로 한 번 받히면 30이 깎인다 (6 × (6.6 - 1.6))
+        let mut g = tough(game(vec![piece(3.0)]), 40.0, 1.0);
+        for loose in [false, true] {
+            g.world.impulse(0, 6.6, 0.0, 0.0);
+            run(&mut g, 1);
+            assert_eq!(g.pieces[0].disturbed, loose);
+        }
+        // 약한 충격은 아무리 되풀이해도 깎이지 않는다
+        let mut g = tough(game(vec![piece(0.5)]), 40.0, 1.0);
+        for _ in 0..200 {
+            g.world.impulse(0, 1.5, 0.0, 0.0);
+            run(&mut g, 1);
+        }
+        assert_eq!((g.pieces[0].hp, g.pieces[0].disturbed), (40.0, false));
+    }
+
+    #[test]
+    fn damage_sphere_moves_only_broken_pieces() {
+        let mut weak = piece(1.0);
+        (weak.home[0], weak.pos[0]) = (3.0, 3.0);
+        let mut g = tough(game(vec![piece(1.0), weak]), 40.0, 0.25);
+        g.set_tough(1, 5.0, 1.0);
+        let (at, mut broken) = ([1.5, 1.0, 0.0], Vec::new());
+        g.damage_sphere(at, 3.0, 60.0, 10.0, true, &mut broken);
+        assert_eq!(broken, [1.0]);
+        // 우리 편 주문은 우리 건물을 4분의 1만 깎는다: 60 × 2/3(겉면까지 1 m) × 0.25
+        assert!((g.pieces[0].hp - 30.0).abs() < 1e-9 && g.world.blocks[0].state == ST_STATIC);
+        assert_eq!((g.world.blocks[1].vx, g.world.blocks[1].state), (5.0, ST_ACTIVE));
+        // 적의 공격은 거리와 상관없이 그대로 깎는다. 이미 떨어진 조각은 다시 세지 않는다
+        g.damage_sphere(at, 3.0, 30.5, 0.0, false, &mut broken);
+        assert_eq!((&broken[..], g.pieces[0].disturbed), (&[0.0][..], true));
+        g.damage_sphere(at, 3.0, 70.0, 0.0, false, &mut broken);
+        assert!(broken.is_empty());
+        g.reset();
+        assert_eq!((g.pieces[0].hp, g.pieces[1].hp), (40.0, 5.0));
+    }
+
+    #[test]
+    fn falling_piece_crushes_each_target_once() {
+        let mut p = piece(4.0);
+        (p.mass, p.disturbed) = (0.6, true);
+        let mut g = game(vec![p]);
+        g.world.impulse(0, 0.0, 0.0, 0.0);
+        let t = |id, x| Target { id, foot: [x, 0.0, 0.0], radius: 0.4, height: 1.0 };
+        let (under, beside) = (t(7, 0.3), t(8, 2.0));
+        let (mut sum, mut out) = ([0.0; 2], Vec::new());
+        for _ in 0..180 {
+            run(&mut g, 1);
+            g.take_crush(&[under, beside], &mut out);
+            (sum[0], sum[1]) = (sum[0] + out[0], sum[1] + out[1]);
+        }
+        // 2.5 m 떨어져 닿는다: v = √(2 × 중력 × 2.5)
+        let want = 12.0 * 0.6 * ((2.0 * crate::physics::GRAV * 2.5).sqrt() - 3.0);
+        assert!((sum[0] - want).abs() < 2.5, "{} / {want}", sum[0]);
+        assert_eq!(sum[1], 0.0);
+    }
+
+    #[test]
+    fn toppling_chunk_crushes_with_its_spin() {
+        let mut g = game(vec![piece(6.5)]);
+        g.new_chunk(&[0], &[[-0.5, 6.0, -0.5], [0.5, 7.0, 0.5]], None, [0.0; 3], [0.0; 3]);
+        // 무게중심에서 4 m 떨어진 조각이 초당 2라디안으로 돈다 = 8 m/s
+        g.chunks[0].body.x = [0.0, 2.5, 0.0];
+        g.chunks[0].body.w = [2.0, 0.0, 0.0];
+        let mut out = Vec::new();
+        g.take_crush(&[Target { id: 1, foot: [0.0, 6.0, 0.0], radius: 0.4, height: 1.0 }], &mut out);
+        assert_eq!(out, [12.0 * (8.0 - 3.0)]);
     }
 
     #[test]
