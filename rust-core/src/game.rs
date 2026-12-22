@@ -43,7 +43,7 @@ pub struct Piece {
     pub q: Quat,
     pub vel: V3,
     pub state: u32,
-    /// 마지막으로 읽어 간 뒤 바뀌었는가
+    /// 마지막 스냅샷 뒤로 바뀌었는가
     pub changed: bool,
 }
 
@@ -164,6 +164,21 @@ impl Game {
         match s {
             Support::Removed(gone) => gone,
             Support::Piece(j) => self.pieces.get(j).is_some_and(|p| p.disturbed && dist_sq(p.pos, p.home) > GONE_DIST_SQ),
+        }
+    }
+
+    /// 마지막 스냅샷 뒤로 바뀐 조각만 [개수, (번호, 위치 3, 자세 xyzw 4, 속도 3, 상태, 건드려짐) × 개수]로 적는다.
+    pub fn snapshot(&mut self, out: &mut Vec<f64>) {
+        out.clear();
+        out.push(0.0);
+        for (i, p) in self.pieces.iter_mut().enumerate() {
+            if !std::mem::take(&mut p.changed) {
+                continue;
+            }
+            out[0] += 1.0;
+            let ([x, y, z], [qx, qy, qz, qw], [vx, vy, vz]) = (p.pos, p.q, p.vel);
+            let (state, disturbed) = (p.state as f64, p.disturbed as u32 as f64);
+            out.extend_from_slice(&[i as f64, x, y, z, qx, qy, qz, qw, vx, vy, vz, state, disturbed]);
         }
     }
 
@@ -397,6 +412,24 @@ mod tests {
         assert_eq!(g.world.blocks[1].x, 0.0);
         g.calm();
         assert!(!g.pieces[1].disturbed);
+    }
+
+    #[test]
+    fn snapshot_lists_each_change_once() {
+        let mut far = piece(0.5);
+        (far.home[0], far.pos[0]) = (9.0, 9.0);
+        let (mut g, mut s) = (game(vec![piece(0.5), far]), Vec::new());
+        g.snapshot(&mut s);
+        assert_eq!(s, [0.0]);
+        g.world.impulse(1, 6.0, 0.0, 0.0);
+        g.step(DT);
+        g.snapshot(&mut s);
+        let p = &g.pieces[1];
+        assert_eq!((s.len(), s[0], s[1]), (14, 1.0, 1.0));
+        assert_eq!((&s[2..5], &s[5..9], &s[9..12]), (&p.pos[..], &p.q[..], &p.vel[..]));
+        assert_eq!(s[12..], [ST_ACTIVE as f64, 1.0]);
+        g.snapshot(&mut s);
+        assert_eq!(s, [0.0]);
     }
 
     #[test]

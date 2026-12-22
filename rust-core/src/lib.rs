@@ -1,6 +1,7 @@
 //! Browser-facing C ABI for wasm32-unknown-unknown (no wasm-bindgen).
 //! Only numbers cross the boundary: no strings, no JS objects. Lists go through
-//! one f64 scratch buffer that the caller fills right before the call (`tw_buf`).
+//! one f64 scratch buffer that the caller fills right before the call (`tw_buf`),
+//! and the shown state comes back as one f64 block (`tw_snapshot`).
 //!
 //! Two layers share one world. The block functions drive the bare solver and are
 //! what the stored baselines pin down. The piece/chunk functions are what the
@@ -20,6 +21,7 @@ use std::cell::RefCell;
 thread_local! {
     static GAME: RefCell<Game> = RefCell::new(Game::new());
     static BUF: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
+    static SNAPSHOT: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
 }
 fn game<R>(f: impl FnOnce(&mut Game) -> R) -> R {
     GAME.with(|g| f(&mut g.borrow_mut()))
@@ -254,21 +256,15 @@ pub extern "C" fn tw_pieces_calm() {
 pub extern "C" fn tw_pieces_reset() {
     game(|g| g.reset());
 }
-/// What the page shows. field: 0-2 pos, 3-6 quat xyzw, 7-9 velocity, 10 state, 11 disturbed,
-/// 12 changed since field 12 was last read. Unknown index/field returns 0.
+/// Everything the page has to redraw: the pieces that changed since the last snapshot, in order.
+/// Returns the address of [count, then count records of 13 numbers]: piece number, pos 3,
+/// quat xyzw 4, velocity 3, state, disturbed. Good until the next `tw_*` call.
 #[unsafe(no_mangle)]
-pub extern "C" fn tw_piece_get(i: u32, field: u32) -> f64 {
-    game(|g| {
-        let Some(p) = g.pieces.get_mut(i as usize) else { return 0.0 };
-        match field {
-            0..=2 => p.pos[field as usize],
-            3..=6 => p.q[field as usize - 3],
-            7..=9 => p.vel[field as usize - 7],
-            10 => p.state as f64,
-            11 => p.disturbed as u32 as f64,
-            12 => std::mem::take(&mut p.changed) as u32 as f64,
-            _ => 0.0,
-        }
+pub extern "C" fn tw_snapshot() -> *const f64 {
+    SNAPSHOT.with(|s| {
+        let mut s = s.borrow_mut();
+        game(|g| g.snapshot(&mut s));
+        s.as_ptr()
     })
 }
 

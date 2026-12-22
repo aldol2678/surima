@@ -43,7 +43,7 @@
 WASM을 쓸 수 없는 환경에서는 게임을 시작하지 않고 이유를 적은 안내 화면을 띄운다.
 
 - `rust-core/` — Rust 소스 (의존성 0개, `opt-level = 3`)
-- `house.wasm` — 릴리스 빌드 (`SHA-256 cb116212…f186e1`)
+- `house.wasm` — 릴리스 빌드 (`SHA-256 23fd9f54…c2c87e`)
 - `wasm-core.js` — wasm-bindgen 없는 수제 파사드
 - `docs/CORE.md` — 코어 구조·빌드·회귀 시험·미검증 항목 (`docs/baseline/`에 저장한 기준값과 1e-6으로 비교)
 - `docs/INTEGRATION.md` — 본편 통합 때의 계획서 (지난 기록)

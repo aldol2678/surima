@@ -12,7 +12,7 @@
   const EXPECTED = ['tw_abi_version', 'tw_init', 'tw_step', 'tw_block_count', 'tw_block_get',
     'tw_impulse', 'tw_reset', 'tw_layout', 'tw_explode', 'tw_knockback', 'tw_erupt', 'tw_set_block',
     'tw_buf', 'tw_pieces_clear', 'tw_piece_set', 'tw_piece_hull', 'tw_piece_scale', 'tw_piece_place', 'tw_piece_disturb', 'tw_supports',
-    'tw_pieces_step', 'tw_pieces_calm', 'tw_pieces_reset', 'tw_piece_get',
+    'tw_pieces_step', 'tw_pieces_calm', 'tw_pieces_reset', 'tw_snapshot',
     'tw_chunk_new', 'tw_chunk_drop', 'tw_chunk_release', 'tw_chunks_step', 'tw_chunk_get'];
 
   // code: unsupported (no WebAssembly) | load (could not fetch) | corrupt (not a valid module) | blocked (CSP) | version (wrong ABI)
@@ -25,7 +25,8 @@
     if (abi !== ABI_VERSION) throw fail('version', 'Rust WASM ABI mismatch: got ' + abi + ', want ' + ABI_VERSION);
     if (!wasm.memory || !(wasm.memory.buffer instanceof ArrayBuffer)) throw fail('version', 'WASM missing: memory');
     wasm.tw_init();
-    // Lists cross the boundary through one f64 scratch buffer. The view is made anew each time: growing the memory detaches old ones.
+    let memory = new Float64Array(wasm.memory.buffer);
+    // Lists cross the boundary through one f64 scratch buffer
     const send = (nums) => { const at = wasm.tw_buf(nums.length); new Float64Array(wasm.memory.buffer, at, nums.length).set(nums); };
     const NONE = [0, 0, 0];
     return {
@@ -57,7 +58,13 @@
       stepPieces: (dt) => wasm.tw_pieces_step(dt),
       calmPieces: () => wasm.tw_pieces_calm(),
       resetPieces: () => wasm.tw_pieces_reset(),
-      pieceGet: (i, field) => wasm.tw_piece_get(i >>> 0, field >>> 0),
+      /** Calls fn(m, at) for each piece that changed since the last call. m[at]: piece number, then pos 3, quat xyzw 4,
+       *  velocity 3, state, disturbed. One boundary crossing however many pieces changed. fn must not call the engine. */
+      eachChanged: (fn) => {
+        const at = wasm.tw_snapshot() / 8;
+        if (memory.buffer !== wasm.memory.buffer) memory = new Float64Array(wasm.memory.buffer); // growing the memory detaches the old view
+        for (let k = 0, n = memory[at]; k < n; k++) fn(memory, at + 1 + k * 13);
+      },
 
       // Chunks: pieces cut loose by Cleave that move as one rigid body.
       /** pieces: piece numbers, corners: world points, sup: cut face { n, o, lower: [points], upper: [points] } or null. Returns the id. */
