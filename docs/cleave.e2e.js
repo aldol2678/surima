@@ -1,7 +1,7 @@
 'use strict';
 /* 가르기(Cleave) 브라우저 종단 테스트.  필요: playwright + chromium (저장소 의존성에는 넣지 않는다)
      node docs/cleave.e2e.js                    전체 (순서대로)
-     node docs/cleave.e2e.js rust js            일부만: rust js edge input mobile spells
+     node docs/cleave.e2e.js scenes edge        일부만: scenes edge combo input mobile spells
      BASE_DIR=/기준본/폴더 node docs/cleave.e2e.js spells   기준본 index.html과 기존 주문 7종 결과를 비교
      SHOT_DIR=/폴더                              세 장면 스크린샷 저장
    시계(rAF·performance.now)와 난수를 고정해 결과가 매번 같다. 실제 시간 측정은 docs/cleave.measure.js가 한다. */
@@ -51,7 +51,6 @@ async function open(browser, url, o = {}) {
     player.pos.set(x, 1.7, z); player.vel.set(0, 0, 0);
     player.yaw = Math.atan2(x - tx, z - tz); player.pitch = Math.atan2(ty - 1.7, Math.hypot(tx - x, tz - z)); __tick(1);
   }, [x, z, tx, ty, tz]);
-  p.setEngine = async (m) => { if (await p.evaluate(() => physMode) !== m) { await p.evaluate(() => document.getElementById('phys-toggle').click()); await waitFn(p, m => physMode === m, m); } };
   // 화면 비율 좌표 (0~1)로 선을 긋는다. 시작점만 직접 놓고, 끝점은 게임의 마우스 이동 처리로 옮긴다
   p.stroke = async ([ax, ay, bx, by], release = true) => {
     const v = p.viewportSize(), W = v.width, H = v.height;
@@ -67,7 +66,7 @@ async function open(browser, url, o = {}) {
   await p.evaluate(() => {
     window.__first = pieces.slice();
     window.__home = pieces.map(p => [...p.mesh.position.toArray(), ...p.mesh.quaternion.toArray(), ...p.mesh.scale.toArray()]);
-    window.__sup = pieces.map(p => [p.supporters.map(q => __first.indexOf(q)).join(), p.dependents.map(q => __first.indexOf(q)).join()].join('|'));
+    window.__sup = pieces.map(p => p.supporters.map(q => __first.indexOf(q)).join());
     window.__mat = pieces.map(p => p.mesh.material);
     window.__par = pieces.map(p => p.mesh.children.length);
     window.__eng = () => { const o = []; for (let i = 0; i < physEngine.blockCount(); i++) { const b = []; for (let f = 0; f < 17; f++) b.push(physEngine.blockGet(i, f)); o.push(b); } return o; };
@@ -86,7 +85,7 @@ async function open(browser, url, o = {}) {
         if (p.mesh.material !== __mat[i]) d.push(i + ' 재질');
         if (p.mesh.children.length !== __par[i]) d.push(i + ' 자식(깃발)');
       });
-      if (pieces.some((p, i) => [p.supporters.map(q => __first.indexOf(q)).join(), p.dependents.map(q => __first.indexOf(q)).join()].join('|') !== __sup[i])) d.push('지지 관계');
+      if (pieces.some((p, i) => p.supporters.map(q => __first.indexOf(q)).join() !== __sup[i])) d.push('지지 관계');
       const e = __eng(), bad = e.findIndex((b, i) => !__eng0[i] || b.some((x, f) => Math.abs(x - __eng0[i][f]) > 1e-3)); if (bad >= 0) d.push('엔진 블록 상태 ' + bad);
       if (debrisCountEl.textContent !== '0') d.push('카운터 ' + debrisCountEl.textContent);
       if (chunks.length) d.push('덩어리 남음');
@@ -110,12 +109,12 @@ const SCENES = {
   '대각선(탑)': { id: 'diag', at: [4, 0, 12, 4.4, -18], s: [0.34, 0.74, 0.66, 0.26], struct: 2 },
   '수직(집 좌우)': { id: 'vert', at: [-10, 2, -10, 3, -14], s: [0.5, 0.13, 0.506, 0.9], struct: 1 },
 };
-async function scenes(browser, url, mode) {
+async function scenes(browser, url) {
   const p = await open(browser, url, SHOT ? { vp: { width: 1280, height: 720 }, gfx: { v: 1, preset: 'custom', shadows: true, shadowSize: 1024, particles: 0.65, resolution: 1, fpsCap: 45 } } : {});
-  await p.setEngine(mode); await p.tick(60);
+  await p.tick(60);
   await p.keyboard.press('8');
   for (const [name, S] of Object.entries(SCENES)) {
-    group = mode + ' ' + name;
+    group = name;
     await p.look(...S.at);
     await p.tick(180);
     ok((await p.evaluate(() => __diff())).length === 0, '절단 전 3초 동안 스스로 움직이거나 무너짐: ' + await p.evaluate(() => __diff().join('; ')));
@@ -123,7 +122,7 @@ async function scenes(browser, url, mode) {
     ok(await p.evaluate(() => cleave.on && cleavePreview.visible && cleaveHud.className.includes('on')), '드래그 중 절단선 미리보기 없음');
     const frozen = await p.evaluate(() => { const a = JSON.stringify(__eng()); __tick(30); return a === JSON.stringify(__eng()); });
     ok(frozen, '긋는 동안 세계가 멈추지 않음');
-    if (mode === 'RUST_WASM') await p.shot(S.id + '_1_line');
+    await p.shot(S.id + '_1_line');
     await p.mouse.up(); await p.tick(1);
     const a = await p.evaluate((st) => {
       const pl = __plan.plane, list = pieces.filter(q => q.struct === st), side = (q) => pl.n[0] * q.pos.x + pl.n[1] * q.pos.y + pl.n[2] * q.pos.z - pl.d > 0;
@@ -139,7 +138,7 @@ async function scenes(browser, url, mode) {
     ok(a.left === 0, `평면을 가로지른 채 남은 조각 ${a.left}개`);
     ok(a.caps, '단면 캡이 없는 조각이 있음');
     ok(Math.abs(a.mass - 1) < 0.01, `질량 보존 ${a.mass}`);
-    for (const [t, f] of [[45, '2_split'], [65, '3_fall'], [240, '4_rest']]) { await p.tick(t); if (mode === 'RUST_WASM') await p.shot(S.id + '_' + f); }
+    for (const [t, f] of [[45, '2_split'], [65, '3_fall'], [240, '4_rest']]) { await p.tick(t); await p.shot(S.id + '_' + f); }
     const b = await p.evaluate(() => ({ cA: __com(__A), cB: __com(__B), stat: __B.filter(q => q.state === 'static').length, cnt: +debrisCountEl.textContent, fin: pieces.every(q => q.mesh.position.toArray().every(Number.isFinite)), low: Math.min(...pieces.map(q => q.mesh.position.y)), ch: chunks.length }));
     const mv = (x, y) => Math.hypot(x[0] - y[0], x[2] - y[2]);
     ok(b.fin && b.low > -0.5, `조각 위치 이상 (최저 ${b.low})`);
@@ -160,7 +159,7 @@ async function scenes(browser, url, mode) {
     ok(await total(p) === tot && tot === 3984, '카운터 분모가 바뀜 ' + tot);
     await p.shot(S.id + '_5_reset');
   }
-  group = mode; ok(!p.logs.length, '콘솔 오류: ' + p.logs.join(' | '));
+  group = 'scenes'; ok(!p.logs.length, '콘솔 오류: ' + p.logs.join(' | '));
   await p.context().close();
 }
 
@@ -182,11 +181,12 @@ async function edge(browser, url) {
   const cap = await p.evaluate(() => [pieces.length, physEngine.blockCount(), CLEAVE_MAX_PIECES, pieces.every(q => q.mesh.position.toArray().every(Number.isFinite))]);
   ok(cap[0] <= cap[2] && cap[0] === cap[1] && cap[3], '조각 상한 ' + cap); console.log(`  14번 연달아 절단: 조각 ${cap[0]} (상한 ${cap[2]})`);
   await settle(p); d = await p.evaluate(() => __diff()); ok(!d.length, '상한까지 자른 뒤 복원: ' + d.join('; '));
-  group = '엔진 전환';
-  await p.look(6, 2, 12, 5.6, -18); await p.stroke([0.67, 0.5, 0.33, 0.5]); await p.tick(40);
-  await p.setEngine('JS_FALLBACK'); await p.tick(60);
-  ok(await p.evaluate(() => pieces.length === physEngine.blockCount() && pieces.every(q => q.mesh.position.toArray().every(Number.isFinite))), '덩어리가 나는 중 엔진 전환');
-  await settle(p); await p.setEngine('RUST_WASM'); await p.tick(120); d = await p.evaluate(() => __diff()); ok(!d.length, '엔진 전환 뒤 복원: ' + d.join('; '));
+  group = 'edge'; ok(!p.logs.length, '콘솔 오류: ' + p.logs.join(' | ')); console.log('  연속·공중·상한 확인');
+  await p.context().close();
+}
+
+async function combo(browser, url) {
+  const p = await open(browser, url); let d;
   group = '다른 주문과 섞기';
   await p.look(6, -4, 12, 5, -18); await p.keyboard.press('8'); await p.stroke([0.8, 0.5, 0.2, 0.5]); await p.tick(40);
   await p.keyboard.press('5'); await p.mouse.down(); await p.tick(40); await p.mouse.up(); await p.tick(240);
@@ -196,7 +196,7 @@ async function edge(browser, url) {
   group = '절단 직후 R'; await p.keyboard.press('8');
   await p.look(6, 2, 12, 5.6, -18); await p.stroke([0.67, 0.5, 0.33, 0.5]); await p.tick(1); await settle(p); d = await p.evaluate(() => __diff()); ok(!d.length, d.join('; '));
   ok(await p.evaluate(() => { __tick(180); return __diff().length === 0; }), '복원 뒤 3초 안에 스스로 무너짐');
-  group = 'edge'; ok(!p.logs.length, '콘솔 오류: ' + p.logs.join(' | ')); console.log('  연속·공중·상한·엔진 전환·주문 섞기·직후 R 확인');
+  group = 'combo'; ok(!p.logs.length, '콘솔 오류: ' + p.logs.join(' | ')); console.log('  주문 섞기·직후 R 확인');
   await p.context().close();
 }
 
@@ -279,13 +279,13 @@ async function spells(browser, url, baseUrl) {
 async function open0(browser, url) { try { return await open(browser, url, { mute: true }); } catch (e) { if (!/cleave/.test(e.message)) throw e; return browser.contexts().at(-1).pages()[0]; } }
 
 (async () => {
-  const want = process.argv.slice(2), all = ['rust', 'js', 'edge', 'input', 'mobile', 'spells'], list = want.length ? want : all;
+  const want = process.argv.slice(2), all = ['scenes', 'edge', 'combo', 'input', 'mobile', 'spells'], list = want.length ? want : all;
   const srv = await serve(ROOT), base = process.env.BASE_DIR ? await serve(process.env.BASE_DIR) : null;
   for (const s of list) {
     const browser = await chromium.launch({ args: ARGS }), t = Date.now(); console.log(`[${s}]`);
     try {
-      if (s === 'rust') await scenes(browser, srv.url, 'RUST_WASM'); else if (s === 'js') await scenes(browser, srv.url, 'JS_FALLBACK');
-      else if (s === 'edge') await edge(browser, srv.url); else if (s === 'input') await input(browser, srv.url);
+      if (s === 'scenes') await scenes(browser, srv.url);
+      else if (s === 'edge') await edge(browser, srv.url); else if (s === 'combo') await combo(browser, srv.url); else if (s === 'input') await input(browser, srv.url);
       else if (s === 'mobile') await mobile(browser, srv.url); else if (s === 'spells') await spells(browser, srv.url, base && base.url);
       else ok(false, '모르는 묶음 ' + s);
     } catch (e) { failed++; console.error(`  FAIL [${group}] ` + e.stack); }

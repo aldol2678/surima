@@ -1,5 +1,7 @@
 # Phase 1 — Rust 파괴 물리 코어: 본편 통합 계획
 
+> **지난 기록이다.** 통합은 끝났고, JS 폴백(`fallback.js`)과 엔진 전환·패리티 테스트는 없앴다. 지금 구조는 [`CORE.md`](CORE.md)를 볼 것.
+>
 > 상태: 코어 + 폴백 + 패리티 검증 + 모바일 데모 배포 완료. **아티팩트 본편은 건드리지 않음.**
 > 라이브 데모: https://wizard-wasm-pilot-v2.pages.dev/ (프리뷰: https://760bc539.wizard-wasm-pilot-v2.pages.dev)
 > 이 문서는 부모 에이전트(아티팩트 통합 담당)가 본편의 JS 파괴 물리를 Rust 코어로 교체할 때 읽는 계획서다.

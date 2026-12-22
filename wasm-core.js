@@ -1,6 +1,6 @@
 /* Hand-made Rust->WebAssembly facade, ABI version 2 (no wasm-bindgen).
  * Every physics rule runs inside house.wasm; only numbers cross the boundary.
- * Exposes the same API shape as fallback.js. One world per wasm instance.
+ * One world per wasm instance. Failures carry a `code` so the page can say why the game cannot run.
  */
 (function (root, factory) {
   const api = factory();
@@ -12,11 +12,14 @@
   const EXPECTED = ['tw_abi_version', 'tw_init', 'tw_step', 'tw_block_count', 'tw_block_get',
     'tw_impulse', 'tw_reset', 'tw_layout', 'tw_explode', 'tw_knockback', 'tw_erupt', 'tw_set_block'];
 
+  // code: unsupported (no WebAssembly) | load (could not fetch) | corrupt (not a valid module) | blocked (CSP) | version (wrong ABI)
+  const fail = (code, message) => Object.assign(Error(message), { code });
+
   function makeFacade(wasm) {
-    if (!wasm || typeof wasm.tw_abi_version !== 'function') throw Error('WASM missing: tw_abi_version');
-    for (const name of EXPECTED) if (typeof wasm[name] !== 'function') throw Error('WASM missing: ' + name);
+    if (!wasm || typeof wasm.tw_abi_version !== 'function') throw fail('version', 'WASM missing: tw_abi_version');
+    for (const name of EXPECTED) if (typeof wasm[name] !== 'function') throw fail('version', 'WASM missing: ' + name);
     const abi = wasm.tw_abi_version();
-    if (abi !== ABI_VERSION) throw Error('Rust WASM ABI mismatch: got ' + abi + ', want ' + ABI_VERSION);
+    if (abi !== ABI_VERSION) throw fail('version', 'Rust WASM ABI mismatch: got ' + abi + ', want ' + ABI_VERSION);
     wasm.tw_init();
     return {
       mode: 'RUST_WASM',
@@ -38,14 +41,19 @@
 
   /** Browser loader: fetch + WebAssembly.instantiate, no import object needed. Throws on any failure. */
   async function load(url) {
-    if (typeof WebAssembly !== 'object') throw Error('WebAssembly is not available');
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw Error('fetch ' + url + ' -> HTTP ' + res.status);
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (typeof WebAssembly !== 'object') throw fail('unsupported', 'WebAssembly is not available');
+    let bytes, instance;
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw Error('HTTP ' + res.status);
+      bytes = new Uint8Array(await res.arrayBuffer());
+    } catch (e) { throw fail('load', 'fetch ' + url.slice(0, 48) + ' -> ' + e.message); }
     if (bytes.length < 8 || bytes[0] !== 0x00 || bytes[1] !== 0x61 || bytes[2] !== 0x73 || bytes[3] !== 0x6d) {
-      throw Error(url + ' is not a WebAssembly binary');
+      throw fail('corrupt', url.slice(0, 48) + ' is not a WebAssembly binary');
     }
-    const { instance } = await WebAssembly.instantiate(bytes, {});
+    // CSP and a broken module are both reported as CompileError; browsers name the policy in the message
+    try { ({ instance } = await WebAssembly.instantiate(bytes, {})); }
+    catch (e) { throw fail(/unsafe-eval|content security policy|\bCSP\b/i.test(e.message) ? 'blocked' : 'corrupt', e.message); }
     return makeFacade(instance.exports);
   }
 

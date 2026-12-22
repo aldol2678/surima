@@ -39,15 +39,14 @@
 
 ## 물리 — Rust + WASM
 
-파괴 물리는 Rust 코어(`house-core` 0.2.0)가 맡는다. `index.html` 안에
-WASM(43,147B)이 base64로 내장돼 있고, 로드 실패 시 JS 폴백 엔진으로 자동 전환된다.
-화면 왼쪽 배지로 현재 엔진(`RUST_WASM` / `JS_FALLBACK`)을 확인할 수 있다.
+건물 파괴 물리는 Rust 코어(`house-core`) 하나가 맡는다. `index.html` 안에 WASM이 base64로 내장돼 있다.
+WASM을 쓸 수 없는 환경에서는 게임을 시작하지 않고 이유를 적은 안내 화면을 띄운다.
 
 - `rust-core/` — Rust 소스 (의존성 0개, `opt-level = 3`)
 - `house.wasm` — 릴리스 빌드 (`SHA-256 cb116212…f186e1`)
 - `wasm-core.js` — wasm-bindgen 없는 수제 파사드
-- `fallback.js` — 순수 JS 동일 물리 (패리티 검증됨, 허용 오차 1e-6)
-- `docs/INTEGRATION.md` — 본편 통합 계획서 · `docs/parity.test.js` — 패리티 테스트
+- `docs/CORE.md` — 코어 구조·빌드·회귀 시험·미검증 항목 (`docs/baseline/`에 저장한 기준값과 1e-6으로 비교)
+- `docs/INTEGRATION.md` — 본편 통합 때의 계획서 (지난 기록)
 - `docs/CLEAVE.md` — 가르기 구현·테스트·측정·미검증 항목
 - `docs/MOBILE_OPT.md` — 모바일 최적화 작업 기록 (근거 수치 · 실기기 확인 체크리스트 · 미검증 항목)
 

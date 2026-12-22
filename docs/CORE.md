@@ -1,0 +1,49 @@
+# 물리 코어: Rust 하나로 (rust-core-only)
+
+기준은 `world-renewal` `babf763`. 물리는 Rust(WASM) 하나만 계산하고, 화면·입력·연출은 JS가 맡는다.
+자동 시험과 헤드리스 측정까지만 한 상태다. 실기기 확인과 독립 QA는 아직이다(맨 아래 "미검증").
+
+## 기준값과 회귀 시험
+
+코드를 바꾸기 전의 결과를 `docs/baseline/`에 저장했고, 이후의 모든 결과를 이 값과 비교한다. 허용 오차는 예전 Rust ↔ JS 패리티와 같은 1e-6이다.
+매 틱 상태를 이어 붙인 해시도 함께 저장해, 저장 지점 사이까지 비트가 같은지 알려 준다.
+
+| 묶음 | 내용 |
+| --- | --- |
+| `core` | 집 110블록 300스텝, 탑 12블록 120스텝, 들판 441블록 60스텝 (예전 패리티 시험과 같은 스크립트·시드) |
+| `body` | 가른 덩어리 강체 33개의 궤적. 입력도 함께 저장했다 |
+| `play-spells-a/b` | 실제 게임에서 주문 7종 × 짧은 차지·풀차지, 각각 R 복원까지 |
+| `play-cleave` | 가르기 수평·대각선·수직, 각각 R 복원까지 |
+| `play-mix` | 나는 덩어리를 다시 자르기, 덩어리에 증기 폭발+용암, 벌어지는 집에 불폭풍, 부서진 집을 가르기. 각각 R 복원까지 |
+
+```sh
+node docs/regression.test.js      # 코어·강체 (Node만, 약 1초)
+node docs/regression.e2e.js       # 게임 전체 (playwright + chromium, 약 1분)
+node docs/unsupported.e2e.js      # WASM을 못 쓰는 환경의 안내 화면
+node docs/cleave.test.js; node docs/cleave.e2e.js     # 가르기
+node rust-core/build.js --check   # 소스 빌드 == house.wasm == index.html 내장본인지 확인만
+node rust-core/build.js           # Rust를 고친 뒤: 시험 → 빌드 → house.wasm과 index.html 내장본 갱신
+```
+
+`house.wasm`을 바이트까지 재현하려면 컴파일러가 같아야 해서 `rust-core/rust-toolchain.toml`에 1.99.1로 고정했다.
+
+## WASM을 쓸 수 없을 때
+
+JS 폴백은 없앴다. 물리 코어가 준비되기 전에는 시작 버튼이 눌리지 않고, 준비에 실패하면 이유와 할 일을 적은 안내 화면이 뜬다.
+
+| 원인 코드 | 언제 |
+| --- | --- |
+| `unsupported` | WebAssembly가 없는 브라우저, iOS 차단 모드 |
+| `blocked` | 페이지의 CSP가 WASM 실행을 막음 |
+| `corrupt` | 내장된 코어가 잘렸거나 WASM이 아님 |
+| `version` | ABI 버전이 다르거나 필요한 함수가 없음 |
+| `load` | 내장 데이터를 읽지 못함, `wasm-core.js`가 실행되지 않음 |
+| `crashed` | 게임 도중 코어가 멈춤(WASM trap). 게임을 세우고 처음부터 다시 시작하게 한다 |
+
+## 의도적으로 달라진 곳
+
+| 무엇 | 전 | 후 | 이유 |
+| --- | --- | --- | --- |
+| 되돌리는 도중 시전 | 이미 제자리에 온 조각이 잠깐 '날아간 조각'으로 세어짐(집에 폭발: 카운터 0 → 80 → 되돌리기가 끝나면 원래 값) | 되돌리기가 끝날 때까지 0 | 되돌리는 동안만 쓰이던 옛 JS 물리(LEGACY)의 `activate()`가 상태를 바꾸고 있었다. 조각 위치와 되돌리기가 끝난 뒤의 결과는 같다 |
+| 코어 로딩 중 시작 | 옛 JS 물리로 시작됨 | 준비될 때까지 시작 버튼이 잠김 | 물리 엔진이 하나다 |
+| 엔진 전환 버튼 | 있음 | 없음 | 전환할 엔진이 없다 |

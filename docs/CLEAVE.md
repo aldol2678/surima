@@ -25,7 +25,7 @@ P1 시그니처 주문. 기준은 `mobile-opt` `b35a943`. 자동 테스트와 �
 5. **되돌리기** — 잘린 원본 조각 객체를 그대로 보관했다가 제자리에 돌려놓고 엔진에 처음 배치를 다시 싣는다.
    카운터는 원본 조각 단위로 세므로 분모(3,984 / 모바일 2,614)는 바뀌지 않는다.
 
-## Rust 코어를 고치지 않은 이유
+## Rust 코어를 고치지 않은 이유 (당시 기록 — 지금은 [`CORE.md`](CORE.md))
 
 `rust-core/`, `house.wasm`, `fallback.js`, `wasm-core.js`, `docs/parity.test.js`와 `index.html`에 내장된 base64는 그대로다.
 절단(기하)과 덩어리(강체)는 두 엔진이 똑같이 쓰는 JS 한 벌이고, 코어에는 기존 ABI(`setBlock`·`impulse`·`layout`)로만 말한다.
@@ -41,16 +41,16 @@ P1 시그니처 주문. 기준은 `mobile-opt` `b35a943`. 자동 테스트와 �
 ## 테스트
 
 ```sh
-node docs/parity.test.js                       # Rust ↔ JS 패리티 (기존, 무변경)
+node docs/regression.test.js                   # 저장한 기준값과 코어·덩어리 강체 비교
 node docs/cleave.test.js                       # 절단 코어 단위 테스트 (의존성 없음)
-node docs/cleave.e2e.js [rust js edge input mobile spells]   # 브라우저 종단 테스트 (playwright 필요)
+node docs/cleave.e2e.js [scenes edge combo input mobile spells]   # 브라우저 종단 테스트 (playwright 필요)
 BASE_DIR=/기준본 node docs/cleave.e2e.js spells              # 기존 주문 7종을 기준본과 비교
-node docs/cleave.measure.js RUST_WASM 3 desktop horiz        # 실시간 측정
+node docs/cleave.measure.js 3 desktop horiz                  # 실시간 측정
 ```
 
 - 단위: 무작위 절단 2,898회의 부피 보존·폐곡면·캡 방향, 중첩 절단, 물리 상자 겹침, 강체 거동.
-- 종단: 두 엔진 × 세 장면에서 절단 전 3초 정지, 평면에 걸친 채 남은 조각 0, 질량 보존, 분리·붕괴, R 뒤 441조각 전체의
-  객체·위치·재질·지지 관계·엔진 상태·카운터가 처음과 같은지. 연속·공중 절단, 상한, 엔진 전환, 다른 주문과 섞기, 취소 경로, 모바일 화면 3종.
+- 종단: 세 장면에서 절단 전 3초 정지, 평면에 걸친 채 남은 조각 0, 질량 보존, 분리·붕괴, R 뒤 441조각 전체의
+  객체·위치·재질·지지 관계·엔진 상태·카운터가 처음과 같은지. 연속·공중 절단, 상한, 다른 주문과 섞기, 취소 경로, 모바일 화면 3종.
 - 기존 주문 7종은 차지 두 단계로 14회 쏜 뒤 441조각 좌표와 카운터가 기준본과 모두 같다(소수 4자리, JS 난수·시계 고정, RUST_WASM).
 - 종단 테스트는 시계와 난수를 고정하고, PC 드래그는 `mousemove` 이벤트를 직접 보낸다(실제 손 마우스가 아니다).
 
@@ -58,6 +58,7 @@ node docs/cleave.measure.js RUST_WASM 3 desktop horiz        # 실시간 측정
 
 환경: 클라우드 컨테이너(Xeon 2.10GHz × 4), 헤드리스 Chromium 158, **SwiftShader 소프트웨어 렌더링**, 그래픽 기본값, 3회 중앙값.
 절단·물리는 CPU 시간이다. "렌더"는 명령 제출까지의 CPU 시간이고 GPU 시간은 포함하지 않는다.
+`JS_FALLBACK` 행은 엔진이 둘이던 때의 기록이다(지금은 Rust 하나).
 
 | 환경 · 장면 | 잘린/전체 조각 | 절단 프레임 CPU | 그중 절단 계산 | 그 프레임 물리 | 평소 물리 | 붕괴 중 물리 중앙/최대 |
 | --- | --- | --- | --- | --- | --- | --- |
