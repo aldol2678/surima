@@ -7,16 +7,18 @@
 //! what the stored baselines pin down. The piece/chunk functions are what the
 //! game runs on; piece `i` is always block `i`.
 //!
-//! ABI version 4: piece durability and crush damage (off until `tw_durability(1)`).
-//! (v3: pieces and chunks moved here from index.html, v2: blocks only, v1: the pilot's 12-block tower without rotation.)
+//! ABI version 5: fixed walls, walking bodies and segment tests (nothing happens while there are no walls).
+//! (v4: piece durability and crush damage (off until `tw_durability(1)`), v3: pieces and chunks moved here from index.html, v2: blocks only, v1: the pilot's 12-block tower without rotation.)
 pub mod body;
 pub mod game;
 pub mod physics;
+pub mod walls;
 
 use body::{Outcome, V3};
 use game::{Game, Piece, Support, Target};
 use physics::World;
 use std::cell::RefCell;
+use walls::{Aabb, Walker};
 
 thread_local! {
     static GAME: RefCell<Game> = RefCell::new(Game::new());
@@ -33,7 +35,7 @@ fn world<R>(f: impl FnOnce(&mut World) -> R) -> R {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_abi_version() -> u32 {
-    4
+    5
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_init() {
@@ -365,4 +367,31 @@ pub extern "C" fn tw_take_crush(n: u32) {
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_out() -> *const f64 {
     OUT.with(|o| o.borrow().as_ptr())
+}
+
+/* ---- fixed walls (dungeon) ---- */
+
+/// Replace the fixed walls. buf: n boxes of low corner 3, high corner 3. No walls (n = 0) switches all of this off.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_walls(n: u32) {
+    with_buf(|g, mut r| g.walls = (0..n).map(|_| Aabb { lo: r.arr(), hi: r.arr() }).collect());
+}
+/// Walk an upright body (feet x y z, radius, height, highest step it can climb) by (dx, dy, dz) past the walls and
+/// the pieces that still stand. At `tw_out`: feet 3, floor height, 1 if it bumped into something.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_walk(x: f64, y: f64, z: f64, dx: f64, dy: f64, dz: f64, r: f64, h: f64, step: f64) {
+    let w = game(|g| g.walk([x, y, z], [dx, dy, dz], Walker { r, h, step }));
+    OUT.with(|o| *o.borrow_mut() = vec![w.p[0], w.p[1], w.p[2], w.floor, w.bumped as u32 as f64]);
+}
+/// First wall or standing piece a ball of radius r meets on the way from a to b.
+/// At `tw_out`: how far along the way (0..1, or -1 for nothing), piece number (-1 = a wall).
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_ray(ax: f64, ay: f64, az: f64, bx: f64, by: f64, bz: f64, r: f64) {
+    let hit = game(|g| g.ray([ax, ay, az], [bx, by, bz], r));
+    OUT.with(|o| *o.borrow_mut() = hit.map_or(vec![-1.0, -1.0], |(t, i)| vec![t, i.map_or(-1.0, |i| i as f64)]));
+}
+/// Durability a piece has left (what the cracks show). Unknown piece returns 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_piece_hp(i: u32) -> f64 {
+    game(|g| g.pieces.get(i as usize).map_or(0.0, |p| p.hp))
 }

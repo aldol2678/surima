@@ -33,7 +33,7 @@
 
 나중에 매 프레임 자르는 주문이 생기거나 물리 없이 서버에서 절단을 재현해야 하면 다시 따져 볼 만하다.
 
-### ABI v4
+### ABI v5
 
 문자열이나 객체는 넘기지 않는다. 길이가 있는 자료는 f64 버퍼 하나(`tw_buf`)에 써 두고 바로 다음 호출이 읽는다. 함수별 설명은 `rust-core/src/lib.rs`에 있다.
 
@@ -43,9 +43,12 @@
 | 조각 | `tw_pieces_clear` `tw_piece_set` `tw_piece_hull` `tw_piece_scale` `tw_piece_place` `tw_piece_disturb` `tw_supports` `tw_pieces_step` `tw_pieces_calm` `tw_pieces_reset` `tw_snapshot` |
 | 덩어리 | `tw_chunk_new` `tw_chunk_drop` `tw_chunk_release` `tw_chunks_step` `tw_chunk_get` |
 | 침략 (v4에서 추가. 켜지 않으면 계산이 v3와 비트까지 같다) | `tw_durability` `tw_piece_tough` `tw_piece_wear` `tw_damage_sphere` `tw_take_crush` `tw_out` |
+| 벽과 걷기 (v5에서 추가. 벽을 놓지 않으면 계산이 v4와 비트까지 같다) | `tw_walls` `tw_walk` `tw_ray` `tw_piece_hp` |
 | 버퍼 | `tw_buf` |
 
 침략용 함수: `tw_durability(1)`로 켜면 조각마다 둔 내구도(`tw_piece_tough`)가 바닥나야 떨어져 나온다. `tw_damage_sphere`는 구 안의 내구도를 깎고 바닥난 조각에만 힘을 준다. 무너진 조각이 옆을 치면 부딪힌 속도만큼만 깎는다. `tw_take_crush`는 떨어지는 조각에 맞은 표적의 피해 `12 × 질량 × (속도 − 3)`를 돌려준다. 쓰임새는 [`INVASION.md`](INVASION.md).
+
+벽과 걷기용 함수(`rust-core/src/walls.rs`): `tw_walls`는 움직이지 않는 상자들을 놓고, 떨어지는 조각을 그 밖으로 밀어낸다. `tw_walk`는 반지름과 키가 있는 몸을 조금씩 옮기며 벽과 서 있는 조각에 닿으면 옆으로 미끄러뜨리고, 낮은 턱은 딛고 오르게 한다. 한 걸음을 반지름의 절반씩 나누므로 30fps나 구르기에서도 얇은 벽을 건너뛰지 않는다. `tw_ray`는 굵기가 있는 선분이 처음 닿는 곳을 돌려준다(주문의 명중, 떼의 길 확인). `tw_piece_hp`는 조각의 남은 내구도다. 쓰임새는 [`DUNGEON_ROOM.md`](DUNGEON_ROOM.md).
 
 한 프레임: `tw_chunks_step` → 부딪히거나 멈춘 덩어리마다 JS가 연출을 하고 `tw_chunk_release` → `tw_pieces_step`(솔버 → 보이는 자세 → 재고정) → `tw_snapshot`으로 바뀐 조각을 한 번에 받아 화면에 반영.
 

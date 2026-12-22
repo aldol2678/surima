@@ -129,7 +129,7 @@
   const MATS = Object.keys(CATS);
   const MAKE = 6, FORGE_COST = 10, SWAP = 2, KEEP = 12, SLOTS = 4, NAME_MAX = 10;
   const START = { stone: 6, wood: 6, tile: 6, tooth: 6 };
-  const DROP = { swarm: ['tooth', 1], rammer: ['tile', 3] };
+  const DROP = { swarm: ['tooth', 1], rammer: ['tile', 3], den: ['tooth', 1] }; // den: 던전의 떼
   // 쓰러뜨린 적이 주는 것. by: 'stone'(석탑·바위에 깔림) | 'wood'(나무에 깔림) | null(주문, 또는 우리 집 조각) → 종류만 바뀌고 개수는 그대로다
   const drop = (kind, by) => { const d = DROP[kind]; return d ? { [by === 'stone' || by === 'wood' ? by : d[0]]: d[1] } : {}; };
   // 판이 끝났을 때 무너져 있는 석탑과 나무에서 6개까지. 집은 묻지도 않는다. tower: 무너진 비율, trees: 넘어간 그루 수

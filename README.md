@@ -18,6 +18,7 @@
 - **R** 되돌리기 (부서진 건물 복원)
 - 시작 화면에서 **자유 모드**와 **침략 모드**를 고른다. 침략 모드는 세 웨이브 동안 집을 지킨다 (`docs/INVASION.md`)
 - **연금술 공방**(시험판)에서 원소·형태·재료로 마법을 만들고, 네 개를 골라 침략에 가져간다 (`docs/WORKSHOP.md`)
+- **던전 첫 방**(기둥 홀)에 공방의 마법 넷을 들고 들어가 떼 여덟을 쓰러뜨린다 (`docs/DUNGEON_ROOM.md`)
 
 ### 주문 (P0 7종)
 
@@ -49,6 +50,8 @@ WASM을 쓸 수 없는 환경에서는 게임을 시작하지 않고 이유를 �
 - `wasm-core.js` — wasm-bindgen 없는 수제 파사드
 - `invasion-rules.js` — 침략 모드의 규칙(웨이브·몬스터·점수). 화면도 물리도 모르는 순수 JS
 - `workshop-rules.js` — 공방의 규칙(부품 표·조합·재료·저장 코드). 화면도 물리도 모르는 순수 JS
+- `dungeon-rules.js`, `dungeon-view.js` — 던전 첫 방의 규칙과 화면·소리
+- `docs/DUNGEON_ROOM.md` — 던전 첫 방: 하는 법, 바퀴마다 고친 것, 폰에서 프레임 재는 법, 미검증 항목
 - `docs/WORKSHOP.md` — 연금술 공방 시험판 M3a: 하는 법, 쏠림 측정, 문서와 다른 점, 미검증 항목
 - `docs/INVASION.md` — 침략 모드 M1: 규칙, 코드 지도, 수용 기준별 측정, 미검증 항목
 - `docs/CORE.md` — 코어 구조·빌드·회귀 시험·미검증 항목 (`docs/baseline/`에 저장한 기준값과 1e-6으로 비교)
@@ -82,5 +85,6 @@ python3 -m http.server
 - P1 가르기(`cleave-p1`): 구현·자동 테스트 완료, 실기기 확인과 독립 QA는 아직 (`docs/CLEAVE.md`)
 - 침략 모드 M1(`m1-first-invasion`): 구현·자동 시험 완료, 실기기·재미 확인과 독립 QA는 아직 (`docs/INVASION.md`)
 - 연금술 공방 시험판 M3a(`workshop-m3a`): 구현·자동 시험 완료, 실기기·재미 확인과 독립 QA는 아직 (`docs/WORKSHOP.md`)
+- 던전 첫 방(`dungeon-first-room`): 구현·자동 시험 완료, 실기기 프레임과 재미 확인, 독립 QA는 아직 (`docs/DUNGEON_ROOM.md`)
 - P1 남은 것: 나머지 융합 7종
 - P2: 번개·얼음 원소 확장

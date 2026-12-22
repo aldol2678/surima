@@ -1,7 +1,7 @@
 'use strict';
 /* 물리 코어 빌드 · 내장본 갱신 · 일치 확인 (Node, 의존성 없음. rustup이 rust-toolchain.toml의 컴파일러를 쓴다)
      node rust-core/build.js            cargo test → 릴리스 빌드 → house.wasm 갱신 → index.html 내장본 갱신
-     node rust-core/build.js --check    아무것도 고치지 않고 확인만: 소스 빌드 == house.wasm == index.html 내장 base64, wasm-core.js·invasion-rules.js == 내장본 */
+     node rust-core/build.js --check    아무것도 고치지 않고 확인만: 소스 빌드 == house.wasm == index.html 내장 base64, 파일로 둔 스크립트 == 내장본 */
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto'), { execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..'), CHECK = process.argv.includes('--check');
 const at = (f) => path.join(ROOT, f), sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
@@ -14,7 +14,8 @@ const built = fs.readFileSync(path.join(target, 'wasm32-unknown-unknown/release/
 
 const WASM = /(data:application\/octet-stream;base64,)([A-Za-z0-9+/=]+)/g, JS = /(<script src="data:application\/javascript;base64,)([A-Za-z0-9+/=]+)("><\/script>)/g;
 // 원본 파일로 관리하고 index.html에 넣어 두는 스크립트: 파일 이름 → 그 파일임을 알아보는 문구
-const SCRIPTS = { 'wasm-core.js': 'root.HouseWasmCore = api', 'invasion-rules.js': 'root.InvasionRules = api', 'workshop-rules.js': 'root.WorkshopRules = api' };
+const SCRIPTS = { 'wasm-core.js': 'root.HouseWasmCore = api', 'invasion-rules.js': 'root.InvasionRules = api', 'workshop-rules.js': 'root.WorkshopRules = api',
+  'dungeon-rules.js': 'root.DungeonRules = api', 'dungeon-view.js': 'root.DungeonView = view' };
 const nameOf = (b64) => { const b = Buffer.from(b64, 'base64'); return Object.keys(SCRIPTS).find(f => b.includes(SCRIPTS[f])); };
 let html = fs.readFileSync(at('index.html'), 'utf8');
 if (!CHECK) {
