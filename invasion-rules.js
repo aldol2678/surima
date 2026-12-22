@@ -34,6 +34,9 @@
       start: { x: 1, z: -8, yaw: 0, pitch: 0.02 },
     },
   };
+  /* 공방: 직접 만든 마법 네 칸과 마력을 쓴다. crafted: 마법 칸, drops: 쓰러뜨린 적이 재료를 주는가 */
+  MODES.workshop = { ...MODES.invasion, crafted: true, drops: true };
+  MODES.range = { ...MODES.invasion, waves: false, crafted: true, drops: false, cleaveGauge: false, reset: 'range', start: { x: 32, z: 50, yaw: Math.PI, pitch: -0.05 } }; // 시험 사격장
 
   const LOSE_BELOW = 0.4;  // 집 온전도가 이보다 낮으면 진다
   const PREP = 20;         // 준비 시간(초)
@@ -61,6 +64,8 @@
     swarm: { hp: 40, speed: 2.8, radius: 0.42, height: 0.95, reach: 0.55, windup: 0.4, rest: 0.6, damage: 6, hitRadius: 0.75, power: 4, gauge: 0.1 },
     // 들이받기: 벽 앞에서 1초 멈췄다가 돌진한다
     rammer: { hp: 160, speed: 1.8, radius: 0.8, height: 1.7, reach: 0.7, windup: 1, rest: 1.4, damage: 120, hitRadius: 1, power: 8, runUp: 4, dash: 8.5, gauge: 0.2 },
+    // 허수아비: 사격장에 서 있기만 한다
+    dummy: { hp: 60, speed: 0, radius: 0.42, height: 1.5, reach: 0, windup: 1, rest: 1, damage: 0, hitRadius: 0, power: 0, gauge: 0 },
   };
 
   const PATHS = {
@@ -73,21 +78,26 @@
     { nw: { swarm: 6, rammer: 1 }, ne: { swarm: 6, rammer: 1 } },
   ];
 
+  /* 공방 침략: 떼의 크기는 M1과 같다. 한 판에 30~40발이 들어 늘리지 않았다. 더 어렵게 하려면 여기만 바꾼다 (잰 값은 docs/WORKSHOP.md) */
+  const WORKSHOP = { pack: PACK, maxAlive: MAX_ALIVE, waves: WAVES };
+
   function rng(seed) {
     let s = seed | 0;
     return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
 
-  function createRun(seed) {
-    const rand = rng(seed);
+  // o: { waves, pack, maxAlive } 웨이브 구성, { range: true } 웨이브도 승패도 없는 사격장
+  function createRun(seed, o) {
+    const rand = rng(seed), { waves = WAVES, pack = PACK, maxAlive = MAX_ALIVE, range = false } = o || {};
     const run = {
-      seed, phase: 'prep',          // prep → wave → prep … → won | lost
+      seed, waves, phase: range ? 'range' : 'prep', // prep → wave → prep … → won | lost
       wave: 1, left: PREP,          // 지금(준비 중이면 다음) 웨이브 번호, 남은 시간
       integrity: 1, gauge: 1, rebuilt: false,
       foes: [], queue: [],
+      zones: [],                    // 적을 늦추는 자리 { x, z, r, slow(남는 속도), life }
       stats: { kills: 0, crushed: 0, survived: 0, biggest: 0, time: 0 },
       events: [],                   // 화면 쪽이 매 프레임 비운다
-      step, hurt, fell, spendCleave, canRebuild, markRebuilt, incoming,
+      step, hurt, wound, place, fell, spendCleave, canRebuild, markRebuilt, incoming,
     };
     let lastId = 0, sinceCheck = 0, fallN = 0, fallGap = 0;
     const say = (type, more) => run.events.push({ type, ...more });
@@ -95,7 +105,7 @@
 
     // 이번(준비 중이면 다음) 웨이브가 들어올 방향
     function incoming() {
-      const w = WAVES[run.wave - 1];
+      const w = waves[run.wave - 1];
       return Object.keys(w).map(k => ({ path: k, ...PATHS[k], count: { ...w[k] } }));
     }
     function startWave() {
@@ -103,15 +113,15 @@
       for (const { path, x, z, count } of incoming()) {
         let k = 0;
         for (const kind of Object.keys(count)) for (let i = 0; i < count[kind]; i++, k++) {
-          // 숲 가장자리에서 넷씩 뭉쳐 나온다. 다음 뭉치는 6초 뒤, 들이받기는 무리 뒤를 따른다
-          run.queue.push({ kind, path, x: x + (rand() - 0.5) * SPREAD, z: z + (rand() - 0.5) * SPREAD, wait: Math.floor(k / PACK) * PACK_GAP + (k % PACK) * 0.35 });
+          // 숲 가장자리에서 pack마리씩 뭉쳐 나온다. 다음 뭉치는 6초 뒤, 들이받기는 무리 뒤를 따른다
+          run.queue.push({ kind, path, x: x + (rand() - 0.5) * SPREAD, z: z + (rand() - 0.5) * SPREAD, wait: Math.floor(k / pack) * PACK_GAP + (k % pack) * 0.35 });
         }
       }
       say('wave', { wave: run.wave });
     }
     function endWave() {
       run.stats.survived = run.wave;
-      if (run.wave === WAVES.length) { run.phase = 'won'; say('won'); return; }
+      if (run.wave === waves.length) { run.phase = 'won'; say('won'); return; }
       run.wave++; run.phase = 'prep'; run.left = PREP;
       say('prep', { wave: run.wave });
     }
@@ -120,7 +130,10 @@
       const f = { id: ++lastId, kind: q.kind, path: q.path, hp: k.hp, x: q.x, y: 0, z: q.z, vx: 0, vz: 0, kx: 0, ky: 0, kz: 0, face: 0,
         act: 'walk', t: 0, think: rand() * THINK, goal: null, dead: false, flash: 0 };
       run.foes.push(f); say('spawn', { foe: f });
+      return f;
     }
+    // 정한 자리에 바로 세운다 (사격장)
+    function place(kind, x, z, hp) { const f = spawn({ kind, path: 'range', x, z }); if (hp) f.hp = hp; return f; }
 
     // 몸 피해. (kx, ky, kz)는 밀려나는 속도
     function wound(f, damage, cause, kx, ky, kz) {
@@ -136,17 +149,21 @@
       const was = run.gauge;
       run.gauge = Math.min(1, run.gauge + KINDS[f.kind].gauge);
       if (was < 0.9995 && run.gauge >= 0.9995) { run.gauge = 1; say('gauge'); }
-      say('die', { foe: f, cause });
+      say('die', { foe: f, damage, cause });
     }
-    /* 구 안의 몬스터에게 주문 피해를 준다. 한가운데가 가장 아프고 가장자리는 EDGE배다. push: 바깥으로 밀어내는 속도, dir: 방향이 정해진 밀기 [x, z] */
-    function hurt(x, y, z, r, damage, cause, push, dir) {
+    /* 구 안의 몬스터에게 주문 피해를 준다. 한가운데가 가장 아프고 가장자리는 EDGE배다. push: 바깥으로 밀어내는 속도, dir: 방향이 정해진 밀기 [x, z]
+       o: { lift: 띄우는 비율, edge: 가장자리에서 남는 피해, mult(f): 적마다 곱하는 값 (0이면 건너뛴다) } */
+    function hurt(x, y, z, r, damage, cause, push, dir, o) {
+      const { lift = 0.45, edge = EDGE, mult = null } = o || {};
       let n = 0;
       for (const f of run.foes) {
         const k = KINDS[f.kind], dx = f.x - x, dz = f.z - z, dy = Math.max(0, y - (f.y + k.height), f.y - y), flat = Math.hypot(dx, dz);
         if (f.dead || Math.hypot(Math.max(0, flat - k.radius), dy) > r) continue;
         const p = push || 0, u = dir || (flat > 0.01 ? [dx / flat, dz / flat] : [0, 1]);
         const near = Math.min(1, Math.hypot(Math.max(0, flat - k.radius), dy) / r);
-        wound(f, damage * (1 - (1 - EDGE) * near), cause, u[0] * p, p * 0.45, u[1] * p); n++;
+        const m = mult ? mult(f) : 1;
+        if (m === 0) continue;
+        wound(f, damage * (1 - (1 - edge) * near) * m, cause, u[0] * p, p * lift, u[1] * p); n++;
       }
       return n;
     }
@@ -164,8 +181,9 @@
       if (!(dt > 0) || over()) return;
       run.stats.time += dt;
       if (fallGap > 0 && (fallGap -= dt) <= 0) fallN = 0;
-      stepClock(dt);
+      if (!range) stepClock(dt);
       if (over()) return;
+      if (run.zones.length) run.zones = run.zones.filter(z => (z.life -= dt) > 0);
       const live = run.foes.filter(f => !f.dead);
       if (live.length) {
         const hit = world.crush(live.map(f => [f.id, f.x, f.y, f.z, KINDS[f.kind].radius, KINDS[f.kind].height]));
@@ -175,7 +193,7 @@
       run.foes = run.foes.filter(f => !f.dead);
       if (run.phase === 'wave' && !run.queue.length && !run.foes.length) endWave();
       sinceCheck += dt;
-      if (sinceCheck >= 0.1) {
+      if (sinceCheck >= 0.1 && !range) {
         sinceCheck = 0;
         run.integrity = world.integrity();
         if (run.integrity < LOSE_BELOW && !over()) { run.phase = 'lost'; say('lost'); }
@@ -185,7 +203,7 @@
       run.left -= dt;
       if (run.phase === 'prep') { if (run.left <= 0) startWave(); return; }
       let alive = run.foes.length;
-      run.queue = run.queue.filter(q => { q.wait -= dt; if (q.wait > 0 || alive >= MAX_ALIVE) return true; alive++; spawn(q); return false; });
+      run.queue = run.queue.filter(q => { q.wait -= dt; if (q.wait > 0 || alive >= maxAlive) return true; alive++; spawn(q); return false; });
       if (run.left <= 0) { run.left = 0; endWave(); } // 남은 적은 사라지지 않고 다음 준비 시간에도 계속 싸운다
     }
 
@@ -203,7 +221,9 @@
       if (f.act === 'dash' && f.goal) { const g = world.goal(f.x, f.z); if (g && g.d <= k.reach) hit(f, k, g, world); else if (f.t > 1.6) to(f, 'walk'); }
       if (f.act === 'windup' && f.t >= k.windup) { if (k.dash) { to(f, 'dash'); say('dash', { foe: f }); } else hit(f, k, f.goal, world); }
       if (f.act === 'rest' && f.t >= k.rest) to(f, 'walk');
-      f.x += f.vx * dt; f.z += f.vz * dt;
+      let slow = 1;
+      for (const z of run.zones) if (Math.hypot(f.x - z.x, f.z - z.z) < z.r + k.radius) slow = Math.min(slow, z.slow);
+      f.x += f.vx * slow * dt; f.z += f.vz * slow * dt;
     }
     const to = (f, act) => { f.act = act; f.t = 0; };
     // 다음 0.1초 동안 어디로 움직일지 정한다. 길 찾기는 없다: 집에서 가장 가까운 멀쩡한 조각으로 곧장 간다
@@ -241,5 +261,5 @@
     return run;
   }
 
-  return { MODES, LOSE_BELOW, PREP, waveTime, WAVES, PATHS, KINDS, TOUGH, SPELLS, bodyDamage, structDamage, createRun };
+  return { MODES, LOSE_BELOW, PREP, waveTime, WAVES, WORKSHOP, PATHS, KINDS, TOUGH, SPELLS, bodyDamage, structDamage, createRun };
 });
