@@ -6,10 +6,12 @@
 //!   3) 지면 보정     — 쐐기 조각이 땅에 파묻혀 보이지 않게 보이는 위치만 들어 올린다
 //!   4) 내구도        — 켜면(`durable`) 충격이 조각을 바로 떼어 내지 않고 내구도만 깎는다. 끄면 1)~3)만 돈다 (자유 모드)
 //!   5) 깔림          — 빠르게 움직이는 조각이 겹친 상대에게 줄 피해를 셈한다
+//!   6) 고정 벽       — 벽이 있으면(던전) 잔해·덩어리·몸을 벽 앞에서 멈춘다. 벽이 없으면 아무 계산도 하지 않는다
 //! 조각 번호와 블록 번호는 항상 같다. 난수는 여기서 만들지 않고 호출하는 쪽이 넘긴다.
 
 use crate::body::{self, Body, Outcome, Part, Quat, V3};
 use crate::physics::{World, ST_ACTIVE, ST_STATIC};
+use crate::walls::{self, Aabb, Walked, Walker};
 
 /// 이만큼(거리의 제곱) 밀려난 지지대는 무너진 것으로 본다
 const GONE_DIST_SQ: f64 = 0.25;
@@ -84,6 +86,8 @@ pub struct Game {
     pub chunks: Vec<Chunk>,
     /// 내구도를 쓸지 (침략 모드)
     pub durable: bool,
+    /// 움직이지 않는 벽 (던전). 비어 있으면 벽 계산을 건너뛴다
+    pub walls: Vec<Aabb>,
     last_id: u32,
 }
 
@@ -94,7 +98,7 @@ fn dist_sq(a: V3, b: V3) -> f64 {
 
 impl Game {
     pub fn new() -> Self {
-        Game { world: World::new(), pieces: Vec::new(), chunks: Vec::new(), durable: false, last_id: 0 }
+        Game { world: World::new(), pieces: Vec::new(), chunks: Vec::new(), durable: false, walls: Vec::new(), last_id: 0 }
     }
 
     pub fn clear(&mut self) {
@@ -146,8 +150,46 @@ impl Game {
     /// 솔버 한 프레임 → 보이는 상태 갱신 → 재고정
     pub fn step(&mut self, dt: f64) {
         self.world.step(dt);
+        self.contain();
         self.sync();
         self.settle();
+    }
+
+    /// 움직이는 잔해를 벽 앞에 세운다
+    fn contain(&mut self) {
+        if self.walls.is_empty() {
+            return;
+        }
+        for (p, b) in self.pieces.iter().zip(self.world.blocks.iter_mut()) {
+            if p.chunk == 0 && b.state == ST_ACTIVE {
+                let ext = walls::reach(&body::quat_mat([b.qx, b.qy, b.qz, b.qw]), [b.hx, b.hy, b.hz]);
+                walls::contain(&self.walls, b, ext);
+            }
+        }
+    }
+
+    /// 몸이 부딪히는 것: 벽 다음에, 아직 제자리에 선 조각들 (무너진 잔해는 길을 막지 않는다)
+    fn solids(&self) -> (Vec<Aabb>, Vec<usize>) {
+        let (mut boxes, mut who) = (self.walls.clone(), Vec::new());
+        for (i, p) in self.pieces.iter().enumerate() {
+            if p.disturbed || p.chunk != 0 {
+                continue;
+            }
+            let e = walls::reach(&body::quat_mat(p.q), p.half);
+            boxes.push(Aabb { lo: body::sub(p.pos, e), hi: [p.pos[0] + e[0], p.pos[1] + e[1], p.pos[2] + e[2]] });
+            who.push(i);
+        }
+        (boxes, who)
+    }
+
+    pub fn walk(&self, from: V3, d: V3, w: Walker) -> Walked {
+        walls::walk(&self.solids().0, from, d, w)
+    }
+
+    /// 선분이 처음 닿는 곳: (비율, 조각 번호 또는 벽이면 None)
+    pub fn ray(&self, a: V3, b: V3, r: f64) -> Option<(f64, Option<usize>)> {
+        let (boxes, who) = self.solids();
+        walls::ray(&boxes, a, b, r).map(|(t, i)| (t, i.checked_sub(self.walls.len()).map(|k| who[k])))
     }
 
     fn sync(&mut self) {
@@ -364,6 +406,19 @@ impl Game {
                 p.vel = body.v;
                 p.changed = true;
             }
+            // 벽에 닿은 덩어리는 거기서 부서진다
+            if flying && !self.walls.is_empty() {
+                let into = self.chunks[c].list.iter().any(|&(i, ..)| {
+                    let x = self.pieces[i].pos;
+                    self.walls.iter().any(|w| (0..3).all(|k| x[k] > w.lo[k] && x[k] < w.hi[k]))
+                });
+                if into {
+                    self.chunks[c].outcome = Outcome::Impact;
+                    self.chunks[c].body.impact = body::dot(self.chunks[c].body.v, self.chunks[c].body.v).sqrt();
+                    done += 1;
+                    continue;
+                }
+            }
             // 솔버에는 '움직이는 정지 블록'으로 보여 잔해가 덩어리에 부딪힌다
             for k in 0..if flying { self.chunks[c].list.len() } else { 0 } {
                 self.place(self.chunks[c].list[k].0, 1.0);
@@ -542,6 +597,37 @@ mod tests {
         assert_eq!(g.world.blocks[1].x, 0.0);
         g.calm();
         assert!(!g.pieces[1].disturbed);
+    }
+
+    #[test]
+    fn walls_hold_rubble_and_break_chunks() {
+        let mut g = game(vec![piece(0.5), piece(1.5)]);
+        g.walls = vec![Aabb { lo: [2.0, 0.0, -9.0], hi: [5.0, 9.0, 9.0] }];
+        g.pieces[0].disturbed = true;
+        g.world.impulse(0, 14.0, 3.0, 0.0);
+        for _ in 0..180 {
+            g.step(1.0 / 30.0);
+            assert!(g.pieces[0].pos[0] < 2.0, "벽을 뚫음 {:?}", g.pieces[0].pos);
+        }
+        let verts: Vec<V3> = [-0.5, 0.5].iter().flat_map(|&x| [1.0, 2.0].map(|y| [x, y, x])).collect();
+        let id = g.new_chunk(&[1], &verts, None, [9.0, 2.0, 0.0], [0.0; 3]);
+        let mut n = 0;
+        while g.step_chunks(DT) == 0 {
+            n += 1;
+            assert!(n < 120);
+        }
+        assert!(g.chunk(id).unwrap().outcome == Outcome::Impact && g.pieces[1].pos[0] < 2.3);
+    }
+
+    #[test]
+    fn standing_pieces_block_the_way_and_fallen_ones_do_not() {
+        let mut g = game(vec![piece(0.5)]);
+        let man = Walker { r: 0.35, h: 1.8, step: 0.45 };
+        let go = |g: &Game| g.walk([-3.0, 0.0, 0.0], [6.0, 0.0, 0.0], man).p[0];
+        assert!((go(&g) + 0.85).abs() < 1e-9);
+        assert_eq!(g.ray([-3.0, 0.5, 0.0], [3.0, 0.5, 0.0], 0.0).unwrap().1, Some(0));
+        g.pieces[0].disturbed = true;
+        assert!((go(&g) - 3.0).abs() < 1e-9 && g.ray([-3.0, 0.5, 0.0], [3.0, 0.5, 0.0], 0.0).is_none());
     }
 
     #[test]

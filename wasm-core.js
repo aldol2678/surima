@@ -1,4 +1,4 @@
-/* Hand-made Rust->WebAssembly facade, ABI version 4 (no wasm-bindgen).
+/* Hand-made Rust->WebAssembly facade, ABI version 5 (no wasm-bindgen).
  * Every physics rule runs inside house.wasm; only numbers cross the boundary.
  * One world per wasm instance. Failures carry a `code` so the page can say why the game cannot run.
  */
@@ -8,13 +8,14 @@
   root.HouseWasmCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const ABI_VERSION = 4;
+  const ABI_VERSION = 5;
   const EXPECTED = ['tw_abi_version', 'tw_init', 'tw_step', 'tw_block_count', 'tw_block_get',
     'tw_impulse', 'tw_reset', 'tw_layout', 'tw_explode', 'tw_knockback', 'tw_erupt', 'tw_set_block',
     'tw_buf', 'tw_pieces_clear', 'tw_piece_set', 'tw_piece_hull', 'tw_piece_scale', 'tw_piece_place', 'tw_piece_disturb', 'tw_supports',
     'tw_pieces_step', 'tw_pieces_calm', 'tw_pieces_reset', 'tw_snapshot',
     'tw_chunk_new', 'tw_chunk_drop', 'tw_chunk_release', 'tw_chunks_step', 'tw_chunk_get',
-    'tw_durability', 'tw_piece_tough', 'tw_piece_wear', 'tw_damage_sphere', 'tw_take_crush', 'tw_out'];
+    'tw_durability', 'tw_piece_tough', 'tw_piece_wear', 'tw_damage_sphere', 'tw_take_crush', 'tw_out',
+    'tw_walls', 'tw_walk', 'tw_ray', 'tw_piece_hp'];
 
   // code: unsupported (no WebAssembly) | load (could not fetch) | corrupt (not a valid module) | blocked (CSP) | version (wrong ABI)
   const fail = (code, message) => Object.assign(Error(message), { code });
@@ -90,6 +91,16 @@
       damageSphere: (cx, cy, cz, radius, damage, power, own) => out(wasm.tw_damage_sphere(cx, cy, cz, radius, damage, power, own ? 1 : 0)),
       /** targets: [id, x, y, z (feet), radius, height] each. Returns the crush damage for each target. */
       takeCrush: (targets) => { if (!targets.length) return []; send(targets.flat()); wasm.tw_take_crush(targets.length); return out(targets.length); },
+
+      // Fixed walls: none unless the page sets them (dungeon)
+      /** boxes: [x0, y0, z0, x1, y1, z1] each. An empty list turns walls off. */
+      setWalls: (boxes) => { send(boxes.flat()); wasm.tw_walls(boxes.length); },
+      /** Walks an upright body from its feet. Returns [x, y, z, floor height, bumped]. */
+      walk: (x, y, z, dx, dy, dz, r, h, step) => { wasm.tw_walk(x, y, z, dx, dy, dz, r, h, step); return out(5); },
+      /** What a ball meets first between two points: [how far 0..1 or -1, piece number or -1 for a wall] */
+      ray: (ax, ay, az, bx, by, bz, r) => { wasm.tw_ray(ax, ay, az, bx, by, bz, r); return out(2); },
+      /** Durability left, for the cracks */
+      toughLeft: (i) => wasm.tw_piece_hp(i >>> 0),
     };
   }
 

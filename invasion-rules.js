@@ -7,6 +7,7 @@
  *   strike(x, y, z, r, damage, power)  적의 공격: 구에 닿은 조각의 내구도를 깎고, 떨어져 나온 조각은 power로 밀어낸다
  *   integrity()                     집 온전도 0~1
  *   crush(targets)                  targets: [id, x, y, z, 반지름, 키] 목록 → 저마다 받을 깔림 피해
+ *   move(f, dx, dy, dz)             (없어도 된다) 벽이 있는 곳에서 몬스터를 옮긴다. f의 자리와 f.floor(발밑 바닥 높이)를 고쳐 준다
  * }
  */
 (function (root, factory) {
@@ -38,6 +39,9 @@
   MODES.workshop = { ...MODES.invasion, crafted: true, drops: true };
   MODES.range = { ...MODES.invasion, waves: false, crafted: true, drops: false, cleaveGauge: false, reset: 'range', start: { x: 32, z: 50, yaw: Math.PI, pitch: -0.05 } }; // 시험 사격장
 
+  /* 던전: 웨이브도 지킬 집도 없다. 방의 규칙은 dungeon-rules.js에 있다. room: 벽·체력·구르기가 있는 방인가 */
+  MODES.dungeon = { ...MODES.invasion, waves: false, ownGuard: 1, crafted: true, drops: true, room: true, reset: 'room', start: { x: 0, z: 13.2, yaw: 0, pitch: 0.05 } };
+
   const LOSE_BELOW = 0.4;  // 집 온전도가 이보다 낮으면 진다
   const PREP = 20;         // 준비 시간(초)
   const waveTime = (n) => 50 + 3 * n;
@@ -64,6 +68,8 @@
     swarm: { hp: 40, speed: 2.8, radius: 0.42, height: 0.95, reach: 0.55, windup: 0.4, rest: 0.6, damage: 6, hitRadius: 0.75, power: 4, gauge: 0.1 },
     // 들이받기: 벽 앞에서 1초 멈췄다가 돌진한다
     rammer: { hp: 160, speed: 1.8, radius: 0.8, height: 1.7, reach: 0.7, windup: 1, rest: 1.4, damage: 120, hitRadius: 1, power: 8, runUp: 4, dash: 8.5, gauge: 0.2 },
+    // 던전의 떼: 플레이어를 쫓아 덤빈다. 물기 전에 몸을 낮춘다
+    den: { hp: 40, speed: 4, radius: 0.42, height: 0.95, reach: 1.4, windup: 0.45, rest: 0.8, damage: 8, hitRadius: 0.8, power: 0, gauge: 0.15 },
     // 허수아비: 사격장에 서 있기만 한다
     dummy: { hp: 60, speed: 0, radius: 0.42, height: 1.5, reach: 0, windup: 1, rest: 1, damage: 0, hitRadius: 0, power: 0, gauge: 0 },
   };
@@ -211,25 +217,27 @@
       const k = KINDS[f.kind];
       f.flash = Math.max(0, f.flash - dt); f.t += dt;
       // 주문에 밀려나는 중: 땅에 닿을 때까지 공격하지 못한다
-      f.x += f.kx * dt; f.z += f.kz * dt; f.y += f.ky * dt;
-      if (f.y > 0 || f.ky > 0) f.ky -= 16.5 * dt;
-      if (f.y <= 0) { f.y = 0; f.ky = 0; const drag = Math.max(0, 1 - 7 * dt); f.kx *= drag; f.kz *= drag; }
-      if (f.y > 0.05 || Math.hypot(f.kx, f.kz) > 2) { f.act = 'walk'; f.t = 0; f.vx = f.vz = 0; return; }
+      const shift = (dx, dy, dz) => { if (world.move) world.move(f, dx, dy, dz); else { f.x += dx; f.z += dz; f.y += dy; } };
+      if (!world.move || f.kx || f.ky || f.kz || f.y > (f.floor || 0)) shift(f.kx * dt, f.ky * dt, f.kz * dt);
+      const ground = f.floor || 0;
+      if (f.y > ground || f.ky > 0) f.ky -= 16.5 * dt;
+      if (f.y <= ground) { f.y = ground; f.ky = 0; const drag = Math.max(0, 1 - 7 * dt); f.kx *= drag; f.kz *= drag; }
+      if (f.y > ground + 0.05 || Math.hypot(f.kx, f.kz) > 2) { f.act = 'walk'; f.t = 0; f.vx = f.vz = 0; return; }
 
       f.think -= dt;
       if (f.think <= 0) { f.think += THINK; decide(f, k, world, live); }
-      if (f.act === 'dash' && f.goal) { const g = world.goal(f.x, f.z); if (g && g.d <= k.reach) hit(f, k, g, world); else if (f.t > 1.6) to(f, 'walk'); }
+      if (f.act === 'dash' && f.goal) { const g = world.goal(f.x, f.z, f); if (g && g.d <= k.reach) hit(f, k, g, world); else if (f.t > 1.6) to(f, 'walk'); }
       if (f.act === 'windup' && f.t >= k.windup) { if (k.dash) { to(f, 'dash'); say('dash', { foe: f }); } else hit(f, k, f.goal, world); }
       if (f.act === 'rest' && f.t >= k.rest) to(f, 'walk');
       let slow = 1;
       for (const z of run.zones) if (Math.hypot(f.x - z.x, f.z - z.z) < z.r + k.radius) slow = Math.min(slow, z.slow);
-      f.x += f.vx * slow * dt; f.z += f.vz * slow * dt;
+      shift(f.vx * slow * dt, 0, f.vz * slow * dt);
     }
     const to = (f, act) => { f.act = act; f.t = 0; };
     // 다음 0.1초 동안 어디로 움직일지 정한다. 길 찾기는 없다: 집에서 가장 가까운 멀쩡한 조각으로 곧장 간다
     function decide(f, k, world, live) {
       let vx = 0, vz = 0;
-      if (f.act === 'walk' || !f.goal) f.goal = world.goal(f.x, f.z);
+      if (f.act === 'walk' || !f.goal) f.goal = world.goal(f.x, f.z, f);
       const g = f.goal;
       if (g) {
         const dx = g.x - f.x, dz = g.z - f.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
