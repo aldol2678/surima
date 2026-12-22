@@ -3,14 +3,18 @@
      node docs/regression.e2e.js                          전체 (시나리오를 브라우저 여러 개에 나눠 동시에)
      node docs/regression.e2e.js spells-a cleave          일부만: spells-a spells-b cleave mix
      node docs/regression.e2e.js --record /기준본/폴더     기준값 다시 저장
+     node docs/regression.e2e.js --rerecord /폴더 '주문 3' '이유' spells-b
+                                                          이름이 '주문 3'으로 시작하는 것만 다시 저장. 나머지가 하나라도 달라졌으면 아무것도 저장하지 않는다
    필요: playwright + chromium. 시계·난수·오디오를 고정하고 렌더를 건너뛰므로 결과가 매번 같다. 허용 오차 1e-6.
    비교하는 값(조각마다 30개): 화면 자세(위치·회전·배율·속도·상태·건드려짐) 13개 + 코어 블록 17개. 그 밖에 조각 수·덩어리 수·카운터·난수 위치. */
 const http = require('node:http'), os = require('node:os'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { chromium } = require('playwright');
 const store = require('./baseline/store.js');
-const argv = process.argv.slice(2), REC = argv[0] === '--record' ? path.resolve(argv[1]) : null;
+const argv = process.argv.slice(2), REC = /^--(re)?record$/.test(argv[0]) ? path.resolve(argv[1]) : null;
+const ONLY = argv[0] === '--rerecord' ? { scenarios: argv[2], why: argv[3] } : null;
 const ROOT = REC || path.join(__dirname, '..'), COLS = 30;
-const PICK = REC ? argv.slice(2) : argv;
+const PICK = argv.slice(ONLY ? 4 : REC ? 2 : 0);
+if (ONLY && !(ONLY.scenarios && ONLY.why && PICK.length)) throw Error('--rerecord 폴더 이름 이유 묶음');
 
 const serve = (dir) => new Promise(res => {
   const s = http.createServer((q, r) => {
@@ -114,12 +118,20 @@ async function worker(url, queue, done) {
   let bad = 0;
   const runs = await Promise.allSettled(Array.from({ length: Math.min(queue.length, os.cpus().length) }, () => worker(srv.url, queue, done)));
   for (const r of runs) if (r.status === 'rejected') { bad++; console.error('FAIL ' + (r.reason.stack || r.reason)); }
-  const version = runs.map(r => r.value).find(Boolean);
+  const version = runs.map(r => r.value).find(Boolean), saves = [];
   for (const name of names) {
     if (REC) {
       if (bad) break;
       const wasm = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'house.wasm'))).digest('hex');
-      console.log(`[${name}] 저장`, store.save('play-' + name, { commit: 'babf76377a51bf37ed611fc244f62ec7692cc06e', wasm, chromium: version, tolerance: store.TOL }, done[name]));
+      if (!ONLY) { saves.push([name, { commit: 'babf76377a51bf37ed611fc244f62ec7692cc06e', wasm, chromium: version, tolerance: store.TOL }, done[name]]); continue; }
+      const old = store.load('play-' + name);
+      saves.push([name, { ...old.meta, changed: [...(old.meta.changed || []), { ...ONLY, wasm, chromium: version }] }, old.scenarios.map((b, i) => {
+        if (b.name.startsWith(ONLY.scenarios)) { console.log(`  새로 저장할 것 ${b.name}`); return done[name][i]; }
+        const r = store.compare(b, done[name][i]);
+        console.log(`  그대로 둘 것 ${b.name}: 최대 차이 ${r.worst}, 해시 ${r.same}/${r.total}`);
+        if (r.fails.length || r.same !== r.total) { bad++; console.error('  FAIL 다시 저장하려는 것이 아닌데 달라짐'); }
+        return b;
+      })]);
       continue;
     }
     const base = store.load('play-' + name);
@@ -132,6 +144,8 @@ async function worker(url, queue, done) {
     });
   }
   srv.close();
+  if (REC && bad) console.error('저장하지 않음');
+  else for (const [name, ...a] of saves) console.log(`[${name}] 저장`, store.save('play-' + name, ...a));
   console.log(`${((Date.now() - t0) / 1000).toFixed(1)}초`);
   if (!REC) console.log(bad ? `FAILED: ${bad}건이 기준값과 다름` : `모든 시나리오가 기준값과 일치 (허용 오차 ${store.TOL})`);
   process.exit(bad ? 1 : 0);
