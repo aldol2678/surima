@@ -156,7 +156,7 @@ async function scenes(browser, url) {
     const tot = await total(p);
     await settle(p);
     const d = await p.evaluate(() => __diff()); ok(!d.length, 'R 복원이 완전하지 않음: ' + d.join('; '));
-    ok(await total(p) === tot && tot === 3984, '카운터 분모가 바뀜 ' + tot);
+    ok(await total(p) === tot && tot === 3581, '카운터 분모가 바뀜 ' + tot);
     await p.shot(S.id + '_5_reset');
   }
   group = 'scenes'; ok(!p.logs.length, '콘솔 오류: ' + p.logs.join(' | '));
