@@ -65,6 +65,17 @@ test('예전에 고른 조작과 연출을 이어받는다', TALL, async (p) => 
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem('wizard-sandbox:hero:v1', JSON.stringify({ v: 1, dye: 'moss', ctl: { slow: false, shake: true, help: false, left: true } })); localStorage.setItem('wizard-sandbox:feel:touch:v1', JSON.stringify({ shake: true, flash: false, freeze: false, buzz: false })); }); await again(p);
   assert.deepEqual(await p.evaluate(() => [...['eyes.slow', 'eyes.shake', 'eyes.flash', 'eyes.freeze', 'aim.help', 'hand.left', 'buzz'].map(Settings.get), HeroView.dyeName]), [false, true, true, false, false, true, false, 'moss']);
 });
+test('공방의 코드 칸: 설정까지 담기고, 다른 주소의 공방에서 불러오면 설정도 바뀐다. 설정이 없는 코드면 그대로 둔다', TALL, async (p) => {
+  await enter(p); const go = (code = '') => p.evaluate((code) => { player.pos.set(10.5, FieldRules.groundY(10.5, 15) + 1.7, 15); __T.frames(3); document.querySelector<any>('#field-act').click(); document.querySelector<any>('#shop [data-act=tab][data-val=code]').click(); if (!code) { const v = document.querySelector<any>('#shop-out').value; closeShop(); return v; } const i = document.querySelector<any>('#shop-in'); i.value = code; i.dispatchEvent(new Event('input', { bubbles: true })); for (let k = 0; k < 2; k++) document.querySelector<any>('#shop [data-act=paste]').click(); const n = document.querySelector<any>('#shop-note').textContent; closeShop(); return n; }, code);
+  await p.evaluate(() => { Settings.set('sound.music', 30); Settings.set('hud.size', 'big'); }); const code = await go(), now = () => p.evaluate(() => [Settings.get('sound.music'), Settings.get('hud.size')]); await p.evaluate(() => localStorage.clear()); await again(p); assert.deepEqual(await now(), [100, 'mid']); assert.equal(await go(code), '불러왔어요'); assert.deepEqual(await now(), [30, 'big']); await again(p); assert.deepEqual(await now(), [30, 'big'], '새로고침해도 남는다');
+  const n = await go(await p.evaluate(() => CR.toCode(shopSave()))); assert.ok(n.includes('의뢰 진행과 설정은 그대로'), n); assert.deepEqual(await now(), [30, 'big']);
+});
+for (const [name, opt] of [['폰', TALL], ['PC', PC]] as [string, any][]) test('그래픽 저장이 깨지면 마지막으로 저장한 값으로 돌아가고, 깨진 것은 따로 남긴다: ' + name, opt, async (p) => {
+  await p.evaluate(() => setGfx({ particles: 0.65, fpsCap: 30 })); const key = await p.evaluate(() => GFX_STORE_KEY), look = () => p.evaluate((k) => [gfx.preset, gfx.particles, gfx.fpsCap, localStorage.getItem(k + ':broken'), gfxStoreOk], key);
+  await p.addInitScript((k) => { if (sessionStorage.getItem('bad')) { localStorage.setItem(k, sessionStorage.getItem('bad')!); if (sessionStorage.getItem('gone')) localStorage.removeItem(k + ':last'); } }, key);
+  for (const bad of ['{깨짐', '{"v":1,"preset":"없는 것"}', 'null']) { await p.evaluate(([k, bad]) => { localStorage.removeItem(k + ':broken'); sessionStorage.setItem('bad', bad); }, [key, bad]); await p.reload(); assert.deepEqual(await look(), ['custom', 0.65, 30, bad, true], bad); }
+  if (name === '폰') { await p.evaluate(() => sessionStorage.setItem('gone', '1')); await p.reload(); assert.equal((await look())[0], 'low', '사본도 없으면 예전 이름의 값'); }
+});
 
 (async () => {
   const s = await B.serve(), list = tests.filter(t => t[0].includes(only)), fails: string[] = []; let ok = 0;

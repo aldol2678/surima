@@ -35,6 +35,10 @@ test('누른 글쇠를 처음의 글쇠로 바꾸어 넘긴다. 자리를 내준
   const t = R.tableOf(R.rebind({}, 'jump', 'KeyV')!.bind); assert.deepEqual(['KeyV', 'Space', 'KeyW', 'Escape', 'ShiftRight', 'KeyZ'].map(c => R.translate(t, c)), ['Space', '', 'KeyW', 'Escape', 'ShiftLeft', 'KeyZ']); assert.equal(R.translate(R.tableOf({}), 'ShiftRight'), 'ShiftRight');
   assert.deepEqual(R.cleanBind({ jump: 'KeyW' }), {}, '두 일이 겹친 저장은 처음으로'); assert.deepEqual(R.cleanBind({ jump: 'F5', bag: 3, x: 'KeyV' }), {}); assert.deepEqual(['KeyA', 'Digit3', 'Space', 'ArrowLeft', 'Numpad7'].map(R.word), ['A', '3', 'Space', '←', 'Num 7']);
 });
+test('깨진 설정은 처음 값으로 열리고, 원본은 따로 남는다', () => {
+  const o: Record<string, string> = { [R.KEY.both]: '{깨짐', [R.KEY.pc]: '{"v":9}' }, st = { getItem: (k: string) => o[k] ?? null, setItem: (k: string, v: string) => { o[k] = v; } }, b = R.open(st, false); assert.deepEqual(b.values, R.defaults(false)); R.keep(b, st);
+  assert.deepEqual([o[R.KEY.both + ':broken'], o[R.KEY.pc + ':broken']], ['{깨짐', '{"v":9}']); assert.ok(JSON.parse(o[R.KEY.both]).set); o[R.KEY.both] = '{또'; R.open(st, false); assert.deepEqual([o[R.KEY.both + ':broken'], o[R.KEY.both + ':broken2']], ['{깨짐', '{또']);
+});
 test('내보내기: 같은 기기에서는 모두, 다른 기기에서는 공통 값만 따라온다', () => {
   const a = R.open(null, false); a.values['sound.sfx'] = 30; a.values['look.mouse'] = 60; a.bind = { bag: 'KeyV' }; const code = JSON.parse(JSON.stringify(R.pack(a))), pc = R.open(null, false), phone = R.open(null, true); phone.values['hud.size'] = 'big'; assert.ok(R.unpack(pc, code)); assert.deepEqual([pc.values, pc.bind], [a.values, a.bind]); assert.ok(R.unpack(phone, code)); assert.deepEqual([phone.values['sound.sfx'], phone.values['hud.size'], phone.bind], [30, 'big', {}]);
   for (const bad of [null, 3, 'x', {}, { a: 3 }, { a: { v: 2, set: {} } }]) assert.equal(R.unpack(pc, bad), false);

@@ -208,9 +208,9 @@ const FieldRules = (() => {
 
   /* ---------------- 사냥감 ----------------
      sight: 알아채는 거리, notice: 알아채고 덤비기까지, leash: 자기 자리에서 이만큼 벗어나면 돌아간다 */
-  const LEASH = 36, LOSE = 44, ATTACKERS = 2;
+  const LEASH = 36, LOSE = 44, ATTACKERS = 2; // 사냥감에 leash가 따로 있으면 그것을 쓴다
   const KINDS = {
-    fox: { name: '덤불여우', hp: 45, speed: 5.4, radius: 0.42, height: 1, reach: 1.25, windup: 0.55, rest: 1, damage: 9, gauge: 0.12, sight: 15, notice: 0.75, leap: 6.2, air: 0.5 },
+    fox: { name: '덤불여우', hp: 45, speed: 5.4, radius: 0.42, height: 1, reach: 1.25, windup: 0.55, rest: 1, damage: 9, gauge: 0.12, sight: 15, notice: 0.75, leash: 28, leap: 6.2, air: 0.5 },
     horn: { name: '뿔멧', hp: 130, speed: 3.6, radius: 0.72, height: 1.45, reach: 1.15, windup: 1, rest: 1.3, damage: 18, gauge: 0.2, sight: 14, notice: 0.95, from: 11, dash: 14, run: 1.15, stun: 1.9, firm: 0.5 },
     spore: { name: '떠돌이 홀씨', hp: 38, speed: 3.2, radius: 0.55, height: 1.9, reach: 0, windup: 0.9, rest: 2, damage: 11, gauge: 0.12, sight: 18, notice: 0.8, near: 7, far: 12.5, shot: 9.5 },
     giant: { name: '이끼거인', hp: 950, speed: 2.7, radius: 1.7, height: 5.2, reach: 0, windup: 1.2, rest: 1.3, damage: 26, gauge: 0.5, sight: 23, notice: 2.4, firm: 0, slam: 6.4, dash: 12.5, run: 1.9, stun: 4.4, boulder: 3.4 },
@@ -326,7 +326,7 @@ const FieldRules = (() => {
         if (away < 1.2 || f.t > 14) { f.x = f.hx; f.z = f.hz; f.hp = f.max; f.rage = false; turn(f, 'idle'); } else walk(f, f.hx, f.hz, k.speed * 1.25, dt);
         return;
       }
-      if ((away > LEASH || Math.hypot(me.x - f.hx, me.z - f.hz) > LOSE || field.inVillage) && (f.act === 'chase' || f.act === 'rest')) { for (const o of field.packs[f.pack].foes) if (awake(o) && (o.act === 'chase' || o.act === 'rest' || o.act === 'notice')) { turn(o, 'back'); sense.giveUp(o); say('lose', { foe: o }); } return; }
+      if ((away > (k.leash || LEASH) || Math.hypot(me.x - f.hx, me.z - f.hz) > LOSE || field.inVillage) && (f.act === 'chase' || f.act === 'rest')) { for (const o of field.packs[f.pack].foes) if (awake(o) && (o.act === 'chase' || o.act === 'rest' || o.act === 'notice')) { turn(o, 'back'); sense.giveUp(o); say('lose', { foe: o }); } return; }
       if (m.state !== 'alert' && (f.act === 'chase' || f.act === 'rest')) { turn(f, 'idle'); return; } // 놓쳤다. 마지막으로 본 자리를 찾아간다
       // 거인은 싸우는 동안 놓치지 않는다. 선돌 뒤에 숨어 돌진을 끌어들이는 싸움이기 때문이다. 다른 적은 못 보면 마지막으로 본 자리로 간다
       if (k === KINDS.giant) sense.hit(f, me); else if (!m.sees && f.act === 'chase') { face(f, m.spot.x, m.spot.z, 5, dt); walk(f, m.spot.x, m.spot.z, k.speed, dt); return; }

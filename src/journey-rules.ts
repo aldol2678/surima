@@ -37,18 +37,23 @@ const JourneyRules = (() => {
   const parse = (text: string): Save | null => { try { return clean(JSON.parse(text)); } catch (e) { return null; } };
 
   /* ---------------- 기기에 남기기 ----------------
-     읽지 못한 저장본은 지우지 않고 옆자리(…:broken, …:broken2 …)로 옮긴다. 옮길 자리가 없으면 원본을 덮어쓰지 않도록 이번에는 저장하지 않는다 */
+     읽지 못한 저장본은 지우지 않고 옆자리(…:broken, …:broken2 …)로 옮긴다. 옮길 자리가 없으면 원본을 덮어쓰지 않도록 잠그고, 저장할 때마다 다시 옮겨 본다 */
+  function aside(o: { locked: boolean }, store: Store | null) {
+    try {
+      const raw = store ? store.getItem(KEY) : null; if (!raw || parse(raw)) { o.locked = false; return; }
+      for (let i = 1; i <= 99 && store; i++) { const k = KEY + ':broken' + (i > 1 ? i : ''), was = store.getItem(k); if (was === null) store.setItem(k, raw); if (was === null || was === raw) { o.locked = false; return; } }
+    } catch (e) { /* 자리가 없다 */ }
+  }
   function open(store: Store | null) {
     const o = { save: fresh(), broken: false, ok: !!store, locked: false };
     let raw: string | null = null; try { raw = store ? store.getItem(KEY) : null; } catch (e) { o.ok = false; }
     if (raw === null || raw === '') return o;
     const s = parse(raw); if (s) { o.save = s; return o; }
     o.broken = true; o.locked = true;
-    try { for (let i = 1; i <= 9 && store; i++) { const k = KEY + ':broken' + (i > 1 ? i : ''), was = store.getItem(k); if (was === null) store.setItem(k, raw); if (was === null || was === raw) { o.locked = false; break; } } } catch (e) { /* 자리가 없다 */ }
-    if (o.locked) o.ok = false; return o;
+    aside(o, store); if (o.locked) o.ok = false; return o;
   }
   type Book = ReturnType<typeof open>;
-  function keep(o: Book, store: Store | null) { if (o.locked || !store) return o.ok = false; try { store.setItem(KEY, JSON.stringify(o.save)); o.ok = true; } catch (e) { o.ok = false; } return o.ok; }
+  function keep(o: Book, store: Store | null) { if (o.locked) aside(o, store); if (o.locked || !store) return o.ok = false; try { store.setItem(KEY, JSON.stringify(o.save)); o.ok = true; } catch (e) { o.ok = false; } return o.ok; }
 
   /* ---------------- 의뢰 ---------------- */
   const gotOf = (s: Save, q: Quest, i: number) => Math.min(q.goals[i].n, s.quests[q.id]?.state === 'done' ? q.goals[i].n : s.quests[q.id]?.got[i] || 0);

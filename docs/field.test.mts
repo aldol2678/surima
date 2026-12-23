@@ -66,9 +66,9 @@ test('무리: 처음에는 가만히 있고, 등 뒤에서는 모르고, 앞으�
   }
 });
 test('무리: 멀리서 맞히면 맞은 적이 바로 깨고, 못 본 동료는 1.5초 뒤에 함께 덤빈다', () => {
-  const g = stage({ x: 0, z: 0 }), foes = g.only(3), S = g.field.sense; g.me.x = foes[0].x + 28; g.me.z = foes[0].z; g.go(0.5); assert.ok(foes.every(f => f.act === 'idle')); g.run.wound(foes[1], 5, 'fire', 0, 0, 0); g.field.struck(foes[1], 'water');
+  const g = stage({ x: 0, z: 0 }), foes = g.only(3), S = g.field.sense; g.me.x = foes[0].x + 22; g.me.z = foes[0].z; g.go(0.5); assert.ok(foes.every(f => f.act === 'idle')); g.run.wound(foes[1], 5, 'fire', 0, 0, 0); g.field.struck(foes[1], 'water');
   assert.equal(foes[1].act, 'notice'); const at = foes.map(() => 0); let t = 0; const blind = foes.filter(f => S.of(f).mark !== '!').length; assert.ok(blind >= 1, '등을 돌린 동료가 있어야 이 시험이 뜻이 있다');
-  g.go(4, () => { t += DT; foes.forEach((f, i) => { if (!at[i] && S.of(f).mark === '!') at[i] = t; }); }); assert.ok(at.every(x => x > 0), at + ''); assert.ok(Math.max(...at) > 1.4 && Math.max(...at) < 1.8, '못 본 동료 ' + at); // 28 m 밖은 보이지 않아 쫓다가 한 번 놓친다. 그래도 맞은 쪽을 찾아와서 모두 닿는다
+  g.go(4, () => { t += DT; foes.forEach((f, i) => { if (!at[i] && S.of(f).mark === '!') at[i] = t; }); }); assert.ok(at.every(x => x > 0), at + ''); assert.ok(Math.max(...at) > 1.4 && Math.max(...at) < 1.8, '못 본 동료 ' + at); // 22 m 밖은 보이지 않아 쫓다가 한 번 놓친다. 그래도 맞은 쪽을 찾아와서 모두 닿는다
   const least = foes.map(() => 99); g.go(8, () => { g.field.hp = 100; foes.forEach((f, i) => { least[i] = Math.min(least[i], Math.hypot(f.x - g.me.x, f.z - g.me.z)); }); }); assert.ok(least.every(d => d < 4), '찾아온 거리 ' + least.map(d => d.toFixed(1)));
 });
 test('무리: 멀리 달아나면 그만두고 제자리로 돌아가 다 낫는다', () => {
@@ -149,6 +149,14 @@ test('딱 맞춰 피하면 몸이 겹치지 않는다: 여우의 뛰어들기와
     const key = kind + (rich ? ' 블링크' : ' 짧은 회피'); assert.equal(L.stats.hits, hits, key + ' 맞음'); if (gap > 90) continue; assert.ok(gap > 0.1, `${key} 방향 ${turn} ${late}초 뒤 ${from}: 틈 ${gap.toFixed(2)} m`); const q = least[key] = least[key] || [9, 0]; q[0] = Math.min(q[0], +gap.toFixed(2)); q[1]++;
   }
   assert.equal(Object.keys(least).length, 6); for (const k in least) assert.ok(least[k][1] >= 40, k + least[k][1]); console.log('      가장 좁은 틈(m)과 잰 수 ' + JSON.stringify(least));
+});
+test('쫓아오는 거리: 덤불여우는 자기 자리에서 28 m까지, 뿔멧은 전처럼 36 m(돌진 중이면 그 끝)까지 따라오고 돌아간다', () => {
+  const far = {}; for (const [pack, kind] of [[0, 'fox'], [1, 'horn']] as [number, string][]) for (const turn of [0, 0.7, -0.7]) {
+    Math.random = F.rng(7); const g = stage(), f = g.only(pack).find(f => f.kind === kind), P = g.me; for (const o of g.field.packs[pack].foes) if (o !== f) o.dead = true; g.run.foes = [f]; open(g, f, 8); let most = 0, back = false; const a = Math.atan2(-f.hx, 60) * 0.2 + turn;
+    g.go(60, () => { g.field.hp = 100; if (f.act === 'back') back = true; if (back || f.act === 'idle' || f.act === 'notice') return; most = Math.max(most, Math.hypot(f.x - f.hx, f.z - f.hz)); const s = Math.hypot(f.x - P.x, f.z - P.z); if (s < 7) { P.x += Math.sin(a) * 6.5 * DT; P.z += Math.cos(a) * 6.5 * DT; } });
+    (far[kind] = far[kind] || []).push([+most.toFixed(1), back]);
+  }
+  console.log('      가장 멀리 온 거리(m)와 돌아갔는가 ' + JSON.stringify(far)); for (const [d, b] of far['fox']) assert.ok(b && d <= 29.5, 'fox ' + d); for (const [d, b] of far['horn']) assert.ok(b && d > 36 && d <= 36 + I.KINDS.horn.dash + 1, 'horn ' + d); assert.ok(far['fox'].every(([d]) => d > 27), JSON.stringify(far));
 });
 test('딱 맞춰 피한 것은 그 공격뿐이다. 함께 닿으려던 것은 모두 빗나가고, 다음 공격과 딱 맞추지 못한 회피는 그대로 맞는다', () => {
   const g = stage({ x: 0, z: 90 }), f = g.field; g.only(-1); const rock = (life) => { const s = { kind: 'rock', x: 0, y: 3, z: 90, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 10, life, full: 1, tx: 0, tz: 90, boom: 3, who: '시험' }; f.shots.push(s); return s; };

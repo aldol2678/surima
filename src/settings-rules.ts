@@ -69,7 +69,11 @@ const SettingsRules = (() => {
 
   /* ---------------- 저장 ---------------- */
   type Book = { values: Values; bind: Bind; seats: Seats; ok: boolean; touch: boolean };
-  const read = (store: Store | null, key: string): Record<string, unknown> | null => { const t = store && store.getItem(key); if (!t) return null; try { const d = JSON.parse(t); return d && d.v === 1 && d.set && typeof d.set === 'object' ? d : null; } catch (e) { return null; } };
+  // 읽지 못한 저장은 처음 값으로 덮어쓰기 전에 옆(…:broken)에 남긴다
+  const read = (store: Store | null, key: string): Record<string, unknown> | null => {
+    const t = store && store.getItem(key); if (!t) return null; try { const d = JSON.parse(t); if (d && d.v === 1 && d.set && typeof d.set === 'object') return d; } catch (e) { /* 깨졌다 */ }
+    try { for (let i = 1; i <= 99; i++) { const k = key + ':broken' + (i > 1 ? i : ''), was = store!.getItem(k); if (was === null) store!.setItem(k, t); if (was === null || was === t) break; } } catch (e) { /* 자리가 없다 */ } return null;
+  };
   function take(o: Book, both: Record<string, unknown> | null, mine: Record<string, unknown> | null) {
     for (const i of itemsOf(o.touch)) { const from = own(i) ? mine : both, set = from && from.set as Record<string, unknown>; if (set && set[i.id] !== undefined) o.values[i.id] = fit(i, set[i.id]); }
     if (mine) { o.bind = cleanBind(mine.keys); o.seats = cleanSeats(mine.seats); }

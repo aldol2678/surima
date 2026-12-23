@@ -192,7 +192,7 @@ const Journey = (() => {
     if (state.tab === 'set') { body.innerHTML = '<div id="jn-set"></div>'; get('jn-note').textContent = ''; Settings.mount(get('jn-set')); return; }
     body.innerHTML = ({ bag: drawBag, book: drawBook, quest: drawQuests, foes: drawFoes, me: drawMe } as Record<string, () => string>)[state.tab](); body.querySelectorAll<HTMLElement>('[data-medal]').forEach(e => { const q = CR.find(shopSave(), +e.dataset.medal!); e.appendChild(HUD.medal(q, +e.dataset.px!, e.dataset.on === '1')); });
     body.querySelectorAll<HTMLElement>('[data-beast]').forEach(e => e.appendChild(FieldView.beastArt(e.dataset.beast, e.dataset.met === '1'))); body.querySelectorAll<HTMLElement>('[data-hero]').forEach(e => e.appendChild(FieldView.heroArt()));
-    if (roll()) roll()!.scrollTop = top ? 0 : at; get('jn-note').textContent = state.note || (book.broken ? '지난 진행을 읽지 못해 새로 시작했다. 읽지 못한 저장은 지우지 않고 따로 남겨 두었다.' : book.ok ? '' : '이 브라우저에는 저장할 수 없다. 설정의 ‘저장’에서 코드를 복사해 두자.');
+    if (roll()) roll()!.scrollTop = top ? 0 : at; get('jn-note').textContent = state.note || (book.locked ? '지난 진행을 읽지 못했고, 저장할 자리도 없다. 지금 진행은 새로고침하면 사라지니 설정의 ‘저장’에서 코드를 복사해 두자.' : book.broken ? '지난 진행을 읽지 못해 새로 시작했다. 읽지 못한 저장은 지우지 않고 따로 남겨 두었다.' : book.ok ? '' : '이 브라우저에는 저장할 수 없다. 설정의 ‘저장’에서 코드를 복사해 두자.');
   }
   function act(what: string, val: string) {
     const s = save(), q = questOf(val), shopS = shopSave(); state.note = ''; let top = false; if (what !== 'claim') SFX.select();
@@ -223,6 +223,7 @@ const Journey = (() => {
   const ids = () => shopSave().spells.map((q: { id: number }) => q.id), pack = () => J.pack(save(), ids());
   // 코드로 공방을 바꾼 바로 뒤에 부른다. 진행이 담기지 않은 옛 코드면 지금 진행을 그대로 둔다
   function load(more: unknown) { const s = J.unpack(more, ids()); if (s) book.save = s; else J.unlink(save()); book.broken = false; keep(); return !!s; }
+  const stored = () => book.ok; // 마지막 저장이 기기에 남았는가
   const guiding = () => !!J.stepOf(save(), data);
   const breaking = () => { const step = J.stepOf(save(), data); return !!step && step.type === 'break'; };
 
@@ -306,6 +307,6 @@ const Journey = (() => {
   @media (max-height: 600px) { .jn-stand .jn-pic { width: min(100%, 192px); } .jn-slip .jn-hint.more { display: none; } .jn-sack { padding-top: 8px; } .jn-sack h3:not(:first-child) { margin-top: 8px !important; } .jn-mats, .jn-belt { margin-top: 4px; } .jn-mat { height: 62px; } #jn-in header { padding-bottom: 5px; } }
   `;
   Object.defineProperty(state, 'busy', { get: () => state.open || HudSeat.open || !!(FieldView.on && FieldView.map && FieldView.map.open) }); // 메뉴·지도·단추 옮기기 가운데 하나라도 떠 있다
-  return Object.assign(state, { settings, wayTo, tell, frame, show: open, close, enter, leave, shopHint, pack, load, guiding, breaking, lineOf, signAt });
+  return Object.assign(state, { settings, wayTo, tell, frame, show: open, close, enter, leave, shopHint, pack, load, stored, guiding, breaking, lineOf, signAt });
 })();
 export default Journey;

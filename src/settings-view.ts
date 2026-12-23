@@ -59,7 +59,7 @@ const Settings = (() => {
   const tabs = () => R.PAGES.filter(p => p.on === 'both' || !touch), nav = (mine: boolean) => `<div class="st-set"><b>${mine ? (touch ? '이 폰' : '이 PC') : '공통'}</b>${tabs().filter(p => p.own === mine).map(p => `<button type="button" role="tab" data-set="page" data-val="${p.id}" aria-selected="${state.page === p.id}">${p.name}</button>`).join('')}</div>`;
   function draw(top?: boolean) {
     if (!root || !root.isConnected) return; const gfx = document.getElementById('gfx-box')!, home = document.getElementById('gfx-home')!; home.appendChild(gfx); const old = root.querySelector('.st-body'), at = old && !top ? old.scrollTop : 0, focus = document.activeElement as HTMLElement | null, was = focus && root.contains(focus) && focus.dataset.set ? [focus.dataset.set, focus.dataset.val] : null, typed = root.querySelector<HTMLTextAreaElement>('#st-in'), keep = typed ? typed.value : '';
-    if (state.page === 'save') state.code = CR.toCode(shopSave(), Journey.pack(), R.pack(book));
+    if (state.page === 'save') state.code = CR.toCode(shopSave(), Journey.pack(), pack());
     root.innerHTML = `<nav role="tablist" aria-label="설정 갈래">${nav(false)}${nav(true)}</nav><div class="st-body">${pageHtml()}</div>`; if (state.page === 'gfx') { document.getElementById('st-gfx')!.appendChild(gfx); syncSettingsUI(); }
     const body = root.querySelector('.st-body')!; body.scrollTop = at; const box = root.querySelector<HTMLTextAreaElement>('#st-in'); if (box) box.value = keep; if (was) { const b = root.querySelector<HTMLElement>(`[data-set="${was[0]}"][data-val="${was[1]}"]`); if (b) b.focus({ preventScroll: true }); }
     const n = document.getElementById('jn-note'); if (n) n.textContent = state.note || (book.ok ? '' : '이 브라우저에는 저장할 수 없다. 창을 닫으면 설정이 처음으로 돌아간다.');
@@ -73,16 +73,19 @@ const Settings = (() => {
     SFX.select(); draw(top);
   }
   function copy() { const t = root!.querySelector<HTMLTextAreaElement>('#st-out')!; t.select(); const done = () => { state.note = '코드를 복사했다'; draw(); }, hand = () => { try { if (document.execCommand('copy')) done(); else throw 0; } catch (e) { state.note = '복사하지 못했다. 코드를 길게 눌러 직접 복사하자.'; draw(); } }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(state.code).then(done, hand); else hand(); }
+  // 코드에 담기와 코드에서 받기. 공방의 코드 칸도 함께 쓴다
+  const pack = () => R.pack(book);
+  function take(code: string) { const ok = R.unpack(book, CR.setOf(code)); if (ok) { table = R.tableOf(book.bind); R.keep(book, store); tellAll('all'); } return ok; }
   function load(ask: string) {
     const t = root!.querySelector<HTMLTextAreaElement>('#st-in')!, s = CR.fromCode(t.value); if (busy()) return; if (!s) { state.note = t.value.trim() ? '읽을 수 없는 코드다. 빠진 글자가 없는지 보자.' : '코드를 붙여 넣고 누르자'; return; } if (ask !== 'load') { state.ask = 'load'; state.note = '지금 재료와 마법이 코드의 것으로 바뀐다'; return; }
-    const code = t.value; takeShop(s); const more = Journey.load(CR.moreOf(code)), mine = R.unpack(book, CR.setOf(code)); if (mine) { table = R.tableOf(book.bind); R.keep(book, store); tellAll('all'); } t.value = '';
-    state.note = '불러왔다' + (more ? '' : '. 의뢰 진행은 코드에 없어 그대로 두었다') + (mine ? '' : '. 설정은 코드에 없어 그대로 두었다');
+    const code = t.value; takeShop(s); const more = Journey.load(CR.moreOf(code)), mine = take(code); t.value = '';
+    state.note = '불러왔다' + (more ? '' : '. 의뢰 진행은 코드에 없어 그대로 두었다') + (mine ? '' : '. 설정은 코드에 없어 그대로 두었다') + (Journey.stored() ? '' : '. 의뢰 진행은 이 기기에 저장하지 못해 새로고침하면 사라진다');
   }
   // 창이 자리를 내주면 그 안에 그린다. 떠날 때는 빌린 그래픽 묶음을 돌려놓는다
   function mount(at: HTMLElement) { root = at; at.classList.add('st-root'); at.addEventListener('click', press); state.note = state.ask = state.wait = ''; draw(true); }
   function leave() { if (!root) return; document.getElementById('gfx-home')!.appendChild(document.getElementById('gfx-box')!); root.removeEventListener('click', press); root = null; state.wait = state.ask = state.note = ''; }
   if (Object.keys(old).length && store) try { if (!store.getItem(R.KEY.both)) R.keep(book, store); } catch (e) { /* 저장이 막힌 브라우저 */ } // 옛 값은 곧 지워질 자리에 있다
   const seats = { get: () => book.seats, set(v: typeof book.seats) { book.seats = R.cleanSeats(v); R.keep(book, store); tellAll('seats'); } };
-  return Object.assign(state, { touch, book, get, set, out, key, moves, mount, leave, draw, seats, music: () => ear('sound.music'), hear: (f: (id: string) => void) => { hears.push(f); } });
+  return Object.assign(state, { touch, book, get, set, out, key, moves, mount, leave, draw, seats, pack, take, music: () => ear('sound.music'), hear: (f: (id: string) => void) => { hears.push(f); } });
 })();
 export default Settings;
