@@ -23,7 +23,7 @@ const Journey = (() => {
   function tell(type: string, of?: string | number, n?: number) { const news = J.tell(save(), data, type, of, n); if (!news.length) return; keep(); for (const e of news) hear(e); }
   function hear(e: News) {
     flashT = 0.7;
-    if (e.type === 'ready') { K.bell(784, 0.08, 0.05); K.bell(1175, 0.08, 0.17); if (playing) K.say('의뢰를 마쳤다 · 마을에서 보상을 받자', 2.6); }
+    if (e.type === 'ready') { K.bell(784, 0.08, 0.05); K.bell(1175, 0.08, 0.17); if (playing) FieldView.tell('의뢰를 마쳤다 · 마을에서 보상을 받자', 2.6); }
     else if (e.type === 'step') { K.bell(880, 0.07, 0.02); K.bell(1175, 0.06, 0.12); base = -1; walked = 0; }
     else if (e.type === 'end') { for (const [i, q] of [523, 659, 784, 1047].entries()) K.bell(q, 0.08, i * 0.1); endT = 6; }
   }
@@ -54,7 +54,7 @@ const Journey = (() => {
     win.addEventListener('pointerdown', (e) => { armed = true; if (e.target === win) shut = true; }); win.addEventListener('click', (e) => { const fresh = !armed && e.detail > 0; if (fresh) return; if (e.target === win) { if (shut) close(); shut = false; return; } shut = false; const b = (e.target as HTMLElement).closest('button[data-do]') as HTMLButtonElement | null; if (b && !b.disabled) act(b.dataset.do as string, b.dataset.val || ''); });
   }
   let armed = false, shut = false;
-  function skip() { J.skip(save()); keep(); K.say('안내를 건너뛰었다 · 의뢰 창에서 다시 볼 수 있다', 2.6); }
+  function skip() { J.skip(save()); keep(); FieldView.tell('안내를 건너뛰었다 · 의뢰 창에서 다시 볼 수 있다', 2.6); }
   function replay() { J.begin(save(), data); base = -1; walked = 0; endT = 0; keep(); }
   const count = (q: Quest) => { const i = J.goalOf(save(), q); return { i, n: J.gotOf(save(), q, i), of: q.goals[i].n }; };
   // 지금 보여 줄 한 줄: 안내, 따라가는 의뢰, 받을 의뢰의 차례

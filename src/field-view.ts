@@ -511,6 +511,7 @@ const FieldView = (() => {
   }
   function toStart() { placeAt(F.START); wasAt = null; mana = WorkshopRules.MANA.max; eyeY = 0; stepCells(9); }
   // 일시정지 화면의 '마을로 돌아가기'
+  view.tell = tell;
   view.goHome = () => { clearSpells(); field.shots.length = 0; toStart(); tell('마을로 돌아왔다', 2); };
 
   /* ---------------- 매 프레임 ---------------- */

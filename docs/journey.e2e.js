@@ -69,6 +69,12 @@ test('재료 의뢰: 주운 목재만큼 오른다', TALL, async (p) => {
   await enter(p); const r = await p.evaluate(() => { stand(); J.accept(Journey.save(), Journey.data.quests[1]); only('spore', 3); const m = shopSave().mats.wood; hunt(60 * 50); for (let i = 0; i < 60 * 40 && V.field.drops.length; i++) { const d = V.field.drops[0]; if (Math.hypot(d.x - player.pos.x, d.z - player.pos.z) > 8) at(d.x + 3, d.z); __T.walk(d.x - player.pos.x, d.z - player.pos.z); __frame(); } __T.walk(0, 0); const s = Journey.save().quests['q.gather.wood']; return { got: s.got[0], wood: shopSave().mats.wood - m, phase: phase('q.gather.wood') }; });
   assert.equal(r.got, Math.min(6, r.wood)); assert.ok(r.wood >= 6, '주운 목재 ' + r.wood); assert.equal(r.phase, 'ready');
 });
+test('의뢰 알림: 큰 지명이 떠 있으면 사라진 뒤에 나온다', TALL, async (p) => {
+  await enter(p); const r = await p.evaluate(() => {
+    const ui = DungeonView.kit.ui(), look = () => [ui.title.classList.contains('on'), ui.say.classList.contains('on') && ui.say.textContent.includes('의뢰를 마쳤다')]; stand(); J.accept(Journey.save(), Journey.data.quests[0]); __T.frames(200); run.foes.slice().forEach(f => V.dropFoe(f.id)); run.foes.length = 0;
+    const m = F.MARKS.ruin; at(m.x, m.z); for (let i = 0; i < 60 && !look()[0]; i++) __T.frames(1); Journey.tell('kill', 'fox', 4); const o = { phase: phase('q.hunt.fox'), during: look(), both: 0 }; for (let i = 0; i < 400 && !look()[1]; i++) { __T.frames(1); if (look()[0] && look()[1]) o.both++; } o.after = look(); return o;
+  }); assert.equal(r.phase, 'ready'); assert.deepEqual(r.during, [true, false]); assert.equal(r.both, 0); assert.deepEqual(r.after, [false, true]);
+});
 test('기둥 의뢰: 쏘아 넘긴 기둥을 한 번씩만 세고, 다녀와도 다시 세지 않으며, 모자라면 새로 선다', TALL, async (p) => {
   await enter(p); const r = await p.evaluate(() => {
     const o = {}, S = F.STONES; run.foes.slice().forEach(f => V.dropFoe(f.id)); run.foes.length = 0; const fell = () => Journey.save().quests['q.fell.pillar'].got[0];
