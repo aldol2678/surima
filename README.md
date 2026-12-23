@@ -51,6 +51,9 @@ WASM을 쓸 수 없는 환경에서는 게임을 시작하지 않고 이유를 �
 - `invasion-rules.js` — 침략 모드의 규칙(웨이브·몬스터·점수). 화면도 물리도 모르는 순수 JS
 - `workshop-rules.js` — 공방의 규칙(부품 표·조합·재료·저장 코드). 화면도 물리도 모르는 순수 JS
 - `dungeon-rules.js`, `dungeon-view.js` — 던전 첫 방의 규칙과 화면·소리
+- `src/` — 타입스크립트로 쓴 필드의 규칙과 화면. `node rust-core/build.mts --scripts`가 `index.html`에 담는다
+- `docs/BUILD.md` — 빌드와 시험: 준비, 명령, 타입스크립트가 들어가는 방법
+- `docs/SENSE_MAP.md` — 필드의 적의 눈과 귀, 숨을 곳, 미니맵: 하는 법, 정한 값, 기준별 결과, 미검증 항목
 - `docs/DUNGEON_ROOM.md` — 던전 첫 방: 하는 법, 바퀴마다 고친 것, 폰에서 프레임 재는 법, 미검증 항목
 - `docs/WORKSHOP.md` — 연금술 공방 시험판 M3a: 하는 법, 쏠림 측정, 문서와 다른 점, 미검증 항목
 - `docs/INVASION.md` — 침략 모드 M1: 규칙, 코드 지도, 수용 기준별 측정, 미검증 항목
@@ -86,5 +89,6 @@ python3 -m http.server
 - 침략 모드 M1(`m1-first-invasion`): 구현·자동 시험 완료, 실기기·재미 확인과 독립 QA는 아직 (`docs/INVASION.md`)
 - 연금술 공방 시험판 M3a(`workshop-m3a`): 구현·자동 시험 완료, 실기기·재미 확인과 독립 QA는 아직 (`docs/WORKSHOP.md`)
 - 던전 첫 방(`dungeon-first-room`): 구현·자동 시험 완료, 실기기 프레임과 재미 확인, 독립 QA는 아직 (`docs/DUNGEON_ROOM.md`)
+- 적의 눈과 미니맵 F2(`claude/jolly-brown-3920ue`): 구현·자동 시험 완료, 실기기·재미 확인과 독립 QA는 아직 (`docs/SENSE_MAP.md`)
 - P1 남은 것: 나머지 융합 7종
 - P2: 번개·얼음 원소 확장
