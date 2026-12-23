@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>적의 눈과 귀 시험장 — 마법사 샌드박스</title>
+<style>
+  :root { color-scheme: dark; --bg: #1d2620; --panel: #161d18ee; --line: #46564a; --ink: #edf1e6; --dim: #b3bfae; --calm: #d8d3b0; --ask: #ffc34d; --mad: #ff6a4d; --hero: #8fd4ff; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break: keep-all; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  canvas:focus-visible { outline: 3px solid var(--hero); outline-offset: -3px; }
+  header { position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; pointer-events: none; }
+  header > * { pointer-events: auto; }
+  button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; touch-action: none; }
+  button:hover { border-color: var(--dim); } button:focus-visible { outline: 3px solid var(--hero); outline-offset: 2px; }
+  button[aria-pressed="true"] { background: #3b4a3a; border-color: var(--calm); }
+  .group { display: flex; } .group button { border-radius: 0; margin-left: -1px; } .group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .group button:last-child { border-radius: 0 6px 6px 0; }
+  #say { position: fixed; left: 50%; transform: translateX(-50%); top: calc(max(8px, env(safe-area-inset-top)) + 60px); max-width: min(92vw, 560px); background: var(--panel); border-radius: 6px; padding: 8px 12px; pointer-events: none; text-align: center; }
+  #acts { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: grid; gap: 8px; justify-items: stretch; }
+  #acts button { min-height: 52px; min-width: 96px; }
+  #info { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); font-size: 13px; line-height: 1.5; color: var(--dim); pointer-events: none; font-variant-numeric: tabular-nums; max-width: calc(100vw - 150px); text-shadow: 0 1px 3px #000; }
+  #info b { color: var(--ink); font-weight: 600; } #info .warn { color: var(--mad); font-weight: 600; }
+  dialog { max-width: 520px; width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto; background: #18201b; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 16px; } dialog::backdrop { background: #0009; }
+  dialog h1 { font-size: 19px; margin: 0 0 8px; } dialog p { margin: 0 0 12px; } dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 12px; } dt { font-weight: 600; white-space: nowrap; } dd { margin: 0; color: var(--dim); }
+  .note { border: 1px solid var(--calm); border-radius: 6px; padding: 8px 12px; } dialog form { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 8px 16px 16px; background: #18201b; } dialog button { touch-action: manipulation; background: #3b4a3a; width: 100%; }
+  @media (max-width: 570px) { header button { padding: 0 9px; } #say { top: calc(max(8px, env(safe-area-inset-top)) + 112px); } }
+  @media (max-height: 480px) and (min-width: 571px) { #acts { grid-auto-flow: column; } #acts button { min-width: 72px; } #info { max-width: 34vw; } }
+</style>
+</head>
+<body>
+<canvas id="map" tabindex="0" aria-label="위에서 내려다본 시험장. 화살표나 WASD로 걷고 Shift를 누르면 달린다"></canvas>
+<header>
+  <div class="group" role="group" aria-label="장면"><button data-scene="back">뒤에서</button><button data-scene="seven">무리 일곱</button><button data-scene="field">들판 18</button></div>
+  <button id="again">다시</button><button id="bot" aria-pressed="false">봇 시범</button><button id="screen" aria-pressed="false">화면 범위</button><button id="help">설명</button>
+</header>
+<div id="say" role="status"></div>
+<div id="info"></div>
+<div id="acts"><button id="run" aria-pressed="false">달리기</button><button id="crash">쿵 소리</button><button id="hit">치기</button></div>
+<dialog id="about">
+  <h1>적의 눈과 귀 시험장</h1>
+  <p class="note"><b>부채꼴과 원은 이 시험 페이지에서만 보인다.</b> 규칙이 맞는지 눈으로 보려고 그린 것이고, 게임 화면에 넣자는 뜻이 아니다.</p>
+  <dl>
+    <dt>움직이기</dt><dd>폰은 화면을 누른 채 끈다. PC는 <b>WASD</b>나 화살표</dd>
+    <dt>달리기</dt><dd>멀리 끌거나 달리기 단추, PC는 <b>Shift</b></dd>
+    <dt>부채꼴</dt><dd>적이 보는 곳. 바위와 벽에 가린 곳은 비어 있다</dd>
+    <dt>주인공 둘레 원</dt><dd>지금 내는 발소리가 들리는 거리. 걷기 4 m, 달리기 8 m</dd>
+    <dt>짙은 풀밭</dt><dd>들어가면 적이 보는 거리가 절반이 된다</dd>
+    <dt>?</dt><dd>소리를 들었거나 무언가 보았다. 둘레의 테가 다 차면 알아챈다</dd>
+    <dt>!</dt><dd>알아챘다</dd>
+    <dt>쿵 소리 <b>C</b></dt><dd>주인공 자리에서 25 m까지 들리는 무너지는 소리를 낸다</dd>
+    <dt>치기 <b>F</b></dt><dd>14 m 안의 가장 가까운 적을 맞힌다. 맞은 적은 바로 알아챈다</dd>
+    <dt>화면 범위</dt><dd>게임 카메라에 보이는 폭을 어림한 것. 이 밖의 홀씨와 거인은 쏘기 시작하지 않는다</dd>
+  </dl>
+  <p>한 마리만 꾀어내려면: 바위 뒤에 숨어 달리는 소리를 내고, <b>?</b>가 뜬 한 마리가 올 때까지 가만히 기다린다.</p>
+  <form method="dialog"><button autofocus>시작</button></form>
+</dialog>
+<script>
+/* 적의 눈과 귀: 앞만 보는 시야, 가리는 벽과 바위, 발소리, 의심과 알아챔, 무리로 번지기, 놓치고 찾기, 화면 밖 공격 알림.
+ * 화면(DOM·three.js)도 물리 코어도 모른다. 길이는 m, 시간은 초, 각도는 라디안(표만 도). 앞쪽은 field-rules.js와 같이 (sin face, cos face)다.
+ * 무엇을 아는지만 셈한다. 적을 돌려세우고 걷게 하는 일은 부르는 쪽이 look·go를 읽어서 한다. 적 객체는 읽기만 하고 고치지 않는다.
+ * 난수는 시드 하나로 여기서 만든다 → 같은 시드와 같은 입력이면 같은 결과가 나온다. 쓰는 법과 붙이는 순서는 docs/ENEMY_SENSE.md.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.EnemySense = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  /* ---------------- 값은 모두 이 표에 있다 ---------------- */
+  const SENSE = {
+    rate: 5,                       // 적마다 초당 이만큼 보고 듣는다. 적끼리 때를 나눠 한 프레임에 몰리지 않게 한다
+    kinds: {                       // sight: 보는 거리(field-rules.js의 값 그대로), view: 앞쪽으로 보는 폭(도), eye: 눈높이
+      fox: { sight: 15, view: 110, eye: 0.75 }, horn: { sight: 14, view: 110, eye: 1.1 }, spore: { sight: 18, view: 150, eye: 1.5 }, giant: { sight: 23, view: 110, eye: 4.4 },
+      den: { sight: 14, view: 110, eye: 0.75 }, // 던전의 떼. 지금 던전에는 보는 거리가 없어 새로 정한 값이다
+    },
+    grass: 0.5,                    // 주인공이 풀숲에 있을 때 보는 거리에 곱한다
+    chest: 1.1,                    // 주인공의 이 높이를 본다. 선 하나만 긋는다
+    sound: { still: 0, walk: 4, run: 8, crash: 25 },       // 들리는 거리. 벽을 지나 들린다
+    suspect: { far: 0.8, near: 0.25, close: 2, fade: 1.5 }, // 알아채기까지: 시야 끝에서 far초, close m 안에서 near초. fade: 안 보일 때 의심이 다 풀리는 시간
+    look: { scout: 1, stay: 2.5 }, // 소리 난 쪽을 돌아보고 scout초 뒤 한 마리가 보러 간다. 나머지는 stay초까지 지켜본다
+    pack: { together: 6, rest: 1.5, reach: 6, scouts: 1 }, // together: 이 안에서 본 동료는 함께 깬다. rest초 뒤 reach 안의 나머지가 깬다. scouts: 무리에서 보러 나오는 수
+    lose: { after: 2, travel: 5, search: 6, roam: 2.5, step: 1.2, home: 1.2, yard: 5.7 }, // after초 못 보면 놓친 것(뿔멧이 내달려 지나친 뒤 돌아설 만큼은 되어야 한다). 마지막 본 자리까지 길어야 travel초, 거기서 search초 찾고 돌아간다. yard: 자기 자리에서 이만큼 안이면 돌아갈 것 없이 가라앉는다
+    warn: { lead: 0.5 },           // 화면 밖 공격은 닿기 이만큼 전에 알린다
+    map: { radius: 40 },           // 미니맵에 보이는 반지름
+  };
+  // 값 몇 개만 바꿔서 쓴다: tune({ pack: { reach: 3 }, kinds: { fox: { sight: 10 } } }). 적 종류는 그 안의 값 하나씩 덮는다. 값이 빠진 종류는 엉뚱하게 보므로 바로 알린다
+  function tune(more) {
+    const out = {};
+    for (const k of Object.keys(SENSE)) out[k] = typeof SENSE[k] === 'object' ? { ...SENSE[k], ...(more && more[k]) } : more && more[k] !== undefined ? more[k] : SENSE[k];
+    for (const [name, k] of Object.entries(out.kinds)) {
+      out.kinds[name] = { ...SENSE.kinds[name], ...k };
+      for (const v of ['sight', 'view', 'eye']) if (!Number.isFinite(out.kinds[name][v])) throw Error(`SENSE.kinds.${name}에 ${v} 값이 없다`);
+    }
+    return out;
+  }
+
+  const TAU = Math.PI * 2, EPS = 1e-6, SLACK = 0.05, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const flat = (a, b) => { const x = a.x - b.x, z = a.z - b.z; return Math.sqrt(x * x + z * z); };
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  function rng(seed) {
+    let s = seed | 0;
+    return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+
+  /* ---------------- 가리는 것 ----------------
+     rounds: 둥근 기둥 [x, z, 반지름, 높이, 바닥=0] (FieldRules.solids().list 그대로), boxes: 상자 [x0, y0, z0, x1, y1, z1] (DungeonRules.solids() 그대로).
+     cell m 칸에 나눠 담고, 선이 지나는 칸만 본다 */
+  function createCover(o) {
+    const cell = o && o.cell || 8, grid = new Map(), key = (a, b) => a * 65536 + b;
+    const span = (c) => c.length === 6 ? [c[0], c[2], c[3], c[5]] : [c[0] - c[2], c[1] - c[2], c[0] + c[2], c[1] + c[2]];
+    function each(c, f) { const [x0, z0, x1, z1] = span(c); for (let a = Math.floor(x0 / cell); a <= Math.floor(x1 / cell); a++) for (let b = Math.floor(z0 / cell); b <= Math.floor(z1 / cell); b++) f(key(a, b)); }
+    const add = (c) => { each(c, (k) => { const l = grid.get(k); if (l) l.push(c); else grid.set(k, [c]); }); return c; };
+    const remove = (c) => each(c, (k) => { const l = grid.get(k), i = l ? l.indexOf(c) : -1; if (i >= 0) l.splice(i, 1); });
+    for (const c of o && o.rounds || []) add(c);
+    for (const c of o && o.boxes || []) add(c);
+
+    // 선 a→b가 물건 하나에 처음 닿는 곳 0~1. 안 닿으면 2. 보는 쪽이 그 물건 안에 들어가 있으면 가리지 않는다
+    function enter(c, ax, ay, az, dx, dy, dz) {
+      let t0 = 0, t1 = 1;
+      if (c.length === 6) {
+        for (let i = 0; i < 3; i++) {
+          const p = i === 0 ? ax : i === 1 ? ay : az, d = i === 0 ? dx : i === 1 ? dy : dz, lo = c[i], hi = c[i + 3];
+          if (Math.abs(d) < 1e-12) { if (p <= lo || p >= hi) return 2; continue; }
+          const u = (lo - p) / d, v = (hi - p) / d; if (u < v) { if (u > t0) t0 = u; if (v < t1) t1 = v; } else { if (v > t0) t0 = v; if (u < t1) t1 = u; }
+          if (t0 >= t1) return 2;
+        }
+        return t0 > 0 ? t0 : 2;
+      }
+      const px = ax - c[0], pz = az - c[1], A = dx * dx + dz * dz, C = px * px + pz * pz - c[2] * c[2], low = c[4] || 0;
+      if (A < 1e-12) return 2;
+      const B = px * dx + pz * dz, D = B * B - A * C; if (D <= 0) return 2;
+      const q = Math.sqrt(D); t0 = Math.max(0, (-B - q) / A); t1 = Math.min(1, (-B + q) / A); if (t0 >= t1) return 2;
+      // 높이가 low~c[3]인 구간만 남긴다
+      if (Math.abs(dy) < 1e-12) { if (ay >= c[3] || ay <= low) return 2; } else { const u = (low - ay) / dy, v = (c[3] - ay) / dy; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); if (t0 >= t1) return 2; }
+      return t0 > 0 ? t0 : 2;
+    }
+    // 선이 지나는 칸을 차례로 돈다. any면 하나만 걸려도 끝낸다
+    function walk(ax, ay, az, bx, by, bz, any) {
+      const dx = bx - ax, dy = by - ay, dz = bz - az; let a = Math.floor(ax / cell), b = Math.floor(az / cell), best = 2;
+      const a1 = Math.floor(bx / cell), b1 = Math.floor(bz / cell), sa = dx > 0 ? 1 : -1, sb = dz > 0 ? 1 : -1;
+      const na = dx ? cell / Math.abs(dx) : Infinity, nb = dz ? cell / Math.abs(dz) : Infinity;
+      let ta = dx ? ((a + (dx > 0 ? 1 : 0)) * cell - ax) / dx : Infinity, tb = dz ? ((b + (dz > 0 ? 1 : 0)) * cell - az) / dz : Infinity;
+      for (let n = Math.abs(a1 - a) + Math.abs(b1 - b); n >= 0; n--) {
+        const l = grid.get(key(a, b));
+        if (l) for (let i = 0; i < l.length; i++) { const t = enter(l[i], ax, ay, az, dx, dy, dz); if (t < best) { best = t; if (any) return best; } }
+        if (b === b1 || a !== a1 && ta < tb) { a += sa; ta += na; } else { b += sb; tb += nb; }
+      }
+      return best;
+    }
+    return { add, remove, blocked: (ax, ay, az, bx, by, bz) => walk(ax, ay, az, bx, by, bz, true) <= 1, reach: (ax, ay, az, bx, by, bz) => Math.min(1, walk(ax, ay, az, bx, by, bz, false)) };
+  }
+
+  /* ---------------- 감각 ----------------
+     o = { seed, cover, wall, rules }
+       cover  createCover의 결과. 움직이지 않는 가림
+       wall(ax, ay, az, bx, by, bz) → 막혔는가   (없어도 된다) 무너지는 조각처럼 물리 코어에 물어야 하는 가림
+       rules  표에서 바꿀 값
+     적 하나의 앎(mind). 부르는 쪽은 읽기만 한다:
+       state  calm(모름) look(소리 난 쪽을 돌아봄) suspect(의심) alert(알아챔) search(찾는 중) back(돌아가는 중)
+       mark   '' | '?' | '!'          meter  의심 0~1        sees  지금 보이는가 (초당 다섯 번 새로 본다)
+       spot   마지막으로 알고 있는 주인공의 자리 { x, z }
+       look   돌아볼 자리 또는 null      go     걸어갈 자리 또는 null
+       hunt   쫓다가 놓쳤던 적인가. 다시 알아챘을 때 true면 알아챈 동작을 되풀이하지 않고 바로 쫓는다 */
+  function createSense(o) {
+    const { seed = 1, cover = null, wall = null, rules = null } = o || {}, S = tune(rules), rand = rng(seed), GAP = 1 / S.rate, phase = rand();
+    const minds = [], byFoe = new Map(), attacks = new Map(), noises = [], events = [];
+    let now = 0, added = 0, noised = 0, hero = { x: 0, y: 0, z: 0, away: true }, view = null;
+    const cones = {}; for (const k of Object.keys(S.kinds)) cones[k] = Math.cos(S.kinds[k].view * Math.PI / 360);
+    const say = (type, m, more) => events.push({ type, foe: m.foe, ...more });
+
+    // foe: 게임의 적 객체 { kind, x, y, z, face, dead?, blind? }. more: { pack, home }. home이 없으면 foe.hx·hz나 지금 자리
+    function add(foe, more) {
+      const { pack = foe.pack, home = null } = more || {};
+      if (!S.kinds[foe.kind]) throw Error('SENSE.kinds에 없는 적: ' + foe.kind);
+      const n = added++, m = {
+        foe, pack: pack === undefined ? null : pack, state: 'calm', mark: '', meter: 0, sees: false, spot: { x: foe.x, z: foe.z }, look: null, go: null,
+        t: 0, home: home ? { x: home.x, z: home.z } : { x: foe.hx === undefined ? foe.x : foe.hx, z: foe.hz === undefined ? foe.z : foe.hz },
+        wait: ((n * 0.6180339887 + phase) % 1) * GAP, // 황금비로 흩어 놓아 같은 프레임에 겹치지 않는다
+        fill: 0, seen: -1e9, heard: 0, hunt: false, scout: false, deaf: false, calls: [], there: false, turn: 0, target: { x: 0, z: 0 },
+      };
+      minds.push(m); byFoe.set(foe, m); return m;
+    }
+    function remove(foe) { const m = byFoe.get(foe); if (!m) return; byFoe.delete(foe); minds.splice(minds.indexOf(m), 1); hush(m); for (const [k, a] of attacks) if (a.foe === foe) attacks.delete(k); }
+    // 부른 적이 죽거나 빠졌다. 그 부름은 없던 것이 된다
+    function hush(by) { for (const p of minds) if (p.calls.length) p.calls = p.calls.filter(c => c.by !== by); }
+    const of = (foe) => byFoe.get(foe) || null;
+
+    /* --- 보기와 듣기 --- */
+    function clear(ax, ay, az, bx, by, bz) { return !(cover && cover.blocked(ax, ay, az, bx, by, bz)) && !(wall && wall(ax, ay, az, bx, by, bz)); }
+    // foe에게 (x, y, z)에 발을 딛고 선 것이 보이는가. up: 발에서 이만큼 위를 본다, scale: 보는 거리에 곱한다
+    function canSee(foe, x, y, z, up, scale) {
+      const k = S.kinds[foe.kind], r = k.sight * scale, dx = x - foe.x, dy = y - foe.y, dz = z - foe.z, l2 = dx * dx + dz * dz;
+      if (l2 + dy * dy >= r * r || foe.blind > 0) return false;
+      if (dx * Math.sin(foe.face) + dz * Math.cos(foe.face) < cones[foe.kind] * Math.sqrt(l2) - 1e-9) return false;
+      return clear(foe.x, foe.y + k.eye, foe.z, x, y + up, z);
+    }
+    const seesHero = (m) => !hero.away && canSee(m.foe, hero.x, hero.y, hero.z, S.chest, hero.grass ? S.grass : 1);
+    // 이번에 새로 들은 소리의 자리. 발소리가 먼저다
+    function hears(m) {
+      const f = m.foe; let spot = null;
+      for (const n of noises) { if (n.id <= m.heard) continue; m.heard = n.id; if (Math.sqrt((n.x - f.x) ** 2 + (n.z - f.z) ** 2) < n.r) spot = n; }
+      if (hero.away) return spot;
+      const dx = hero.x - f.x, dy = hero.y - f.y, dz = hero.z - f.z, r = S.sound[hero.gait] || 0;
+      return dx * dx + dy * dy + dz * dz < r * r ? hero : spot;
+    }
+    // (x, z)에서 소리가 났다. what: 'crash' 같은 표의 이름이나 들리는 거리
+    function noise(x, z, what) { noises.push({ id: ++noised, x, z, r: typeof what === 'number' ? what : S.sound[what], at: now }); }
+
+    /* --- 앎이 바뀐다 --- */
+    const MARK = { calm: '', back: '', look: '?', suspect: '?', search: '?', alert: '!' };
+    function turnTo(m, state) { m.state = state; m.mark = MARK[state]; m.t = 0; m.go = null; m.look = state === 'calm' || state === 'back' ? null : m.spot; m.there = false; if (state === 'calm') m.scout = m.deaf = false; }
+    const know = (m, p) => { m.spot.x = p.x; m.spot.z = p.z; };
+    const mates = (m, f) => { if (m.pack !== null) for (const p of minds) if (p !== m && p.pack === m.pack && !p.foe.dead) f(p); };
+    // cause: sight(보았다) hit(맞았다) call(동료를 보았다) stir(둘레가 소란하다)
+    function wake(m, cause) {
+      m.hunt = m.hunt && m.state === 'search'; m.calls.length = 0; m.deaf = false; m.meter = 1; m.seen = now; turnTo(m, 'alert'); say('alert', m, { cause });
+      if (cause === 'call' || cause === 'stir') return; // 불려서 깬 적은 다시 부르지 않는다. 그러지 않으면 무리 끝까지 이어진다
+      mates(m, (p) => {
+        if (p.deaf || p.state === 'alert') return;
+        const d = flat(p.foe, m.foe);
+        if (d < S.pack.together && canSee(p.foe, m.foe.x, m.foe.y, m.foe.z, S.kinds[m.foe.kind].eye, 1)) { know(p, m.spot); wake(p, 'call'); }
+        else if (d < S.pack.reach && !p.calls.some(c => c.by === m)) p.calls.push({ by: m, left: S.pack.rest });
+      });
+    }
+    // 1.5초가 지났다. 부른 동료가 그사이 멀리 끌려갔으면 깨지 않고 그쪽을 돌아보기만 한다
+    function stirred(m, c) {
+      if (m.state === 'alert' || m.deaf) return;
+      if (flat(m.foe, c.foe) < S.pack.reach) { know(m, c.spot); wake(m, 'stir'); } else if (m.state === 'calm') { know(m, c.foe); turnTo(m, 'look'); say('look', m); }
+    }
+    function lose(m) { turnTo(m, 'search'); say('lose', m); }
+    function home(m) { m.meter = 0; turnTo(m, 'back'); m.scout = false; m.go = m.home; say('back', m); }
+    // 보러 갈 차례인가: 무리에서 나온 수가 차지 않았고, 같이 돌아본 동료 가운데 가장 가깝다
+    function myTurn(m) {
+      let out = 0, near = true; const d = flat(m.foe, m.spot);
+      mates(m, (p) => { if (p.scout) out++; else if (p.state === 'look' && flat(p.foe, p.spot) < d) near = false; });
+      return out < S.pack.scouts && (near || S.pack.scouts > 1);
+    }
+
+    /* --- 한 번 보고 듣는다 (적마다 초당 다섯 번) --- */
+    function think(m) {
+      if (m.deaf) { m.sees = false; return; }
+      m.sees = seesHero(m); const sound = m.sees ? null : hears(m);
+      if (m.sees) {
+        know(m, hero); m.seen = now;
+        if (m.state === 'alert') return;
+        const dx = hero.x - m.foe.x, dz = hero.z - m.foe.z, k = S.suspect, range = S.kinds[m.foe.kind].sight * (hero.grass ? S.grass : 1);
+        m.fill = 1 / (k.near + (k.far - k.near) * clamp((Math.sqrt(dx * dx + dz * dz) - k.close) / Math.max(0.1, range - k.close), 0, 1));
+        if (m.state === 'search' && m.hunt) { wake(m, 'sight'); return; } // 쫓던 주인공을 다시 보았다
+        if (m.state !== 'suspect') { turnTo(m, 'suspect'); say('suspect', m); }
+        else if (m.meter >= 1 - EPS) wake(m, 'sight');
+        return;
+      }
+      if (m.state === 'alert') { if (sound) { know(m, sound); m.seen = now; } else if (now - m.seen > S.lose.after) { m.hunt = true; lose(m); } return; }
+      if (sound) {
+        know(m, sound);
+        if (m.state === 'search') { m.there = false; m.t = 0; } else if (m.state !== 'look') { turnTo(m, 'look'); say('look', m); }
+      } else if (m.state === 'suspect') turnTo(m, 'look'); // 보이다 말았다. 그쪽을 지켜본다
+    }
+    // 프레임마다: 시계만 돌린다. 선은 긋지 않는다
+    function tick(m, dt) {
+      const L = S.lose; m.t += dt;
+      if (m.state !== 'alert') m.meter = clamp(m.meter + (m.sees && m.state === 'suspect' ? dt * m.fill : -dt / S.suspect.fade), 0, 1);
+      for (let i = 0; i < m.calls.length; i++) if ((m.calls[i].left -= dt) <= EPS) stirred(m, m.calls.splice(i--, 1)[0].by); // 깨면 calls가 비어 여기서 끝난다
+      if (m.state === 'look') {
+        if (m.t >= S.look.scout && myTurn(m)) { m.scout = true; m.hunt = false; turnTo(m, 'search'); say('scout', m); }
+        else if (m.t >= S.look.stay) turnTo(m, flat(m.foe, m.home) < L.yard ? 'calm' : 'back');
+        if (m.state === 'back') m.go = m.home;
+      } else if (m.state === 'search') {
+        if (!m.there) { m.go = m.spot; if (flat(m.foe, m.spot) < 1.5 || m.t > L.travel) { m.there = true; m.t = 0; m.turn = 0; } }
+        if (m.there) {
+          if (m.t >= L.search) { home(m); return; }
+          if (m.t >= m.turn) { m.turn += L.step; const a = rand() * TAU, r = L.roam * (0.4 + 0.6 * rand()); m.target.x = m.spot.x + Math.sin(a) * r; m.target.z = m.spot.z + Math.cos(a) * r; m.go = m.look = m.target; }
+        }
+      } else if (m.state === 'back') { m.go = m.home; if (flat(m.foe, m.home) < L.home) turnTo(m, 'calm'); }
+    }
+
+    /* player = { x, y(발), z, gait: 'still'|'walk'|'run', grass: 풀숲인가, away: 마을에 있거나 쓰러져 아무도 못 보는가 }
+       eye = { x, z, face, half } 카메라의 자리·보는 쪽·가로로 보이는 각도의 절반. has(x, y, z)를 주면 화면에 있는지를 그것으로 묻는다. 없으면 모두 화면 안으로 친다 */
+    function update(dt, player, eye) {
+      if (!(dt > 0)) return;
+      now += dt; hero = player; view = eye || null;
+      for (let i = minds.length - 1; i >= 0; i--) if (minds[i].foe.dead) remove(minds[i].foe);
+      for (const m of minds) tick(m, dt);
+      for (const m of minds) { m.wait -= dt; if (m.wait > EPS) continue; m.wait += GAP; if (m.wait <= EPS) m.wait = GAP; think(m); }
+      while (noises.length && now - noises[0].at > GAP + dt) noises.shift(); // 모두 한 번씩 들었다
+      for (const [k, a] of attacks) { a.left -= dt; if (a.left <= 0 || a.foe && a.foe.dead) attacks.delete(k); else watch(a, dt); }
+    }
+    // 맞았다. from: 어디서 맞았는지 (없으면 주인공의 자리)
+    function hit(foe, from) { const m = byFoe.get(foe); if (!m || foe.dead) return; know(m, from || hero); if (m.state === 'alert') m.seen = now; else wake(m, 'hit'); }
+    // 쫓기를 그만둔다 (자기 자리에서 너무 멀어졌을 때). 돌아갈 때까지 보지도 듣지도 않는다. 맞으면 다시 깬다
+    function giveUp(foe) { const m = byFoe.get(foe); if (!m || m.state === 'calm' || m.deaf) return; m.sees = false; m.calls.length = 0; home(m); m.deaf = true; }
+    // 모두 처음으로 (주인공이 쓰러졌다 일어날 때)
+    function calm() { for (const m of minds) { m.meter = m.calls.length = 0; m.sees = false; m.seen = -1e9; turnTo(m, 'calm'); } attacks.clear(); noises.length = 0; }
+
+    /* --- 화면 밖의 공격 --- */
+    const onScreen = (x, y, z) => { if (!view) return true; if (view.has) return !!view.has(x, y, z); return Math.abs(wrap(Math.atan2(x - view.x, z - view.z) - view.face)) <= view.half; };
+    // 멀리서 쏘는 공격을 시작해도 되는가: 주인공이 보이고, 그 적이 화면 안에 있다
+    function mayShoot(foe) { const m = byFoe.get(foe); return !!m && m.state === 'alert' && m.sees && onScreen(foe.x, foe.y + S.kinds[foe.kind].eye, foe.z); }
+    const where = (a) => { const x = a.x === undefined ? a.foe.x : a.x, z = a.z === undefined ? a.foe.z : a.z, angle = Math.atan2(x - hero.x, z - hero.z); return { key: a.key, foe: a.foe || null, x, z, left: a.left, angle, turn: view ? -wrap(angle - view.face) : 0 }; };
+    const away = (a) => !onScreen(a.x === undefined ? a.foe.x : a.x, a.y === undefined ? a.foe ? a.foe.y + 1 : 1 : a.y, a.z === undefined ? a.foe.z : a.z);
+    function watch(a, dt) {
+      a.off = away(a);
+      // 다음 프레임까지 기다리면 늦을 때 미리 낸다. late: 공격이 시작된 뒤에 화면 밖으로 나가 시간이 모자란 경우
+      if (a.off && !a.told && a.left <= S.warn.lead + Math.max(dt, SLACK)) { a.told = true; events.push({ type: 'warn', late: a.left < S.warn.lead - EPS, ...where(a) }); }
+    }
+    /* 공격을 준비하기 시작했다. a = { foe 또는 x·y·z, in: 닿기까지 남은 시간, key: 구분할 이름(없으면 foe) }. 같은 key로 다시 부르면 고친다.
+       돌려주는 값: 알림 0.5초를 지키려면 더 늦춰야 할 시간. 부르는 쪽이 준비 동작을 그만큼 늘린다 */
+    function attack(a) {
+      const key = a.key === undefined ? a.foe : a.key, it = { told: false, ...attacks.get(key), ...a, key, left: a.in }; attacks.set(key, it);
+      const more = !it.told && away(it) ? Math.max(0, S.warn.lead - it.left) : 0; it.left += more; watch(it, 0); return more;
+    }
+    const cancel = (key) => attacks.delete(key);
+    // 알림을 낸 뒤 아직 닿지 않았고 지금도 화면 밖인 공격. turn: 보는 쪽에서 오른쪽이 +
+    const threats = () => { const out = []; for (const a of attacks.values()) if (a.told && a.off) out.push(where(a)); return out; };
+
+    // 미니맵이 그릴 적: 아는 적만. right·up은 보는 쪽을 위로 돌린 자리(-1~1)
+    function marks(radius) {
+      const r = radius || S.map.radius, a = view ? view.face : Math.PI, fx = Math.sin(a), fz = Math.cos(a), out = [];
+      for (const m of minds) { if (!m.mark) continue; const dx = m.foe.x - hero.x, dz = m.foe.z - hero.z; if (dx * dx + dz * dz > r * r) continue; out.push({ foe: m.foe, mark: m.mark, right: (dz * fx - dx * fz) / r, up: (dx * fx + dz * fz) / r }); }
+      return out;
+    }
+    return { rules: S, minds, events, add, remove, of, update, noise, hit, giveUp, calm, canSee, onScreen, mayShoot, attack, cancel, threats, marks };
+  }
+
+  return { SENSE, tune, createCover, createSense };
+});
+</script>
+<script>
+/* 시험장: enemy-sense.js를 움직여 보는 작은 판. 시험 페이지와 Node 시험이 함께 쓴다. 게임의 싸움이 아니라 감각을 보려고 줄인 흉내다.
+ * 적은 감각이 준 look·go만 따른다. 빠르기와 배회는 field-rules.js, 주인공의 빠르기는 index.html의 값과 같다 (docs/enemy-sense.test.js가 견준다). */
+(function (root, factory) {
+  const node = typeof module !== 'undefined' && module.exports, api = factory(node ? require('../../../enemy-sense.js') : root.EnemySense);
+  if (node) module.exports = api;
+  root.SenseArena = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (E) {
+  'use strict';
+  const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const HERO = { walk: 6.2, run: 10.5, r: 0.35, turn: 14 };
+  // notice: 알아챈 동작, keep: 싸울 때 두는 거리, wind: 예고, fly: 예고 뒤 닿기까지의 빠르기, far: 멀리서 쏘는가
+  const FOES = {
+    fox: { name: '덤불여우', speed: 5.4, radius: 0.42, notice: 0.75, keep: 4.6, wind: 0.55, fly: 12.4, rest: 1, from: 6 },
+    horn: { name: '뿔멧', speed: 3.6, radius: 0.72, notice: 0.95, keep: 7, wind: 1, fly: 14, rest: 1.3, from: 11 },
+    spore: { name: '떠돌이 홀씨', speed: 3.2, radius: 0.55, notice: 0.8, keep: 9, wind: 0.9, fly: 9.5, rest: 2, from: 16.5, far: true },
+    giant: { name: '이끼거인', speed: 2.7, radius: 1.7, notice: 2.4, keep: 6, wind: 1.2, fly: 20, rest: 1.3, from: 26, far: true },
+  };
+  const ATTACKERS = 2, WANDER = 0.28, YARD = 4.5, SEEK = 0.6, HURRY = 1.25;
+  function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  /* o = { seed, map: { rounds, boxes, grass: [x, z, 반지름] }, foes: [{ kind, x, z, face, pack, still }], hero: { x, z, face }, view: 가로로 보이는 각도의 절반, rules } */
+  function createArena(o) {
+    const map = { rounds: [], boxes: [], grass: [], ...o.map }, R = rng((o.seed || 1) * 7919 + 13), cover = E.createCover(map), sense = E.createSense({ seed: o.seed || 1, cover, rules: o.rules });
+    const hero = { x: 0, y: 0, z: 0, face: Math.PI, gait: 'still', grass: false, away: false, ...o.hero }, half = o.view || 0.72, back = 5;
+    const foes = o.foes.map((f, i) => ({ id: i + 1, y: 0, face: 0, blind: 0, dead: false, still: false, act: 'idle', t: 0, wander: 1 + R() * 3, tx: f.x, tz: f.z, hx: f.x, hz: f.z, side: i % 2 ? 1 : -1, ...f }));
+    for (const f of foes) sense.add(f);
+    const eye = { x: 0, z: 0, face: 0, half };
+    const world = { map, cover, sense, hero, foes, eye, time: 0, hits: 0, log: [], step, crash, strike };
+
+    // 둥근 것과 상자 밖으로 밀어낸다
+    function out(p, r) {
+      for (let n = 0; n < 2; n++) {
+        for (const c of map.rounds) { const dx = p.x - c[0], dz = p.z - c[1], m = c[2] + r, l2 = dx * dx + dz * dz; if (l2 >= m * m) continue; const l = Math.sqrt(l2) || 1e-3; p.x = c[0] + dx / l * m; p.z = c[1] + dz / l * m; }
+        for (const b of map.boxes) {
+          const nx = clamp(p.x, b[0], b[3]), nz = clamp(p.z, b[2], b[5]), dx = p.x - nx, dz = p.z - nz, l2 = dx * dx + dz * dz; if (l2 >= r * r) continue;
+          if (l2 > 1e-9) { const l = Math.sqrt(l2); p.x = nx + dx / l * r; p.z = nz + dz / l * r; continue; }
+          const s = [[p.x - b[0], -1, 0], [b[3] - p.x, 1, 0], [p.z - b[2], 0, -1], [b[5] - p.z, 0, 1]].sort((u, v) => u[0] - v[0])[0]; p.x += s[1] * (s[0] + r); p.z += s[2] * (s[0] + r);
+        }
+      }
+    }
+    function face(f, p, rate, dt) { const a = Math.atan2(p.x - f.x, p.z - f.z) - f.face, d = Math.atan2(Math.sin(a), Math.cos(a)); f.face += clamp(d, -rate * dt, rate * dt); }
+    function walk(f, p, speed, dt) {
+      const dx = p.x - f.x, dz = p.z - f.z, l = Math.sqrt(dx * dx + dz * dz); if (l < 0.05) return; const s = Math.min(l, speed * dt), k = FOES[f.kind], x = f.x, z = f.z; let vx = dx / l * s, vz = dz / l * s;
+      if (f.slip > 0) { f.slip -= dt; const c = Math.cos(1.25 * f.side), n = Math.sin(1.25 * f.side), u = vx * c - vz * n; vz = vx * n + vz * c; vx = u; } // 막혔으면 잠깐 옆으로 돈다
+      for (const q of foes) { if (q === f || q.dead) continue; const ex = f.x - q.x, ez = f.z - q.z, e = Math.sqrt(ex * ex + ez * ez), m = k.radius + FOES[q.kind].radius + 0.25; if (e < m && e > 0.01) { vx += ex / e * (m - e) * 4 * dt; vz += ez / e * (m - e) * 4 * dt; } }
+      f.x += vx; f.z += vz; out(f, k.radius);
+      if ((f.x - x) ** 2 + (f.z - z) ** 2 < (s * 0.35) ** 2 && !(f.slip > 0)) { f.slip = 0.8; f.side = -f.side; }
+    }
+    const to = (f, act) => { f.act = act; f.t = 0; };
+    function mind(f, dt) {
+      const k = FOES[f.kind], m = sense.of(f), d = Math.sqrt((hero.x - f.x) ** 2 + (hero.z - f.z) ** 2); f.t += dt;
+      if (m.state !== 'alert') {
+        if (f.act !== 'idle') { to(f, 'idle'); sense.cancel(f); }
+        if (m.go) { face(f, m.go, 5, dt); walk(f, m.go, k.speed * (m.state === 'back' ? HURRY : m.hunt ? 0.9 : SEEK), dt); } else if (m.look) face(f, m.look, 5, dt);
+        else if (!f.still) { // 배회
+          if ((f.wander -= dt) <= 0) { f.wander = 2.5 + R() * 3.5; const a = R() * TAU, l = R() * YARD; f.tx = f.hx + Math.sin(a) * l; f.tz = f.hz + Math.cos(a) * l; }
+          const p = { x: f.tx, z: f.tz }; if (Math.sqrt((f.tx - f.x) ** 2 + (f.tz - f.z) ** 2) > 0.5) { face(f, p, 3, dt); walk(f, p, k.speed * WANDER, dt); }
+        }
+        return;
+      }
+      if (f.act === 'idle') to(f, m.hunt ? 'chase' : 'notice');
+      face(f, m.spot, f.act === 'notice' ? 9 : 5, dt);
+      if (f.act === 'notice') { if (f.t >= k.notice) to(f, 'chase'); return; }
+      if (f.act === 'chase') {
+        if (!m.sees || d > k.keep + 1) walk(f, m.spot, k.speed, dt); else if (d < k.keep - 1.5) walk(f, { x: f.x * 2 - hero.x, z: f.z * 2 - hero.z }, k.speed * 0.6, dt);
+        if (m.sees && f.t > 0.7 && d < k.from && foes.filter(q => q.act === 'windup' && !q.dead).length < ATTACKERS && (!k.far || sense.mayShoot(f))) { to(f, 'windup'); f.need = k.wind + Math.max(0, d - k.radius) / k.fly; f.need += sense.attack({ foe: f, in: f.need }); }
+      } else if (f.act === 'windup') { if (f.t >= f.need) { if (d < k.from + 1) world.hits++; to(f, 'rest'); } } else if (f.t >= k.rest) to(f, 'chase');
+    }
+    // input = { x, z: 가는 쪽, run }
+    function step(dt, input) {
+      world.time += dt; const l = input ? Math.sqrt((input.x || 0) ** 2 + (input.z || 0) ** 2) : 0;
+      hero.gait = l > 0.05 ? input.run ? 'run' : 'walk' : 'still';
+      if (l > 0.05) { const v = HERO[hero.gait] * dt / l; face(hero, { x: hero.x + input.x, z: hero.z + input.z }, HERO.turn, dt); hero.x += input.x * v; hero.z += input.z * v; out(hero, HERO.r); }
+      hero.grass = map.grass.some(g => (hero.x - g[0]) ** 2 + (hero.z - g[1]) ** 2 < g[2] * g[2]);
+      eye.face = hero.face; eye.x = hero.x - Math.sin(hero.face) * back; eye.z = hero.z - Math.cos(hero.face) * back;
+      sense.update(dt, hero, eye);
+      for (const f of foes) if (!f.dead) mind(f, dt);
+      for (const e of sense.events.splice(0)) world.log.push({ at: world.time, ...e });
+    }
+    function crash(x, z) { sense.noise(x, z, 'crash'); }
+    // 가장 가까운 적을 한 번 때린다
+    function strike(max) {
+      let best = null, bd = max || 14; for (const f of foes) { const d = Math.sqrt((hero.x - f.x) ** 2 + (hero.z - f.z) ** 2); if (!f.dead && d < bd && !cover.blocked(hero.x, 1.3, hero.z, f.x, 0.8, f.z)) { bd = d; best = f; } }
+      if (best) sense.hit(best); return best;
+    }
+    return world;
+  }
+
+  /* 무리 일곱과 숨을 바위가 있는 판을 시드로 만든다. 무리를 세우는 모양은 field-rules.js의 fill과 같다 */
+  function packOf(n, x, z, R, pack) { const kinds = ['fox', 'horn', 'spore'], turn = R() * TAU; return Array.from({ length: n }, (_, k) => { const a = k * TAU / n + turn, l = 2 + k * 0.4; return { kind: kinds[Math.floor(R() * 2.6)], x: x + Math.sin(a) * l, z: z + Math.cos(a) * l, face: R() * TAU, pack }; }); }
+  function seven(seed) {
+    const R = rng(seed * 104729 + 7), rounds = [], n = 4 + Math.floor(R() * 3), turn = R() * TAU;
+    for (let i = 0; i < n; i++) { const a = turn + (i + R() * 0.6) * TAU / n, l = 10 + R() * 5; rounds.push([Math.sin(a) * l, Math.cos(a) * l, 0.9 + R() * 0.8, 1.7 + R() * 0.8]); }
+    for (let i = 0; i < 14; i++) { const a = R() * TAU, l = 17 + R() * 18; rounds.push([Math.sin(a) * l, Math.cos(a) * l, 0.3 + R() * 1.2, 1 + R() * 4]); }
+    const a = R() * TAU; return { seed, map: { rounds }, foes: packOf(7, 0, 0, R, 0), hero: { x: Math.sin(a) * 34, z: Math.cos(a) * 34, face: a + Math.PI } };
+  }
+  return { HERO, FOES, YARD, WANDER, rng, createArena, packOf, seven };
+});
+</script>
+<script>
+/* 꾀어내는 봇 (o.show: 발소리 대신 모습을 보여 부르는 다른 방법): 사람이 화면에서 볼 수 있는 것(적의 자리, ?와 !, 바위)만 보고 움직인다. 시야각이나 의심의 양은 보지 않는다.
+   멀리 돌아 바위 뒤에 숨는다 → 발소리를 내거나 잠깐 내밀어 한 마리를 부른다 → 가만히 기다린다 → !가 뜨면 바위를 등지고 물러난다 */
+(function (root, factory) { const api = factory(); if (typeof module !== 'undefined' && module.exports) module.exports = api; root.SenseBot = api; })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  const HOLD = 5, APART = 6, LIMIT = 60, TAU = Math.PI * 2, len = (x, z) => Math.sqrt(x * x + z * z);
+  function createLurer(w, o) {
+    const pack = w.foes.filter(f => !f.dead && (!o || o.pack === undefined || f.pack === o.pack)), hero = w.hero, cx = pack.reduce((s, f) => s + f.x, 0) / pack.length, cz = pack.reduce((s, f) => s + f.z, 0) / pack.length;
+    const mark = (f) => w.sense.of(f).mark, start = w.time, woke = new Set(); let step = 'round', t = 0, side = 1, first = null, since = 0;
+    // 숨을 바위: 무리 한가운데에서 9~17 m, 가장 가까운 것이 6 m 넘게 떨어진 것 가운데 12 m에 가까운 것
+    const rock = w.map.rounds.filter(c => c[2] >= (o && o.thin || 0.8) && c[3] >= 1.6).map(c => ({ c, d: len(c[0] - cx, c[1] - cz) })).filter(r => r.d - r.c[2] > 8.5 && r.d < 17 && pack.every(f => len(f.x - r.c[0], f.z - r.c[1]) > 6)).sort((a, b) => Math.abs(a.d - 12) - Math.abs(b.d - 12))[0];
+    const bot = { result: rock ? null : 'norock', step: () => step, rock: rock && rock.c, input, first: () => first, time: () => w.time - start };
+    if (!rock) return bot;
+    const ux = (rock.c[0] - cx) / rock.d, uz = (rock.c[1] - cz) / rock.d, at = (out, across) => ({ x: rock.c[0] + ux * (rock.c[2] + out) + uz * (across || 0), z: rock.c[1] + uz * (rock.c[2] + out) - ux * (across || 0) });
+    const go = (p, run) => { const dx = p.x - hero.x, dz = p.z - hero.z, l = len(dx, dz); return l < 0.15 ? null : { x: dx / l, z: dz / l, run: !!run }; }, turn = (s) => { step = s; t = 0; };
+    function input(dt) {
+      t += dt; for (const f of pack) if (mark(f) === '!' && !woke.has(f)) { woke.add(f); if (!first) { first = f; since = w.time; } }
+      if (woke.size > 1) bot.result = 'many'; else if (w.time - start > LIMIT) bot.result = 'late';
+      else if (first && w.time - since >= HOLD) bot.result = pack.every(f => f === first || len(f.x - first.x, f.z - first.z) > APART) ? 'lured' : 'close';
+      if (bot.result) return null;
+      if (first && step !== 'away') turn('away');
+      const curious = pack.filter(f => mark(f) === '?'), near = Math.min(...pack.map(f => len(f.x - hero.x, f.z - hero.z)));
+      if (step === 'round') { // 무리에서 26 m 떨어져 바위 쪽으로 돈다
+        const a = Math.atan2(hero.x - cx, hero.z - cz), b = Math.atan2(ux, uz), d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); if (Math.abs(d) < 0.03) { turn('in'); return null; }
+        const n = a + Math.sign(d) * Math.min(0.2, Math.abs(d)), p = { x: cx + Math.sin(n) * 26, z: cz + Math.cos(n) * 26 }; return go(p, true) || (turn('in'), null);
+      }
+      if (step === 'in') return go(at(0.9)) || (turn('call'), null);
+      if (step === 'call') { // 8 m 안에 있으면 바위 뒤에서 뛰고, 아니면 살짝 내민다
+        if (o && o.show) return go(at(0.6, side * (rock.c[2] + 0.9))) || (t > 4 && (side = -side, turn('call')), null); // 다른 방법: !가 뜰 때까지 몸을 내밀고 있는다
+        if (curious.length || t > 3) { turn('wait'); return null; }
+        if (near < 7.4) return go(at(0.9 + (Math.floor(t / 0.2) % 2 ? 0 : 1.6)), true);
+        return go(at(0.6, side * (rock.c[2] + 0.9))) || null;
+      }
+      if (step === 'wait') { if (!curious.length && t > 2) { side = -side; turn('call'); return null; } return go(at(0.9)); }
+      return go({ x: cx + ux * 30, z: cz + uz * 30 }); // away
+    }
+    return bot;
+  }
+  // 한 판을 끝까지
+  function lure(world, fps, o) { const bot = createLurer(world, o); while (!bot.result) { const i = bot.input(1 / fps); if (bot.result) break; world.step(1 / fps, i); } return { result: bot.result, time: bot.time(), kind: bot.first() && bot.first().kind }; }
+  return { createLurer, lure, HOLD, APART, LIMIT };
+});
+</script>
+<script>
+/* 시험 페이지: 그리기와 조작. 규칙은 enemy-sense.js, 움직임은 arena.js, 시범은 bot.js */
+(function () {
+  'use strict';
+  const E = EnemySense, A = SenseArena, S = E.SENSE, $ = (id) => document.getElementById(id), TAU = Math.PI * 2, STEP = 1 / 60;
+  const canvas = $('map'), g = canvas.getContext('2d'), css = getComputedStyle(document.documentElement), C = Object.fromEntries(['bg', 'calm', 'ask', 'mad', 'hero', 'ink'].map(k => [k, css.getPropertyValue('--' + k).trim()]));
+  const FOX = { kind: 'fox', still: true };
+  /* 장면. 북쪽(-z)이 화면 위다 */
+  const SCENES = {
+    back: { say: '여우의 뒤로 걸어가 보자. 4 m까지는 모른다', make: () => ({ seed: 1, hero: { x: 0, z: 17, face: Math.PI }, foes: [{ ...FOX, x: 0, z: 0, face: Math.PI }, { ...FOX, x: 13, z: -5, face: -Math.PI / 2, pack: 1 }, { kind: 'giant', x: -16, z: -14, face: 0.7, pack: 2, still: true }],
+      map: { rounds: [[-4, 9, 1.4, 2.4], [6.5, 4, 1.2, 2.2], [-9, 1, 1.6, 0.9], [15, 8, 0.4, 6], [-13, 14, 0.4, 6]], boxes: [[4, 0, -9, 12, 3, -8.2], [4, 0, -14, 4.8, 3, -9]], grass: [[-9, -5, 3.6], [9, 11, 3]] } }) },
+    seven: { say: '바위 뒤에서 소리를 내 한 마리만 꾀어내 보자', make: (n) => { const s = A.seven(n); s.map.grass = [[-16, 12, 4], [17, -9, 3.5]]; return s; } },
+    field: { say: '들판과 같은 18마리. 아래쪽 숫자가 감각 셈에 든 시간이다', make: (n) => { const R = A.rng(n * 31 + 5), foes = [], rounds = [], spots = [[0, -16, 3], [-20, -6, 2], [20, -6, 2], [-24, 16, 3], [24, 16, 3], [0, 30, 2], [-30, 34, 2]]; spots.forEach(([x, z, k], i) => foes.push(...A.packOf(k, x, z, R, i))); foes.push({ kind: 'giant', x: 0, z: -44, face: 0, pack: 9, still: true });
+      for (let i = 0; i < 400 && rounds.length < 60; i++) { const x = R() * 90 - 45, z = R() * 100 - 55, r = R() < 0.5 ? 0.35 : 0.8 + R() * 1.1; if (Math.hypot(x, z - 6) < 4 || foes.some(f => Math.hypot(f.x - x, f.z - z) < r + 3) || rounds.some(c => Math.hypot(c[0] - x, c[1] - z) < c[2] + r + 1.5)) continue; rounds.push([x, z, r, r < 0.5 ? 6 : 1.4 + R() * 1.2]); }
+      return { seed: n, hero: { x: 0, z: 6, face: Math.PI }, foes, map: { rounds, boxes: [[-8, 0, 12, -7.2, 3, 20], [-8, 0, 19.2, -1, 3, 20]], grass: [[10, 4, 4], [-12, -14, 4.5], [14, 28, 4]] } }; } },
+  };
+  let world = null, scene = 'back', seed = 1, bot = null, showScreen = false, runOn = false, rings = [], flash = 0, sayT = 0, ms = 0, worst = 0, warns = [], shown = 0, over = false;
+  const keys = new Set(); let stick = null;
+  const say = (t, s) => { $('say').textContent = t; $('say').hidden = !t; sayT = s || 6; };
+  const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
+  function start(name, next) { if (next) seed++; else if (name !== scene) seed = 1; scene = name; world = A.createArena({ ...SCENES[name].make(seed), view: 0.72 }); bot = null; press('bot', false); rings = []; warns = []; shown = 0; worst = 0; over = false; hits = 0; for (const b of document.querySelectorAll('[data-scene]')) b.setAttribute('aria-pressed', String(b.dataset.scene === name)); say(SCENES[name].say, 7); }
+  let hits = 0;
+
+  /* ---------------- 조작 ---------------- */
+  /* 단추. 손가락 하나가 이미 화면을 누르고 있으면 다른 손가락으로 눌러도 click이 오지 않는다 → pointer로 받는다.
+     now: 닿자마자 먹는다(싸울 때 쓰는 단추). 아니면 움직이는 중에만 손을 뗄 때 먹고, 평소에는 click 그대로다.
+     키보드와 화면 읽기는 pointer 없이 click만 오므로 click도 받는다. 같은 누름에 뒤따라온 click만 거른다 */
+  function button(b, f, now) {
+    let until = 0; const used = () => { until = Infinity; f(); };
+    b.addEventListener('pointerdown', (e) => { until = 0; if (now && e.button === 0) used(); });
+    b.addEventListener('pointerup', (e) => { if (!now && stick && e.pointerId !== stick.id && e.button === 0 && b.contains(document.elementFromPoint(e.clientX, e.clientY))) used(); });
+    for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (until) until = performance.now() + 500; });
+    b.addEventListener('click', (e) => { const same = e.detail > 0 && performance.now() < until; until = 0; if (!same) f(); });
+  }
+  for (const b of document.querySelectorAll('[data-scene]')) button(b, () => { start(b.dataset.scene); canvas.focus(); });
+  button($('again'), () => { start(scene, scene !== 'back'); canvas.focus(); });
+  button($('bot'), () => { if (bot) { bot = null; press('bot', false); say('봇을 멈췄다', 3); return; } if (scene !== 'seven' || world.time > 0.5) start('seven', scene === 'seven'); bot = SenseBot.createLurer(world); press('bot', true); say('봇이 바위 뒤에 숨어 한 마리를 부른다', 5); canvas.focus(); });
+  button($('screen'), () => { showScreen = !showScreen; press('screen', showScreen); });
+  button($('run'), () => { runOn = !runOn; press('run', runOn); }, true);
+  const about = () => { $('about').showModal(); $('about').scrollTop = 0; }; button($('help'), () => { clear(); about(); }); $('about').addEventListener('close', () => { clear(); canvas.focus(); });
+  const crash = () => { world.crash(world.hero.x, world.hero.z); rings.push({ x: world.hero.x, z: world.hero.z, r: S.sound.crash, t: 0 }); }, hit = () => { const f = world.strike(); say(f ? A.FOES[f.kind].name + '를 맞혔다' : '14 m 안에 맞힐 적이 없다', 2); };
+  button($('crash'), crash, true); button($('hit'), hit, true);
+  const clear = () => { keys.clear(); stick = null; };
+  addEventListener('keydown', (e) => { if ($('about').open || e.ctrlKey || e.metaKey || e.altKey) return; if (/^(Arrow|Key[WASD])/.test(e.code)) { keys.add(e.code); e.preventDefault(); } else if (e.key === 'Shift') keys.add('Shift'); else if (!e.repeat && e.code === 'KeyC') crash(); else if (!e.repeat && e.code === 'KeyF') hit(); });
+  addEventListener('keyup', (e) => keys.delete(e.key === 'Shift' ? 'Shift' : e.code)); addEventListener('blur', clear);
+  canvas.addEventListener('pointerdown', (e) => { if (stick) return; stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+  canvas.addEventListener('pointermove', (e) => { if (stick && e.pointerId === stick.id) { stick.dx = e.clientX - stick.x; stick.dy = e.clientY - stick.y; } });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, (e) => { if (stick && e.pointerId === stick.id) stick = null; });
+  const REACH = 52, FAR = 66; // 엄지로 끄는 거리(px): 이보다 멀리 끌면 달린다
+  function input() {
+    const has = (...k) => k.some(c => keys.has(c)); let x = (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0), z = (has('KeyS', 'ArrowDown') ? 1 : 0) - (has('KeyW', 'ArrowUp') ? 1 : 0), run = keys.has('Shift') || runOn;
+    if (!x && !z && stick) { const l = Math.hypot(stick.dx, stick.dy); if (l > 10) { x = stick.dx / l; z = stick.dy / l; run = run || l > FAR; } }
+    if (!x && !z) return null; if (bot) { bot = null; press('bot', false); say('직접 움직인다', 2); } return { x, z, run };
+  }
+
+  /* ---------------- 그리기 ---------------- */
+  let W = 0, H = 0, dpr = 1, scale = 14; const cam = { x: 0, z: 0 };
+  function fit() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); scale = Math.max(8.5, Math.min(W / 40, H / 34, 22)); }
+  addEventListener('resize', fit); fit();
+  const X = (x) => (x - cam.x) * scale + W / 2, Y = (z) => (z - cam.z) * scale + H * (W < H ? 0.46 : 0.5);
+  const disc = (x, z, r) => { g.beginPath(); g.arc(X(x), Y(z), Math.max(0, r * scale), 0, TAU); };
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+  // 적이 실제로 보는 곳: 가리는 것에 막힌 데까지 선을 긋는다
+  function fan(f, m) {
+    const k = S.kinds[f.kind], half = k.view * Math.PI / 360, r = k.sight * (world.hero.grass ? S.grass : 1), n = 44, c = m.mark === '!' ? C.mad : m.mark ? C.ask : C.calm;
+    g.beginPath(); g.moveTo(X(f.x), Y(f.z)); for (let i = 0; i <= n; i++) { const a = f.face - half + 2 * half * i / n, x = f.x + Math.sin(a) * r, z = f.z + Math.cos(a) * r, t = world.cover.reach(f.x, k.eye, f.z, x, S.chest, z); g.lineTo(X(f.x + (x - f.x) * t), Y(f.z + (z - f.z) * t)); } g.closePath();
+    g.fillStyle = rgba(c, m.mark ? 0.2 : 0.13); g.fill(); g.strokeStyle = rgba(c, m.mark ? 0.75 : 0.4); g.lineWidth = 1; g.stroke();
+  }
+  function mark(f, m) {
+    if (!m.mark) return; const x = X(f.x), y = Y(f.z) - Math.max(24, A.FOES[f.kind].radius * scale + 18), mad = m.mark === '!'; g.beginPath(); g.arc(x, y, 12, 0, TAU); g.fillStyle = mad ? C.mad : '#1b1a10'; g.fill(); g.lineWidth = 3; g.strokeStyle = rgba(C.ask, 0.35); if (!mad) { g.stroke(); g.beginPath(); g.arc(x, y, 12, -TAU / 4, -TAU / 4 + TAU * m.meter); g.strokeStyle = C.ask; g.stroke(); }
+    g.fillStyle = mad ? '#22100b' : C.ask; g.font = '700 16px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.mark, x, y + 1);
+  }
+  function draw(dt) {
+    const h = world.hero, sense = world.sense; cam.x += (h.x - cam.x) * Math.min(1, dt * 8); cam.z += (h.z - cam.z) * Math.min(1, dt * 8); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#2a362c'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; g.beginPath(); const u = 4; for (let x = Math.floor((cam.x - W / 2 / scale) / u) * u; X(x) < W; x += u) { g.moveTo(X(x), 0); g.lineTo(X(x), H); } for (let z = Math.floor((cam.z - H / scale) / u) * u; Y(z) < H; z += u) { g.moveTo(0, Y(z)); g.lineTo(W, Y(z)); } g.stroke();
+    for (const [x, z, r] of world.map.grass) { disc(x, z, r); g.fillStyle = '#39592f'; g.fill(); g.strokeStyle = '#6d9a55'; g.setLineDash([3, 5]); g.lineWidth = 2; g.stroke(); g.setLineDash([]); }
+    if (showScreen) { const e = world.eye, R = 60; g.beginPath(); g.moveTo(X(e.x), Y(e.z)); for (const s of [-1, 1]) g.lineTo(X(e.x + Math.sin(e.face + s * e.half) * R), Y(e.z + Math.cos(e.face + s * e.half) * R)); g.closePath(); g.fillStyle = rgba(C.hero, 0.07); g.fill(); g.strokeStyle = rgba(C.hero, 0.6); g.setLineDash([8, 6]); g.lineWidth = 1.5; g.stroke(); g.setLineDash([]); }
+    for (const f of world.foes) fan(f, sense.of(f));
+    const tall = (c) => c[c.length === 6 ? 4 : 3] > 1.5; for (const c of world.map.rounds) { disc(c[0], c[1], c[2]); g.fillStyle = tall(c) ? c[2] < 0.5 ? '#6d5640' : '#8b9189' : '#5d665e'; g.fill(); g.strokeStyle = '#0008'; g.lineWidth = 1; g.stroke(); } for (const b of world.map.boxes) { g.fillStyle = '#9a9a8c'; g.fillRect(X(b[0]), Y(b[2]), (b[3] - b[0]) * scale, (b[5] - b[2]) * scale); }
+    for (const f of world.foes) { const m = sense.of(f), p = m.go || (m.mark && m.look); if (!p || m.state === 'back') continue; g.strokeStyle = rgba(m.mark === '!' ? C.mad : C.ask, 0.6); g.lineWidth = 1.5; const x = X(p.x), y = Y(p.z); g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y + 5); g.moveTo(x + 5, y - 5); g.lineTo(x - 5, y + 5); g.stroke(); }
+    const loud = S.sound[h.gait]; if (loud) { disc(h.x, h.z, loud); g.fillStyle = rgba(C.hero, 0.07); g.fill(); g.strokeStyle = rgba(C.hero, 0.7); g.lineWidth = 1.5; g.stroke(); }
+    rings = rings.filter(r => (r.t += dt) < 1.2); for (const r of rings) { disc(r.x, r.z, r.r * Math.min(1, r.t * 3)); g.strokeStyle = rgba(C.hero, 1 - r.t / 1.2); g.lineWidth = 3; g.stroke(); }
+    for (const f of world.foes) { const k = A.FOES[f.kind], m = sense.of(f), r = Math.max(6, k.radius * scale), x = X(f.x), y = Y(f.z); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = f.act === 'windup' ? '#fff' : m.mark === '!' ? C.mad : m.mark ? C.ask : C.calm; g.fill(); g.strokeStyle = '#15190f'; g.lineWidth = 2; g.stroke(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(f.face) * r * 1.5, y + Math.cos(f.face) * r * 1.5); g.stroke(); }
+    { const x = X(h.x), y = Y(h.z), r = Math.max(8, 0.45 * scale), fx = Math.sin(h.face), fy = Math.cos(h.face); g.beginPath(); g.moveTo(x + fx * r * 1.6, y + fy * r * 1.6); g.lineTo(x - fy * r - fx * r * 0.8, y + fx * r - fy * r * 0.8); g.lineTo(x + fy * r - fx * r * 0.8, y - fx * r - fy * r * 0.8); g.closePath(); g.fillStyle = flash > 0 ? C.mad : C.hero; g.fill(); g.strokeStyle = '#0b1a24'; g.lineWidth = 2; g.stroke(); }
+    for (const f of world.foes) mark(f, sense.of(f));
+    if (stick) { g.beginPath(); g.arc(stick.x, stick.y, REACH, 0, TAU); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.stroke(); const l = Math.hypot(stick.dx, stick.dy) || 1, k = Math.min(1, FAR / l); g.beginPath(); g.arc(stick.x + stick.dx * k, stick.y + stick.dy * k, 20, 0, TAU); g.fillStyle = l > FAR ? rgba(C.hero, 0.75) : 'rgba(255,255,255,.4)'; g.fill(); }
+  }
+  // 알림은 글로만 보인다. 화살표로 그리는 일은 게임이 한다
+  const side = (t) => { const a = Math.abs(t) * 180 / Math.PI, s = t > 0 ? '오른쪽' : '왼쪽'; return a > 150 ? '뒤' : a > 105 ? s + ' 뒤' : s; };
+  function info() {
+    const n = { '!': 0, '?': 0 }; for (const f of world.foes) { const m = world.sense.of(f).mark; if (m) n[m]++; } const h = world.hero, sees = world.foes.filter(f => world.sense.of(f).sees).length;
+    $('info').innerHTML = `${{ still: '멈춤', walk: '걷기 · 4 m까지 들림', run: '달리기 · 8 m까지 들림' }[h.gait]}${h.grass ? ' · 풀숲' : ''}<br>알아챔 <b>${n['!']}</b> · 의심 <b>${n['?']}</b> · 나를 보는 적 <b>${sees}</b><br>감각 셈 ${ms.toFixed(3)} ms, 가장 길 때 ${worst.toFixed(3)} ms${warns.length ? '<br><span class="warn">화면 밖 공격: ' + warns.map(w => `${A.FOES[w.foe.kind].name} ${side(w.turn)} ${Math.max(0, w.left).toFixed(1)}초`).join(', ') + '</span>' : ''}`;
+  }
+
+  /* ---------------- 진행 ---------------- */
+  function advance() {
+    let i = input(); if (bot) { i = bot.input(STEP); if (bot.result) { say(bot.result === 'lured' ? '한 마리만 꾀어냈다' : '이번에는 실패했다. 봇 시범을 다시 누르면 다른 자리에서 해 본다', 8); bot = null; press('bot', false); over = true; i = null; } }
+    const up = world.sense.update; world.sense.update = (...a) => { const t = performance.now(); up(...a); const d = performance.now() - t; ms += (d - ms) * 0.05; if (world.time > 1) worst = Math.max(worst, d); }; world.step(STEP, i); world.sense.update = up;
+    if (world.hits > hits) { hits = world.hits; flash = 0.25; } flash = Math.max(0, flash - STEP); if ((sayT -= STEP) <= 0) $('say').hidden = true;
+    for (; shown < world.log.length; shown++) { const e = world.log[shown]; if (e.type === 'warn') warns.push({ foe: e.foe, turn: e.turn, left: e.left }); } warns = warns.filter(w => (w.left -= STEP) > -0.3);
+  }
+  let last = 0, rest = 0, paused = false, tick = 0;
+  function frame(t) { const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; if (!paused && !$('about').open) { rest += dt; while (rest >= STEP) { rest -= STEP; advance(); } } draw(dt); if (tick++ % 6 === 0) info(); requestAnimationFrame(frame); }
+  start('back'); cam.x = world.hero.x; cam.z = world.hero.z; if (!/[?&]quiet/.test(location.search)) about(); requestAnimationFrame(frame);
+  // 시험이 시계를 직접 돌릴 때 쓴다
+  window.LAB = { get world() { return world; }, get bot() { return bot; }, get over() { return over; }, start: (s, n) => { seed = n || 1; scene = s; start(s); cam.x = world.hero.x; cam.z = world.hero.z; }, pause: (on) => { paused = on; }, go: (sec) => { for (let i = Math.round(sec / STEP); i > 0; i--) advance(); draw(1); info(); } };
+})();
+</script>
+</body>
+</html>
