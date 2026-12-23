@@ -13,7 +13,7 @@
   const B = F.BOUNDS, MW = B.x1 - B.x0, MH = B.z1 - B.z0, LOW = 3, TALL = 15; // 땅 지도: 1 m가 한 점
 
   /* ============================================================ 셰이더가 함께 쓰는 것 ============================================================ */
-  const U = land.U = { uTime: { value: 0 }, uMap: { value: null }, uNoise: { value: null }, uEye: { value: null }, uWind: { value: 1 }, uL: null, uLc: null, uHaze: { value: 0.0052 } };
+  const U = land.U = { uTime: { value: 0 }, uMap: { value: null }, uNoise: { value: null }, uEye: { value: null }, uFoot: { value: new THREE.Vector3() }, uWind: { value: 1 }, uL: null, uLc: null, uHaze: { value: 0.0052 }, uSee: { value: null } };
   const v3 = (a) => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`;
   const COMMON = `
     #define S ${v3(SUN)}
@@ -49,6 +49,9 @@
     #ifdef INST
       attribute vec4 iP, iR;
     #endif
+    #ifdef SKIN
+      attribute vec4 aB, aW; uniform vec4 uBone[SKIN * 3], uState; uniform vec3 uRoot, uDye[6]; varying vec3 vB;
+    #endif
     varying vec3 vN, vW, vC; varying vec4 vK; varying vec3 vS;
     void main() {
       mat4 m = modelMatrix; vS = vec3(0.0); vec4 w; vec3 n; float vary = 0.0, lit = 1.0;
@@ -58,22 +61,49 @@
       #elif defined(INST)
         vec3 q = position * iP.w; n = normal; q = vec3(q.x * iR.x + q.z * iR.y, q.y, -q.x * iR.y + q.z * iR.x); n = vec3(n.x * iR.x + n.z * iR.y, n.y, -n.x * iR.y + n.z * iR.x); w = vec4(q + iP.xyz, 1.0); vary = iR.z;
         lit = iR.w;
+      #elif defined(SKIN)
+        ivec4 b = ivec4(aB + 0.5) * 3; vec4 p = vec4(position, 1.0), r0 = uBone[b.x] * aW.x + uBone[b.y] * aW.y + uBone[b.z] * aW.z + uBone[b.w] * aW.w, r1 = uBone[b.x + 1] * aW.x + uBone[b.y + 1] * aW.y + uBone[b.z + 1] * aW.z + uBone[b.w + 1] * aW.w, r2 = uBone[b.x + 2] * aW.x + uBone[b.y + 2] * aW.y + uBone[b.z + 2] * aW.z + uBone[b.w + 2] * aW.w;
+        w = vec4(dot(r0, p), dot(r1, p), dot(r2, p), 1.0); n = vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal)); vS = uState.rgb; lit = texture2D(uMap, mapUv(uRoot.xz)).g; vB = (position - normal * 0.01) * 20.0;
       #else
         w = m * vec4(position, 1.0); n = mat3(m) * normal;
       #endif
       vN = normalize(n); vC = aC.rgb * aC.rgb * (1.0 + vary * vec3(0.34, 0.24, 0.14)); vK = vec4(aC.a, aK.x, aK.y, lit);
+      #ifdef SKIN
+        int dye = int(aK.x * 10.2 + 0.5); if (dye > 0) vC *= uDye[dye - 1] * 2.0; vK.y = 0.0; // 물들인 곳의 색은 밝기만 적혀 있다 (0.5 = 그대로)
+      #else
       if (aK.x > 0.0) { float g = texture2D(uNoise, w.xz * 0.011 - uTime * vec2(0.028, 0.019)).r; float t = uTime * 1.7 + dot(w.xyz, vec3(0.31, 0.4, 0.27)); w.xyz += (vec3(-S.x, 0.0, -S.z) * (g - 0.32) * 0.75 + vec3(sin(t), sin(t * 1.3) * 0.4, cos(t * 0.8)) * 0.075) * aK.x * uWind; }
+      #endif
       vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
     }`;
   const SOLID_F = `
     ${COMMON} ${SPELL}
     varying vec3 vN, vW, vC; varying vec4 vK; varying vec3 vS;
+    #if defined(INST) || defined(SEE)
+      uniform vec4 uSee;
+    #endif
+    #ifdef SKIN
+      uniform float uFade; varying vec3 vB;
+    #endif
+    float dots() { return fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(0.0671, 0.00584)))); }
     void main() {
-      vec3 n = normalize(vN), v = vW - cameraPosition; float far = length(v), leaf = vK.y, ao = vK.x, d = dot(n, S); v /= far;
-      #ifdef INST
-        if (leaf > 0.1 && far < 5.0 && smoothstep(2.4, 5.0, far) < fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))))) discard; // 코앞의 잎은 비켜 준다
+      vec3 n = normalize(vN), v = vW - cameraPosition;
+      #if defined(INST) || defined(SEE)
+        if (uSee.w > 0.0) { vec3 h = uSee.xyz - cameraPosition; float l = length(h), t = dot(v, h) / l; if (t < l - 0.7) { float q = length(v - h / l * t) / (uSee.w * (0.3 + 0.7 * max(t, 0.0) / l)); if (q < 1.0 && 0.14 + 0.86 * smoothstep(0.62, 1.0, q) < dots()) discard; } } // 주인공을 가리는 것은 성글게 비친다
       #endif
-      vec3 an = abs(n); vec2 q = an.y > 0.6 ? vW.xz : an.x > an.z ? vW.zy : vW.xy; float grain = texture2D(uNoise, q * mix(0.31, 0.12, step(0.01, leaf))).b;
+      #ifdef SKIN
+        if (uFade < 1.0 && uFade < dots()) discard;
+      #endif
+       float far = length(v), leaf = vK.y, ao = vK.x, d = dot(n, S); v /= far;
+      #ifdef INST
+        if (leaf > 0.1 && far < 5.0 && smoothstep(2.4, 5.0, far) < dots()) discard; // 코앞의 잎은 비켜 준다
+      #endif
+      vec3 an = abs(n); vec2 q = an.y > 0.6 ? vW.xz : an.x > an.z ? vW.zy : vW.xy; 
+      #ifdef SKIN
+        vec3 bx = floor(vB), bf = min(fract(vB), 1.0 - fract(vB)); float bw = fwidth(vB.x) + fwidth(vB.y) + fwidth(vB.z), grain = 0.3 + 0.32 * fract(sin(dot(bx, vec3(12.99, 78.23, 37.72))) * 437.58); // 5 cm 네모마다 색이 조금씩 다르다
+        grain -= 0.4 * (1.0 - smoothstep(0.0, 0.07 + bw * 0.5, min(bf.x, min(bf.y, bf.z)))) * clamp(1.3 - bw * 1.6, 0.0, 1.0);
+      #else
+        float grain = texture2D(uNoise, q * mix(0.31, 0.12, step(0.01, leaf))).b;
+      #endif
       vec3 c = vC * (0.74 + 0.52 * grain);
       #ifdef MOSS
         c = mix(c, vec3(0.10, 0.17, 0.035) * (0.7 + 0.6 * grain), smoothstep(0.45, 0.8, n.y + (grain - 0.5) * 0.7) * 0.8);
@@ -88,6 +118,9 @@
       vec3 amb = mix(vec3(0.25, 0.20, 0.16), vec3(0.34, 0.42, 0.62), n.y * 0.5 + 0.5) * (0.25 + 0.75 * ao);
       float thru = leaf * pow(max(0.0, dot(v, S)), 2.0) * (0.35 + 0.65 * ao) * vK.w, 
         rim = pow(1.0 - max(0.0, -dot(n, v)), 3.0) * max(0.0, dot(v, S) * 0.6 + 0.4) * vK.w;
+      #ifdef SKIN
+        amb = amb * 1.75 + vec3(0.16, 0.12, 0.08) * max(0.0, -dot(n, v)); rim = 0.0; // 늘 보이는 몸이라 해를 등져도 색이 읽히게 한다
+      #endif
       vec3 o = c * (amb + SUNC * sun + SUNC * vec3(0.8, 1.0, 0.4) * thru * 0.75 + spell(vW, n) * 1.4) + vec3(1.0, 0.62, 0.28) * rim * 0.16 * (1.0 - leaf * 0.5);
       o = mix(o, vC * (1.6 + 0.5 * sin(uTime * 2.1 + vW.y)), vK.z);
       #ifdef USE_BATCHING_COLOR
@@ -97,6 +130,23 @@
       gl_FragColor = vec4(air(o, vW), 1.0);${OUT}
     }`;
   const solidMat = (defines) => new THREE.ShaderMaterial({ defines: defines || {}, uniforms: uni(), vertexShader: SOLID_V, fragmentShader: SOLID_F.replace(/USE_BATCHING_COLOR/g, (defines || {}).STATE ? 'STATE' : 'NO_STATE') });
+
+  /* 뼈가 있는 몸 (주인공). bones: 뼈의 수
+     그림자: 몸을 해의 반대쪽 땅에 눕힌 모양을 작은 그림(cast)에 먼저 그리고, 땅에 깐 판(patch)이 그것을 흐리게 비춘다. 바로 눕혀 그리면 겹친 곳이 두 번 어두워진다 */
+  const LIE = { w: 1.3, a: -1.2, b: 8.8 }; // 그림이 덮는 땅: 옆으로 ±w, 그림자 쪽으로 a~b (m)
+  land.skin = (bones, own) => {
+    const u = { ...uni(), ...own }, body = new THREE.ShaderMaterial({ defines: { SKIN: bones, STATE: 1 }, uniforms: u, vertexShader: SOLID_V, fragmentShader: SOLID_F.replace(/USE_BATCHING_COLOR/g, 'STATE') }), target = new THREE.WebGLRenderTarget(64, 256, { depthBuffer: false, generateMipmaps: false }), l = Math.hypot(SUN[0], SUN[2]), D = `const vec2 T = vec2(${(-SUN[0] / l).toFixed(5)}, ${(-SUN[2] / l).toFixed(5)}); const vec3 E = vec3(${LIE.w.toFixed(2)}, ${LIE.a.toFixed(2)}, ${LIE.b.toFixed(2)});`;
+    const cast = new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, depthTest: false, depthWrite: false, vertexShader: `${D} attribute vec4 aB, aW; uniform vec4 uBone[${bones * 3}]; uniform vec3 uBase;
+        void main() { ivec4 b = ivec4(aB + 0.5) * 3; vec4 p = vec4(position, 1.0), r0 = uBone[b.x] * aW.x + uBone[b.y] * aW.y + uBone[b.z] * aW.z + uBone[b.w] * aW.w, r1 = uBone[b.x + 1] * aW.x + uBone[b.y + 1] * aW.y + uBone[b.z + 1] * aW.z + uBone[b.w + 1] * aW.w, r2 = uBone[b.x + 2] * aW.x + uBone[b.y + 2] * aW.y + uBone[b.z + 2] * aW.z + uBone[b.w + 2] * aW.w;
+          vec3 w = vec3(dot(r0, p), dot(r1, p), dot(r2, p)) - uBase; float s = dot(w.xz, T) + max(0.0, w.y) * ${(l / SUN[1]).toFixed(4)}; gl_Position = vec4(dot(w.xz, vec2(-T.y, T.x)) / E.x, (s - E.y) / (E.z - E.y) * 2.0 - 1.0, 0.0, 1.0); }`, fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' });
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), new THREE.ShaderMaterial({ uniforms: { ...u, uLie: { value: target.texture } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
+      vertexShader: `${COMMON} ${D} uniform vec3 uBase; varying vec2 vU; varying float vL; varying vec3 vW; void main() { vU = uv; vec2 g = T * mix(E.y, E.z, uv.y) + vec2(-T.y, T.x) * (uv.x * 2.0 - 1.0) * E.x; vW = vec3(uBase.x + g.x, uBase.y + 0.03, uBase.z + g.y); vL = texture2D(uMap, mapUv(uBase.xz)).g; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fragmentShader: `${COMMON} uniform sampler2D uLie; uniform float uFade; varying vec2 vU; varying float vL; varying vec3 vW; void main() { vec2 e = vec2(0.012 + 0.03 * vU.y, 0.004 + 0.006 * vU.y); float a = 0.25 * (texture2D(uLie, vU + e).r + texture2D(uLie, vU - e).r + texture2D(uLie, vU + vec2(e.x, -e.y)).r + texture2D(uLie, vU + vec2(-e.x, e.y)).r);
+        a *= vL * mix(0.62, 0.34, vU.y) * mix(0.4, 1.0, uFade) * smoothstep(60.0, 30.0, length(vW - cameraPosition)) * texture2D(uMap, mapUv(vW.xz)).g; if (a < 0.01) discard; gl_FragColor = vec4(0.13, 0.095, 0.12, a); }` })); // 이미 그늘진 땅은 더 어둡게 하지 않는다
+    patch.frustumCulled = false; patch.renderOrder = 1; const scene2 = new THREE.Scene(), cam2 = new THREE.Camera();
+    return { body, patch, link(geo) { const m = new THREE.Mesh(geo, cast); m.frustumCulled = false; scene2.add(m); }, draw(renderer) { const t = renderer.getRenderTarget(), n = renderer.shadowMap.needsUpdate, c = renderer.getClearColor(_clear), k = renderer.getClearAlpha(); renderer.shadowMap.needsUpdate = false; renderer.setRenderTarget(target); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene2, cam2); renderer.setRenderTarget(t); renderer.setClearColor(c, k); renderer.shadowMap.needsUpdate = n; } };
+  };
+  const _clear = new THREE.Color();
 
   /* ============================================================ 모양 짓기: 삼각형마다 색이 조금씩 다른 다면체 ============================================================ */
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -141,6 +191,8 @@
       return g;
     }
   }
+  // 주인공을 가릴 때만 비치는 재질로 바꾼다: 버리는 픽셀이 있는 재질은 폰의 그래픽 칩에서 더 비싸다
+  const SEEN = new Map(); land.see = (m, on) => { if (on === !!m.userData.see) return; if (!SEEN.has(m.material) && on) { const a = m.material, b = a.clone(); b.defines = { ...a.defines, SEE: 1 }; b.uniforms = a.uniforms; SEEN.set(a, b); m.userData.plain = a; } m.userData.see = on; m.material = on ? SEEN.get(m.userData.plain) || SEEN.get(m.material) : m.userData.plain; };
   land.G = G; land.seed = (n) => { R = F.rng(n); };
   const C = land.C = { bark: [0.15, 0.09, 0.055], pale: [0.62, 0.58, 0.5], pine: [0.045, 0.115, 0.05], pineTip: [0.12, 0.2, 0.06], oak: [0.095, 0.165, 0.035], oakTip: [0.27, 0.29, 0.06], birch: [0.27, 0.27, 0.05], birchTip: [0.55, 0.40, 0.07], gold: [0.62, 0.33, 0.045], goldTip: [1.0, 0.66, 0.13], stone: [0.36, 0.335, 0.3], dark: [0.2, 0.19, 0.185], moss: [0.14, 0.2, 0.05], wood: [0.33, 0.19, 0.095], plank: [0.42, 0.27, 0.14], cloth: [0.55, 0.1, 0.06], cream: [0.78, 0.66, 0.46], brass: [0.8, 0.5, 0.16], blue: [0.18, 0.62, 1.0], ember: [1.0, 0.45, 0.1] };
 
@@ -193,7 +245,7 @@
       let least = 1e9; for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4; b++) least = Math.min(least, F.edge(cx + a * 10, cz + b * 10)); if (least > 52) continue;
       const pos = new Float32Array((H + 1) * (H + 1) * 3), nor = new Float32Array(pos.length), idx = [];
       for (let j = 0; j <= H; j++) for (let i = 0; i <= H; i++) { const x = cx + i * Q, z = cz + j * Q, k = (j * (H + 1) + i) * 3, y = F.groundY(x, z), n = unit([F.groundY(x - 1, z) - F.groundY(x + 1, z), 2, F.groundY(x, z - 1) - F.groundY(x, z + 1)]); pos[k] = x; pos[k + 1] = y; pos[k + 2] = z; nor.set(n, k); if (i < H && j < H) { const a = j * (H + 1) + i; idx.push(a, a + H + 1, a + 1, a + 1, a + H + 1, a + H + 2); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; group.add(m);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.renderOrder = 0.5; group.add(m); // 풀·나무·주인공 뒤에 그려, 가려질 땅을 칠하지 않는다
     }
   }
   /* ---------------- 하늘·먼 산·물 ---------------- */
@@ -274,9 +326,9 @@
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
     const make = (geo2, n, extra, vs, fs) => { const g = new THREE.InstancedBufferGeometry(); g.index = geo2.index; for (const k in geo2.attributes) g.setAttribute(k, geo2.attributes[k]); for (const k in extra) g.setAttribute(k, extra[k]); const a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = R(); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: uni({ uC: land.patch }), vertexShader: vs, fragmentShader: fs })); m.frustumCulled = false; group.add(m); return m; };
     geo.setAttribute('aU', new THREE.Float32BufferAttribute(up, 1));
-    const place = `uniform vec4 uC; uniform vec3 uEye; attribute vec4 iA; attribute float aU; varying vec3 vC, vW; varying vec2 vK;
-      vec3 sway(vec2 p, float h) { float g = texture2D(uNoise, p * 0.013 - uTime * vec2(0.032, 0.021)).r, t = uTime * 2.3 + p.x * 0.7 + p.y * 0.5; vec2 w = -normalize(S.xz) * (g * 1.25 - 0.28) * 0.75 + vec2(sin(t), cos(t * 0.83)) * 0.075, a = p - uEye.xz; float l = length(a); w += a / (l + 0.01) * smoothstep(1.3, 0.2, l) * 0.9; return vec3(w.x, -dot(w, w) * 0.32, w.y) * h * uWind; }
-      vec2 spot(out vec4 m, out float k) { vec2 p = uC.xy + mod(iA.xy * uC.z - uC.xy, uC.z) - uC.z * 0.5; m = texture2D(uMap, mapUv(p)); vec2 d = abs(p - uC.xy) / (uC.z * 0.5); k = smoothstep(1.0, 0.72, max(d.x, d.y)); return p; }`;
+    const place = `uniform vec4 uC; uniform vec3 uEye, uFoot; attribute vec4 iA; attribute float aU; varying vec3 vC, vW; varying vec2 vK;
+      vec3 sway(vec2 p, float h) { float g = texture2D(uNoise, p * 0.013 - uTime * vec2(0.032, 0.021)).r, t = uTime * 2.3 + p.x * 0.7 + p.y * 0.5; vec2 w = -normalize(S.xz) * (g * 1.25 - 0.28) * 0.75 + vec2(sin(t), cos(t * 0.83)) * 0.075, a = p - uFoot.xz; float l = length(a) + uFoot.y; w += a / (l + 0.01) * smoothstep(1.15, 0.15, l) * 1.05; /* 발밑의 풀은 옆으로 눕는다 */ return vec3(w.x, -dot(w, w) * 0.32, w.y) * h * uWind; }
+      vec2 spot(out vec4 m, out float k) { vec2 p = uC.xy + mod(iA.xy * uC.z - uC.xy, uC.z) - uC.z * 0.5; m = texture2D(uMap, mapUv(p)); vec2 d = abs(p - uC.xy) / (uC.z * 0.5); k = smoothstep(1.0, 0.72, max(d.x, d.y)) * smoothstep(0.5, 2.3, length(p - uEye.xz)); return p; }`; // 카메라 코앞의 풀은 눕혀 앞을 가리지 않게 한다
     const blades = make(geo, count, {}, `${COMMON} ${GRASS_TONE} ${place}
       void main() { vec4 m; float k; vec2 p = spot(m, k); float patchy = texture2D(uNoise, p * 0.045).r, h = m.a * k * (0.26 + 0.42 * iA.z + 0.34 * smoothstep(0.35, 0.7, patchy)) * step(0.12, m.a); float a = iA.w * 6.283, c = cos(a), s = sin(a); vec3 q = vec3(position.x * c + position.z * s, position.y * h, -position.x * s + position.z * c); q.xz *= 0.75 + h * 0.8;
         vec3 w = vec3(p.x, m.b * ${TALL.toFixed(1)} - ${LOW.toFixed(1)} - 0.04, p.y) + q + sway(p, h * aU * aU); vec3 g = grassTone(p); vC = mix(g * 0.72, mix(g * 1.6, vec3(0.50, 0.36, 0.09), 0.12 + 0.42 * iA.z * smoothstep(0.4, 0.75, patchy)), aU) * (0.8 + 0.4 * iA.w); vK = vec2(aU, m.g * cloudShade(p)); vW = w; if (h < 0.05) w.y = -90.0; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
@@ -292,7 +344,8 @@
 
   /* ============================================================ 길잡이와 고정된 것 ============================================================ */
   function makeStatics(group) {
-    R = F.rng(4242); const add = (g, moss) => { const m = new THREE.Mesh(g.build(), solidMat(moss ? { MOSS: 1 } : {})); m.matrixAutoUpdate = false; group.add(m); return m; };
+    const all = [];
+    R = F.rng(4242); const add = (g, moss) => { const m = new THREE.Mesh(g.build(), solidMat(moss ? { MOSS: 1 } : {})); m.matrixAutoUpdate = false; group.add(m); all.push(m); return m; };
     /* 금빛 큰나무 */
     { const T = F.TREE, g = new G(); g.tube(T.x, -0.4, T.z, 2.7, 1.5, 6.5, 11, C.bark, { ao0: 0.35, seg: 3 }); g.tube(T.x, 6, T.z, 1.52, 0.8, 7, 9, C.bark, { seg: 2, rz: 0.06 }); for (let i = 0; i < 9; i++) { const a = i * 0.7 + rr(-0.15, 0.15), l = rr(3.2, 5.2); g.tube(T.x + Math.sin(a) * l, -0.6, T.z + Math.cos(a) * l, 0.22, 0.95, l * 0.9, 5, C.bark, { rx: -Math.cos(a) * 1.05, rz: Math.sin(a) * 1.05, ao0: 0.45 }); }
       for (let i = 0; i < 8; i++) { const a = i * 0.79, y = rr(7.5, 11); g.tube(T.x + Math.sin(a) * 0.6, y, T.z + Math.cos(a) * 0.6, 0.6, 0.16, rr(6, 8), 6, C.bark, { rx: Math.cos(a) * 0.95, rz: -Math.sin(a) * 0.95 }); }
@@ -313,7 +366,7 @@
     /* 호숫가 갈대와 물에 잠긴 기둥 */
     for (let i = 0; i < 420; i++) { const z = rr(96, 214), x = rr(-66, -30), d = F.edge(x, z); if (Math.abs(d - 0.8) > 1.6 || F.lakeAt(x, z) < 0.3) continue; for (let k = 0; k < 4; k++) { const a = x + rr(-0.5, 0.5), b = z + rr(-0.5, 0.5), h = rr(1.1, 2.1), w = rr(-0.14, 0.14), n = [0, 1, 0], t = g.tone([0.3, 0.3, 0.09], 0.25); g.tri([a - 0.03, -0.6, b], [a + 0.03, -0.6, b], [a + w, h, b + w], t, { leaf: 0.5 }, n, n, n, [0.4, 0.4, 1]).tri([a + 0.03, -0.6, b], [a - 0.03, -0.6, b], [a + w, h, b + w], t, { leaf: 0.5 }, n, n, n, [0.4, 0.4, 1]); if (k === 0) g.tube(a + w * 0.8, h * 0.8, b + w * 0.8, 0.05, 0.05, 0.26, 4, C.wood, { leaf: 0.5 }); } }
     for (const [x, z, h] of [[-58, 158, 3.4], [-62, 164, 2.2], [-57, 170, 4.4], [-64, 151, 1.4]]) g.tube(x, -2.5, z, 0.75, 0.68, h + 2.5, 9, C.stone, { cap: 1 });
-    add(g);
+    add(g); return all;
   }
 
   /* ============================================================ 부서지는 물건과 사냥감의 모양 ============================================================ */
@@ -374,8 +427,8 @@
   land.plain = (c) => { const m = new THREE.MeshLambertMaterial({ flatShading: true }); m.color.setRGB(...c); m.userData.shared = true; return m; };
   land.build = (kit, phone) => {
     const group = new THREE.Group(), NEAR = phone ? [1900, 3400, 5200] : [5000, 9500, 15000], SIZE = phone ? [30, 36, 42] : [46, 58, 68]; let size = SIZE[1], lv = -1;
-    R = F.rng(6061); U.uNoise.value = makeNoise(); U.uMap.value = makeMap(); U.uEye.value = new THREE.Vector3(); U.uL = kit.U.uL; U.uLc = kit.U.uLc; land.patch.value = new THREE.Vector4(0, 0, size, 0);
-    makeGround(group); makeSky(group); makeWater(group); makeStatics(group); const blades = makeGrass(kit, group, NEAR[2], size, phone ? 260 : 900); const woods = makeWoods(kit, group, phone);
-    return { group, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; blades.geometry.instanceCount = NEAR[level]; }, step(dt, eye, yaw, fov, aspect) { U.uTime.value += dt; U.uEye.value.copy(eye); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); } };
+    R = F.rng(6061); U.uNoise.value = makeNoise(); U.uMap.value = makeMap(); U.uEye.value = new THREE.Vector3(); U.uSee.value = new THREE.Vector4(0, 0, 0, 0); U.uL = kit.U.uL; U.uLc = kit.U.uLc; land.patch.value = new THREE.Vector4(0, 0, size, 0);
+    makeGround(group); makeSky(group); makeWater(group); const statics = makeStatics(group); const blades = makeGrass(kit, group, NEAR[2], size, phone ? 260 : 900); const woods = makeWoods(kit, group, phone);
+    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; blades.geometry.instanceCount = NEAR[level]; }, step(dt, eye, yaw, fov, aspect, foot) { U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); } };
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
