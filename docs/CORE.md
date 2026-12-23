@@ -76,8 +76,8 @@ node docs/invasion.e2e.js         # 침략 수용 기준: 시드 고정 봇 (약
 node docs/invasion.play.js        # 침략을 PC·폰 화면에서 끝까지 (약 1분 30초)
 node docs/unsupported.e2e.js      # WASM을 못 쓰는 환경의 안내 화면
 node docs/cleave.test.js; node docs/cleave.e2e.js     # 가르기
-node rust-core/build.js --check   # 소스 빌드 == house.wasm == index.html 내장본인지 확인만
-node rust-core/build.js           # Rust를 고친 뒤: 시험 → 빌드 → house.wasm과 index.html 내장본 갱신
+node rust-core/build.mts --check   # 소스 빌드 == house.wasm == index.html 내장본인지 확인만
+node rust-core/build.mts           # Rust를 고친 뒤: 시험 → 빌드 → house.wasm과 index.html 내장본 갱신
 ```
 
 일부러 결과를 바꿔 기준값을 새로 저장할 때는 `--rerecord`로 바뀔 시나리오를 지정한다. 지정하지 않은 것이 하나라도 달라졌으면 저장하지 않는다.

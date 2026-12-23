@@ -499,7 +499,7 @@
   let bus = null;
   const snd = () => { const ac = audio(); if (!ac) return null; if (!bus) makeBus(ac); return ac; };
   function makeBus(ac) {
-    const out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.connect(ac.destination);
+    const out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.connect(Settings.out(ac));
     const dry = ac.createGain(), wet = ac.createGain(), conv = ac.createConvolver(), n = ac.sampleRate * 2.1 | 0, ir = ac.createBuffer(2, n, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n; lp += (Math.random() * 2 - 1 - lp) * (0.7 - 0.55 * t); d[i] = lp * Math.pow(1 - t, 3.2) * (i < 900 ? i / 900 : 1); } }
     conv.buffer = ir; dry.connect(out); conv.connect(wet); wet.connect(out); wet.gain.value = here.wet; dry.connect(conv);
@@ -537,6 +537,12 @@
     storm(at, k) { tone(110, 40, 0.45, 0.45, { at }); hiss(500, 3200, 0.5, 0.32, { at, type: 'bandpass' }); hiss(1600, 120, 0.7, 0.34, { at, w: 0.06 }); },
     lava(at, k) { tone(66, 26, 1, 0.8, { at }); hiss(500, 60, 0.9, 0.5, { at }); for (let i = 0; i < 4; i++) tone(90 + RND() * 60, 190, 0.12, 0.2, { at, w: 0.2 + RND() * 0.8 }); },
   };
+  // 고른 효과음(src/spell-sfx.ts)을 먼저 쓰고, 아직 쓸 수 없으면 위의 코드 소리를 낸다
+  const picked = (name) => { const ac = snd(); return ac && SpellSfx.ready(name, ac) ? ac : null; };
+  function boom(prop, at, k) {
+    const name = 'impact_' + (prop === 'storm' ? 'firestorm' : prop), ac = picked(name); if (!ac) { BOOM[prop](at, k); return; }
+    const [g, v] = place(ac, at, 0.8 + 0.3 * k); g.gain.value = v; SpellSfx.play(name, ac, g);
+  }
   function ambience(on) {
     if (!bus) return; for (const l of bus.loops.splice(0)) { try { l.stop(); } catch (e) {} } if (!on) return;
     const ac = bus.ac, loop = (f, q, type, gain, rate) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), d = ac.createGain(); s.buffer = bus.noise || (bus.noise = noiseBuffer(ac, 2)); s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = gain; l.frequency.value = rate; d.gain.value = gain * 0.6; l.connect(d); d.connect(g.gain); s.connect(b); b.connect(g); g.connect(bus.out); s.start(); l.start(); bus.loops.push(s, l); };
@@ -600,9 +606,9 @@
     }
     if (size < 1) return;
     if (first) {
-      castOf.set(cast, 1); BOOM[prop](at, cast.c); dim = Math.max(dim, 0.2 + 0.4 * cast.c);
+      castOf.set(cast, 1); boom(prop, at, cast.c); dim = Math.max(dim, 0.2 + 0.4 * cast.c);
       if (full) { hold = feel.freeze ? 0.06 : 0; kick = 0.4; quake = form === 'blade' ? 0.16 : 0.34; buzz(60); }
-    } else if (form !== 'blade') BOOM[prop](at, cast.c * 0.5);
+    } else if (form !== 'blade') boom(prop, at, cast.c * 0.5);
   }
   const lowSteam = [];
   /* 날아가고 도는 것의 모습. crafts마다 매 프레임 그린다 */
@@ -636,8 +642,8 @@
   function dress(u, kind, cast, o) {
     u.den = { kind, plan: cast.plan, rot: RND() * 6, ...o, lamp: lampOf(cast.plan, kind === 'erupt' ? 0.1 : kind === 'whirl' ? 1.1 : 1.3 + 1.2 * cast.c, kind === 'whirl' ? 6 : 8) };
     if (u.mesh) u.mesh.visible = false; // 기본 도형은 숨기고 파편으로 그린다
-    if (kind === 'erupt' && !cast.den) { cast.den = 1; tone(46, 88, 0.62, 0.34 * (0.4 + cast.c), { at: o.pos, a: 0.12 }); hiss(120, 700, 0.6, 0.2, { at: o.pos, a: 0.3 }); }
-    if (kind === 'bolt') hiss(900, 3000, 0.16, 0.16, { type: 'bandpass' });
+    if (kind === 'erupt' && !cast.den) { cast.den = 1; if (!picked('cast_burst')) { tone(46, 88, 0.62, 0.34 * (0.4 + cast.c), { at: o.pos, a: 0.12 }); hiss(120, 700, 0.6, 0.2, { at: o.pos, a: 0.3 }); } }
+    if (kind === 'bolt' && (castOf.has(cast) || !picked('cast_projectile'))) hiss(900, 3000, 0.16, 0.16, { type: 'bandpass' });
     return u;
   }
   function bolt(from, to, prop, c) { // 옮겨붙는 이빨: 꺾이며 이어지는 빛줄기
@@ -834,14 +840,9 @@
 
   /* 흔들림·번쩍임·멈춤·진동을 저마다 끈다. PC와 폰의 값은 따로 둔다 */
   const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
-  let feel = { ...D.FEEL }; const FEEL_KEY = () => IS_TOUCH ? 'wizard-sandbox:feel:touch:v1' : 'wizard-sandbox:feel:v1', SEEN_KEY = 'wizard-sandbox:den:v1';
+  // 흔들림, 번쩍임, 멈춤, 진동은 설정 창에서 고른다 (src/settings-rules.ts)
+  const feel = { get shake() { return Settings.get('eyes.shake'); }, get flash() { return !Settings.get('eyes.flash'); }, get freeze() { return Settings.get('eyes.freeze'); }, get buzz() { return !!Settings.get('buzz'); } }, SEEN_KEY = 'wizard-sandbox:den:v1';
   function init() {
-    feel = D.cleanFeel(store(FEEL_KEY())); if (REDUCED && !store(FEEL_KEY())) feel.shake = feel.flash = false;
-    const g = document.createElement('div'); g.className = 'gfx-group'; const names = { shake: ['흔들림', '큰 폭발'], flash: ['번쩍임', '빛의 세기'], freeze: ['멈춤', '맞는 순간'], buzz: ['진동', '폰만'] };
-    g.innerHTML = '<div class="gfx-label">던전 연출</div><div class="gfx-help">어지럽거나 눈이 부시면 하나씩 꺼 보세요. 피해와 예고 표시는 그대로입니다.</div><div class="seg" id="seg-feel">' + Object.keys(names).map(k => '<button type="button" data-feel="' + k + '">' + names[k][0] + '<small></small></button>').join('') + '</div>';
-    const sum = $('gfx-summary'); sum.parentNode.insertBefore(g, sum);
-    const paint = () => { for (const b of g.querySelectorAll('button')) { const on = feel[b.dataset.feel]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.lastChild.textContent = on ? '켬' : '끔'; } };
-    g.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; feel[b.dataset.feel] = !feel[b.dataset.feel]; store(FEEL_KEY(), feel); paint(); }); paint();
     if (/[?&]fps\b/.test(location.search)) makeMeter();
   }
 
@@ -1070,7 +1071,7 @@
     scene.background.copy(out.bg); scene.fog.color.copy(out.fog[0]); scene.fog.near = out.fog[1]; scene.fog.far = out.fog[2]; hemi.intensity = out.hemi; sun.intensity = out.sun; for (const o of out.shaft) o.visible = true; wand.remove(set.staff); crystal.remove(set.gem); crystalMat.visible = true; wand.visible = true;
     view.on = false; room = null; out = null; fovNow = 0; applyViewport(); shadowDirty = true; preStartDirty = true;
   };
-  // 필드가 함께 쓰는 도구 (field-view.js)
+  // 필드가 함께 쓰는 도구 (field-view.ts)
   view.kit = { Geo, C, U, jit, blend, batch, inst, gemMesh, staffShape, fxReady, stand, meshes: () => [sh.m, dec.m, glo.m], effects, staffLight, holdStaff, zoom, shard, now, mark, put, glow, puff, light, some, fr, RND, rgbOf, pal, around, dust, chips,
     hiss, tone, bell, step, growl, buzz, snd, bus: () => bus, ui: () => { if (!ui) makeUi(); return ui; }, titleText, width, fade, say, stepSay(dt) { if (sayT > 0 && (sayT -= dt) <= 0) ui.say.classList.remove('on'); }, store, seed(n) { sd = n; }, rnd, rr, mix, clamp, ease, updateCap: updatePointSizeCapHere, hushHum() { if (hum) { try { hum.o.stop(); } catch (e) {} hum = null; } }, resetFov() { fovNow = 0; } };
   for (const k of ['hold', 'dim', 'kick', 'quake', 'gather']) Object.defineProperty(view.kit, k, { get: () => ({ hold, dim, kick, quake, gather })[k], set: (v) => { if (k === 'hold') hold = v; else if (k === 'dim') dim = v; else if (k === 'kick') kick = v; else if (k === 'quake') quake = v; else gather = v; } });

@@ -1,0 +1,41 @@
+# 올릴 때마다 도는 빠른 확인: 타입 검사, Rust 시험, 원본과 index.html이 같은지, 단위 시험
+name: 빠른 확인
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: # 같은 PR에 다시 올리면 앞의 것은 멈춘다
+  group: quick-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    name: 타입, Rust, 단위 시험
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: 타입 검사
+        run: npm run check
+      - name: Rust 준비 (rust-core/rust-toolchain.toml의 판)
+        working-directory: rust-core
+        run: rustup toolchain install
+      - name: Rust 시험, 소스 == house.wasm == index.html
+        run: node rust-core/build.mts --check
+      - name: 단위 시험
+        if: ${{ !cancelled() }}
+        run: |
+          bad=0
+          for f in docs/*.test.js docs/*.test.mts; do
+            echo "::group::$f"
+            node "$f" && ok=통과 || { ok=실패; bad=1; }
+            echo "::endgroup::"
+            echo "$ok $f"
+          done
+          exit $bad

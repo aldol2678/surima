@@ -1,5 +1,5 @@
 /* 주인공의 화면: 네모로 쌓은 마법사의 모형, 뼈와 움직임 섞기, 지팡이를 쥔 팔, 옷자락, 어깨 너머 카메라, 발소리.
- * 숫자와 셈은 hero-rules.js, 움직임과 소리의 원본은 hero-motion.js, 재질은 field-land.js(land.skin)에 있다. 언제 무엇을 하는지는 field-view.js가 정한다.
+ * 숫자와 셈은 hero-rules.js, 움직임과 소리의 원본은 hero-motion.js, 재질은 field-land.ts(land.skin)에 있다. 언제 무엇을 하는지는 field-view.ts가 정한다.
  * three.js 객체는 필드에 처음 들어갈 때(create) 만든다: 불러올 때 만들면 난수가 쓰여 다른 모드의 결과가 달라진다.
  */
 (function (root) {

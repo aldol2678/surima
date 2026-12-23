@@ -150,8 +150,10 @@
 | `index.html` "공방 마법" | 형태 넷과 촉매 여덟의 움직임, 마력, 재료의 출처, 피해 숫자 |
 | `index.html` "공방 화면" | 공방 창, 시험 사격장, 저장 |
 
+내보내기 코드에는 의뢰와 첫 안내의 진행도 함께 담긴다(`docs/JOURNEY.md`). 옛 코드도 그대로 읽힌다.
+
 조합마다 따로 만든 코드는 없다. 부품을 더하려면 `workshop-rules.js`의 표에 한 줄을 적는다.
-규칙 파일을 고친 뒤에는 `node rust-core/build.js`로 `index.html`에 다시 넣는다. Rust 코어는 바꾸지 않았다.
+규칙 파일을 고친 뒤에는 `node rust-core/build.mts`로 `index.html`에 다시 넣는다. Rust 코어는 바꾸지 않았다.
 
 - 저장: `localStorage`의 `wizard-sandbox:workshop:v1`. 읽지 못하는 저장본은 `…:broken`으로 옮겨 두고 새로 시작한다.
 - 그래픽 설정: PC는 `wizard-sandbox:gfx:v1` 그대로, 폰은 `wizard-sandbox:gfx:touch:v1`. 폰에서 예전에 저장한 설정은 이어서 읽는다.

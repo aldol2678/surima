@@ -1,5 +1,5 @@
 /* 주인공의 규칙: 화면마다 다른 카메라 자리, 떨어지는 탄을 조준점에 맞히는 각도, 몸이 향하는 쪽.
- * 그리는 것은 hero-view.js, 움직임과 소리의 원본은 hero-motion.js에 있다. 화면 없이 도는 셈만 둔다 (시험: docs/hero.test.js).
+ * 그리는 것은 hero-view.js, 움직임과 소리의 원본은 hero-motion.js에 있다. 화면 없이 도는 셈만 둔다 (시험: docs/hero.test.mts).
  */
 (function (root, make) { const api = make(); if (typeof module === 'object' && module.exports) module.exports = api; else root.HeroRules = api; })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';

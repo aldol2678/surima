@@ -1,0 +1,54 @@
+# 화면 시험 전부. 오래 걸려서 하루 한 번과 필요할 때만 돈다.
+# 예약과 손으로 실행하기는 이 파일이 기본 브랜치(main)에 있어야 된다. 그 전에는 PR에 full-test 라벨을 붙이면 돈다.
+name: 전체 화면 시험
+on:
+  schedule:
+    - cron: '43 18 * * *' # 한국 시각 새벽 3시 43분
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+concurrency:
+  group: full-${{ github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+jobs:
+  list:
+    name: 시험 목록
+    if: github.event_name != 'pull_request' || github.event.label.name == 'full-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      files: ${{ steps.find.outputs.files }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - id: find
+        run: echo "files=$(cd docs && ls *.e2e.js *.e2e.mts | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+  e2e:
+    name: ${{ matrix.file }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        file: ${{ fromJSON(needs.list.outputs.files) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: 크로미움과 글꼴
+        run: |
+          npm install --global playwright@1.63.0
+          playwright install --with-deps chromium
+          sudo apt-get install -y fonts-wqy-zenhei
+      - name: 시험
+        env:
+          FILE: ${{ matrix.file }}
+        run: NODE_PATH="$(npm root -g)" node "docs/$FILE"

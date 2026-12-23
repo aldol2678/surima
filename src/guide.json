@@ -1,0 +1,10 @@
+{
+  "dataVersion": 1,
+  "steps": [
+    { "id": "g.move", "type": "move", "n": 8 },
+    { "id": "g.cast", "type": "cast", "n": 2 },
+    { "id": "g.blink", "type": "dodge", "n": 1 },
+    { "id": "g.break", "type": "break", "n": 3, "at": "camp" },
+    { "id": "g.craft", "type": "make", "n": 1, "at": "stall" }
+  ]
+}

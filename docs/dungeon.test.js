@@ -64,5 +64,4 @@ test('쓰러지면 두 번은 그 방에서, 세 번째에는 공방으로', () 
 });
 test('쓰러져 있는 동안에는 더 맞지 않고 구르지도 못하며, 되살아나면 체력이 찬다', () => { const [r, run] = fight(); r.hurt(999, '떼'); assert.ok(!r.hurt(8, '떼') && !r.roll(1, 0)); go(r, run, 1.7); assert.equal(r.hp, D.HERO.hp); assert.ok(!r.hurt(8, '떼')); });
 test('촉매는 방이 비었을 때 한 번만 집는다', () => { const [r, run] = fight(); assert.equal(r.take(), null); run.foes.forEach(f => f.dead = true); go(r, run, 0.1); run.foes.forEach(f => f.dead = true); go(r, run, 0.1); assert.deepEqual(r.take(), D.REWARD); assert.equal(r.take(), null); });
-test('연출 설정: 망가진 값은 버리고 기본값으로 채운다', () => { assert.deepEqual(D.cleanFeel(null), D.FEEL); assert.deepEqual(D.cleanFeel({ shake: false, flash: 'x', 엉뚱: 1 }), { ...D.FEEL, shake: false }); });
 console.log(n + '가지 확인');

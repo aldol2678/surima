@@ -7,7 +7,7 @@
  *   strike(x, y, z, r, damage, power)  적의 공격: 구에 닿은 조각의 내구도를 깎고, 떨어져 나온 조각은 power로 밀어낸다
  *   integrity()                     집 온전도 0~1
  *   crush(targets)                  targets: [id, x, y, z, 반지름, 키] 목록 → 저마다 받을 깔림 피해
- *   mind(f, dt), knocked(f)         (없어도 된다) 필드의 적은 판단을 field-rules.js가 한다. knocked: 주문에 밀려나는 동안 불린다
+ *   mind(f, dt), knocked(f)         (없어도 된다) 필드의 적은 판단을 field-rules.ts가 한다. knocked: 주문에 밀려나는 동안 불린다
  *   move(f, dx, dy, dz)             (없어도 된다) 벽이 있는 곳에서 몬스터를 옮긴다. f의 자리와 f.floor(발밑 바닥 높이)를 고쳐 준다
  * }
  */
@@ -43,7 +43,7 @@
   /* 던전: 웨이브도 지킬 집도 없다. 방의 규칙은 dungeon-rules.js에 있다. room: 벽·체력·구르기가 있는 방인가 */
   MODES.dungeon = { ...MODES.invasion, waves: false, ownGuard: 1, crafted: true, drops: true, room: true, reset: 'room', start: { x: 0, z: 13.2, yaw: 0, pitch: 0.05 } };
 
-  /* 필드 사냥: 마을에서 걸어 나가는 열린 구역. 규칙은 field-rules.js에 있다. room이 켜져 있어 체력·구르기·효과는 던전과 같은 길을 쓴다 */
+  /* 필드 사냥: 마을에서 걸어 나가는 열린 구역. 규칙은 field-rules.ts에 있다. room이 켜져 있어 체력·구르기·효과는 던전과 같은 길을 쓴다 */
   MODES.field = { ...MODES.dungeon, field: true, reset: 'field', start: { x: 1.2, z: 33, yaw: Math.PI, pitch: 0.045 } };
 
   const LOSE_BELOW = 0.4;  // 집 온전도가 이보다 낮으면 진다
