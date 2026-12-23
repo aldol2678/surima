@@ -598,6 +598,7 @@ const FieldView = (() => {
     // 조이스틱은 놓지 않는다: 민 채로 지도를 보고 닫으면 이어서 달린다
     pause: (on, rest) => { if (on) { playing = false; charging = false; charge = 0; touchJump = false; cleaveCancel(); document.body.classList.remove('playing'); pauseOverlay.classList.add('hidden'); if (document.pointerLockElement) document.exitPointerLock(); } else if (rest) pauseOverlay.classList.remove('hidden'); else beginPlay(); } });
   // 지도에서 마을로 돌아가지 못하는 까닭. 돌아갈 수 있으면 ''
+  view.fighting = () => !field.inVillage && !!noHome(); // 멈춤 화면의 단추도 같은 때에 막는다
   const noHome = () => field.phase !== 'play' ? '지금은 돌아갈 수 없다' : field.inVillage ? '지금 마을에 있다' : field.calm < 2.5 || field.sense.minds.some(m => m.mark === '!' && !m.foe.dead) ? '싸우는 중에는 바로 돌아갈 수 없다' : '';
   /* 메뉴의 그림: 도감의 적과 캐릭터 창의 주인공 */
   const LOOK = { fox: [0.62, 2.1, 0.1], horn: [0.95, 3.1, 0.15], spore: [1.25, 2.7, 0], giant: [2.75, 6.6, 0] }; let beasts = null; const pics = new Map();

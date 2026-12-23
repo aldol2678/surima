@@ -100,7 +100,8 @@ function makeMinimap(o: Host) {
     for (const b of s.breaks) { const [x, y] = at(b.x, b.z); square(c, x, y, b.big, 0.75 * k); }
     for (const d of s.drops) { const [x, y] = at(d.x, d.z); gem(c, x, y, d.color, k); }
     c.font = '700 12px JnTitle, sans-serif'; const write = (t: string, x: number, y: number) => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = '#ecd09a'; c.strokeText(t, x, y); c.fillStyle = '#3b1d0a'; c.fillText(t, x, y); };
-    for (const p of PLACES()) { const [x, y] = at(p.x, p.z); ink(c, p.id, x, y, 1.9 * k); const t = nameOf(p, s), half = c.measureText(t).width / 2 + 4; write(t, Math.max(m.x + half, Math.min(m.x + m.w - half, x)), y + 9 * k + 8); }
+    for (const p of PLACES()) { const [x, y] = at(p.x, p.z); ink(c, p.id, x, y, 1.9 * k); const t = nameOf(p, s), half = c.measureText(t).width / 2 + 4, mid = Math.max(m.x + half, Math.min(m.x + m.w - half, x)), low = y + 9 * k + 8, high = Math.max(m.y + 10, y - 9 * k - 8);
+      const busy = (row: number) => [s, ...s.foes].filter(o => { const [a, b] = at(o.x, o.z); return Math.abs(a - mid) < half + 9 * k && Math.abs(b - row) < 8 + 9 * k; }).length; write(t, mid, busy(low) > busy(high) ? high : low); } // 나와 적이 이름을 덮으면 그림 위에 적는다
     for (const f of s.foes) { const [x, y] = at(f.x, f.z); foe(c, x, y, f.mark, 1.15 * k); }
     if (goal) { const [x, y] = at(goal.x, goal.z); ink(c, 'flag', x + 4 * k, y - 7 * k, 2.2 * k); }
     { const [x, y] = at(s.x, s.z), f = M.place({ x: 0, z: 0 }, S.face, Math.sin(s.face), Math.cos(s.face), 1); round(c, x, y, 11 * k, 'rgba(255,255,255,.35)', '#3b1d0a', 1.5); hero(c, x, y, Math.atan2(f.right, f.up), 1.25 * k); }

@@ -45,6 +45,11 @@ test('PC: M으로 열고 마우스로 꽂는다. 메뉴에서도 M으로 넘어�
   await enter(p); await p.evaluate(() => { clear(); at(1.2, 60, Math.PI); __T.frames(2); }); await p.keyboard.press('KeyM'); await p.mouse.click(...await seat(p, 'ruin')); assert.ok((await now(p)).goal); await p.keyboard.press('Tab'); await p.keyboard.press('KeyM'); assert.equal((await now(p)).map, false); await p.evaluate(() => { wantPlay = false; locked = playing = true; }); await p.keyboard.press('KeyB'); assert.equal((await now(p)).menu, true); await p.keyboard.press('KeyM'); const n = await now(p); assert.deepEqual([n.map, n.menu], [true, false]);
   await p.keyboard.press('Escape'); assert.ok(!await p.evaluate(() => pauseOverlay.classList.contains('hidden'))); await p.evaluate(() => leaveInvasion()); assert.equal(await p.evaluate(() => V.map.goal), null);
 });
+test('멈춤 화면의 마을로 돌아가기도 싸우는 중에는 막힌다', TALL, async (p) => {
+  await enter(p); const r = await p.evaluate(() => { const b = document.querySelector<any>('#restart-btn'), stop = () => { playing = false; pauseOverlay.classList.remove('hidden'); }, out: any[] = [], on = () => new Promise(f => setTimeout(f, 30)); return (async () => {
+    at(1.2, 60); __T.frames(200, () => { clear(); V.field.hp = 100; }); stop(); await on(); out.push(b.disabled, b.textContent); pauseOverlay.classList.add('hidden'); V.field.calm = 0; stop(); await on(); out.push(b.disabled, b.textContent); b.click(); out.push(Math.round(player.pos.z)); pauseOverlay.classList.add('hidden'); V.field.calm = 9; stop(); await on(); b.click(); __T.frames(3); out.push(V.atHome()); return out; })(); });
+  assert.deepEqual(r, [false, '마을로 돌아가기', true, '싸우는 중에는 돌아갈 수 없어요', 60, true]);
+});
 test('PC: 진짜로 마우스를 붙잡은 채 M으로 열고 닫으면, 멈춤 화면 없이 놓았다가 다시 붙잡는다', PC, async (p) => {
   await p.click('#field-btn').catch(() => {}); assert.ok(await p.evaluate(() => FieldView.on)); await B.wait(p, () => locked && playing); await p.evaluate(() => __T.frames(10)); const s = () => p.evaluate(() => [FieldView.map.open, locked, playing, pauseOverlay.classList.contains('hidden')]);
   await p.keyboard.press('KeyM'); await B.wait(p, () => !locked); assert.deepEqual(await s(), [true, false, false, true]); await p.keyboard.press('KeyM'); await B.wait(p, () => locked); assert.deepEqual(await s(), [false, true, true, true]); await p.evaluate(() => document.exitPointerLock());

@@ -1,5 +1,5 @@
 /* 고른 효과음 묶음을 src/spell-sounds.ts로 적는다: node docs/sfx/import.mts <wizard-sfx-v1.zip>   (Node 22.18 이상, unzip)
-   소리 파일은 한 바이트도 바꾸지 않는다. 크기와 시작점은 src/spell-sfx.ts의 MIX가 정한다. 적은 뒤에는 node rust-core/build.js */
+   소리 파일은 한 바이트도 바꾸지 않는다. 크기와 시작점은 src/spell-sfx.ts의 MIX가 정한다. 적은 뒤에는 node rust-core/build.mts --scripts */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
