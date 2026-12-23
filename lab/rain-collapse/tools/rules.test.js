@@ -37,6 +37,17 @@ test('땅: 비가 그치고 마르면 처음과 같다 (상태 해시)', () => {
     s.hero.mana = 100; s.hero.x = 0; s.hero.z = 15; aim(s, 0, 10); assert.equal(s.cast('pillar'), ''); run(s, 3); const p = s.pillars[R.STONES.length]; assert.equal(Math.hypot(p.tx, p.tz), 0); s.hero.rest.push = 0; assert.equal(s.cast('push'), 'nothing');
   }
 });
+test('길: 담과 기둥 둘레 어디에서도 끼지 않고 주인공에게 닿는다', () => {
+  let n = 0; for (const kind of ['imp', 'brute']) for (const [wx, wz] of R.WALLS) for (let i = -6; i <= 6; i += 2) for (const j of [-2, -1, 1, 2]) for (const [hx, hz] of [[0, 3], [0, -3], [3.4, 0.2], [-3.4, -0.2], [1, -1], [-1, 1]]) {
+    const s = new Sim(core(), 1), h = s.hero, f = s.spawn(kind, wx + i * 0.6, wz + j * 0.7); f.tired = 1e9; s.solid(f, R.KINDS[kind].r); h.x = wx + hx; h.z = wz + hz; s.solid(h, R.HERO.r); let k = 0; for (; k < 14 / DT && f.act !== 'windup'; k++) { s.tick++; s.t += DT; s.stepFoes(); } assert(f.act === 'windup', `${kind} 담 (${wx}, ${wz}) 둘레 (${f.x.toFixed(2)}, ${f.z.toFixed(2)})에서 끼었다. 주인공 ${hx}, ${hz}`); n++;
+  }
+  let still = 0; for (let seed = 1; seed <= 32; seed++) { const s = new Sim(core(), seed), bot = B.make('direct', s, seed), at = new Map(); while (s.phase === 'play') { bot(); s.step(); s.events.length = 0; for (const f of s.foes) { const a = at.get(f.id); if (!a || f.dead || f.act !== 'walk' || Math.hypot(f.x - a[0], f.z - a[1]) > 0.4) at.set(f.id, [f.x, f.z, s.t]); else if (Math.hypot(f.x - s.hero.x, f.z - s.hero.z) > 5) still = Math.max(still, s.t - a[2]); } assert(!s.walls.some(b => b.r && b.up && !s.walls.find(o => o.i === b.i - 1).up), '위 벽돌이 떠 있다'); } }
+  assert(still < 4, `판에서 ${still.toFixed(1)}초 서 있었다`); console.log(`   ${n}자리에서 모두 닿음 · 사격 봇 32판에서 5 m 넘게 떨어진 적이 제자리에 머문 가장 긴 시간 ${still.toFixed(1)}초`);
+});
+test('지형 봇: 체력이 얼마 안 남은 적에게도 마법을 쓴다', () => {
+  let n = 0; for (let seed = 1; seed <= 12; seed++) { const s = new Sim(core(), seed, { foes: false }), bot = B.make('terrain', s, seed), f = s.spawn('imp', (seed % 5 - 2) * 2, -9); f.hp = 30; for (let i = 0; i < 40 / DT && !f.dead; i++) { s.hero.hp = 100; bot(); s.step(); s.events.length = 0; } n += f.dead; }
+  assert(n >= 10, `체력 30인 적 하나를 12판 중 ${n}판만 잡았다`); console.log(`   체력 30인 적 하나: 12판 중 ${n}판에서 잡음`);
+});
 test('마른 땅에서는 아무것도 기울지 않는다', () => { const s = new Sim(core(), 3, { foes: false }), a = s.pillars.map(p => [p.tx, p.tz]), P = s.pose.slice(); run(s, 60); assert.deepEqual(s.pillars.map(p => [p.tx, p.tz]), a); assert.deepEqual(s.pose, P); assert.equal(s.log.length, 0); });
 test('비만 와도 스스로 기울다가 넘어간다. 꺾이지 않는다', () => {
   const s = new Sim(core(), 1, { foes: false }); s.hero.z = 8; aim(s, 0, -2); s.cast('rain'); const prev = s.pillars.map(p => [p.tx, p.tz]); let fast = 0, time = [];

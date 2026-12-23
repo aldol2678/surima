@@ -45,10 +45,10 @@
       let f = null, d = 1e9; for (const o of sim.foes) { if (o.dead) continue; const l = Math.hypot(o.x - sim.hero.x, o.z - sim.hero.z); if (l < d && clear(o)) { d = l; f = o; } } if (!f) return; const c = sim.hero.cast, lead = d / SPELLS.rock.speed, T = f.act === 'walk' ? lead + (c ? Math.max(0, SPELLS.rock.cast - c.t) : 0) : 0; point(f.x + f.vx * T, f.z + f.vz * T, KINDS[f.kind].h * 0.55); if (!c && d < 24) sim.cast('rock');
     }
     function terrain() {
-      const h = sim.hero, live = sim.foes.filter(f => !f.dead); if (!live.length || h.cast) return;
+      const h = sim.hero, live = sim.foes.filter(f => !f.dead); if (!live.length || h.cast) return; const left = live.reduce((n, f) => n + f.hp, 0) * 0.5; // 얼마 안 남은 적에게도 쓴다
       // 1. 떠밀기: 넘어가 닿을 때(약 2.4초 뒤) 가장 많이 덮칠 기둥과 방향
       if (h.rest.push <= 0 && h.mana >= SPELLS.push.mana) {
-        let best = null, top = 55;
+        let best = null, top = Math.min(55, left);
         for (const p of sim.pillars) {
           if (p.state !== 'stand' || p.up < 1) continue; const a = Math.hypot(p.tx, p.tz); if (!(p.soft > 0.12 || a > 2.4 * R.DEG)) continue;
           const next = p.soft > 0.5 ? p.limit : Math.max(TOPPLE.least, a + TOPPLE.kick), wait = next >= p.limit ? 0.7 : 0.7 + (p.soft > 0.05 ? Math.log((TOPPLE.creep + TOPPLE.grow * p.limit) / (TOPPLE.creep + TOPPLE.grow * next)) / (TOPPLE.grow * p.ease * Math.max(0.2, p.soft)) : 9), t = 0.25 + wait + 1.2; if (t > 6) continue;
@@ -68,7 +68,7 @@
       }
       // 3. 기둥: 무른 땅, 나와 적 사이. 처음부터 적 쪽으로 기울어 선다
       if (h.rest.pillar <= 0 && h.mana >= SPELLS.pillar.mana) {
-        let best = null, top = 60;
+        let best = null, top = Math.min(60, left);
         const t = 0.6 + 0.35 + (h.rest.push < 1 && h.mana > 13 ? 0.85 : 1.8) + 1.1; // 떠밀기가 남아 있으면 세우자마자 민다
         for (const f of live) { const q = ahead(sim, f, t), dx = q.x - h.x, dz = q.z - h.z, d = Math.hypot(dx, dz) || 1; for (const back of [2, 2.8, 3.6]) for (const turn of [0, 0.5, -0.5, 1.2, -1.2]) {
           const c = Math.cos(turn), n = Math.sin(turn), ux = (dx * c - dz * n) / d, uz = (dx * n + dz * c) / d, x = q.x - ux * back, z = q.z - uz * back; if (Math.abs(x) > 17 || Math.abs(z) > 17 || sim.softAt(x, z) < 0.6 || sim.blocked(x, z) || Math.hypot(x - h.x, z - h.z) > SPELLS.pillar.range) continue;
