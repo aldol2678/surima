@@ -508,11 +508,12 @@ function createSense(o) {
         }
     }
     /* 공격을 준비하기 시작했다. a = { foe 또는 x·y·z, in: 닿기까지 남은 시간, key: 구분할 이름(없으면 foe) }. 같은 key로 다시 부르면 고친다.
+       sent: 이미 떠난 공격이라 늦출 수 없다. 알리기만 하고 0을 돌려준다
        돌려주는 값: 알림 0.5초를 지키려면 더 늦춰야 할 시간. 부르는 쪽이 준비 동작을 그만큼 늘린다 */
     function attack(a) {
         const key = a.key === undefined ? a.foe : a.key, it = { told: false, ...attacks.get(key), ...a, key, left: a.in };
         attacks.set(key, it);
-        const more = !it.told && away(it) ? Math.max(0, S.warn.lead - it.left) : 0;
+        const more = !it.told && !a.sent && away(it) ? Math.max(0, S.warn.lead - it.left) : 0;
         it.left += more;
         watch(it, 0);
         return more;

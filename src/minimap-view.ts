@@ -28,7 +28,7 @@ function makeMinimap(o: Host) {
     const disc = (a: number, b: number, r: number, color: string) => { x.fillStyle = color; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); };
     line(land.STREAM, land.STREAM_HALF * 2 + 2.2, T.streamRim); line(land.STREAM, land.STREAM_HALF * 2 + 0.6, T.stream); lay(g.lake);
     for (const p of land.PATHS) line(p, 5.4, T.pathRim); for (const p of land.PATHS) line(p, 3.6, T.path);
-    for (const [a, b, r] of land.GRASS) { disc(a, b, r + 0.7, T.grassRim); disc(a, b, r, T.grass); x.strokeStyle = T.grassRim; x.lineWidth = 0.55; for (let i = -1; i <= 1; i++) { x.beginPath(); x.moveTo(a + i * 1.5, b + 1.2); x.lineTo(a + i * 1.5 + 0.5, b - 1.4); x.stroke(); } }
+    for (const [a, b, r] of land.GRASS) { disc(a, b, r + 0.7, T.grassRim); disc(a, b, r, T.grass); x.strokeStyle = T.grassEar; x.lineWidth = 0.6; for (let i = -1; i <= 1; i++) { x.beginPath(); x.moveTo(a + i * 1.5, b + 1.2); x.lineTo(a + i * 1.5 + 0.5, b - 1.4); x.stroke(); } }
     for (const r of land.scenery().rocks) if (land.edge(r.x, r.z) < 0) { const s = Math.max(0.8, r.s * 0.82); disc(r.x, r.z, s + 0.6, T.rockRim); disc(r.x, r.z, s, T.rock); }
     return big;
   }
@@ -94,6 +94,8 @@ function makeMinimap(o: Host) {
   /* --- 손과 글쇠 ---
      누른 손가락이 떼어지는 순간에 연다. click에 기대지 않는다: 다른 손가락이 조이스틱에 있으면 브라우저가 click을 보내지 않는다 */
   let finger: number | null = null; const eat = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
+  // 닫기 단추 밑에는 일시정지 단추가 있다. 손을 떼면 지도가 먼저 사라지고 뒤늦은 click이 그 단추를 누르므로, 터치에서 click이 생기지 않게 한다
+  for (const at of [root, page]) for (const k of ['touchstart', 'touchend'] as const) at.addEventListener(k, eat, { passive: false });
   root.addEventListener('pointerdown', (e) => { eat(e); finger = e.pointerId; }); root.addEventListener('pointerup', (e) => { eat(e); if (finger === e.pointerId) toggle(true); finger = null; }); root.addEventListener('pointercancel', () => { finger = null; });
   let tap: number | null = null; page.addEventListener('pointerdown', (e) => { eat(e); tap = e.pointerId; }); page.addEventListener('pointerup', (e) => { eat(e); if (tap === e.pointerId) toggle(false); tap = null; }); page.addEventListener('pointercancel', () => { tap = null; });
   // 마우스를 붙잡은 채 열려 있으면 본체가 마우스를 시점과 시전으로 읽는다. 먼저 받아서 막고, 누르면 닫는다
