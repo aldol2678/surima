@@ -18,7 +18,7 @@ float ripples(vec2 p, float eye) {
   float sum = 0.0;
   for (int i = 0; i < 2; i++) {
     vec2 u = p * (1.7 + float(i) * 0.9) + float(i) * 7.3, id = floor(u);
-    vec4 h = texture2D(uNoise, (id + 0.5) * 0.1372);
+    vec4 h = textureLod(uNoise, (id + 0.5) * 0.1372, 0.0); // 칸마다 뛰는 자리라 밉맵을 쓰지 않는다
     float t = fract(uTime * 1.9 + h.r * 9.0), r = length(fract(u) - 0.5 - (h.gb - 0.5) * 0.4);
     sum += smoothstep(0.055, 0.0, abs(r - t * 0.36)) * (1.0 - t);
   }
