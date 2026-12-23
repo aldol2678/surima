@@ -28,7 +28,7 @@ const Journey = (() => {
   function tell(type: string, of?: string | number, n?: number) { const news = J.tell(save(), data, type, of, n); if (!news.length) return; keep(); for (const e of news) hear(e); }
   function hear(e: News) {
     flashT = 0.7;
-    if (e.type === 'ready') { K.bell(784, 0.08, 0.05); K.bell(1175, 0.08, 0.17); if (playing) FieldView.tell('의뢰를 마쳤다 · 마을에서 보상을 받자', 2.6); }
+    if (e.type === 'ready') { K.bell(784, 0.08, 0.05); K.bell(1175, 0.08, 0.17); if (playing) FieldView.tell('의뢰를 마쳤다 · 마을에서 보상을 받자', 2.6, true); }
     else if (e.type === 'step') { K.bell(880, 0.07, 0.02); K.bell(1175, 0.06, 0.12); base = -1; walked = 0; }
     else if (e.type === 'end') { for (const [i, q] of [523, 659, 784, 1047].entries()) K.bell(q, 0.08, i * 0.1); endT = 6; }
   }

@@ -17,7 +17,7 @@ vec4 groundMark(float kind, vec2 p, vec2 m, vec2 size, float k, vec4 c) {
     float deep = smoothstep(0.0, -0.16, d), lip = smoothstep(0.34, 0.0, d) * (1.0 - deep), lit = step(mid, p.x);
     vec3 wall = mix(vec3(0.16, 0.095, 0.05), vec3(0.012, 0.008, 0.012), smoothstep(-0.02, -0.26, d + (b.g - 0.5) * 0.1));
     vec3 col = mix(mix(vec3(0.10, 0.065, 0.04), vec3(0.34, 0.23, 0.13), lit * b.b), wall, deep) + vec3(0.42, 0.24, 0.85) * smoothstep(0.05, 0.0, abs(d)) * c.g; // 막 갈라졌을 때의 보랏빛
-    return vec4(col, max(deep, lip * 0.8) * c.a);
+    return vec4(col, max(deep, lip * 0.8 * smoothstep(0.0, 0.07, u) * smoothstep(1.0, 0.93, u)) * c.a);
   }
   if (kind < 5.5) { // 겨눈 자리: 성긴 고리
     vec2 q = vec2(p.x, p.y * 2.0 - 1.0); float r = length(q), w = fwidth(r) * 1.5; if (r > 1.0) discard;

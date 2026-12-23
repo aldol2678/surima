@@ -20,7 +20,7 @@ const FieldView = (() => {
   const PLACE = { small: '첫 번째 들판', name: '해 지는 들녘' }; // 임시 이름
   let field = null, set = null, out = null, ui = null, clock = 0, eyeY = 0, hurtT = 0, titleT = 0, found = new Set<string>(), swell = 0;
   let praise = 0, held = null; const say = (t, s) => { if (praise > 0) held = [t, s]; else speak(t, s); }; // 딱 맞춰 피했다는 말은 0.9초 동안 다른 안내에 덮이지 않는다. 그 사이의 안내는 이어서 나온다
-  const FADE = 0.45; let later = null; const tell = (t, s) => { if (titleT > -FADE) later = [t, s]; else say(t, s); }; // 큰 글자가 떠 있거나 사라지는 동안(#den-title의 transition)에는 안내를 미룬다
+  const FADE = 0.45; let later = null; const tell = (t, s, keep = false) => { if (titleT <= -FADE) say(t, s); else if (keep || !(later && later[2])) later = [t, s, keep]; }; // 큰 글자가 떠 있거나 사라지는 동안(#den-title의 transition)에는 안내를 미룬다. keep: 의뢰를 마친 알림은 뒤에 온 도움말이 밀어내지 않는다
   // 화면 아래 한 줄. 설정에서 글쇠를 바꾸면 여기도 바뀐다
   const keyLine = () => { const k = (id) => Settings.key(id), few = ['s1', 's2', 's3', 's4'].map(k).join(''); return [[Settings.moves(), '달리기'], ['왼쪽 버튼', '꾹 눌러 시전'], [k('blink'), '블링크'], [k('jump'), '점프'], [few === '1234' ? '1~4' : few, '마법'], [k('cleave'), '가르기'], [k('rain') + '·' + k('stone') + '·' + k('push'), '비·돌기둥·떠밀기'], ['가운데 버튼', '적 붙들기'], [k('sneak'), '살금살금'], [k('map'), '지도'], [k('bag'), '가방'], [k('quest'), '의뢰']].map(([a, b]) => '<b>' + a.replace('<', '&lt;') + '</b>' + b).join(''); };
   const actName = () => IS_TOUCH ? '⚗ 공방 열기' : '⚗ 공방 열기 (' + Settings.key('use') + ')';
