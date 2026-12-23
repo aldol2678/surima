@@ -158,6 +158,22 @@ test('쫓아오는 거리: 덤불여우는 자기 자리에서 28 m까지, 뿔�
   }
   console.log('      가장 멀리 온 거리(m)와 돌아갔는가 ' + JSON.stringify(far)); for (const [d, b] of far['fox']) assert.ok(b && d <= 29.5, 'fox ' + d); for (const [d, b] of far['horn']) assert.ok(b && d > 36 && d <= 36 + I.KINDS.horn.dash + 1, 'horn ' + d); assert.ok(far['fox'].every(([d]) => d > 27), JSON.stringify(far));
 });
+test('덤불여우의 뛰어들기도 28 m를 넘지 않는다: 그 밖에 선 사람은 물리지 않고, 여우는 돌아가 다 낫는다. 안에 있으면 그대로 문다', () => {
+  const L = I.KINDS.fox.leash, home = (f, P) => Math.hypot(P.x - f.hx, P.z - f.hz), clear = (f, x, z) => F.edge(x, z) < -2 && F.trace(f.hx, 1.2, f.hz, x, 1.1, z, 0.4) < 0; let far = 0, leaps = 0, most = 0;
+  // 한 발 맞히고 가만히 서 있는다. act: 매 틱 주인공을 움직인다
+  const play = (pack, i, d, a, sec, act?) => {
+    Math.random = F.rng(5); const g = stage(), f = g.only(pack).filter(f => f.kind === 'fox')[i], P = g.me; if (!f) return null; for (const o of g.field.packs[pack].foes) if (o !== f) o.dead = true; g.run.foes = [f];
+    const x = f.hx + Math.sin(a) * d, z = f.hz + Math.cos(a) * d; if (!clear(f, x, z)) return null; P.x = x; P.z = z; g.go(0.2); g.run.wound(f, 8, 'fire', 0, 0, 0); g.field.struck(f, 'fire'); const r = { bites: 0, back: false, f, g };
+    g.go(sec, (t) => { g.field.hp = 100; if (act) act(t, P, f); if (f.act === 'back') r.back = true; if (f.act === 'leap') most = Math.max(most, Math.hypot(f.x - f.hx, f.z - f.hz)); const n = g.field.stats.hits; if (n > r.bites) { r.bites = n; assert.ok(home(f, P) <= L + 0.2, `${home(f, P).toFixed(2)} m 밖에서 물렸다`); } }); leaps += g.seen('leap'); return r;
+  };
+  for (const [pack, i] of [[0, 0], [0, 1], [3, 0], [3, 1], [3, 2]]) for (let k = 0; k < 12; k++) for (const d of [28.3, 29, 29.87, 31, 33]) { const r = play(pack, i, d, k * Math.PI / 6, 30); if (!r) continue; far++; assert.equal(r.bites, 0, d + ' m 밖에서 물렸다'); assert.ok(r.back, d + ' m: 돌아가지 않았다'); assert.equal(r.f.act, 'idle'); assert.equal(r.f.hp, r.f.max); }
+  assert.ok(far >= 30, '트인 자리가 적다 ' + far); let near = 0, bit = 0, edge = 0;
+  for (const [pack, i] of [[0, 0], [0, 1], [3, 0], [3, 1], [3, 2]]) for (let k = 0; k < 12; k++) {
+    const r = play(pack, i, 22, k * Math.PI / 6, 14); if (r) { near++; if (r.bites) bit++; } // 안에 가만히 있으면 문다
+    const a = k * Math.PI / 6; if (play(pack, i, 27.5, a, 20, (t, P, f) => { const d = 28 + Math.sin(t * 1.7 + k) * 2.4; P.x = f.hx + Math.sin(a) * d; P.z = f.hz + Math.cos(a) * d; })) edge++; // 금을 넘나들어도 밖에서는 물리지 않는다
+  }
+  console.log(`      밖에 선 판 ${far}, 안에서 물린 판 ${bit}/${near}, 금을 넘나든 판 ${edge}, 뛰어들기 ${leaps}번, 뛰어들어 가장 멀리 간 곳 ${most.toFixed(2)} m`); assert.ok(bit >= near * 0.9 && near >= 10, `안에서도 물지 않는다 ${bit}/${near}`); assert.ok(edge >= 10); assert.ok(most <= L + 0.3, '뛰어들어 넘어간 곳 ' + most);
+});
 test('딱 맞춰 피한 것은 그 공격뿐이다. 함께 닿으려던 것은 모두 빗나가고, 다음 공격과 딱 맞추지 못한 회피는 그대로 맞는다', () => {
   const g = stage({ x: 0, z: 90 }), f = g.field; g.only(-1); const rock = (life) => { const s = { kind: 'rock', x: 0, y: 3, z: 90, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 10, life, full: 1, tx: 0, tz: 90, boom: 3, who: '시험' }; f.shots.push(s); return s; };
   g.go(DT); rock(0.19); rock(0.17); rock(0.9); assert.ok(f.dodge(1, 0, false).perfect); g.go(0.5); assert.equal(f.hp, 100, '함께 닿으려던 둘은 빗나간다'); g.go(0.5); assert.equal(f.hp, 90, '나중 것은 맞는다');

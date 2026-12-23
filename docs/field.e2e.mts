@@ -16,6 +16,21 @@ const enter = (p) => p.evaluate(() => {
   window.tank = () => { V.field.hp = 100; };
 });
 
+test('여우 자기 자리에서 29.87 m 밖에 서서 짧게 쏜 불꽃탄 한 발을 맞히고 가만히 있으면, 여우가 닿기 전에 돌아가 다 낫는다', { vp: { width: 390, height: 844 }, touch: true, gfx: PHONE }, async (p) => {
+  await enter(p);
+  const r = await p.evaluate(() => {
+    const out = [];
+    for (let k = 0; k < 24 && out.length < 3; k++) {
+      leaveInvasion(); enterField(); locked = false; playing = started = true; const f = only('fox', 1), a = k * Math.PI / 12, x = f.hx + Math.sin(a) * 29.87, z = f.hz + Math.cos(a) * 29.87; if (F.edge(x, z) > -3 || F.trace(f.x, 1, f.z, x, 1.4, z, 0.5) >= 0) continue;
+      at(x, z); __T.frames(5); f.wander = 99; f.tx = f.x; f.tz = f.z; const hp = f.hp; V.field.hp = 100; __T.aim(f.x, f.y + 0.5, f.z); __T.look(); charging = false; charge = 0; mana = 100; craftRest = 0; pickCraft(0); release(0.1);
+      let hit = false, back = false, near = 99, low = 100; for (let n = 0; n < 60 * 25; n++) { __frame(); hit = hit || f.hp < hp; back = back || f.act === 'back'; near = Math.min(near, Math.hypot(f.x - player.pos.x, f.z - player.pos.z)); low = Math.min(low, V.field.hp); }
+      if (hit) out.push({ k, back, low, near: +near.toFixed(2), act: f.act, full: f.hp === f.max, stood: +Math.hypot(player.pos.x - f.hx, player.pos.z - f.hz).toFixed(2) });
+    }
+    return out;
+  });
+  console.log('      ' + JSON.stringify(r)); assert.ok(r.length >= 2, '맞힌 판이 모자란다'); for (const o of r) { assert.equal(o.low, 100, '물렸다'); assert.ok(o.back && o.full && o.act === 'idle', JSON.stringify(o)); assert.ok(Math.abs(o.stood - 29.87) < 0.1); }
+});
+
 test('마을에서 선돌 터까지 걸어서: 로딩 없이 이어지고, 끼거나 떨어지지 않는다', {}, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => {
