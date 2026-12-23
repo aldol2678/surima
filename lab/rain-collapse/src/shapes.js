@@ -55,7 +55,7 @@
   }
 
   const U = { uTex: { value: null }, uWet: { value: null }, uTime: { value: 0 }, uRain: { value: new THREE.Vector4(0, 0, 9, 0) }, uSky: { value: new THREE.Color(0.5, 0.7, 0.9) } };
-  const WET = `uniform sampler2D uWet; float wetOf(vec2 p) { vec2 q = (p + 20.0) / 40.0; vec2 e = step(vec2(0.0), q) * step(q, vec2(1.0)); return texture2D(uWet, q).r * e.x * e.y; }`;
+  const WET = `uniform sampler2D uWet; float wetOf(vec2 p) { vec2 q = (p + 20.0) / 40.0; vec2 e = step(vec2(0.0), q) * step(q, vec2(1.0)); return texture2D(uWet, q).r * e.x * e.y; } vec4 landOf(vec2 p) { vec2 q = (p + 20.0) / 40.0; vec2 e = step(vec2(0.0), q) * step(q, vec2(1.0)); return texture2D(uWet, q) * e.x * e.y; }`;
   /** 돌·나무·천·털을 모두 그리는 재질. 인스턴스마다 aFx = (금, 번쩍임, 젖음, 빛) */
   function solid(inst) {
     const m = new THREE.MeshLambertMaterial({ color: 0xffffff }); m.defines = inst ? { INST: 1 } : {}; m.customProgramCacheKey = () => 'solid' + !!inst;
@@ -88,9 +88,13 @@
           vec3 mud = mix(vec3(0.135, 0.076, 0.036), vec3(0.075, 0.042, 0.022), fine.g) * grit; float gone = step(fine.b * 0.8 + 0.1, soft);
           diffuseColor.rgb = mix(lawn * mix(1.0, 0.5, smoothstep(0.0, 0.4, w)), mud, gone);
           vec2 c = floor(px * 1.4), f = fract(px * 1.4) - 0.5; float ph = fract(uTime * 1.3 + hash(c)), ring = step(abs(length(f + (hash(c + 7.0) - 0.5) * 0.4) - ph * 0.42), 0.045) * (1.0 - ph) * uRain.w * step(distance(vW.xz, uRain.xy), uRain.z);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.035, 0.04), pud);`)
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.035, 0.04), pud); float calm = 1.0 - 0.75 * landOf(px).a;
+          // land: g 탄 정도, b 불, a 전기. 불길의 앞은 알갱이대로 들쭉날쭉하다
+          vec4 land = landOf(px); float ash = smoothstep(0.0, 0.12, land.g * 1.15 - fine.r * 0.55 - 0.1), hot = step(0.25 + fine.r * 0.45, land.b); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.035, 0.03, 0.028), vec3(0.15, 0.14, 0.13), step(0.62, fine.b)) * grit, ash * (1.0 - gone));
+          float edge = hot * step(fract(fine.b * 7.0 + uTime * 0.9 + hash(floor(px * 4.0))), 0.45), zap = land.a * step(0.4, w) * step(abs(fract(fine.g * 3.0 + big.r * 5.0 + floor(uTime * 22.0) * 0.37) - 0.5), 0.05 + 0.1 * land.a), sheen = land.a * step(0.45, w) * 0.22;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          vec3 look = normalize(cameraPosition - vW); float fr = 0.16 + 0.6 * pow(1.0 - max(0.0, look.y), 3.0); totalEmissiveRadiance += uSky * pud * fr * (0.85 + 0.3 * fine.g) + uSky * ring * (0.12 + 0.5 * pud) * smoothstep(0.1, 0.4, w) + uSky * soft * (1.0 - pud) * step(0.93, fine.b) * 0.22;`);
+          vec3 look = normalize(cameraPosition - vW); float fr = 0.16 + 0.6 * pow(1.0 - max(0.0, look.y), 3.0); totalEmissiveRadiance += uSky * calm * pud * fr * (0.85 + 0.3 * fine.g) + uSky * ring * (0.12 + 0.5 * pud) * smoothstep(0.1, 0.4, w) + uSky * soft * (1.0 - pud) * step(0.93, fine.b) * 0.22;
+          totalEmissiveRadiance += vec3(1.0, 0.26, 0.03) * (hot * 0.28 + edge * 0.85) + vec3(0.06, 0.62, 1.0) * (zap * 1.9 + sheen * 1.6);`);
     };
     return m;
   }

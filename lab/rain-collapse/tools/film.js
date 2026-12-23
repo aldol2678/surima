@@ -1,6 +1,6 @@
 'use strict';
 /* 연속 화면 찍기: 지형 봇이 한 판을 하는 동안 시점은 겨눈 곳을 따라가고, 정한 때마다 한 장씩 찍는다
-     node lab/rain-collapse/tools/film.js <폴더> [--seed 5] [--from 0] [--to 12] [--every 0.5] [--size 412x915] [--bot terrain|direct] [--dpr 1] [--around land|fall|clash [--nth 1]]
+     node lab/rain-collapse/tools/film.js <폴더> [--seed 5] [--from 0] [--to 12] [--every 0.5] [--size 412x915] [--bot terrain|direct|mix] [--dpr 1] [--around land|fall|clash [--nth 1]]
    --around: 그 사건이 일어난 때를 0으로 두고 from~to를 잡는다. Playwright가 있어야 한다 (게임에는 필요 없다) */
 const fs = require('node:fs'), path = require('node:path'), { chromium } = require('playwright');
 const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf('--' + k); return i < 0 ? d : A[i + 1]; }, dir = path.resolve(A[0]), LAB = path.join(__dirname, '..');

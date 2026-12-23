@@ -8,7 +8,7 @@
       if (!this.ac) { const A = root.AudioContext || root.webkitAudioContext; if (!A) return; try { this.ac = new A(); } catch { return; } const ac = this.ac, out = this.out = ac.createDynamicsCompressor(); out.threshold.value = -15; out.ratio.value = 5; this.vol = ac.createGain(); out.connect(this.vol); this.vol.connect(ac.destination);
         const n = ac.sampleRate * 2, b = this.noise = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = RND() * 2 - 1;
         const loop = (type, f, q) => { const s = ac.createBufferSource(), k = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.loop = true; k.type = type; k.frequency.value = f; k.Q.value = q; g.gain.value = 0; s.connect(k); k.connect(g); g.connect(out); s.start(); return g; };
-        this.rain = [loop('bandpass', 4200, 0.4), loop('lowpass', 420, 0.5)]; this.wind = loop('bandpass', 380, 0.7); }
+        this.rain = [loop('bandpass', 4200, 0.4), loop('lowpass', 420, 0.5)]; this.wind = loop('bandpass', 380, 0.7); this.burn = loop('bandpass', 620, 0.6); }
       if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); this.vol.gain.value = this.on ? 1 : 0;
     }
     set(on) { this.on = on; if (this.vol) this.vol.gain.value = on ? 1 : 0; }
@@ -25,6 +25,12 @@
       else if (e.type === 'rise') { this.tone(48, 82, 0.4, 0.7, { at, a: 0.03 }); this.hiss(260, 900, 0.36, 0.5, { at, a: 0.05 }); this.grit(at, 8, 0.4, 0.2); }
       else if (e.type === 'risen') { this.tone(84, 36, 0.3, 0.6, { at }); this.hiss(700, 120, 0.2, 0.35, { at }); }
       else if (e.type === 'push') { this.hiss(420, 3400, 0.28, 0.42, { at, type: 'bandpass', q: 1.3, a: 0.03 }); this.hiss(2600, 500, 0.5, 0.24, { at, type: 'bandpass', w: 0.2, a: 0.05 }); if (e.id >= 0) this.groan(at, 1); }
+      else if (e.type === 'bolt') { this.hiss(7000, 900, 0.09, 0.9, { at }); this.hiss(2400, 90, 0.9, 0.9, { at, w: 0.03 }); this.tone(92, 26, 1.1, 1, { at, w: 0.03 }); if (e.cells.length) for (let i = 0; i < 6; i++) this.hiss(5200, 2600, 0.05, 0.3, { at, w: 0.08 + RND() * 0.4, type: 'bandpass', q: 6 }); }
+      else if (e.type === 'fling') { this.hiss(500, 2600, 0.4, 0.4, { at, type: 'bandpass', q: 1.5, a: 0.06 }); this.grit(at, 7, 0.3, 0.2); }
+      else if (e.type === 'shatter') { this.tone(190, 70, 0.14, 0.45, { at }); this.hiss(2200, 300, 0.14, 0.4, { at }); this.grit(at, 4, 0.25, 0.16); }
+      else if (e.type === 'snort') { this.hiss(240, 760, 0.24, 0.6, { at, type: 'bandpass', q: 2, a: 0.05 }); this.tone(74, 58, 0.55, 0.5, { at, type: 'sawtooth', lp: 320, a: 0.08, w: 0.16 }); }
+      else if (e.type === 'ram') { this.tone(120, 34, 0.5, 1.2, { at }); this.hiss(1900, 160, 0.4, 0.9, { at }); this.grit(at, 10, 0.5, 0.26); }
+      else if (e.type === 'steam') this.hiss(5200, 1500, 0.9, 0.3, { at, type: 'bandpass', q: 0.6, a: 0.05 });
       else if (e.type === 'throw') { this.hiss(700, 2400, 0.2, 0.3, { type: 'bandpass', q: 1.2 }); this.tone(150, 70, 0.14, 0.3); }
       else if (e.type === 'rock') { this.tone(130, 46, 0.2, 0.5, { at }); this.hiss(1800, 260, 0.16, 0.4, { at }); this.grit(at, 4, 0.25, 0.14); }
       else if (e.type === 'fall') { this.groan(at, 1.5); this.hiss(140, 900, 1.35, 0.34, { at, type: 'bandpass', q: 0.8, a: 0.95 }); this.grit(at, 10, 0.7, 0.2); }
@@ -41,7 +47,7 @@
     groan(at, k) { const f = 52 + RND() * 26; this.tone(f, f * 0.72, 0.5 + 0.3 * k, 0.34 * k, { at, type: 'sawtooth', lp: 260, a: 0.1 }); this.hiss(230 + RND() * 120, 120, 0.45, 0.3 * k, { at, type: 'bandpass', q: 5, a: 0.06 }); }
     /** 매 장: 빗소리와, 넘어가기 직전인 기둥의 삐걱 소리 */
     tick(sim, dt, ear, rainOn) {
-      this.ear = ear; if (!this.ac) return; const r = sim.rains[sim.rains.length - 1], d = r ? Math.max(0, Math.hypot(r.x - ear.x, r.z - ear.z) - r.r) : 0, v = rainOn / (1 + d * 0.09), t = this.ac.currentTime; this.rain[0].gain.setTargetAtTime(v * 0.2, t, 0.15); this.rain[1].gain.setTargetAtTime(v * 0.3, t, 0.25); this.wind.gain.setTargetAtTime(0.03 + 0.05 * rainOn, t, 0.4);
+      this.ear = ear; if (!this.ac) return; const r = sim.rains[sim.rains.length - 1], d = r ? Math.max(0, Math.hypot(r.x - ear.x, r.z - ear.z) - r.r) : 0, v = rainOn / (1 + d * 0.09), t = this.ac.currentTime; this.rain[0].gain.setTargetAtTime(v * 0.2, t, 0.15); this.rain[1].gain.setTargetAtTime(v * 0.3, t, 0.25); this.wind.gain.setTargetAtTime(0.03 + 0.05 * rainOn + (sim.gust ? 0.07 : 0), t, 0.4); this.burn.gain.setTargetAtTime(Math.min(0.16, sim.burning * 0.006) * (0.7 + 0.6 * RND()), t, 0.05);
       let top = null, k = 0; for (const p of sim.pillars) if (p.state === 'stand' && p.pre.on) { const e = clamp((p.pre.sure - 0.45) / 0.55, 0, 1); if (e > k) { k = e; top = p; } }
       this.creak -= dt; if (top && this.creak <= 0) { this.creak = 1.1 - 0.8 * k + RND() * 0.2; this.groan(top, 0.35 + 0.55 * k); if (k > 0.5) this.grit(top, 3, 0.3, 0.16 * k); }
     }
