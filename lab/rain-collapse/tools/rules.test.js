@@ -65,6 +65,10 @@ test('길: 담과 기둥 둘레 어디에서도 끼지 않고 주인공에게 �
   let still = 0; for (let seed = 1; seed <= 32; seed++) { const s = new Sim(core(), seed), bot = B.make('direct', s, seed), at = new Map(); while (s.phase === 'play') { bot(); s.step(); s.events.length = 0; for (const f of s.foes) { const a = at.get(f.id); if (!a || f.dead || f.act !== 'walk' || Math.hypot(f.x - a[0], f.z - a[1]) > 0.4) at.set(f.id, [f.x, f.z, s.t]); else if (Math.hypot(f.x - s.hero.x, f.z - s.hero.z) > 5) still = Math.max(still, s.t - a[2]); } assert(!s.walls.some(b => b.r && b.up && !s.walls.find(o => o.i === b.i - 1).up), '위 벽돌이 떠 있다'); } }
   assert(still < 4, `판에서 ${still.toFixed(1)}초 서 있었다`); console.log(`   ${n}자리에서 모두 닿음 · 사격 봇 32판에서 5 m 넘게 떨어진 적이 제자리에 머문 가장 긴 시간 ${still.toFixed(1)}초`);
 });
+test('지형 봇: 체력이 얼마 안 남은 적에게도 마법을 쓴다', () => {
+  let n = 0; for (let seed = 1; seed <= 12; seed++) { const s = new Sim(core(), seed, { foes: false }), bot = B.make('terrain', s, seed), f = s.spawn('imp', (seed % 5 - 2) * 2, -9); f.hp = 30; for (let i = 0; i < 40 / DT && !f.dead; i++) { s.hero.hp = 100; bot(); s.step(); s.events.length = 0; } n += f.dead; }
+  assert(n >= 10, `체력 30인 적 하나를 12판 중 ${n}판만 잡았다`); console.log(`   체력 30인 적 하나: 12판 중 ${n}판에서 잡음`);
+});
 test('부서진 돌: 바람 한 번에 여섯까지, 한 돌은 한 번만 날아간다', () => {
   const s = new Sim(core(), 1, { foes: false }); s.hero.z = 9; s.wet.fill(1000); s.pillars[2].push = { x: 1, z: 0, a: s.pillars[2].limit * 1.01, t: 0 }; run(s, 5); let total = 0; for (let k = 0; k < 4; k++) { s.hero.rest.push = 0; s.hero.mana = 100; aim(s, -2, 0); if (s.cast('push')) break; let n = 0; run(s, 2.5, () => { for (const e of s.events) if (e.type === 'fling') n += e.n; }); assert(n <= R.STONE.max); total += n; } assert(total >= 5 && s.stones.length === 0, '날린 돌 ' + total); assert.equal(s.spent.reduce((a, b) => a + b, 0), total);
 });
