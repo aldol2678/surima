@@ -140,7 +140,7 @@
   /* ============================================================ 몸 ============================================================ */
   let set = null; const root3 = { x: 0, y: 0, z: 0, yaw: 0 }, o3 = { yaw: 0 }; // o3.yaw: 카메라가 보는 쪽. 쓰러질 때는 옆으로 돌아 넘어져 몸이 보이게 한다
   const mats = new Float32Array(NB * 12), wq = new Float32Array(NB * 4), wp = new Float32Array(NB * 3), cur = pose(), t1 = pose(), t2 = pose(), t3 = pose(), rootQ = [0, 0, 0, 1], v3 = [0, 0, 0], v4 = [0, 0, 0], q1 = [0, 0, 0, 1], q2 = [0, 0, 0, 1], tip = [0, 1.5, 0];
-  const S = view.state = { phase: 0, idle: 0, move: 0, run: 0, aim: 0, aimT: 0, gather: 0, shotT: 9, shotW: 0, air: 0, airT: 0, landT: 9, hitT: 9, hitW: 0, dodgeT: 9, dodge: 'dodgeF', downT: -1, down: 0, twist: 0, pitch: 0, look: 0, lean: 0, bank: 0, bob: 0, flash: 0, step: 0, ground: true, vx: 0, vz: 0, yawV: 0,
+  const S = view.state = { phase: 0, idle: 0, move: 0, run: 0, aim: 0, aimT: 0, gather: 0, shotT: 9, shotW: 0, air: 0, airT: 0, landT: 9, hitT: 9, hitW: 0, dodgeT: 9, dodge: 'dodgeF', blinkT: 9, slip: [0, 0, 0], downT: -1, down: 0, twist: 0, pitch: 0, look: 0, lean: 0, bank: 0, bob: 0, flash: 0, step: 0, ground: true, vx: 0, vz: 0, yawV: 0,
     hand: [-0.36, 0.95, 0.16], staff: [0, 1, 0], left: 0 };
   // 옷자락: 각도와 빠르기의 용수철. 순서는 앞·뒤·왼·오른 자락, 망토 위·아래, 모자 끝 둘(앞뒤·옆)
   const cloth = { a: new Float32Array(10), v: new Float32Array(10) };
@@ -212,7 +212,7 @@
     if (o.ground && !S.ground) { S.landT = S.airT > 0.3 ? 0 : 9; S.landed = S.airT; } if (!o.ground && S.ground) S.airT = 0; S.ground = o.ground; if (!o.ground) S.airT += dt; else S.landT += dt; S.air = near(S.air, o.ground || S.dodgeW > 0.3 ? 0 : 1, 16, dt);
     /* 몸을 돌린다 */
     const want = aiming ? o.yaw : sp > 0.6 && S.dodgeW < 0.2 ? Math.atan2(o.vx, o.vz) : root3.yaw, was = root3.yaw; o3.yaw = o.yaw; root3.yaw = live ? nearAngle(root3.yaw, want, aiming ? 20 : 12, dt) : nearAngle(root3.yaw, S.fallYaw, 7, dt); const turn = dt > 0 ? wrap(root3.yaw - was) / dt : 0; S.yawV = near(S.yawV, clamp(turn, -9, 9), 9, dt);
-    root3.x = o.x; root3.y = o.y; root3.z = o.z; base(o, dt);
+    S.blinkT += dt; const left = S.blinkT < GONE ? 1 : 0; root3.x = o.x - S.slip[0] * left; root3.y = o.y - S.slip[1] * left; root3.z = o.z - S.slip[2] * left; base(o, dt);
     /* 기울기: 빨라지면 앞으로, 도는 쪽으로 */
     const s = Math.sin(root3.yaw), c = Math.cos(root3.yaw), fw = o.vx * s + o.vz * c, sd = o.vx * c - o.vz * s, ax = dt > 0 ? (fw - S.fwV) / dt : 0; S.fwV = fw; if (S.ax === undefined) S.ax = 0; S.ax = near(S.ax, clamp(ax, -40, 40), 10, dt);
     S.lean = near(S.lean, clamp(S.ax * 0.006 + Math.max(0, fw - 6.5) * 0.02 - S.bk * S.run * 0.22, -0.28, 0.24) * (o.ground ? 1 : 0.4), 10, dt); S.bank = near(S.bank, clamp(-S.yawV * sp * 0.0055, -0.2, 0.2), 8, dt); euler(rootQ, S.lean - 0.1 * S.run * S.fw * S.move, root3.yaw, S.bank);
@@ -240,9 +240,16 @@
     { const q = Math.max(S.gatherW * (0.6 + 0.4 * S.charge), S.shotW * 0.2) * free1(); if (q > 0.01) { world(to, 0.27, 1.06 + 0.06 * S.charge + Math.sin(S.pitch) * 0.2, 0.46); spin(pole, 0.6, -0.8, -0.3); armTo('L', to, pole, q); } }
     /* 지팡이 */
     { const h = I.handR, st = spin([0, 0, 0], S.staff[0], S.staff[1], S.staff[2]); qrot(v4, wq, I.foreR * 4, -(FORE), 0, 0); const px = wp[I.foreR * 3] + v4[0], py = wp[I.foreR * 3 + 1] + v4[1], pz = wp[I.foreR * 3 + 2] + v4[2]; if (S.down > 0.02) { st[1] = mix(st[1], 0.05, S.down); norm3(st); } arc(q1, [0, 1, 0], st); q2[0] = 0; q2[1] = Math.sin((root3.yaw + 0.5) / 2); q2[2] = 0; q2[3] = Math.cos((root3.yaw + 0.5) / 2); const q = [0, 0, 0, 1]; qmul(q, 0, q1, 0, q2, 0); let y = py; const butt = y - 0.9 * st[1] - root3.y; if (butt < 0.02 && S.shotW < 0.3) y += Math.min(0.12, 0.02 - butt); setBone(I.staff, px, y, pz, q, 0); qrot(v3, wq, I.staff * 4, TIP[0], TIP[1], TIP[2]); tip[0] = px + v3[0]; tip[1] = y + v3[1]; tip[2] = pz + v3[2]; }
-    drape(o, dt); upload(); const u = set.own; u.uRoot.value.set(root3.x, root3.y, root3.z); S.base = S.ground ? root3.y : Math.min(S.base === undefined ? 0 : S.base, root3.y); u.uBase.value.set(root3.x, S.base, root3.z); S.flash = Math.max(0, S.flash - dt * 5); u.uState.value.set(S.flash > 0 ? 0.5 + 0.35 * S.flash : 0, 0, 0, 1);
+    drape(o, dt); upload(); const thin = squeeze(), u = set.own; u.uRoot.value.set(root3.x, root3.y, root3.z); S.base = S.ground ? root3.y : Math.min(S.base === undefined ? 0 : S.base, root3.y); u.uBase.value.set(root3.x, S.base, root3.z); S.flash = Math.max(0, S.flash - dt * 5); u.uState.value.set(S.flash > 0 ? 0.5 + 0.35 * S.flash : 0, 0.5 * thin, 0, 1);
   }
   const free1 = () => (1 - S.dodgeW) * (1 - S.down);
+  /* 블링크: 떠난 자리에서 가늘고 길게 오그라들며 흩어지고(GONE초), 닿은 자리에서 펴지며 나타난다(BACK초) */
+  const GONE = 0.07, BACK = 0.2;
+  const thinAt = (t) => t < GONE ? soft(0, GONE, t) : t < GONE + BACK ? 1 - soft(GONE, GONE + BACK, t) : 0;
+  function squeeze() {
+    const k = thinAt(S.blinkT); if (k <= 0) return 0; const pop = S.blinkT > GONE ? 0.1 * Math.sin(Math.PI * clamp((S.blinkT - GONE) / BACK, 0, 1)) : 0, f = [1 - 0.82 * k + pop, 1 + 0.55 * k - pop, 1 - 0.82 * k + pop], at = [root3.x, root3.y, root3.z];
+    for (let i = 0; i < NB; i++) for (let j = 0; j < 3; j++) { const o = i * 12 + j * 4; for (let m = 0; m < 4; m++) mats[o + m] *= f[j]; mats[o + 3] += at[j] * (1 - f[j]); } return k;
+  }
   const kn = [0, 0, 0], hp = [0, 0, 0];
   function drape(o, dt) {
     const s = Math.sin(root3.yaw), c = Math.cos(root3.yaw), fw = o.vx * s + o.vz * c, sd = o.vx * c - o.vz * s, vy = o.vy || 0, n = Math.max(1, Math.ceil(dt / 0.012)), h = Math.min(0.05, dt) / n; let F0 = 0.05, B0 = 0.05, L0 = 0.05, R0 = 0.05;
@@ -264,18 +271,21 @@
   view.tip = () => tip; view.root = root3; view.bone = (n) => [wp[I[n] * 3], wp[I[n] * 3 + 1], wp[I[n] * 3 + 2]];
   view.face = (yaw) => { root3.yaw = yaw; S.yawV = 0; };
   // 쏘는 순간: 몸과 팔을 바로 쏘는 자세로 옮겨, 마법이 정말 지팡이 끝에서 나가게 한다
-  view.fire = (o) => { S.shotT = 0; S.aimT = 0.9; S.aim = 1; S.gatherW *= 0.3; S.pitch = o.pitch; root3.yaw = o.yaw; S.snap = true; view.step(0, { ...o, charging: false }); return tip; };
+  view.fire = (o) => { S.blinkT = Math.max(S.blinkT, GONE); S.shotT = 0; S.aimT = 0.9; S.aim = 1; S.gatherW *= 0.3; S.pitch = o.pitch; root3.yaw = o.yaw; S.snap = true; view.step(0, { ...o, charging: false }); return tip; };
   view.hit = () => { S.hitT = 0; S.flash = 1; }; view.jumped = () => {}; view.fell = () => { S.downT = 0; S.fallYaw = root3.yaw + (Math.abs(wrap(root3.yaw + 1.35 - o3.yaw)) < Math.PI / 2 ? 1.35 : -1.35); }; view.rise = () => { S.downT = -1; S.down = 0; };
   view.dodged = (dx, dz, secs) => { const a = wrap(Math.atan2(dx, dz) - root3.yaw), k = Math.round(a / (Math.PI / 2)); S.dodge = k === 0 ? 'dodgeF' : Math.abs(k) === 2 ? 'dodgeB' : k > 0 ? 'dodgeL' : 'dodgeR'; S.dodgeT = 0; S.dodgeS = secs; };
-  view.reset = (x, y, z, yaw) => { Object.assign(S, { aimT: 0, aim: 0, gatherW: 0, shotT: 9, shotW: 0, air: 0, landT: 9, hitT: 9, dodgeT: 9, dodgeS: 0.4, dodgeW: 0, dodgeP: 0, downT: -1, down: 0, move: 0, run: 0, lean: 0, bank: 0, fwV: 0, look: 0, twist: 0, flash: 0, yawV: 0, snap: true, bob: 0 }); cloth.a.fill(0); cloth.v.fill(0); Object.assign(root3, { x, y, z, yaw }); };
+  // (dx, dy, dz)만큼 건너뛰었다. 몸은 이미 옮겨졌고, 카메라는 SLIP초 동안 따라간다
+  view.blinked = (dx, dy, dz) => { S.slip = [dx, dy, dz]; S.blinkT = 0; };
+  view.reset = (x, y, z, yaw) => { Object.assign(S, { blinkT: 9, aimT: 0, aim: 0, gatherW: 0, shotT: 9, shotW: 0, air: 0, landT: 9, hitT: 9, dodgeT: 9, dodgeS: 0.4, dodgeW: 0, dodgeP: 0, downT: -1, down: 0, move: 0, run: 0, lean: 0, bank: 0, fwV: 0, look: 0, twist: 0, flash: 0, yawV: 0, snap: true, bob: 0 }); cloth.a.fill(0); cloth.v.fill(0); Object.assign(root3, { x, y, z, yaw }); };
   Object.defineProperty(view, 'set', { get: () => set });
 
   /* ============================================================ 어깨 너머 카메라 ============================================================
      가슴(A) → 어깨 옆(S) → 뒤(C)로 물러난다. 겨눈 줄은 S를 지나므로 주인공이 조준점을 가리지 않는다.
      o: { x, y, z 발 자리, yaw, pitch, fight, place 땅에 놓는 마법을 겨누는 중, down, more 시야각에 더할 값, sight(a, b, r) → 0~1, floor(x, z) } */
   const cam = view.cam = { x: 0, y: 0, z: 0, foot: 0, dist: 0, side: 1, up: 1, fight: 0, rise: 0, fov: 0, fade: 1, f: [0, 0, -1] };
-  const FEEL = [-0.95, -0.65, -0.35, 0.35, 0.65, 0.95];
+  const FEEL = [-0.95, -0.65, -0.35, 0.35, 0.65, 0.95], SLIP = 0.26;
   view.look = (dt, o) => {
+    const lag = S.blinkT < SLIP ? Math.pow(1 - S.blinkT / SLIP, 2.2) : 0, body = [root3.x, root3.z]; if (lag > 0) o = { ...o, x: o.x - S.slip[0] * lag, y: o.y - S.slip[1] * lag, z: o.z - S.slip[2] * lag };
     const asp = camera.aspect, v = H.viewOf(asp), first = !(dt > 0); cam.fight = first ? 0 : near(cam.fight, o.fight ? 1 : 0, 2.4, dt); cam.rise = near(cam.rise, o.place ? H.RISE * 0.55 : 0, 8, dt); cam.foot = first || Math.abs(o.y - cam.foot) > 4 ? o.y : near(cam.foot, o.y, 13, dt);
     const s = Math.sin(o.yaw), c = Math.cos(o.yaw), cp = Math.cos(o.pitch), sp = Math.sin(o.pitch), f = cam.f; f[0] = -s * cp; f[1] = sp; f[2] = -c * cp; const want = mix(v.dist, v.fight, cam.fight) + (o.down || 0) * 1.2 + (asp < 1 ? 0 : 1.6 * cam.rise), // 가로는 위아래가 좁아, 올라가는 만큼 물러나야 주인공이 화면에 남는다
       tight = first ? 1 : clamp(cam.dist / want, 0, 1), side = H.sideOf(v, asp, want) * mix(0.3, 1, tight), up = mix(Math.min(v.up, 0.5), v.up, tight) + cam.rise, ay = cam.foot + H.PIVOT; // 가까이 당겨질수록 옆으로 덜 비켜선다: 주인공이 화면 밖으로 밀려나지 않게
@@ -284,7 +294,7 @@
     // 옆에 큰 벽이나 비탈이 다가오면 막히기 전부터 천천히 당긴다: 돌아볼 때 화면이 한 번에 튀지 않는다
     if (!first && o.wide) for (const a of FEEL) { const s2 = Math.sin(o.yaw + a), c2 = Math.cos(o.yaw + a), t = o.wide(sx, sy, sz, sx + s2 * cp * want, sy - f[1] * want, sz + c2 * cp * want, 0.26); if (t < 1) free = Math.min(free, want * mix(t, 1, Math.abs(a) / 1.15)); }
     if (first) cam.dist = free; else if (free < cam.dist) cam.dist = Math.min(free + 0.13, near(cam.dist, free, 20, dt)); else cam.dist = near(cam.dist, free, 3.6, dt); // 막히면 바로 당기고, 트이면 천천히 물러난다
-    cam.x = sx - f[0] * cam.dist; cam.y = sy - f[1] * cam.dist; cam.z = sz - f[2] * cam.dist; cam.fade = mix(0.2, 1, soft(0.9, H.NEAR, Math.hypot(cam.x - o.x, cam.z - o.z, (cam.y - ay) * 0.7))); if (set) set.own.uFade.value = cam.fade;
+    cam.x = sx - f[0] * cam.dist; cam.y = sy - f[1] * cam.dist; cam.z = sz - f[2] * cam.dist; cam.fade = mix(0.2, 1, soft(0.9, H.NEAR, Math.hypot(cam.x - body[0], cam.z - body[1], (cam.y - ay) * 0.7))) * (1 - 0.92 * thinAt(S.blinkT)); if (set) set.own.uFade.value = cam.fade;
     const fov = v.fov + (o.more || 0); if (Math.abs(fov - cam.fov) > 0.01 || Math.abs(camera.fov - fov) > 0.01) { cam.fov = camera.fov = fov; camera.updateProjectionMatrix(); }
     return cam;
   };

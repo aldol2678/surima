@@ -13,7 +13,7 @@
   const B = F.BOUNDS, MW = B.x1 - B.x0, MH = B.z1 - B.z0, LOW = 3, TALL = 15; // 땅 지도: 1 m가 한 점
 
   /* ============================================================ 셰이더가 함께 쓰는 것 ============================================================ */
-  const U = land.U = { uTime: { value: 0 }, uMap: { value: null }, uNoise: { value: null }, uEye: { value: null }, uFoot: { value: new THREE.Vector3() }, uWind: { value: 1 }, uL: null, uLc: null, uHaze: { value: 0.0052 }, uSee: { value: null } };
+  const U = land.U = { uTime: { value: 0 }, uMap: { value: null }, uNoise: { value: null }, uEye: { value: null }, uFoot: { value: new THREE.Vector3() }, uWind: { value: 1 }, uL: null, uLc: null, uHaze: { value: 0.0052 }, uSee: { value: null }, uCol: { value: 0 } };
   const v3 = (a) => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`;
   const COMMON = `
     #define S ${v3(SUN)}
@@ -79,7 +79,7 @@
     ${COMMON} ${SPELL}
     varying vec3 vN, vW, vC; varying vec4 vK; varying vec3 vS;
     #if defined(INST) || defined(SEE)
-      uniform vec4 uSee;
+      uniform vec4 uSee; uniform float uCol;
     #endif
     #ifdef SKIN
       uniform float uFade; varying vec3 vB;
@@ -89,6 +89,13 @@
       vec3 n = normalize(vN), v = vW - cameraPosition;
       #if defined(INST) || defined(SEE)
         if (uSee.w > 0.0) { vec3 h = uSee.xyz - cameraPosition; float l = length(h), t = dot(v, h) / l; if (t < l - 0.7) { float q = length(v - h / l * t) / (uSee.w * (0.3 + 0.7 * max(t, 0.0) / l)); if (q < 1.0 && 0.14 + 0.86 * smoothstep(0.62, 1.0, q) < dots()) discard; } } // 주인공을 가리는 것은 성글게 비친다
+      #endif
+      #ifdef SEE
+        if (uSee.w > 0.0) {
+          vec3 h = uSee.xyz - cameraPosition, k = normalize(h); float side = length(v - k * dot(v, k));
+          if (max(smoothstep(1.3, 2.8, length(v)), smoothstep(1.0, 1.5, side)) < dots()) discard; // 카메라 코앞에서 주인공 쪽을 막은 등불이나 들보도 비켜 준다. 옆에 선 것은 그대로 둔다
+          float l = length(h.xz), t = dot(v.xz, h.xz) / l; if (t < l - 0.4 && 1.0 - 0.68 * uCol * (1.0 - smoothstep(1.7, 2.2, length(v.xz - h.xz / l * t))) < dots()) discard; // 사이에 낀 선돌은 기둥째 비친다: 그 너머의 적도 읽힌다
+        }
       #endif
       #ifdef SKIN
         if (uFade < 1.0 && uFade < dots()) discard;

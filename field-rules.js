@@ -1,4 +1,4 @@
-/* 필드 사냥 첫 구역의 규칙: 땅의 모양과 끝, 나무와 바위, 길잡이, 부서지는 물건, 사냥감 무리와 우두머리의 판단, 체력·구르기·쓰러짐, 주울 것.
+/* 필드 사냥 첫 구역의 규칙: 땅의 모양과 끝, 나무와 바위, 길잡이, 부서지는 물건, 사냥감 무리와 우두머리의 판단, 체력·피하기·쓰러짐, 주울 것.
  * 화면(DOM·three.js)도 물리 코어도 모른다. 길이는 m, 시간은 초. 마을이 원점이고 구역은 남쪽(+z)으로 이어진다. 걷는 땅은 어디나 높이 0이다.
  * 바깥에는 `io`의 함수 넷으로만 말을 건다 (모두 없어도 된다):
  *   walk(x, y, z, dx, dz, r, h) → { x, z, floor, bump }  서 있는 조각 사이를 걷는다. 가까이에 깨어 있는 조각이 없으면 null
@@ -147,6 +147,20 @@
     for (let i = 1; i <= n; i++) if (shut(i / n)) { let a = (i - 1) / n, b = i / n; for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (shut(m)) b = m; else a = m; } return a; }
     return 1;
   }
+  /* 블링크로 닿을 곳. at: { x, y 발, z, ground }, (ux, uz): 길이 1인 방향
+     벽은 뚫지 않는다: 몸에서 낮은 잔해보다 높은 부분이 지나갈 수 있는 데까지만 간다. 그 안에서 설 수 있는 가장 먼 자리를 back씩 당겨 가며 찾는다.
+     가는 나무처럼 살짝 비키면 멀리 가는 것에 막히면 방향을 조금 튼다. probe: 조각에게 묻는 함수 { pass(x, y, z, dx, dz, step) → 지나가는가, stand(x, y, z, step) → 발 높이 또는 null } */
+  function blinkTo(at, ux, uz, probe) {
+    const lift = at.ground ? BLINK.low : Math.max(BODY.step, BLINK.low - at.y), n = 40, h = BLINK.dist / n, r = BODY.r - 0.03, lo = at.y + lift;
+    const open = (x, z) => { if (edge(x, z) + BODY.r > 0) return false; for (const c of solids().near(x, z)) if (c[3] > lo && Math.hypot(x - c[0], z - c[1]) < c[2] + r) return false; return true; };
+    const reach = (dx, dz) => {
+      let i = 0; for (; i < n; i++) { const x = at.x + dx * h * i, z = at.z + dz * h * i; if (!open(x + dx * h, z + dz * h) || probe && !probe.pass(x, at.y, z, dx * h, dz * h, lift)) break; }
+      for (let d = Math.floor(i * h / BLINK.back + 1e-6) * BLINK.back; d > 0; d -= BLINK.back) { const x = at.x + dx * d, z = at.z + dz * d; if (slide(x, z, BODY.r, at.y).bump) continue; const y = probe ? probe.stand(x, at.y, z, lift) : at.y; if (y !== null) return { x, y, z, d }; }
+      return { x: at.x, y: at.y, z: at.z, d: 0 };
+    };
+    let best = reach(ux, uz); if (best.d < BLINK.dist - 1) for (const a of [0.16, -0.16, 0.32, -0.32, 0.46, -0.46]) { const s = Math.sin(a), c = Math.cos(a), o = reach(ux * c - uz * s, ux * s + uz * c); if (o.d > best.d + 1.4) best = o; }
+    return best;
+  }
   // 날아가는 것이 a→b에서 처음 닿는 나무·바위·비탈: 0~1 또는 -1
   function trace(ax, ay, az, bx, by, bz, r) {
     const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(l / 0.3));
@@ -155,7 +169,11 @@
   }
 
   /* ---------------- 플레이어 ---------------- */
-  const { BODY, ROLL } = D;
+  const { BODY } = D;
+  /* 피하기는 단추 하나다. 마력이 되면 블링크, 모자라면 짧은 회피가 나간다
+     safe: 맞지 않는 시간, rest: 다시 쓰기까지, back: 막히면 이만큼씩 앞으로 당긴다, low: 이보다 낮은 잔해는 넘어간다 */
+  const BLINK = { dist: 6, safe: 0.25, rest: 2.5, mana: 12, back: 0.5, low: 0.9 }, STEP = { dist: 2, time: 0.2, safe: 0.15, rest: 1.2 };
+  const SLOW = { within: 0.2, time: 0.4, rate: 0.4, rest: 5, charge: 2 }; // 딱 맞춘 회피: 공격이 닿기 within초 안에 쓰면 time초 동안 세계가 rate배로 흐르고, 마법은 charge배로 빨리 모인다. rest초에 한 번. 그때 닿으려던 공격은 모두 빗나간다(swing.missed)
   const HERO = { hp: 100, hurtRest: 0.35, calm: 5, heal: 2.5, home: 30, down: 2.2 }; // calm: 싸움이 끝나고 체력이 차기 시작할 때까지, heal·home: 들판·마을에서 초당 회복
   const START = { x: 1.2, z: 33, yaw: Math.PI, pitch: 0.045 };
   const MANA = { fight: 4, calm: 6, home: 40, kill: 6, gem: 30 };
@@ -178,9 +196,9 @@
   function createField() {
     const field = {
       hp: HERO.hp, phase: 'play', down: 0, time: 0, calm: 9, inVillage: true, falls: 0,
-      rolling: 0, rollRest: 0, rollX: 0, rollZ: 0, hurtRest: 0, killer: null,
-      shots: [], drops: [], events: [], boss: null, packs: PACKS.map((p, i) => ({ ...p, i, foes: [], gone: 0 })), stats: { hits: 0, rolls: 0, boss: 0 },
-      fill, step, mind, move, knocked, hurt, roll, pushOf, struck, killed, manaRate, take, io: {},
+      dash: 0, dashX: 0, dashZ: 0, safe: 0, dodgeRest: 0, dodgeFull: 1, slow: 0, slowRest: 0, hurtRest: 0, killer: null,
+      shots: [], drops: [], events: [], boss: null, packs: PACKS.map((p, i) => ({ ...p, i, foes: [], gone: 0 })), stats: { hits: 0, blinks: 0, steps: 0, perfect: 0, boss: 0 },
+      fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, killed, manaRate, take, io: {},
     };
     let me = { x: START.x, y: 0, z: START.z }, run = null, lastDrop = 0;
     const say = (type, more) => field.events.push({ type, ...more });
@@ -203,7 +221,7 @@
     }
     function step(dt, r, at) {
       run = r; me = at; field.time += dt;
-      field.rollRest = Math.max(0, field.rollRest - dt); field.rolling = Math.max(0, field.rolling - dt); field.hurtRest = Math.max(0, field.hurtRest - dt);
+      field.safe = Math.max(0, field.safe - dt); field.hurtRest = Math.max(0, field.hurtRest - dt);
       for (const p of field.packs) { p.foes = p.foes.filter(f => !f.dead); if (!p.foes.length) p.gone += dt; }
       if (field.boss && field.boss.dead) field.boss = null;
       if (field.phase === 'down') {
@@ -219,6 +237,8 @@
       if (home) field.hp = Math.min(HERO.hp, field.hp + HERO.home * dt); else if (field.calm > HERO.calm) field.hp = Math.min(HERO.hp, field.hp + HERO.heal * dt);
       stepShots(dt); stepDrops(dt);
     }
+    // 주인공의 시간: 세계가 느려져도 그대로 흐른다. 맞지 않는 시간(safe)만은 적과 함께 느려진다
+    function tick(dt) { for (const k of ['dash', 'dodgeRest', 'slow', 'slowRest']) field[k] = Math.max(0, field[k] - dt); }
     function manaRate() { return field.inVillage ? MANA.home : field.calm > 1.5 ? MANA.calm : MANA.fight; }
 
     /* --- 움직임 --- */
@@ -266,8 +286,27 @@
       if (f.act === 'stun') { if (f.t >= f.stun) turn(f, 'chase'); return; }
       MIND[f.kind](f, k, d, dt); if (f.act !== 'dash' && f.act !== 'leap' && f.act !== 'stun') apart(f);
     }
-    const wind = (f, more) => { turn(f, 'windup'); Object.assign(f, more); say('windup', { foe: f }); };
+    // swing: 준비 동작 하나에서 나온 공격. 몸, 던진 것, 퍼지는 물결이 함께 가리킨다
+    const wind = (f, more) => { turn(f, 'windup'); f.swing = { missed: false }; Object.assign(f, more); say('windup', { foe: f }); };
     const stun = (f, s, by) => { turn(f, 'stun'); f.stun = s; f.daze = 0; say('stun', { foe: f, by }); };
+    const missed = (o) => !!(o && o.swing && o.swing.missed); // 딱 맞춰 피한 공격이다: 맞지 않고, 더 따라오지도 않는다
+    // 딱 맞춰 피한 돌진은 주인공을 뚫지 않고 피한 쪽의 반대편으로 스쳐 지나간다. 이미 비켜 있으면 곧게 간다
+    // ram: 이번 돌진으로 닿을 선돌. 거인은 주인공을 돌아 그 선돌에 어깨를 부딪힌다 (끌어들인 것이 헛되지 않게)
+    function brush(f, dt) {
+      const w = f.swing, s = Math.sin(f.face), c = Math.cos(f.face), to = (x, z) => [x * s + z * c, x * c - z * s], [on, off] = to(me.x - f.x, me.z - f.z), k = KINDS[f.kind];
+      if (w.ram === undefined) w.ram = f.kind === 'giant' && field.io.stone && field.io.stone(f.x, f.z, s, c, k.dash * (k.run - f.t) + k.radius) || null;
+      const gap = k.radius + BODY.r + (w.ram ? 0.25 : 0.45);
+      if (on < 0 && w.ram) return face(f, w.ram.x, w.ram.z, 5, dt); if (on < 0 || Math.abs(off) >= gap) return;
+      if (!w.side) { const go = to(w.ux || 0, w.uz || 0)[1], st = w.ram ? to(w.ram.x - f.x, w.ram.z - f.z)[1] : 0; w.side = Math.abs(go) > 0.2 ? -Math.sign(go) : Math.abs(off) > 0.3 ? -Math.sign(off) : Math.sign(st) || f.side; }
+      if (f.act === 'dash') face(f, me.x + c * gap * w.side, me.z - s * gap * w.side, 3.2, dt);
+      if ((w.ram || w.near) && Math.hypot(on, off) < gap + 1.4) { const v = Math.min((gap - Math.abs(off)) / Math.max(dt, 0.08), 7) * w.side * dt; shift(f, c * v, -s * v); } // 등 뒤의 선돌에 막혀 물러나지 못했거나 마주 파고든 주인공 앞에서는 옆으로도 미끄러진다
+    }
+    // 덤비는 적 쪽으로 딱 맞춰 파고들 때 나아갈 방향. 짧은 회피는 몸을 뚫지 않고 옆구리를 돌아 나간다. 블링크는 지나쳐 가되 몸속에 내려서지 않는다 (dist: 블링크로 가는 거리, 짧은 회피는 0)
+    function around(f, ux, uz, dist) {
+      const k = KINDS[f.kind], gap = k.radius + BODY.r + 0.2, x = f.x - me.x, z = f.z - me.z, v = f.kind === 'fox' ? k.leap / k.air : k.dash, l = Math.max(0.01, Math.hypot(x, z) - (dist ? 0 : v * SLOW.rate * STEP.time / 2));
+      const to = Math.atan2(x, z), a = Math.atan2(Math.sin(Math.atan2(ux, uz) - to), Math.cos(Math.atan2(ux, uz) - to)), least = dist ? Math.acos(clamp((dist * dist + l * l - gap * gap) / (2 * dist * l), -1, 1)) : l > gap ? Math.asin(gap / l) : Math.PI / 2; if (Math.abs(a) >= least) return [ux, uz];
+      const off = (me.x - f.x) * Math.cos(f.face) - (me.z - f.z) * Math.sin(f.face), side = Math.abs(a) > 0.05 ? Math.sign(a) : -Math.sign(off) || f.side; return [Math.sin(to + side * least), Math.cos(to + side * least)];
+    }
     const lost = (f) => f.blind > 0; // 증기에 눈이 가린 동안에는 겨누지 못한다
     const MIND = {
       // 덤불여우: 둘레를 돌다가 몸을 낮추고, 보고 있던 자리로 뛰어든다
@@ -280,7 +319,7 @@
           if (f.t < k.windup * 0.7) { face(f, me.x, me.z, 7, dt); const l = Math.min(k.leap, Math.max(2, d + 0.5)); f.ax = f.x + Math.sin(f.face) * l; f.az = f.z + Math.cos(f.face) * l; }
           if (f.t >= k.windup) { turn(f, 'leap'); f.bit = false; f.sx = f.x; f.sz = f.z; say('leap', { foe: f }); }
         } else if (f.act === 'leap') {
-          const s = clamp(f.t / k.air, 0, 1); shift(f, (f.ax - f.sx) * dt / k.air, (f.az - f.sz) * dt / k.air); f.y = (f.floor || 0) + Math.sin(Math.PI * s) * 1.25; f.ky = 0;
+          if (missed(f)) brush(f, dt); const s = clamp(f.t / k.air, 0, 1); shift(f, (f.ax - f.sx) * dt / k.air, (f.az - f.sz) * dt / k.air); f.y = (f.floor || 0) + Math.sin(Math.PI * s) * 1.25; f.ky = 0;
           if (!f.bit && toMe(f) < k.reach && Math.abs(me.y - f.y) < 1.5) { f.bit = true; hurt(k.damage, k.name, f); }
           if (s >= 1) { f.y = f.floor || 0; turn(f, 'rest'); say('land', { foe: f }); }
         } else if (f.t >= k.rest) { f.side = R() < 0.5 ? 1 : -1; turn(f, 'chase'); } else if (f.t > 0.35) { const a = Math.atan2(f.x - me.x, f.z - me.z); walk(f, me.x + Math.sin(a) * 6, me.z + Math.cos(a) * 6, k.speed * 0.5, dt); face(f, me.x, me.z, 6, dt); }
@@ -292,7 +331,7 @@
           if (d > k.from) walk(f, me.x, me.z, k.speed, dt); else if (d < 5 && f.t < 2.2) { const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side * 0.5; walk(f, me.x + Math.sin(a) * 9, me.z + Math.cos(a) * 9, k.speed, dt); } else if (!lost(f) && f.t > 0.4 && mayAttack()) wind(f, { len: k.dash * k.run });
         } else if (f.act === 'windup') { if (f.t < k.windup * 0.75) face(f, me.x, me.z, 3.2, dt); if (f.t >= k.windup) { turn(f, 'dash'); f.bit = false; say('dash', { foe: f }); } }
         else if (f.act === 'dash') {
-          face(f, me.x, me.z, 0.55, dt); const v = k.dash * slow(f) * Math.min(1, 0.5 + f.t * 4), bump = shift(f, Math.sin(f.face) * v * dt, Math.cos(f.face) * v * dt); f.vx = Math.sin(f.face) * v; f.vz = Math.cos(f.face) * v;
+          if (missed(f)) brush(f, dt); else face(f, me.x, me.z, 0.55, dt); const v = k.dash * slow(f) * Math.min(1, 0.5 + f.t * 4), bump = shift(f, Math.sin(f.face) * v * dt, Math.cos(f.face) * v * dt); f.vx = Math.sin(f.face) * v; f.vz = Math.cos(f.face) * v;
           if (!f.bit && toMe(f) < k.reach + BODY.r && me.y - f.y < 1.3) { f.bit = true; hurt(k.damage, k.name, f); }
           if (bump && f.t > 0.12) { if (field.io.smash) field.io.smash(f.x + Math.sin(f.face) * 0.9, 0.8, f.z + Math.cos(f.face) * 0.9, 1.1, 60, 7); say('ram', { foe: f, x: f.x, z: f.z }); stun(f, k.stun, bump); } else if (f.t >= k.run) turn(f, 'rest');
         } else if (f.t >= k.rest) turn(f, 'chase');
@@ -303,7 +342,7 @@
         if (f.act === 'chase') {
           const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side * 0.35, want = d < k.near ? k.far : d > k.far ? k.near + 2 : d; if (walk(f, me.x + Math.sin(a) * want, me.z + Math.cos(a) * want, d < k.near ? k.speed * 1.5 : k.speed, dt)) f.side = -f.side;
           if (d < k.far + 4 && f.t > 0.9 + 0.5 * (f.id % 3) && !lost(f)) wind(f);
-        } else if (f.act === 'windup') { if (f.t >= k.windup) { const y = 1.5, l = d || 1, v = k.shot, t = l / v; field.shots.push({ kind: 'spore', x: f.x, y, z: f.z, vx: (me.x - f.x) / t, vy: (me.y + 1.1 - y) / t, vz: (me.z - f.z) / t, r: 0.55, damage: k.damage, life: 3.2, who: k.name, turn: 0.9 }); say('shoot', { foe: f }); turn(f, 'rest'); } }
+        } else if (f.act === 'windup') { if (f.t >= k.windup) { const y = 1.5, l = d || 1, v = k.shot, t = l / v; field.shots.push({ kind: 'spore', x: f.x, y, z: f.z, vx: (me.x - f.x) / t, vy: (me.y + 1.1 - y) / t, vz: (me.z - f.z) / t, r: 0.55, damage: k.damage, life: 3.2, who: k.name, turn: 0.9, swing: f.swing }); say('shoot', { foe: f }); turn(f, 'rest'); } }
         else { const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side; walk(f, me.x + Math.sin(a) * 11, me.z + Math.cos(a) * 11, k.speed * 0.6, dt); if (f.t >= k.rest) { f.side = R() < 0.5 ? 1 : -1; turn(f, 'chase'); } }
       },
       // 이끼거인: 내려치기 · 바위 던지기 · 돌진. 돌진이 선돌에 부딪히면 선돌이 넘어지고 거인은 한동안 어질어질하다
@@ -319,20 +358,20 @@
           if (f.move === 'charge' && f.t < full * 0.7) face(f, me.x, me.z, 1.9, dt); if (f.move === 'throw' && f.t < full * 0.8) { face(f, me.x, me.z, 3, dt); f.ax = me.x; f.az = me.z; }
           if (f.t < full) return;
           if (f.move === 'charge') { turn(f, 'dash'); f.bit = false; say('dash', { foe: f }); return; }
-          if (f.move === 'slam') { blow(f.ax, f.az, k.slam, k.damage, k.name, f); if (field.io.smash) field.io.smash(f.ax, 0.8, f.az, k.slam * 0.8, 70, 8); say('slam', { foe: f, x: f.ax, z: f.az, r: k.slam }); if (f.rage) field.shots.push({ kind: 'ring', x: f.ax, y: 0, z: f.az, r: k.slam, grow: 11, end: 17, damage: 14, life: 2, who: k.name }); }
-          else { const n = f.rage ? 3 : 1; for (let i = 0; i < n; i++) { const a = i * 2.1 + f.id, l = i ? 4.2 : 0, t = 0.95 + i * 0.22, x = f.ax + Math.sin(a) * l, z = f.az + Math.cos(a) * l, y = 5.4; field.shots.push({ kind: 'rock', x: f.x, y, z: f.z, vx: (x - f.x) / t, vy: 11 * t - y / t, vz: (z - f.z) / t, g: 22, r: 0.8, damage: 22, life: t, full: t, tx: x, tz: z, boom: k.boulder, who: k.name }); } say('throw', { foe: f }); }
+          if (f.move === 'slam') { blow(f.ax, f.az, k.slam, k.damage, k.name, f); if (field.io.smash) field.io.smash(f.ax, 0.8, f.az, k.slam * 0.8, 70, 8); say('slam', { foe: f, x: f.ax, z: f.az, r: k.slam }); if (f.rage) field.shots.push({ kind: 'ring', x: f.ax, y: 0, z: f.az, r: k.slam, grow: 11, end: 17, damage: 14, life: 2, who: k.name, swing: f.swing }); }
+          else { const n = f.rage ? 3 : 1; for (let i = 0; i < n; i++) { const a = i * 2.1 + f.id, l = i ? 4.2 : 0, t = 0.95 + i * 0.22, x = f.ax + Math.sin(a) * l, z = f.az + Math.cos(a) * l, y = 5.4; field.shots.push({ kind: 'rock', x: f.x, y, z: f.z, vx: (x - f.x) / t, vy: 11 * t - y / t, vz: (z - f.z) / t, g: 22, r: 0.8, damage: 22, life: t, full: t, tx: x, tz: z, boom: k.boulder, who: k.name, swing: f.swing }); } say('throw', { foe: f }); }
           turn(f, 'rest');
         } else if (f.act === 'dash') {
-          face(f, me.x, me.z, 0.35, dt); const v = k.dash * Math.min(1, 0.35 + f.t * 1.6), bump = shift(f, Math.sin(f.face) * v * dt, Math.cos(f.face) * v * dt); f.vx = Math.sin(f.face) * v; f.vz = Math.cos(f.face) * v;
+          if (missed(f)) brush(f, dt); else face(f, me.x, me.z, 0.35, dt); const v = k.dash * Math.min(1, 0.35 + f.t * 1.6), ram = missed(f) && f.swing.ram, bump = shift(f, Math.sin(f.face) * v * dt, Math.cos(f.face) * v * dt) || ram && Math.hypot(ram.x - f.x, ram.z - f.z) < k.radius + 1.3; f.vx = Math.sin(f.face) * v; f.vz = Math.cos(f.face) * v;
           if (!f.bit && toMe(f) < k.radius + BODY.r + 0.7) { f.bit = true; hurt(k.damage, k.name, f); }
           if (bump && f.t > 0.25) {
-            const stone = field.io.topple ? field.io.topple(f.x + Math.sin(f.face) * 1.6, f.z + Math.cos(f.face) * 1.6, Math.sin(f.face), Math.cos(f.face)) : false; say('ram', { foe: f, x: f.x + Math.sin(f.face) * 1.8, z: f.z + Math.cos(f.face) * 1.8, big: true });
+            const a = ram && Math.hypot(ram.x - f.x, ram.z - f.z) < 3.4 ? Math.atan2(ram.x - f.x, ram.z - f.z) : f.face, stone = field.io.topple ? field.io.topple(f.x + Math.sin(a) * 1.6, f.z + Math.cos(a) * 1.6, Math.sin(a), Math.cos(a)) : false; say('ram', { foe: f, x: f.x + Math.sin(f.face) * 1.8, z: f.z + Math.cos(f.face) * 1.8, big: true });
             stun(f, stone ? k.stun : k.stun * 0.5, stone ? 'stone' : bump); if (stone) run.wound(f, 70, 'crush', 0, 0, 0);
           } else if (f.t >= k.run) turn(f, 'rest');
         } else if (f.t >= k.rest * quick) turn(f, 'chase');
       },
     };
-    function blow(x, z, r, damage, who, f) { if (Math.hypot(me.x - x, me.z - z) < r + BODY.r && me.y < 1.2) hurt(damage, who, f || { x, z }); }
+    function blow(x, z, r, damage, who, f) { if (Math.hypot(me.x - x, me.z - z) < r + BODY.r && me.y < 1.2) hurt(damage, who, f); }
 
     /* --- 날아오는 것 --- */
     function stepShots(dt) {
@@ -340,9 +379,9 @@
         s.life -= dt;
         if (s.kind === 'ring') { const was = s.r; s.r += s.grow * dt; const d = Math.hypot(me.x - s.x, me.z - s.z); if (!s.hit && d >= was - 0.3 && d <= s.r + 0.3) { if (me.y < 0.45) { s.hit = true; hurt(s.damage, s.who, s); } } return s.r < s.end; }
         const ax = s.x, ay = s.y, az = s.z; if (s.g) s.vy -= s.g * dt;
-        if (s.turn) { const l = Math.hypot(me.x - s.x, me.y + 1.1 - s.y, me.z - s.z) || 1, v = Math.hypot(s.vx, s.vy, s.vz), k = s.turn * dt; if (l > 2.5) { s.vx += ((me.x - s.x) / l * v - s.vx) * k; s.vy += ((me.y + 1.1 - s.y) / l * v - s.vy) * k; s.vz += ((me.z - s.z) / l * v - s.vz) * k; } }
+        if (s.turn && !missed(s)) { const l = Math.hypot(me.x - s.x, me.y + 1.1 - s.y, me.z - s.z) || 1, v = Math.hypot(s.vx, s.vy, s.vz), k = s.turn * dt; if (l > 2.5) { s.vx += ((me.x - s.x) / l * v - s.vx) * k; s.vy += ((me.y + 1.1 - s.y) / l * v - s.vy) * k; s.vz += ((me.z - s.z) / l * v - s.vz) * k; } }
         s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-        if (s.kind === 'rock') { if (s.life > 0) return true; blow(s.tx, s.tz, s.boom, s.damage, s.who); if (field.io.smash) field.io.smash(s.tx, 0.6, s.tz, s.boom, 26, 9); say('boom', { shot: s, x: s.tx, z: s.tz, r: s.boom }); return false; }
+        if (s.kind === 'rock') { if (s.life > 0) return true; blow(s.tx, s.tz, s.boom, s.damage, s.who, { x: s.tx, z: s.tz, swing: s.swing }); if (field.io.smash) field.io.smash(s.tx, 0.6, s.tz, s.boom, 26, 9); say('boom', { shot: s, x: s.tx, z: s.tz, r: s.boom }); return false; }
         const dy = clamp(s.y, me.y, me.y + BODY.h) - s.y, near = Math.hypot(me.x - s.x, dy, me.z - s.z) < s.r + BODY.r;
         if (near && hurt(s.damage, s.who, s)) { say('pop', { shot: s }); return false; }
         if (s.y < 0.15 || s.life <= 0 || trace(ax, ay, az, s.x, s.y, s.z, 0.1) >= 0 || field.io.wall && field.io.wall(ax, ay, az, s.x, s.y, s.z)) { say('pop', { shot: s }); return false; }
@@ -376,19 +415,50 @@
       return MANA.kill;
     }
     function hurt(damage, who, from) {
-      if (field.phase !== 'play' || field.hurtRest > 0 || field.rolling > ROLL.time - ROLL.safe) return false;
+      if (field.phase !== 'play' || field.hurtRest > 0 || field.safe > 0 || missed(from)) return false;
       field.hp = Math.max(0, field.hp - damage); field.hurtRest = HERO.hurtRest; field.stats.hits++; field.calm = 0;
       if (field.hp > 0) { say('hurt', { damage, who, from }); return true; }
-      field.phase = 'down'; field.down = HERO.down; field.falls++; field.killer = who; field.rolling = 0; say('down', { who }); return true;
+      field.phase = 'down'; field.down = HERO.down; field.falls++; field.killer = who; field.dash = field.slow = 0; say('down', { who }); return true;
     }
-    function roll(dx, dz) {
-      const l = Math.hypot(dx, dz); if (!l || field.rollRest > 0 || field.phase !== 'play') return false;
-      field.rolling = ROLL.time; field.rollRest = ROLL.time + ROLL.rest; field.rollX = dx / l; field.rollZ = dz / l; field.stats.rolls++; say('roll'); return true;
+    // 피하기. rich: 블링크를 쓸 마력이 있는가, to(ux, uz): 건너갈 곳을 찾는 함수
+    function dodge(dx, dz, rich, to) {
+      const l = Math.hypot(dx, dz); if (!l || field.dodgeRest > 0 || field.phase !== 'play') return null;
+      let ux = dx / l, uz = dz / l, go = rich ? to(ux, uz) : null; const K = rich ? BLINK : STEP, all = field.slowRest > 0 ? [] : threats(SLOW.within), by = all[0] || null;
+      const body = all.find(a => a.kind === 'fox' || a.kind === 'horn' || a.kind === 'giant' && a.move === 'charge'), near = !!body && ux * (body.x - me.x) + uz * (body.z - me.z) > 0;
+      if (near) { const [x, z] = around(body, ux, uz, rich ? go && go.d || BLINK.dist : 0); if (x !== ux || z !== uz) { const g2 = rich ? to(x, z) : null; if (!g2 || !(g2.d < 1)) { ux = x; uz = z; go = g2; } } }
+      const out = { kind: rich ? 'blink' : 'step', ux, uz, perfect: !!by, by, to: go };
+      field.safe = K.safe; field.dodgeRest = field.dodgeFull = K.rest; field.stats[rich ? 'blinks' : 'steps']++; if (!rich) { field.dash = STEP.time; field.dashX = ux; field.dashZ = uz; }
+      for (const a of all) Object.assign(a.swing = a.swing || {}, { missed: true, near: near && a === body, ux, uz });
+      if (by) { field.slow = SLOW.time; field.slowRest = SLOW.rest; field.stats.perfect++; }
+      say('dodge', out); return out;
     }
-    function pushOf() { if (field.rolling <= 0) return null; const v = ROLL.dist / ROLL.time * (0.5 + field.rolling / ROLL.time); return [field.rollX * v, field.rollZ * v]; }
+    // 짧은 회피로 이번 dt 동안 움직일 빠르기. 처음이 빠르고, 어떤 간격으로 나눠도 모두 더하면 STEP.dist이다
+    function pushOf(dt) { if (field.dash <= 0) return null; const at = (t) => { const u = Math.max(0, t) / STEP.time; return STEP.dist * (u + u * u) / 2; }, v = dt > 0 ? (at(field.dash) - at(field.dash - dt)) / dt : STEP.dist / STEP.time; return [field.dashX * v, field.dashZ * v]; }
+    function threat(within) { return threats(within)[0] || null; }
+    // within초 안에 나에게 닿을 공격들. 지금의 움직임을 그대로 앞당겨 본다
+    function threats(within) {
+      const out = [];
+      const far = (x, z) => Math.hypot(me.x - x, me.z - z), soon = (test) => { for (let i = 0; i <= 12; i++) { const t = within * i / 12; if (t >= field.hurtRest && test(t)) return true; } return false; };
+      const run1 = (f, v0, up, t) => { const v = KINDS[f.kind].dash * slow(f), k = Math.min(t, (1 - v0) / up), d = v * (v0 * k + up * k * k / 2 + Math.max(0, t - k)); return far(f.x + Math.sin(f.face) * d, f.z + Math.cos(f.face) * d); };
+      for (const p of field.packs) for (const f of p.foes) {
+        if (f.dead || f.daze > 0 || missed(f)) continue; const k = KINDS[f.kind], wait = f.act === 'windup' ? k.windup * (f.rage ? 0.78 : 1) * (f.move === 'throw' ? 1.1 : 1) - f.t : 0; let hit = null;
+        if (f.kind === 'fox' && (f.act === 'leap' && !f.bit || f.act === 'windup' && f.ax !== undefined)) { const sx = f.act === 'leap' ? f.sx : f.x, sz = f.act === 'leap' ? f.sz : f.z, was = f.act === 'leap' ? f.t : -wait; hit = (t) => { const s = (was + t) / k.air; return s >= 0 && s < 1 && far(mix(sx, f.ax, s), mix(sz, f.az, s)) < k.reach && Math.abs(me.y - (f.floor || 0) - Math.sin(Math.PI * s) * 1.25) < 1.5; }; }
+        else if (f.kind === 'horn' && (f.act === 'dash' && !f.bit || f.act === 'windup')) { const v0 = f.act === 'dash' ? Math.min(1, 0.5 + f.t * 4) : 0.5; hit = (t) => t >= wait && me.y - f.y < 1.3 && run1(f, v0, 4, t - wait) < k.reach + BODY.r; }
+        else if (f.kind === 'giant' && f.act === 'windup' && f.move === 'slam') hit = (t) => t >= wait && me.y < 1.2 && far(f.ax, f.az) < k.slam + BODY.r;
+        else if (f.kind === 'giant' && (f.act === 'dash' && !f.bit || f.act === 'windup' && f.move === 'charge')) { const v0 = f.act === 'dash' ? Math.min(1, 0.35 + f.t * 1.6) : 0.35; hit = (t) => t >= wait && run1(f, v0, 1.6, t - wait) < k.radius + BODY.r + 0.7; }
+        if (hit && soon(hit)) out.push(f);
+      }
+      for (const s of field.shots) {
+        if (missed(s)) continue;
+        if (s.kind === 'ring') { if (!s.hit && me.y < 0.45 && s.r - 0.3 <= far(s.x, s.z) && soon((t) => s.r + s.grow * t + 0.3 >= far(s.x, s.z) && s.r + s.grow * t < s.end)) out.push(s); }
+        else if (s.kind === 'rock') { if (s.life <= within && s.life >= field.hurtRest && me.y < 1.2 && far(s.tx, s.tz) < s.boom + BODY.r) out.push(s); }
+        else if (soon((t) => { const y = s.y + s.vy * t; return Math.hypot(far(s.x + s.vx * t, s.z + s.vz * t), clamp(y, me.y, me.y + BODY.h) - y) < s.r + BODY.r; })) out.push(s);
+      }
+      return out;
+    }
     return field;
   }
 
-  return { CELL, BOUNDS, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, ROLL, HERO, START, MANA,
-    rng, noise, edge, lakeAt, groundY, toLine, pathD, pieces, scenery, solids, slide, trace, sight, createField };
+  return { CELL, BOUNDS, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
+    rng, noise, edge, lakeAt, groundY, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
 });

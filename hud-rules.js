@@ -1,0 +1,92 @@
+/* 들판의 단추와 표시: 자리와 테두리의 셈만 한다 (화면이 필요 없다. 시험은 docs/hud.test.js)
+   테두리의 모양이 마법의 형태이고, 안의 그림과 색이 속성이다. 알돌이 고른 "테두리로 구분하기" 시안을 따른다 */
+(function (root) {
+  'use strict';
+  const DOT = 1.5, PAD = 5; // 도트 하나의 크기(px), 단추 둘레에 남기는 도트 수 (그림자와 고른 테의 빛)
+  const SIZE = { cast: 76, blink: 56, jump: 52, slot: 48, pause: 44, row: 44 };
+  /* ---------------- 테두리 모양. 단추의 반지름을 1로 본 자리(x 오른쪽, y 아래)가 안쪽인가 ---------------- */
+  const SHAPE = {
+    bolt: (x, y) => x * x + y * y <= 0.93, // 탄: 원
+    blade: (x, y) => { const s = 0.84, r = 1.02; if (Math.abs(x) > s || Math.abs(y) > s) return false; const a = x < 0 && y < 0 ? [-x, -y] : x > 0 && y > 0 ? [x, y] : null; if (!a) return true; const u = a[0] - (s - r), v = a[1] - (s - r); return u < 0 || v < 0 || u * u + v * v <= r * r; }, // 칼날: 마주 보는 두 모서리만 둥글다
+    whirl: (x, y) => { const r = Math.hypot(x, y), t = (Math.atan2(y, x) / 6.2832 * 6 + r * 0.5 + 9.15) % 1; return r <= 0.82 + 0.25 * t * t; }, // 회오리: 여섯 톱니
+    erupt: (x, y) => { const a = Math.abs(x); if (y > 0.86 || a > 0.9 || (y > 0.62 && a > 0.9 - (y - 0.62) * 0.7)) return false; return y >= -1.12 + a * 1.18 || y > -0.06; }, // 솟음: 아래는 평평하고 위가 뾰족하다
+    cleave: (x, y) => { const n = (x - y) / 1.4142; if (Math.abs(n) < 0.05) return false; const o = n > 0 ? 0.09 : -0.09, u = x - o, v = y - o; return u * u + v * v <= 0.88; }, // 가르기: 비스듬한 금
+    empty: (x, y) => x * x + y * y <= 0.8, // 빈 칸: 조금 작은 원
+  };
+  // 테두리를 아직 못 외운 사람을 위한 작은 표시. 원은 표시가 없는 것이 표시다
+  const GLYPH = {
+    blade: ['.....##', '....###', '...###.', '.####..', '###....', '#......'],
+    whirl: ['.#####.', '#.....#', '#.###.#', '#.#.#.#', '#.##..#', '#....#.', '.####..'],
+    erupt: ['...#...', '...#...', '..###..', '..###..', '.#####.', '#.###.#', '##...##'],
+  };
+  const DIGIT = { 1: ['.#.', '##.', '.#.', '.#.', '###'], 2: ['##.', '..#', '.#.', '#..', '###'], 3: ['##.', '..#', '.#.', '..#', '##.'], 4: ['#.#', '#.#', '###', '..#', '..#'] };
+  /* 손으로 찍은 그림. 글자마다 색이 다르다 (HUD.INK 참고) */
+  const ART = {
+    blink: ['..............', 'd...m....w....', 'dd..mm...ww...', '.dd..mm...ww..', '..dd..mm...ww.', '...dd..mm...ww', '..dd..mm...ww.', '.dd..mm...ww..', 'dd..mm...ww...', 'd...m....w....', '..............'],
+    step: ['......g....', '......gg...', '......ggg..', 'gggggggggg.', 'ggggggggggg', 'gggggggggg.', '......ggg..', '......gg...', '......g....'],
+    jump: ['.....w.....', '....www....', '...wwwww...', '..wwwwwww..', '.wwwwwwwww.', '....www....', '....www....', '....www....', '...........', '..mm...mm..', '.dd.....dd.'],
+    eye: ['.....wwwwwww.....', '...ww.......ww...', '.ww....mmm....ww.', 'w.....mdddm.....w', 'w.....mdwdm.....w', '.ww....mmm....ww.', '...ww.......ww...', '.....wwwwwww.....'],
+    pause: ['ww..ww', 'ww..ww', 'ww..ww', 'ww..ww', 'ww..ww', 'ww..ww', 'ww..ww', 'ww..ww'],
+    heart: ['.rr.rr.', 'rprrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
+    drop: ['...b...', '..bbb..', '..bbb..', '.bcbbb.', '.bbbbb.', '..bbb..'],
+  };
+  /* ---------------- 테두리 단추 하나를 도트로 찍는다 ---------------- */
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+  const GOLD = ['#fff0c4', '#e3ac4e', '#83541f'].map(hex), DIM = ['#e2bd7c', '#a77c42', '#5a3b1f'].map(hex), INK = hex('#150a05'), LINE = hex('#1d0f08'), WHITE = [255, 255, 255];
+  const dots = (px) => Math.round(px / DOT);
+  // n: 단추의 지름(도트). 돌려주는 것: 한 변 W의 색(rgba), 안쪽(face)과 테(rim)의 자리
+  function plate(form, n, o) {
+    const W = n + PAD * 2, c = PAD + n / 2, r = n / 2, S = SHAPE[form], inside = new Uint8Array(W * W), edge = [], rgba = new Uint8ClampedArray(W * W * 4), face = new Uint8Array(W * W), rim = new Uint8Array(W * W), base = hex(o.base), deep = hex(o.deep), metal = o.dim ? DIM : GOLD, body = o.body === undefined ? 1 : o.body;
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) inside[j * W + i] = S((i + 0.5 - c) / r, (j + 0.5 - c) / r) ? 1 : 0;
+    const at = (i, j) => i >= 0 && j >= 0 && i < W && j < W && inside[j * W + i] === 1;
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) if (at(i, j) && !(at(i - 1, j) && at(i + 1, j) && at(i, j - 1) && at(i, j + 1))) edge.push(i, j);
+    const put = (k, col, a) => { rgba[k * 4] = col[0]; rgba[k * 4 + 1] = col[1]; rgba[k * 4 + 2] = col[2]; rgba[k * 4 + 3] = a * 255; };
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      const k = j * W + i; let D = 1e9, ei = 0, ej = 0; for (let e = 0; e < edge.length; e += 2) { const d = Math.hypot(edge[e] - i, edge[e + 1] - j); if (d < D) { D = d; ei = edge[e]; ej = edge[e + 1]; } }
+      if (!inside[k]) { // 바깥: 고른 칸은 속성 색으로 빛나고, 아니면 아래로 그림자만 진다
+        if (o.on && D < 1.5) put(k, mix(base, WHITE, 0.55), 1); else if (o.on && D < 2.9) put(k, base, 0.55); else if (at(i, j - 2) || at(i, j - 1)) put(k, [8, 4, 2], 0.5); continue;
+      }
+      D += 1; const x = (i + 0.5 - c) / r, y = (j + 0.5 - c) / r, a = D > 1 ? Math.atan2(ej - j, ei - i) : Math.atan2(y, x), lit = -(Math.cos(a) * 0.55 + Math.sin(a) * 0.83), grain = ((i * 7 + j * 13 + (i * j) % 5) % 6) / 6 - 0.4;
+      if (D < 1.9) put(k, INK, 1);
+      else if (D < 4) { const l = lit + grain * 0.35; put(k, o.on ? mix(base, l > 0 ? [255, 250, 235] : [30, 12, 5], Math.min(0.6, Math.abs(l) * 0.6)) : metal[l > 0.45 ? 0 : l > -0.3 ? 1 : 2], 1); rim[k] = 1; }
+      else if (D < 5) put(k, LINE, 1);
+      else { face[k] = 1; const g = Math.max(0, 1 - Math.hypot(x, y + 0.12) * 1.5); put(k, mix(mix(deep, base, (o.on ? 0.16 : 0.06) + g * (o.on ? 0.5 : 0.42)), [8, 4, 3], (D < 6.6 && y < 0 ? 0.45 : 0) + (grain > 0.3 ? 0.07 : 0)), body); }
+    }
+    return { W, rgba, face, rim, inside };
+  }
+  // 위에서 시계 방향으로 도는 각 (0~1). 재사용 시간의 부채꼴과 테의 게이지가 쓴다
+  const turn = (i, j, W) => { const a = Math.atan2(i + 0.5 - W / 2, W / 2 - j - 0.5) / (Math.PI * 2); return a < 0 ? a + 1 : a; };
+
+  /* ---------------- 자리 ---------------- */
+  // 시전 단추 둘레의 자리: [도, 반지름]. 각은 오른쪽이 0, 위가 90
+  const polar = (c, deg, r) => ({ x: Math.round(c.x + Math.cos(deg * Math.PI / 180) * r), y: Math.round(c.y - Math.sin(deg * Math.PI / 180) * r) });
+  const ARC = [184.5, 160, 134.5, 110, 86]; // 마법 1~4, 가르기
+  function layout(w, h, safe, o) {
+    const S = { t: 0, r: 0, b: 0, l: 0, ...(safe || {}) }, left = !!(o && o.left), wide = w > h, tiny = w <= 339 || h <= 340, gap = tiny ? 9 : 11, sl = left ? S.r : S.l, sr = left ? S.l : S.r;
+    const lift = wide ? 12 : tiny ? 10 : h < 760 ? 14 : 20, side = wide ? 14 : 12, C = { x: w - sr - side - SIZE.cast / 2, y: h - S.b - lift - SIZE.cast / 2 }, R = tiny ? 136 : 140, disc = (p, d) => ({ x: p.x, y: p.y, d });
+    const L = { w, h, left, wide, tiny, cast: disc(C, SIZE.cast), blink: disc(polar(C, 190, SIZE.cast / 2 + SIZE.blink / 2 + gap), SIZE.blink), jump: disc(polar(C, 90, SIZE.cast / 2 + SIZE.jump / 2 + gap), SIZE.jump), slots: ARC.map(a => disc(polar(C, a, R), SIZE.slot)) };
+    const arcLeft = L.slots[0].x - SIZE.slot / 2, arcTop = L.slots[4].y - SIZE.slot / 2, want = wide ? (h <= 340 ? 96 : 108) : 120, room = arcLeft - 10 - sl, m = Math.max(4, Math.min(14, room - 96)), joy = Math.max(96, Math.min(want, room - m));
+    L.joy = disc({ x: sl + m + joy / 2, y: h - S.b - (wide ? 16 : lift + 8) - joy / 2 }, joy);
+    /* 윗줄: 한 줄 44px. 왼쪽 위 그 아래는 다음 단계의 미니맵 자리로 비워 둔다 */
+    const top = S.t + 8, H = SIZE.row, pause = { x: w - S.r - 8 - SIZE.pause, y: top, w: SIZE.pause, h: H }, tight = !wide || w < 640, goods = { w: tight ? 76 : 172, h: H, y: top }; goods.x = pause.x - 6 - goods.w; const stat = { x: S.l + 8, y: top, w: wide ? Math.min(210, w * 0.28 | 0) : w <= 339 ? 112 : w <= 375 ? 126 : 146, h: H };
+    const gapL = stat.x + stat.w + 6, gapR = goods.x - 6, nameW = Math.min(wide ? 132 : 116, gapR - gapL); L.top = { stat, goods, pause, tight, name: { x: gapR - nameW, y: top, w: nameW, h: H } };
+    const map = wide ? 104 : 88, under = top + H + 8; L.map = { x: S.l + 8, y: under, w: map, h: map };
+    /* 엄지가 닿은 곳이 조이스틱의 가운데가 되는 자리 */
+    const zoneTop = Math.round(Math.max(wide ? under + map + 8 : h * 0.6, h * 0.5)); L.zone = { x: 0, y: zoneTop, w: Math.round(Math.min(arcLeft - gap, wide ? w * 0.42 : w)), h: h - zoneTop };
+    /* 공방 열기와 마법 이름 */
+    const mid = Math.round((L.joy.x + joy / 2 + arcLeft) / 2);
+    L.act = wide ? { x: mid, y: h - S.b - 12 - 44, at: 'mid' } : { x: sl + 14, y: Math.round(h / 2 + 50), at: 'start' };
+    L.tag = wide ? { x: mid, y: h - S.b - 14 - 34, up: 52, at: 'mid' } : { x: w - sr - side, y: arcTop - 44 >= h / 2 + 32 ? arcTop - 44 : Math.round(h / 2 - 78), up: 0, at: 'end' };
+    /* 왼손잡이: 손으로 누르는 것과 그 옆의 것만 뒤집는다. 읽는 윗줄은 그대로 둔다. 미니맵 자리는 단추의 반대쪽으로 간다 */
+    if (left) {
+      for (const d of [L.cast, L.blink, L.jump, L.joy, ...L.slots]) d.x = w - d.x; L.zone.x = w - L.zone.w; L.act.x = w - L.act.x; L.tag.x = w - L.tag.x; if (L.act.at === 'start') L.act.at = 'end'; if (L.tag.at === 'end') L.tag.at = 'start'; if (wide) L.map.x = w - S.r - 8 - map;
+    }
+    const seat = L.map.x < w / 2 ? L.map.x + map + 8 : L.map.x - 8; if (wide) { // 우두머리 체력은 가운데에. 낮은 화면에서는 미니맵 자리와 부채꼴 사이로 좁힌다
+      let lo = Math.max(S.l + 8, L.map.x < w / 2 ? L.map.x + map + 10 : 0), hi = Math.min(w - S.r - 8, L.map.x < w / 2 ? w : L.map.x - 10); for (const d of [...L.slots, L.jump]) if (d.y - d.d / 2 < under + 40 + 8) { if (left) lo = Math.max(lo, d.x + d.d / 2 + 10); else hi = Math.min(hi, d.x - d.d / 2 - 10); }
+      const half = Math.min(190, w / 2 - lo, hi - w / 2); L.boss = half > 100 ? { x: Math.round(w / 2 - half), w: Math.round(half * 2), y: under, h: 40 } : { x: lo, w: Math.min(380, hi - lo), y: under, h: 40 };
+    } else L.boss = { x: seat, w: w - S.r - 8 - seat, y: under, h: 44 }; if (!wide && L.map.x > w / 2) { L.boss.x = S.l + 8; L.boss.w = L.map.x - 16 - S.l; }
+    L.under = top + H; L.say = wide ? { x: Math.round(L.boss.x + L.boss.w / 2), y: under, w: L.boss.w } : { x: Math.round(w / 2), y: under + map + 10, w: w - 24 }; return L; // 가로에서 알림은 우두머리 체력 자리를 잠깐 덮는다. 더 내려오면 조준점을 가린다
+  }
+  const api = { DOT, PAD, SIZE, SHAPE, GLYPH, DIGIT, ART, ARC, dots, plate, turn, layout };
+  root.HudRules = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
