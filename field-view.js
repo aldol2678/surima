@@ -195,7 +195,8 @@
       const off = _a.z > 1 || Math.abs(_a.x) > 1.05, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : ''); if (off) continue;
       width(p.bar, clamp(f.hp / f.max, 0, 1) * 100); p.el.style.transform = 'translate(' + ((_a.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - _a.y) / 2 * H).toFixed(1) + 'px) translate(-50%,-100%) scale(' + k.toFixed(2) + ')';
     }
-    const b = field.boss, on = !!b && !b.dead && b.act !== 'idle' && b.act !== 'back'; ui.boss.classList.toggle('on', on); if (on) { width(ui.bossBar, b.hp / b.max * 100); width(ui.bossLag, b.hp / b.max * 100); ui.boss.classList.toggle('weak', b.act === 'stun'); setText(ui.bossNote, b.act === 'stun' ? '비틀거린다! 피해 ×' + F.WEAK : b.rage ? '성났다' : ''); }
+    // 이름이 크게 뜨는 동안에는 체력 띠를 미뤄 둔다. 낮은 가로 화면에서 겹친다
+    const b = field.boss, on = !!b && !b.dead && b.act !== 'idle' && b.act !== 'back'; ui.boss.classList.toggle('on', on && !(big && titleT > 0)); if (on) { width(ui.bossBar, b.hp / b.max * 100); width(ui.bossLag, b.hp / b.max * 100); ui.boss.classList.toggle('weak', b.act === 'stun'); setText(ui.bossNote, b.act === 'stun' ? '비틀거린다! 피해 ×' + F.WEAK : b.rage ? '성났다' : ''); }
     for (const m of set.signs) { const d = Math.hypot(m.x - player.pos.x, m.z - player.pos.z), show = d > 42 && playing && field.calm > 1 && titleT <= 0; _a.set(m.x, m.y, m.z).project(camera); const see = show && _a.z < 1 && Math.abs(_a.x) < 0.94 && Math.abs(_a.y) < 0.9; if (see !== m.see) { m.see = see; m.el.classList.toggle('on', see); } if (see) { setText(m.far, Math.round(d) + 'm'); m.el.style.transform = 'translate(' + ((_a.x + 1) / 2 * W).toFixed(1) + 'px,' + Math.max(HUD.under + 44, (1 - _a.y) / 2 * H).toFixed(1) + 'px) translate(-50%,-100%)'; } }
   }
 
@@ -456,6 +457,7 @@
   }
   let wasAt = null, stepK = 0;
   view.camera = (dt) => {
+    if (!ctl.shake && shake > 0) { shake = 0; camera.position.copy(player.pos); camera.rotation.z = 0; } // 본체가 이미 흔든 것까지 되돌린다
     const P = player.pos, sx = camera.position.x - P.x, sy = camera.position.y - P.y, sz = camera.position.z - P.z, tilt = camera.rotation.z; if (dt > 0) frameT = mix(frameT, clamp(dt, 0.005, 0.05), 0.2); // sx·sy·sz: 본체가 더한 흔들림
     eyeY *= Math.max(0, 1 - dt * 14); const jump = !wasAt || Math.hypot(P.x - wasAt[0], P.z - wasAt[1]) > 4; set.dip = mix(jump ? 0 : set.dip || 0, Math.min(0, F.groundY(P.x, P.z)) * 0.8 * clamp(1 - feet() * 3, 0, 1), jump ? 1 : Math.min(1, dt * 7)); wasAt = [P.x, P.z];
     const frozen = cleave.on || cleave.fire; if (dt > 0 && playing && !frozen && K.hold <= 0) assist(dt); const still = frozen || K.hold > 0 || (!playing && field.phase === 'play' && started), h = heroAt(); if (jump) HV.reset(h.x, h.y, h.z, h.yaw); HV.step(still ? 0 : dt, h); if (HV.state.stepped && player.onGround && playing) footstep();
@@ -507,12 +509,12 @@
   }
   /* ---------------- 옷 색: 멈춤 화면에서 고른다 ---------------- */
   const DYE_KEY = 'wizard-sandbox:hero:v1', css = (c) => 'rgb(' + c.map(v => Math.round(255 * Math.min(1, 1.055 * Math.pow(Math.min(1, v * 1.5), 1 / 2.4) - 0.055))).join() + ')';
-  // 들판의 조작 설정도 같은 자리에 함께 적는다. slow: 딱 맞춰 피했을 때의 느린 순간, help: 폰의 조준 도움, left: 왼손잡이 배치
-  const ctl = view.ctl = { slow: true, help: true, left: false }, CTL = { slow: ['느린 순간', '딱 맞춰 피했을 때'], help: ['조준 도움', '적과 기둥에 붙는다'], left: ['왼손잡이', '단추를 뒤집는다'] };
+  // 들판의 조작 설정도 같은 자리에 함께 적는다. slow: 딱 맞춰 피했을 때의 느린 순간, shake: 화면 흔들림, help: 폰의 조준 도움, left: 왼손잡이 배치
+  const ctl = view.ctl = { slow: true, shake: true, help: true, left: false }, CTL = { slow: ['느린 순간', '딱 맞춰 피했을 때'], shake: ['화면 흔들림', '터지고 무너질 때'], help: ['조준 도움', '적과 기둥에 붙는다'], left: ['왼손잡이', '단추를 뒤집는다'] };
   const keep = () => { try { localStorage.setItem(DYE_KEY, JSON.stringify({ v: 1, dye: HV.dyeName, ctl })); } catch (e) {} };
   function dyes() {
     let saved = null; try { saved = JSON.parse(localStorage.getItem(DYE_KEY)); } catch (e) {} HV.dye(saved && saved.dye); for (const k in ctl) if (saved && saved.ctl && typeof saved.ctl[k] === 'boolean') ctl[k] = saved.ctl[k];
-    const g = document.createElement('div'); g.id = 'hero-dyes'; g.innerHTML = '<b>옷 색</b><div role="group" aria-label="옷 색">' + Object.entries(H.DYES).map(([k, d]) => '<button type="button" data-dye="' + k + '" title="' + d.name + '" aria-label="' + d.name + '" style="--a:' + css(d.robe) + ';--b:' + css(d.trim) + ';--c:' + css(d.cape) + '"></button>').join('') + '</div><b>조작</b><div role="group" aria-label="조작">' + Object.keys(CTL).filter(k => k === 'slow' || IS_TOUCH).map(k => '<button type="button" class="ctl" data-ctl="' + k + '">' + CTL[k][0] + '<small>' + CTL[k][1] + '</small><em></em></button>').join('') + '</div>';
+    const g = document.createElement('div'); g.id = 'hero-dyes'; g.innerHTML = '<b>옷 색</b><div role="group" aria-label="옷 색">' + Object.entries(H.DYES).map(([k, d]) => '<button type="button" data-dye="' + k + '" title="' + d.name + '" aria-label="' + d.name + '" style="--a:' + css(d.robe) + ';--b:' + css(d.trim) + ';--c:' + css(d.cape) + '"></button>').join('') + '</div><b>조작</b><div role="group" aria-label="조작">' + Object.keys(CTL).filter(k => k === 'slow' || k === 'shake' || IS_TOUCH).map(k => '<button type="button" class="ctl" data-ctl="' + k + '">' + CTL[k][0] + '<small>' + CTL[k][1] + '</small><em></em></button>').join('') + '</div>';
     const at = document.getElementById('gfx-pause-btn'); at.parentNode.insertBefore(g, at.nextSibling); const paint = () => { for (const b of g.querySelectorAll('button')) { const c = b.dataset.ctl; b.setAttribute('aria-pressed', c ? ctl[c] : b.dataset.dye === HV.dyeName); if (c) b.lastChild.textContent = ctl[c] ? '켬' : '끔'; } }; paint();
     g.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.ctl) { ctl[b.dataset.ctl] = !ctl[b.dataset.ctl]; if (b.dataset.ctl === 'left') HUD.place(); } else HV.dye(b.dataset.dye); keep(); paint(); });
   }
