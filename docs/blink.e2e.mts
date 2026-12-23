@@ -1,7 +1,8 @@
-'use strict';
-/* 블링크·짧은 회피·딱 맞춘 회피를 실제 게임 페이지에서 확인한다: node docs/blink.e2e.js [이름 일부]
+/* 블링크·짧은 회피·딱 맞춘 회피를 실제 게임 페이지에서 확인한다: node docs/blink.e2e.mts [이름 일부]
  * 시간은 시험용 시계로 돈다. */
-const assert = require('node:assert'), B = require('./invasion.bot.js'), only = process.argv[2] || '';
+import assert from 'node:assert';
+import B from './invasion.bot.js';
+const pick = process.argv[2] || '';
 const tests = [], test = (name, opt, f) => tests.push([name, opt, f]), PHONE = { v: 1, preset: 'low' };
 const enter = (p) => p.evaluate(() => {
   canvas.requestPointerLock = () => {}; __seed(11); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
@@ -46,7 +47,7 @@ for (const fps of [60, 30]) test(`무작위 10,000번 블링크: 벽을 뚫거�
 
 test('마력 12를 쓰고, 모으던 것은 절반 남고, 마력이 모자라면 짧은 회피가 나간다', {}, async (p) => {
   await enter(p); const r = await p.evaluate(() => {
-    onlyFoe(); at(1.2, 60, Math.PI, 0); __T.frames(20); const out = {}, P = player.pos; let was = P.clone();
+    onlyFoe(); at(1.2, 60, Math.PI, 0); __T.frames(20); const out: any = {}, P = player.pos; let was = P.clone();
     const go = (ms) => { was = P.clone(); mana = ms; V.field.dodgeRest = 0; const m0 = mana, e = V.roll(); return { kind: e && e.kind, d: Math.hypot(P.x - was.x, P.z - was.z), used: +(m0 - mana).toFixed(2), rest: V.field.dodgeRest, back: (P.x - was.x) * Math.sin(player.yaw) + (P.z - was.z) * Math.cos(player.yaw) }; };
     charging = true; charge = 0.8; out.blink = go(100); out.half = charge; out.again = V.roll(); charging = false; charge = 0; out.edge = go(12).kind; __T.frames(90);
     out.step = go(11.9); __T.frames(30); out.stepped = Math.hypot(P.x - was.x, P.z - was.z); joyVec.x = 1; joyVec.mag = 1; out.side = go(100); joyVec.x = joyVec.mag = 0; out.sideAt = (P.x - was.x) * Math.cos(player.yaw) - (P.z - was.z) * Math.sin(player.yaw);
@@ -57,7 +58,7 @@ test('마력 12를 쓰고, 모으던 것은 절반 남고, 마력이 모자라�
 
 test('적은 뚫고 지나가지만 벽은 못 뚫는다. 적 속에 서지도 않는다', {}, async (p) => {
   await enter(p); const r = await p.evaluate(() => {
-    const out = {}, f = run.foes.find(f => f.kind === 'giant'), k = InvasionRules.KINDS.giant, P = player.pos; run.foes = run.foes.filter(q => q === f || (V.dropFoe(q.id), false)); f.x = 8; f.z = 250; f.act = 'idle'; f.floor = f.y = 0;
+    const out: any = {}, f = run.foes.find(f => f.kind === 'giant'), k = InvasionRules.KINDS.giant, P = player.pos; run.foes = run.foes.filter(q => q === f || (V.dropFoe(q.id), false)); f.x = 8; f.z = 250; f.act = 'idle'; f.floor = f.y = 0;
     const from = (d) => { at(8, 250 + d, 0, 0); ready(); keys.KeyW = true; const e = V.roll(); keys.KeyW = false; return { kind: e.kind, z: P.z - 250, gap: Math.hypot(P.x - f.x, P.z - f.z) - k.radius }; };
     out.through = from(k.radius + 1.2); out.into = from(6); const T = F.TOWER; at(T.x + T.r + 1.6, T.z, 0, 0); player.yaw = Math.PI / 2; ready(); keys.KeyW = true; const e = V.roll(); keys.KeyW = false; __T.frames(20); out.wall = Math.hypot(P.x - T.x, P.z - T.z) - T.r; out.kind = e.kind; out.r = k.radius; return out; });
   assert.equal(r.through.kind, 'blink'); assert.ok(r.through.z < -1, '뚫고 지나가지 못함 ' + JSON.stringify(r)); assert.ok(r.through.gap > 0.3 && r.into.gap > 0.3, '적 속 ' + JSON.stringify(r)); assert.ok(r.wall > 0.3, '망루를 뚫음 ' + JSON.stringify(r));
@@ -65,15 +66,15 @@ test('적은 뚫고 지나가지만 벽은 못 뚫는다. 적 속에 서지도 �
 
 for (const fps of [60, 30]) test(`딱 맞춘 회피: 0.4초 동안 세계만 0.4배로 흐르고 마법은 두 배로 빨리 모인다 (${fps}fps)`, {}, async (p) => {
   await enter(p); const r = await p.evaluate((fps) => {
-    onlyFoe(); const ms = 1000 / fps, out = {}, rock = () => V.field.shots.push({ kind: 'rock', x: player.pos.x, y: 3, z: player.pos.z, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 1, life: 0.15, full: 1, tx: player.pos.x, tz: player.pos.z, boom: 3, who: '시험' }), go = (slow) => {
-      at(1.2, 60, Math.PI, 0); for (let i = 0; i < 90; i++) __frame(ms); V.field.shots.length = 0; ready(); pickCraft(0); craftRest = 0; V.ctl.slow = slow; rock(); const e = V.roll(), t0 = V.field.time, hp = V.field.hp; charging = true; charge = 0; let real = 0, blue = 0; const c1 = []; while (V.field.slow > 0 && real < 2) { __frame(ms); real += ms / 1000; blue = Math.max(blue, +document.getElementById('field-slow').style.opacity || 0); c1.push(charge); } const q = { perfect: e.perfect, real, world: V.field.time - t0, charge, blue, hurt: hp - V.field.hp }; const c0 = charge; for (let i = 0; i < 6; i++) __frame(ms); q.after = (charge - c0) / (6 * ms / 1000); q.during = c0 / real; charging = false; charge = 0; return q; };
+    onlyFoe(); const ms = 1000 / fps, out: any = {}, rock = () => V.field.shots.push({ kind: 'rock', x: player.pos.x, y: 3, z: player.pos.z, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 1, life: 0.15, full: 1, tx: player.pos.x, tz: player.pos.z, boom: 3, who: '시험' }), go = (slow) => {
+      at(1.2, 60, Math.PI, 0); for (let i = 0; i < 90; i++) __frame(ms); V.field.shots.length = 0; ready(); pickCraft(0); craftRest = 0; V.ctl.slow = slow; rock(); const e = V.roll(), t0 = V.field.time, hp = V.field.hp; charging = true; charge = 0; let real = 0, blue = 0; const c1 = []; while (V.field.slow > 0 && real < 2) { __frame(ms); real += ms / 1000; blue = Math.max(blue, +document.getElementById('field-slow').style.opacity || 0); c1.push(charge); } const q: any = { perfect: e.perfect, real, world: V.field.time - t0, charge, blue, hurt: hp - V.field.hp }; const c0 = charge; for (let i = 0; i < 6; i++) __frame(ms); q.after = (charge - c0) / (6 * ms / 1000); q.during = c0 / real; charging = false; charge = 0; return q; };
     out.on = go(true); out.off = go(false); V.ctl.slow = true; return out; }, fps);
   const s = 1 / fps; assert.ok(r.on.perfect && r.off.perfect); assert.ok(Math.abs(r.on.real - 0.4) <= s * 1.5, JSON.stringify(r)); assert.ok(Math.abs(r.on.world / r.on.real - 0.4) < 0.06, '세계의 빠르기 ' + JSON.stringify(r)); assert.ok(r.on.blue > 0.9 && r.off.blue === 0); assert.ok(Math.abs(r.off.world / r.off.real - 1) < 0.06, '껐는데 느려짐'); assert.ok(Math.abs(r.on.during / r.on.after - 2) < 0.15, '모으는 빠르기 ' + JSON.stringify(r)); assert.equal(r.on.hurt, 0);
 });
 
 for (const fps of [60, 30]) test(`딱 맞춰 피한 돌진에는 맞지 않는다: 마력 없이 가만히 선 채로 눌러 뒤로 물러날 때 (${fps}fps)`, { vp: { width: 390, height: 844 }, touch: true, gfx: PHONE }, async (p) => {
   await enter(p); const r = await p.evaluate((fps) => {
-    const ms = 1000 / fps, out = []; for (const [kind, x, z, d] of [['horn', 1.2, 60, 8], ['giant', 1.2, 75, 15]]) for (const wait of [0, 0.07, 0.13]) {
+    const ms = 1000 / fps, out = []; for (const [kind, x, z, d] of [['horn', 1.2, 60, 8], ['giant', 1.2, 75, 15]] as [string, number, number, number][]) for (const wait of [0, 0.07, 0.13]) {
       const f = run.foes.find(q => q.kind === kind && !q.dead); run.foes = run.foes.filter(q => q === f || q.kind === 'giant' || (V.dropFoe(q.id), false)); // 거인은 멀리 제자리에 있다
       at(x, z, Math.PI, 0); f.hx = f.x = x; f.hz = f.z = z - d; f.act = 'chase'; f.t = 0; f.n = 2; f.y = 0; f.daze = 0; V.field.shots.length = 0; ready(); mana = 0; V.field.hp = 100; V.field.hurtRest = 0; joyVec.x = joyVec.y = joyVec.mag = 0; let since = -1, t = 0;
       for (; t < 12; t += ms / 1000) { const by = V.field.threat(0.2); if (by && f.act === 'dash' && since < 0) since = 0; if (since >= wait) break; if (since >= 0) since += ms / 1000; player.yaw = Math.atan2(player.pos.x - f.x, player.pos.z - f.z); mana = 0; __frame(ms); }
@@ -114,7 +115,7 @@ for (const [name, vp, touch] of [['세로 390×844', { width: 390, height: 844 }
 });
 
 (async () => {
-  const s = await B.serve(), list = tests.filter(t => t[0].includes(only)), fails = []; let ok = 0;
+  const s = await B.serve(), list = tests.filter(t => t[0].includes(pick)), fails = []; let ok = 0;
   const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const [name, o, f] = t, at = Date.now(); let p; try { p = await B.open(b, s.url, o); await f(p); assert.equal(await p.evaluate(() => document.getElementById('error-box').textContent), ''); assert.deepEqual(p.logs, []); ok++; console.log('확인  ' + name + '  (' + Math.round((Date.now() - at) / 1000) + '초)'); } catch (e) { fails.push(name); console.log('실패  ' + name + '\n      ' + String(e.stack || e).split('\n').slice(0, 6).join('\n      ')); } if (p) await p.context().close(); } await b.close(); };
   await Promise.all([lane(), lane(), lane()]); s.close(); console.log(ok + '가지 확인' + (fails.length ? ', ' + fails.length + '가지 실패' : '')); process.exit(fails.length ? 1 : 0);
 })();
