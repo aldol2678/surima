@@ -17,7 +17,7 @@ const WASM = /(data:application\/octet-stream;base64,)([A-Za-z0-9+/=]+)/g, JS = 
 const SCRIPTS = { 'wasm-core.js': 'root.HouseWasmCore = api', 'invasion-rules.js': 'root.InvasionRules = api', 'workshop-rules.js': 'root.WorkshopRules = api',
   'dungeon-rules.js': 'root.DungeonRules = api', 'dungeon-view.js': 'root.DungeonView = view',
   'hero-rules.js': 'root.HeroRules = api', 'hero-motion.js': 'root.HeroMotion = {', 'hero-view.js': 'root.HeroView = view',
-  'field-rules.js': 'root.FieldRules = api', 'field-land.js': 'root.FieldLand = land', 'field-view.js': 'root.FieldView = view' };
+  'field-rules.js': 'root.FieldRules = api', 'field-land.js': 'root.FieldLand = land', 'hud-rules.js': 'root.HudRules = api', 'hud-view.js': 'view = root.HUD = {', 'field-view.js': 'root.FieldView = view' };
 const nameOf = (b64) => { const b = Buffer.from(b64, 'base64'); return Object.keys(SCRIPTS).find(f => b.includes(SCRIPTS[f])); };
 let html = fs.readFileSync(at('index.html'), 'utf8');
 if (!CHECK) {

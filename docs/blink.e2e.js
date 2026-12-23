@@ -7,7 +7,7 @@ const enter = (p) => p.evaluate(() => {
   canvas.requestPointerLock = () => {}; __seed(11); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   window.F = FieldRules; window.V = FieldView; window.HV = HeroView; __T.frames(5);
   window.at = (x, z, yaw, pitch) => { player.pos.set(x, F.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); if (yaw !== undefined) player.yaw = yaw; if (pitch !== undefined) player.pitch = pitch; };
-  window.clearFoes = () => { run.foes = run.foes.filter(f => (V.dropFoe(f.id), false)); };
+  window.onlyFoe = () => { run.foes = run.foes.filter(f => (V.dropFoe(f.id), false)); };
   window.ready = () => { V.field.dodgeRest = 0; V.field.slowRest = 0; mana = 100; };
   // 서 있는 자리가 온전한가. 막힌 것 속이면 이름을 돌려준다
   window.stuck = () => { const P = player.pos, y = P.y - 1.7; if (![P.x, P.y, P.z].every(Number.isFinite)) return '수가 아님'; if (F.edge(P.x, P.z) > 0) return '구역 밖'; if (F.slide(P.x, P.z, 0.3, y).bump) return '나무·바위 속'; if (pieces.length && physEngine.walk(P.x, y, P.z, 0, 0, 0, 0.3, 1.7, 0.45)[4]) return '조각 속'; return ''; };
@@ -19,7 +19,7 @@ for (const fps of [60, 30]) test(`무작위 10,000번 블링크: 벽을 뚫거�
   await enter(p); const sum = { n: 0, far: 0, step: 0, over: 0, air: 0, d: 0, bad: [], least: 9 };
   for (let part = 0; part < 10; part++) {
     const r = await p.evaluate(([fps, part]) => {
-      const R = F.rng(part * 77 + fps), dt = 1 / fps, T = F.TOWER, bad = [], o = { n: 0, far: 0, step: 0, over: 0, air: 0, d: 0, least: 9 }; clearFoes(); shake = 0;
+      const R = F.rng(part * 77 + fps), dt = 1 / fps, T = F.TOWER, bad = [], o = { n: 0, far: 0, step: 0, over: 0, air: 0, d: 0, least: 9 }; onlyFoe(); shake = 0;
       const spots = [[T.x, T.z, T.r + 6], [F.MARKS.ruin.x, F.MARKS.ruin.z, 14], [F.MARKS.ring.x, F.MARKS.ring.z, 18], [F.TREE.x, F.TREE.z, 12], [13, 95, 9], [0, -6, 16], [2, 33, 10], [40, 150, 20], [-20, 128, 20], [1.2, 60, 12]];
       const [sx, sz, sr] = spots[part]; at(sx, sz); __T.frames(8); if (part % 2) { const q = pieces.filter(p => p.state === 'static' && p.pos.y < 3); for (let i = 0; i < 3 && q.length; i++) { const w = q[R() * q.length | 0]; physEngine.damageSphere(w.pos.x, w.pos.y, w.pos.z, 2.5, 400, 9, false); } __T.frames(150); } const want = ['ruin', 'ruin', 'ring', 'tree', 'camp', 'village', 'village', null, null, null][part]; for (let i = 0; i < 60 && want && V.awake !== want; i++) __T.frames(20); if (want && V.awake !== want) bad.push(['물건이 깨지 않음', V.awake]);
       const put = () => { for (let k = 0; k < 400; k++) { const x = sx + (R() - 0.5) * 2 * sr, z = sz + (R() - 0.5) * 2 * sr; if (F.edge(x, z) > -0.5) continue; const s = F.slide(x, z, 0.35); if (s.bump && F.slide(s.x, s.z, 0.35).bump) continue; at(s.x, s.z); if (!stuck() && ways() > 1) return true; } return false; };
@@ -46,7 +46,7 @@ for (const fps of [60, 30]) test(`무작위 10,000번 블링크: 벽을 뚫거�
 
 test('마력 12를 쓰고, 모으던 것은 절반 남고, 마력이 모자라면 짧은 회피가 나간다', {}, async (p) => {
   await enter(p); const r = await p.evaluate(() => {
-    clearFoes(); at(1.2, 60, Math.PI, 0); __T.frames(20); const out = {}, P = player.pos; let was = P.clone();
+    onlyFoe(); at(1.2, 60, Math.PI, 0); __T.frames(20); const out = {}, P = player.pos; let was = P.clone();
     const go = (ms) => { was = P.clone(); mana = ms; V.field.dodgeRest = 0; const m0 = mana, e = V.roll(); return { kind: e && e.kind, d: Math.hypot(P.x - was.x, P.z - was.z), used: +(m0 - mana).toFixed(2), rest: V.field.dodgeRest, back: (P.x - was.x) * Math.sin(player.yaw) + (P.z - was.z) * Math.cos(player.yaw) }; };
     charging = true; charge = 0.8; out.blink = go(100); out.half = charge; out.again = V.roll(); charging = false; charge = 0; out.edge = go(12).kind; __T.frames(90);
     out.step = go(11.9); __T.frames(30); out.stepped = Math.hypot(P.x - was.x, P.z - was.z); joyVec.x = 1; joyVec.mag = 1; out.side = go(100); joyVec.x = joyVec.mag = 0; out.sideAt = (P.x - was.x) * Math.cos(player.yaw) - (P.z - was.z) * Math.sin(player.yaw);
@@ -65,14 +65,14 @@ test('적은 뚫고 지나가지만 벽은 못 뚫는다. 적 속에 서지도 �
 
 for (const fps of [60, 30]) test(`딱 맞춘 회피: 0.4초 동안 세계만 0.4배로 흐르고 마법은 두 배로 빨리 모인다 (${fps}fps)`, {}, async (p) => {
   await enter(p); const r = await p.evaluate((fps) => {
-    clearFoes(); const ms = 1000 / fps, out = {}, rock = () => V.field.shots.push({ kind: 'rock', x: player.pos.x, y: 3, z: player.pos.z, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 1, life: 0.15, full: 1, tx: player.pos.x, tz: player.pos.z, boom: 3, who: '시험' }), go = (slow) => {
+    onlyFoe(); const ms = 1000 / fps, out = {}, rock = () => V.field.shots.push({ kind: 'rock', x: player.pos.x, y: 3, z: player.pos.z, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 1, life: 0.15, full: 1, tx: player.pos.x, tz: player.pos.z, boom: 3, who: '시험' }), go = (slow) => {
       at(1.2, 60, Math.PI, 0); for (let i = 0; i < 90; i++) __frame(ms); V.field.shots.length = 0; ready(); pickCraft(0); craftRest = 0; V.ctl.slow = slow; rock(); const e = V.roll(), t0 = V.field.time, hp = V.field.hp; charging = true; charge = 0; let real = 0, blue = 0; const c1 = []; while (V.field.slow > 0 && real < 2) { __frame(ms); real += ms / 1000; blue = Math.max(blue, +document.getElementById('field-slow').style.opacity || 0); c1.push(charge); } const q = { perfect: e.perfect, real, world: V.field.time - t0, charge, blue, hurt: hp - V.field.hp }; const c0 = charge; for (let i = 0; i < 6; i++) __frame(ms); q.after = (charge - c0) / (6 * ms / 1000); q.during = c0 / real; charging = false; charge = 0; return q; };
     out.on = go(true); out.off = go(false); V.ctl.slow = true; return out; }, fps);
   const s = 1 / fps; assert.ok(r.on.perfect && r.off.perfect); assert.ok(Math.abs(r.on.real - 0.4) <= s * 1.5, JSON.stringify(r)); assert.ok(Math.abs(r.on.world / r.on.real - 0.4) < 0.06, '세계의 빠르기 ' + JSON.stringify(r)); assert.ok(r.on.blue > 0.9 && r.off.blue === 0); assert.ok(Math.abs(r.off.world / r.off.real - 1) < 0.06, '껐는데 느려짐'); assert.ok(Math.abs(r.on.during / r.on.after - 2) < 0.15, '모으는 빠르기 ' + JSON.stringify(r)); assert.equal(r.on.hurt, 0);
 });
 
 for (const [name, vp, touch] of [['세로 390×844', { width: 390, height: 844 }, true], ['PC 1280×720', { width: 1280, height: 720 }, false]]) test(`블링크할 때 카메라가 튀지 않고 0.3초 안에 따라붙는다: ${name}`, { vp, touch, gfx: touch ? PHONE : null }, async (p) => {
-  await enter(p); const r = await p.evaluate(() => { clearFoes(); const out = []; for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) { at(1.2, 60, Math.PI, -0.1); __T.frames(60); ready(); const c = camera.position.clone(), rel = c.clone().sub(player.pos), last = c.clone(); keys[key] = true; V.roll(); keys[key] = false; player.vel.set(0, 0, 0); let most = 0; for (let i = 0; i < 18; i++) { __frame(); most = Math.max(most, camera.position.distanceTo(last)); last.copy(camera.position); } out.push([key, +most.toFixed(2), +camera.position.clone().sub(player.pos).distanceTo(rel).toFixed(2)]); } return out; });
+  await enter(p); const r = await p.evaluate(() => { onlyFoe(); const out = []; for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) { at(1.2, 60, Math.PI, -0.1); __T.frames(60); ready(); const c = camera.position.clone(), rel = c.clone().sub(player.pos), last = c.clone(); keys[key] = true; V.roll(); keys[key] = false; player.vel.set(0, 0, 0); let most = 0; for (let i = 0; i < 18; i++) { __frame(); most = Math.max(most, camera.position.distanceTo(last)); last.copy(camera.position); } out.push([key, +most.toFixed(2), +camera.position.clone().sub(player.pos).distanceTo(rel).toFixed(2)]); } return out; });
   for (const [k, most, off] of r) { assert.ok(most < 1.4, k + ' 한 프레임에 ' + most + ' m'); assert.ok(off < 0.7, k + ' 0.3초 뒤에도 ' + off + ' m 떨어짐'); } console.log(`      ${name}: ` + r.map(q => q[0].slice(3) + ' 최대 ' + q[1] + ' m').join(', '));
 });
 

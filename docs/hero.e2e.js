@@ -68,7 +68,7 @@ test('주인공 모형은 6,000 삼각형 이하이고, 다른 모드에서는 �
 });
 
 test('옷 색: 멈춤 화면에서 고르고, 새로고침해도 남는다. 단추는 44 px 이상이다', { touch: true, gfx: PHONE, vp: { width: 320, height: 568 } }, async (p) => {
-  await enter(p); const r = await p.evaluate(() => { pauseOverlay.classList.remove('hidden'); const b = [...document.querySelectorAll('#hero-dyes button')], q = b.map(e => e.getBoundingClientRect()), out = { n: b.length, small: q.filter(r => r.width < 44 || r.height < 44).length, off: q.filter(r => r.left < 0 || r.right > innerWidth).length }; b[2].click(); out.dye = HV.dyeName; out.saved = localStorage.getItem('wizard-sandbox:hero:v1'); return out; });
+  await enter(p); const r = await p.evaluate(() => { pauseOverlay.classList.remove('hidden'); const b = [...document.querySelectorAll('#hero-dyes button[data-dye]')], q = b.map(e => e.getBoundingClientRect()), out = { n: b.length, small: q.filter(r => r.width < 44 || r.height < 44).length, off: q.filter(r => r.left < 0 || r.right > innerWidth).length }; b[2].click(); out.dye = HV.dyeName; out.saved = localStorage.getItem('wizard-sandbox:hero:v1'); return out; });
   assert.deepEqual([r.n, r.small, r.off, r.dye], [6, 0, 0, 'moss'], JSON.stringify(r)); await p.reload(); await B.wait(p, () => typeof physReady !== 'undefined' && physReady); assert.equal(await p.evaluate(() => { canvas.requestPointerLock = () => {}; enterField(); return HeroView.dyeName; }), 'moss');
 });
 
