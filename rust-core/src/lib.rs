@@ -7,14 +7,15 @@
 //! what the stored baselines pin down. The piece/chunk functions are what the
 //! game runs on; piece `i` is always block `i`.
 //!
-//! ABI version 5: fixed walls, walking bodies and segment tests (nothing happens while there are no walls).
-//! (v4: piece durability and crush damage (off until `tw_durability(1)`), v3: pieces and chunks moved here from index.html, v2: blocks only, v1: the pilot's 12-block tower without rotation.)
+//! ABI version 6: pillars that lean, topple the way they were told and knock each other over (nothing happens while there are none).
+//! (v5: fixed walls, walking bodies and segment tests, v4: piece durability and crush damage (off until `tw_durability(1)`), v3: pieces and chunks moved here from index.html, v2: blocks only, v1: the pilot's 12-block tower without rotation.)
 #[cfg(test)]
 mod all_pairs;
 pub mod body;
 pub mod game;
 mod near;
 pub mod physics;
+pub mod pillar;
 pub mod walls;
 
 use body::{Outcome, V3};
@@ -38,7 +39,7 @@ fn world<R>(f: impl FnOnce(&mut World) -> R) -> R {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_abi_version() -> u32 {
-    5
+    6
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_init() {
@@ -397,4 +398,72 @@ pub extern "C" fn tw_ray(ax: f64, ay: f64, az: f64, bx: f64, by: f64, bz: f64, r
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_piece_hp(i: u32) -> f64 {
     game(|g| g.pieces.get(i as usize).map_or(0.0, |p| p.hp))
+}
+
+/* ---- pillars (field) ---- */
+
+/// Bind upright stacked pieces into one pillar and return its id (0 = rejected). buf: n piece numbers.
+/// `round`: non-zero for a round foot. (lx, lz): starting lean as a vector (direction x angle).
+/// `ease`: how fast soft ground tilts it. `up`: 1 = standing already, 0 = rises out of the ground.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pillar_new(n: u32, round: u32, lx: f64, lz: f64, ease: f64, up: f64) -> u32 {
+    with_buf(|g, mut r| {
+        let list: Vec<usize> = (0..n).map(|_| r.num() as usize).collect();
+        g.new_pillar(&list, round != 0, [lx, lz], ease, up)
+    })
+}
+/// How soft the ground under a pillar is (0..1).
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pillar_soft(id: u32, soft: f64) {
+    game(|g| {
+        if let Some(p) = g.pillar(id) {
+            p.soft = soft;
+        }
+    });
+}
+/// Lean a standing pillar toward (dx, dz) up to `to` x its balance angle, but by `least` radians at least.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pillar_push(id: u32, dx: f64, dz: f64, to: f64, least: f64) {
+    game(|g| g.push_pillar(id, [dx, dz], to, least));
+}
+/// Topple a standing pillar toward (dx, dz) with a starting spin. Returns 1 when it starts to fall.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pillar_fall(id: u32, dx: f64, dz: f64, spin: f64) -> u32 {
+    game(|g| g.fall_pillar(id, [dx, dz], spin) as u32)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pillar_slow(id: u32, k: f64) {
+    game(|g| g.slow_pillar(id, k));
+}
+/// The pillar this one would hit first if it fell toward (dx, dz), or 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pillar_meets(id: u32, dx: f64, dz: f64) -> u32 {
+    game(|g| g.pillar_meets(id, [dx, dz]))
+}
+/// Forget a pillar; its pieces stay where they are.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pillar_drop(id: u32) {
+    game(|g| {
+        g.drop_pillar(id);
+    });
+}
+/// Break a pillar up into moving pieces. buf: 3 random numbers in 0..1 per piece.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pillar_release(id: u32, spread: f64) {
+    with_buf(|g, r| g.release_pillar(id, spread, r.0));
+}
+/// Move every pillar by one frame. Returns how many there are; 14 numbers each are at `tw_out`:
+/// id, state (0 rising, 1 standing, 2 falling), lean 2, angle, spin, heading 2, balance angle, being pushed,
+/// outcome (0 none, 1 on the ground, 2 slipping off a stump, 3 stopped by something, 4 touching a pillar), that pillar, risen 0..1, height.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pillars_step(dt: f64) -> u32 {
+    OUT.with(|o| {
+        let mut o = o.borrow_mut();
+        o.clear();
+        game(|g| {
+            g.step_pillars(dt);
+            g.pillars.iter().for_each(|p| p.report(&mut o));
+            g.pillars.len() as u32
+        })
+    })
 }
