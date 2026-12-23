@@ -6,13 +6,20 @@
  *   topple(x, z, dx, dz) → 넘어갔는가                       우두머리가 들이받은 선돌을 넘어뜨린다
  *   drop(kind, cause) → { 재료: 개수 }                      쓰러뜨린 적이 내놓는 재료
  */
-(function (root, factory) {
-  const node = typeof module !== 'undefined' && module.exports;
-  const api = factory(node ? require('./dungeon-rules.js') : root.DungeonRules, node ? require('./invasion-rules.js') : root.InvasionRules);
-  if (node) module.exports = api;
-  root.FieldRules = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (D, I) {
-  'use strict';
+import D from '../dungeon-rules.js';
+import I from '../invasion-rules.js';
+
+// 바깥에 부탁하는 일 (위의 설명). 모두 없어도 된다
+type IO = {
+  walk?(x: number, y: number, z: number, dx: number, dz: number, r: number, h: number): { x: number; z: number; floor: number; bump: boolean } | null;
+  smash?(x: number, y: number, z: number, r: number, damage: number, power: number): void;
+  topple?(x: number, z: number, dx: number, dz: number): boolean;
+  stone?(x: number, z: number, dx: number, dz: number, far: number): boolean;
+  wall?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean;
+  drop?(kind: string, cause: string): Record<string, number>;
+};
+
+const FieldRules = (() => {
   const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
   const S = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -65,7 +72,7 @@
   const STONES = [0.35, 1.2, 2.05, 3.0, 4.2, 5.15].map((a, i) => ({ x: MARKS.ring.x + Math.sin(a) * 18.5, z: MARKS.ring.z + Math.cos(a) * 18.5, ry: a, tall: 4 + (i % 2) }));
   function pieces(id) {
     const out = [], R = rng(id.charCodeAt(0) * 977 + id.length), add = (kind, x, y, z, half, o) => out.push({ kind, x, y, z, half, mass: 1, tough: 60, ry: 0, tag: 0, floor: 0, ...o });
-    const at = SPOTS.find(s => s.id === id), crate = (x, z, s, y) => add('crate', x, (y || 0) + s, z, [s, s, s], { mass: 0.6, tough: 12, ry: R() * 0.5, floor: y ? 1 : 0 });
+    const at = SPOTS.find(s => s.id === id), crate = (x, z, s, y?) => add('crate', x, (y || 0) + s, z, [s, s, s], { mass: 0.6, tough: 12, ry: R() * 0.5, floor: y ? 1 : 0 });
     const gem = (x, z) => add('gem', x, 0.55, z, [0.32, 0.55, 0.32], { mass: 0.4, tough: 6, ry: R() * 3 });
     if (id === 'camp') { // 버려진 짐마차: 처음 만나는 부서지는 물건
       crate(at.x - 1, at.z, 0.5); crate(at.x + 0.2, at.z + 0.3, 0.45); crate(at.x - 0.5, at.z + 0.15, 0.4, 1.0); crate(at.x + 2.6, at.z - 1.4, 0.48); crate(at.x - 3.2, at.z + 1.6, 0.42); gem(at.x + 1.6, at.z + 1.7);
@@ -131,7 +138,7 @@
   }
   const STALL = { x: 10.5, z: 11.5, r: 4.2 }; // 마을 공방
   // 몸을 나무·바위 밖으로, 구역 안으로 밀어 넣는다
-  function slide(x, z, r, feet) {
+  function slide(x, z, r, feet?) {
     let bump = null;
     for (let n = 0; n < 3; n++) {
       let moved = false;
@@ -142,7 +149,7 @@
     return { x, z, bump };
   }
   // 카메라가 a에서 b까지 물러날 수 있는 만큼 (0~1). 가는 줄기(반지름 thin 미만)는 막지 않고 비쳐 보인다
-  function sight(ax, ay, az, bx, by, bz, r, thin) {
+  function sight(ax, ay, az, bx, by, bz, r, thin?) {
     const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(l / 0.3)), shut = (t) => { const x = mix(ax, bx, t), y = mix(ay, by, t), z = mix(az, bz, t); for (const c of solids().near(x, z)) if (c[2] >= (thin || 0) && y < c[3] && Math.hypot(x - c[0], z - c[1]) < c[2] + r) return true; return edge(x, z) > 0 && y - r < groundY(x, z); };
     for (let i = 1; i <= n; i++) if (shut(i / n)) { let a = (i - 1) / n, b = i / n; for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (shut(m)) b = m; else a = m; } return a; }
     return 1;
@@ -198,16 +205,16 @@
       hp: HERO.hp, phase: 'play', down: 0, time: 0, calm: 9, inVillage: true, falls: 0,
       dash: 0, dashX: 0, dashZ: 0, safe: 0, dodgeRest: 0, dodgeFull: 1, slow: 0, slowRest: 0, hurtRest: 0, killer: null,
       shots: [], drops: [], events: [], boss: null, packs: PACKS.map((p, i) => ({ ...p, i, foes: [], gone: 0 })), stats: { hits: 0, blinks: 0, steps: 0, perfect: 0, boss: 0 },
-      fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, killed, manaRate, take, io: {},
+      fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, killed, manaRate, take, io: {} as IO,
     };
     let me = { x: START.x, y: 0, z: START.z }, run = null, lastDrop = 0;
-    const say = (type, more) => field.events.push({ type, ...more });
+    const say = (type, more?) => field.events.push({ type, ...more });
     const turn = (f, act) => { f.act = act; f.t = 0; };
     const awake = (f) => f.act !== 'idle' && f.act !== 'back';
     const R = Math.random;
 
     // 빈 무리를 채운다. 마을에 있을 때와 쓰러졌다 일어날 때 부른다
-    function fill(r, wait) {
+    function fill(r, wait?) {
       run = r;
       for (const p of field.packs) {
         if (p.foes.length || p.gone > 0 && p.gone < (wait || 0)) continue;
@@ -287,7 +294,7 @@
       MIND[f.kind](f, k, d, dt); if (f.act !== 'dash' && f.act !== 'leap' && f.act !== 'stun') apart(f);
     }
     // swing: 준비 동작 하나에서 나온 공격. 몸, 던진 것, 퍼지는 물결이 함께 가리킨다
-    const wind = (f, more) => { turn(f, 'windup'); f.swing = { missed: false }; Object.assign(f, more); say('windup', { foe: f }); };
+    const wind = (f, more?) => { turn(f, 'windup'); f.swing = { missed: false }; Object.assign(f, more); say('windup', { foe: f }); };
     const stun = (f, s, by) => { turn(f, 'stun'); f.stun = s; f.daze = 0; say('stun', { foe: f, by }); };
     const missed = (o) => !!(o && o.swing && o.swing.missed); // 딱 맞춰 피한 공격이다: 맞지 않고, 더 따라오지도 않는다
     // 딱 맞춰 피한 돌진은 주인공을 뚫지 않고 옆으로 스쳐 지나간다. 이미 비켜 있으면 곧게 간다. 거인은 이번 돌진으로 닿을 선돌이 앞에 서 있으면 비키지 않고 들이받는다 (끌어들인 것이 헛되지 않게)
@@ -403,14 +410,14 @@
       if (f.kind === 'giant') { field.stats.boss++; field.shots.length = 0; say('victory', { foe: f }); }
       return MANA.kill;
     }
-    function hurt(damage, who, from) {
+    function hurt(damage, who, from?) {
       if (field.phase !== 'play' || field.hurtRest > 0 || field.safe > 0 || missed(from)) return false;
       field.hp = Math.max(0, field.hp - damage); field.hurtRest = HERO.hurtRest; field.stats.hits++; field.calm = 0;
       if (field.hp > 0) { say('hurt', { damage, who, from }); return true; }
       field.phase = 'down'; field.down = HERO.down; field.falls++; field.killer = who; field.dash = field.slow = 0; say('down', { who }); return true;
     }
     // 피하기. rich: 블링크를 쓸 마력이 있는가, to(ux, uz): 건너갈 곳을 찾는 함수
-    function dodge(dx, dz, rich, to) {
+    function dodge(dx, dz, rich, to?) {
       const l = Math.hypot(dx, dz); if (!l || field.dodgeRest > 0 || field.phase !== 'play') return null;
       const ux = dx / l, uz = dz / l, K = rich ? BLINK : STEP, all = field.slowRest > 0 ? [] : threats(SLOW.within), by = all[0] || null, out = { kind: rich ? 'blink' : 'step', ux, uz, perfect: !!by, by, to: rich ? to(ux, uz) : null };
       field.safe = K.safe; field.dodgeRest = field.dodgeFull = K.rest; field.stats[rich ? 'blinks' : 'steps']++; if (!rich) { field.dash = STEP.time; field.dashX = ux; field.dashZ = uz; }
@@ -447,4 +454,5 @@
 
   return { CELL, BOUNDS, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
     rng, noise, edge, lakeAt, groundY, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
-});
+})();
+export default FieldRules;

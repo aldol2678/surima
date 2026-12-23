@@ -1,13 +1,14 @@
-/* 들판의 단추와 표시를 그린다. 자리와 도트의 셈은 hud-rules.js, 누르는 것은 본편의 단추를 그대로 쓴다
+/* 들판의 단추와 표시를 그린다. 자리와 도트의 셈은 hud-rules.ts, 누르는 것은 본편의 단추를 그대로 쓴다
    단추마다 작은 도트 그림(canvas) 하나를 얹고, 보이는 것이 바뀔 때만 다시 그린다. 다른 모드의 단추는 건드리지 않는다 */
-(function (root) {
-  'use strict';
-  const U = root.HudRules, { DOT, PAD, SIZE } = U, view = root.HUD = { on: false, L: null, drawn: 0, under: 0 };
+import U from './hud-rules.ts';
+
+const HUD = (() => {
+  const { DOT, PAD, SIZE } = U, view: any = { on: false, L: null, drawn: 0, under: 0 };
   const PROP = { fire: ['#ff7a26', '#4a1f0d', 0], water: ['#4cb2ff', '#12304e', 1], wind: ['#98e36a', '#213a1a', 2], earth: ['#dba85e', '#3b2816', 3], steam: ['#e6eef2', '#3a4149', 4], storm: ['#ffc23c', '#4d3410', 5], lava: ['#ff4a2a', '#480f0c', 6] };
   const CUT = ['#a06bff', '#2a1a4a', 7], NONE = ['#6b5338', '#140b07'], WOOD = ['#c9a063', '#35241a'], COLD = ['#7cc6ff', '#17283f'];
   const INK = { d: [66, 118, 170], m: [124, 198, 255], w: [240, 250, 255], g: [168, 172, 178], r: [234, 75, 56], p: [255, 190, 170], b: [92, 176, 255], c: [214, 240, 255] }, DARK = [21, 10, 5];
   const el = (id) => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), step = (v, n) => Math.round(clamp(v, 0, 1) * n) / n;
-  const make = (tag, cls, at) => { const e = document.createElement(tag); if (cls) e.className = cls; if (at) at.appendChild(e); return e; };
+  const make = (tag, cls?, at?) => { const e = document.createElement(tag); if (cls) e.className = cls; if (at) at.appendChild(e); return e; };
 
   /* ---------------- 그림: 게임의 마법 그림을 도트로 줄여 쓴다. 새 그림 파일은 없다 ---------------- */
   const icons = [], small = new Map();
@@ -18,9 +19,9 @@
     const d = make('canvas'); d.width = d.height = n; x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n, n); const o = { n, px: x.getImageData(0, 0, n, n).data }; small.set(k, o); return o;
   }
   /* ---------------- 도트 찍기 ---------------- */
-  const put = (P, i, j, c, a) => { if (i < 0 || j < 0 || i >= P.W || j >= P.W) return; const k = (j * P.W + i) * 4, d = P.px, t = a === undefined ? 1 : a; d[k] += (c[0] - d[k]) * t; d[k + 1] += (c[1] - d[k + 1]) * t; d[k + 2] += (c[2] - d[k + 2]) * t; d[k + 3] = Math.max(d[k + 3], t * 255); };
+  const put = (P, i, j, c, a?) => { if (i < 0 || j < 0 || i >= P.W || j >= P.W) return; const k = (j * P.W + i) * 4, d = P.px, t = a === undefined ? 1 : a; d[k] += (c[0] - d[k]) * t; d[k + 1] += (c[1] - d[k + 1]) * t; d[k + 2] += (c[2] - d[k + 2]) * t; d[k + 3] = Math.max(d[k + 3], t * 255); };
   // 격자 그림을 (x, y)를 가운데로. 어두운 외곽선을 먼저 두른다
-  function art(P, rows, x, y, col, s) {
+  function art(P, rows, x, y, col, s?) {
     s = s || 1; const w = rows[0].length, h = rows.length, x0 = Math.round(x - w * s / 2), y0 = Math.round(y - h * s / 2), on = (i, j) => j >= 0 && j < h && i >= 0 && i < w && rows[j][i] !== '.';
     for (let j = -1; j <= h * s; j++) for (let i = -1; i <= w * s; i++) if (!on(Math.floor(i / s), Math.floor(j / s)) && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([a, b]) => on(Math.floor((i + a) / s), Math.floor((j + b) / s)))) put(P, x0 + i, y0 + j, DARK);
     for (let j = 0; j < h * s; j++) for (let i = 0; i < w * s; i++) { const c = rows[j / s | 0][i / s | 0]; if (c !== '.') put(P, x0 + i, y0 + j, typeof col === 'function' ? col(j / (h * s)) : INK[c]); }
@@ -80,7 +81,7 @@
     if (!playing || joyId !== null) return; e.preventDefault(); const j = view.L.joy, m = 30, x = clamp(e.clientX, m, innerWidth - m), y = clamp(e.clientY, m, innerHeight - m); joyId = e.pointerId; try { zone.setPointerCapture(e.pointerId); } catch (err) {}
     set(joyEl, { transform: 'translate(' + (x - j.x).toFixed(1) + 'px,' + (y - j.y).toFixed(1) + 'px)' }); joyEl.classList.add('held'); joyUpdate(e);
   }
-  const lift = (e) => { if (e && e.pointerId !== joyId) return; joyReset(); home(); }, home = () => { if (joyEl.classList.contains('held')) { joyEl.classList.remove('held'); set(joyEl, { transform: 'none' }); } };
+  const lift = (e?) => { if (e && e.pointerId !== joyId) return; joyReset(); home(); }, home = () => { if (joyEl.classList.contains('held')) { joyEl.classList.remove('held'); set(joyEl, { transform: 'none' }); } };
   // 누르는 순간 나가야 하는 것들: 본편의 단추는 떼는 순간에 듣는다
   const now = (f) => (e) => { if (view.on && playing && e.pointerType !== 'mouse') f(e); };
 
@@ -98,11 +99,11 @@
   view.exit = () => {
     if (!view.on) return; view.on = false; lift(); for (const b of all()) b.c.remove(); if (joyBg) joyBg.c.remove(); joyBg = null; if (B.dash) { B.dash.remove(); craftBar.children[4].firstChild.textContent = '5'; } if (zone) zone.remove(); tag.classList.remove('on'); for (const [e, s] of kept) if (s === null) e.removeAttribute('style'); else e.setAttribute('style', s); for (const id of ['btn-reset', 'btn-pause']) el(id).removeAttribute('aria-label'); kept = []; B = null; document.body.classList.remove('hud-tight', 'hud-left'); craftHud(true);
   };
-  root.addEventListener('resize', () => { if (view.on) view.place(); }); root.addEventListener('orientationchange', () => setTimeout(() => { if (view.on) view.place(); }, 250));
+  window.addEventListener('resize', () => { if (view.on) view.place(); }); window.addEventListener('orientationchange', () => setTimeout(() => { if (view.on) view.place(); }, 250));
 
   /* ---------------- 매 프레임: 보이는 것이 바뀐 단추만 다시 그린다 ---------------- */
   let was = '', tagT = 0, restOf = 1;
-  function spell(q, plan, on) { if (!q) return { form: 'empty', colors: NONE, look: 'none', pic: null, on, dim: true, need: 1, rest: 0, ring: 1 }; const c = PROP[q.prop] || PROP.fire; return { form: q.form, colors: c, look: q.prop, pic: c[2], glyph: q.form, gems: (q.path || q.end) ? (q.path || '') + ',' + (q.end || '') : '', on, need: plan && mana < plan.mana ? step(mana / plan.mana, 16) : 1, rest: 0, ring: 1 }; }
+  function spell(q, plan, on): any { if (!q) return { form: 'empty', colors: NONE, look: 'none', pic: null, on, dim: true, need: 1, rest: 0, ring: 1 }; const c = PROP[q.prop] || PROP.fire; return { form: q.form, colors: c, look: q.prop, pic: c[2], glyph: q.form, gems: (q.path || q.end) ? (q.path || '') + ',' + (q.end || '') : '', on, need: plan && mana < plan.mana ? step(mana / plan.mana, 16) : 1, rest: 0, ring: 1 }; }
   view.update = (dt, F) => {
     if (!view.on) return; const field = FieldView.field, s = shopSave(), cut = cleaveMode(), sel = cut ? 4 : craftSel, q = [0, 1, 2, 3].map(i => CR.find(s, s.slots[i])), full = !rule.cleaveGauge || !run ? 1 : clamp(run.gauge, 0, 1), aiming = charging || cleave.on; if (craftRest > restOf || craftRest <= 0) restOf = Math.max(craftRest, 0.001); const rest = craftRest > 0 ? step(craftRest / restOf, 14) : 0;
     for (let i = 0; i < 4; i++) { const o = spell(q[i], loadout[i], i === sel); if (i === sel) o.rest = rest; if (q[i] && q.some((p, j) => j !== i && p && p.prop === q[i].prop && p.form === q[i].form)) o.twin = i + 1; draw(B.slots[i], o); }
@@ -124,7 +125,7 @@
   // 모서리가 계단인 나무판. 아홉 조각으로 늘여 쓴다
   function board() { const n = 24, c = make('canvas'); c.width = c.height = n; const x = c.getContext('2d'), cut = (i, j) => { const a = Math.min(i, n - 1 - i), b = Math.min(j, n - 1 - j); return a + b < 3; }, near = (i, j, d) => { for (let v = -d; v <= d; v++) for (let u = -d; u <= d; u++) if (Math.abs(u) + Math.abs(v) <= d) { const a = i + u, b = j + v; if (a < 0 || b < 0 || a >= n || b >= n || cut(a, b)) return true; } return false; };
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (cut(i, j)) continue; const g = ((i * 5 + j * 11) % 7) / 7; x.fillStyle = near(i, j, 1) ? '#150a05' : near(i, j, 2) ? (j < n / 2 ? '#d3a052' : '#8a5a26') : near(i, j, 3) ? '#1d0f08' : g > 0.8 ? 'rgba(58,36,23,.93)' : 'rgba(46,28,18,.93)'; x.fillRect(i, j, 1, 1); } const b = make('canvas'); b.width = b.height = n * 6; const y = b.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(c, 0, 0, n * 6, n * 6); return 'url(' + b.toDataURL() + ')'; }
-  const mini = (k, col) => { const r = U.ART[k]; let s = ''; r.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') s += `<rect x="${i}" y="${j}" width="1.05" height="1.05" fill="rgb(${INK[l[i]].join()})"/>`; }); return `url('data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 6">' + s + '</svg>')}')`; };
+  const mini = (k, col?) => { const r = U.ART[k]; let s = ''; r.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') s += `<rect x="${i}" y="${j}" width="1.05" height="1.05" fill="rgb(${INK[l[i]].join()})"/>`; }); return `url('data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 6">' + s + '</svg>')}')`; };
   const CSS = `
   #hud-safe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   .hud-cv { position: absolute; left: 50%; top: 50%; image-rendering: pixelated; pointer-events: none; transition: transform .08s; }
@@ -146,4 +147,6 @@
   #hero-dyes button.ctl { width: auto; min-width: 96px; height: auto; min-height: 50px; padding: 6px 12px 7px; font: 800 14px/1.25 inherit; font-family: inherit; color: #ffeccb; background: #3a2417; border: 2px solid #6b4a28; } #hero-dyes button.ctl small { display: block; font-size: 11px; font-weight: 600; color: #cbb48c; } #hero-dyes button.ctl em { display: inline-block; margin-top: 2px; font-style: normal; font-size: 12px; color: #a8957a; } #hero-dyes button.ctl[aria-pressed=true] { outline: 0; border-color: #ffd98a; background: #54351f; } #hero-dyes button.ctl[aria-pressed=true] em { color: #9be27a; } #hero-dyes div + b { margin-top: 14px; } #hero-dyes [aria-label="조작"] { flex-wrap: wrap; } body.touch #hero-dyes [aria-label="조작"] { max-width: 300px; margin: 0 auto; } body.touch #hero-dyes button.ctl { flex: 0 0 calc(50% - 4px); min-width: 0; padding: 6px 6px 7px; }
   body.field:not(.playing) #den, body.field:not(.playing) #craftbar, body.field:not(.playing) #crosshair, body.field:not(.playing) #pops { visibility: hidden; }
   `.replace('HEART', mini('heart')).replace('DROP', mini('drop'));
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+  return view;
+})();
+export default HUD;

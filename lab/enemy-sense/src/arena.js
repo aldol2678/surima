@@ -1,5 +1,5 @@
 /* 시험장: enemy-sense.ts를 움직여 보는 작은 판. 시험 페이지와 Node 시험이 함께 쓴다. 게임의 싸움이 아니라 감각을 보려고 줄인 흉내다.
- * 적은 감각이 준 look·go만 따른다. 빠르기와 배회는 field-rules.js, 주인공의 빠르기는 index.html의 값과 같다 (docs/enemy-sense.test.js가 견준다). */
+ * 적은 감각이 준 look·go만 따른다. 빠르기와 배회는 field-rules.ts, 주인공의 빠르기는 index.html의 값과 같다 (docs/enemy-sense.test.mts가 견준다). */
 (function (root, factory) {
   const node = typeof module !== 'undefined' && module.exports, api = factory(node ? require('../../../src/enemy-sense.ts').default : root.EnemySense);
   if (node) module.exports = api;
@@ -86,7 +86,7 @@
     return world;
   }
 
-  /* 무리 일곱과 숨을 바위가 있는 판을 시드로 만든다. 무리를 세우는 모양은 field-rules.js의 fill과 같다 */
+  /* 무리 일곱과 숨을 바위가 있는 판을 시드로 만든다. 무리를 세우는 모양은 field-rules.ts의 fill과 같다 */
   function packOf(n, x, z, R, pack) { const kinds = ['fox', 'horn', 'spore'], turn = R() * TAU; return Array.from({ length: n }, (_, k) => { const a = k * TAU / n + turn, l = 2 + k * 0.4; return { kind: kinds[Math.floor(R() * 2.6)], x: x + Math.sin(a) * l, z: z + Math.cos(a) * l, face: R() * TAU, pack }; }); }
   function seven(seed) {
     const R = rng(seed * 104729 + 7), rounds = [], n = 4 + Math.floor(R() * 3), turn = R() * TAU;

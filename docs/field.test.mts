@@ -1,15 +1,17 @@
-'use strict';
-/* 필드 사냥의 규칙(field-rules.js) 단위 시험. 브라우저 없이: node docs/field.test.js */
-const assert = require('node:assert'), F = require('../field-rules.js'), I = require('../invasion-rules.js'), W = require('../workshop-rules.js');
+/* 필드 사냥의 규칙(src/field-rules.ts) 단위 시험. 브라우저 없이: node docs/field.test.mts */
+import assert from 'node:assert';
+import F from '../src/field-rules.ts';
+import I from '../invasion-rules.js';
+import W from '../workshop-rules.js';
 let n = 0; const test = (name, f) => { Math.random = F.rng(5); f(); n++; console.log('확인  ' + name); };
 const DT = 1 / 60;
 // 본편과 같은 순서로 도는 판: 필드 규칙 → 적 한 마리씩
-function stage(at) {
+function stage(at?) {
   const run = I.createRun(1, { range: true }), field = F.createField(), me = { x: 0, y: 0, z: 0, ...at }, log = [];
   const world = { goal: () => null, strike() {}, integrity: () => 1, crush: () => [], mind: field.mind, move: field.move, knocked: field.knocked };
   field.io.drop = (kind, cause) => W.drop(kind, cause); field.fill(run);
-  const g = { run, field, me, log, world, foes: (kind) => run.foes.filter(f => !f.dead && (!kind || f.kind === kind)),
-    go(sec, each) { for (let t = 0; t < sec; t += DT) { if (each) each(t); field.step(DT, run, me); run.step(DT, world); for (const e of run.events.splice(0)) if (e.type === 'die') field.killed(e.foe, e.cause); for (const e of field.events.splice(0)) log.push(e); } },
+  const g = { run, field, me, log, world, foes: (kind?) => run.foes.filter(f => !f.dead && (!kind || f.kind === kind)),
+    go(sec, each?) { for (let t = 0; t < sec; t += DT) { if (each) each(t); field.step(DT, run, me); run.step(DT, world); for (const e of run.events.splice(0)) if (e.type === 'die') field.killed(e.foe, e.cause); for (const e of field.events.splice(0)) log.push(e); } },
     // 한 무리만 남긴다
     only(i) { for (const p of field.packs) if (p.i !== i) { for (const f of p.foes) f.dead = true; p.foes = []; p.gone = 0; } run.foes = run.foes.filter(f => !f.dead); return field.packs[i] ? field.packs[i].foes : []; },
     seen: (type) => log.filter(e => e.type === type).length };
@@ -43,7 +45,7 @@ test('부서지는 물건: 무리마다 상한 안이고, 나무·바위와 겹�
   for (const a of F.SPOTS) for (const b of F.SPOTS) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r);
 });
 test('무리: 처음에는 가만히 있고, 가까이 가면 알아챈 다음에 덤빈다', () => {
-  for (const [i, kind] of [[0, 'fox'], [1, 'horn'], [2, 'spore'], [7, 'giant']]) {
+  for (const [i, kind] of [[0, 'fox'], [1, 'horn'], [2, 'spore'], [7, 'giant']] as const) {
     const g = stage({ x: 0, z: 0 }), foes = g.only(i), k = F.KINDS[kind], f = foes[0]; g.me.x = f.x; g.me.z = f.z - k.sight - 9; g.go(3); assert.equal(g.seen('notice'), 0, kind);
     near(g, f, -(k.sight - 2)); g.go(k.notice * 0.8); assert.ok(foes.every(o => o.act === 'notice'), kind + foes.map(o => o.act)); assert.ok(g.seen('notice') >= 1); assert.equal(g.field.stats.hits, 0);
     g.go(1.2); assert.ok(foes.every(o => o.act !== 'idle' && o.act !== 'notice'), kind);
@@ -84,7 +86,7 @@ test('체력: 피한 직후에는 맞지 않고, 싸움이 끝나야 찬다', ()
   const g = stage({ x: 0, z: 90 }); g.only(-1); assert.ok(g.field.dodge(1, 0, false)); assert.equal(g.field.hurt(10, '시험'), false); g.go(1); assert.ok(g.field.hurt(50, '시험')); g.go(3); assert.equal(g.field.hp, 50); g.go(6); assert.ok(g.field.hp > 55 && g.field.hp < 75); g.me.z = 10; g.go(3); assert.equal(g.field.hp, 100);
 });
 test('피하기: 마력이 되면 블링크, 모자라면 짧은 회피. 맞지 않는 시간과 다시 쓰기까지의 시간이 정한 값이다', () => {
-  for (const [rich, K, kind] of [[true, F.BLINK, 'blink'], [false, F.STEP, 'step']]) for (const dt of [1 / 60, 1 / 30]) {
+  for (const [rich, K, kind] of [[true, F.BLINK, 'blink'], [false, F.STEP, 'step']] as const) for (const dt of [1 / 60, 1 / 30]) {
     const g = stage({ x: 0, z: 90 }), f = g.field; g.only(-1); assert.equal(f.dodge(0, 0, rich, () => 0), null, '방향이 없으면 나가지 않는다'); let asked = null; const o = f.dodge(3, 4, rich, (x, z) => (asked = [x, z])); assert.equal(o.kind, kind); assert.deepEqual(asked, rich ? [0.6, 0.8] : null);
     let x = 0, z = 0, t = 0, safe = 0; while (f.dodgeRest > 0) { const v = f.pushOf(dt); if (v) { x += v[0] * dt; z += v[1] * dt; } f.tick(dt); f.step(dt, g.run, g.me); t += dt; if (f.safe > 0) safe += dt; assert.ok(t < 5); if (f.dodgeRest > 0.001) assert.equal(f.dodge(1, 0, rich, () => 0), null); }
     assert.ok(Math.abs(t - K.rest) < dt * 1.5, kind + ' 쉼 ' + t); assert.ok(Math.abs(safe - K.safe) <= dt + 1e-9, kind + ' 무적 ' + safe); if (!rich) { assert.ok(Math.abs(Math.hypot(x, z) - K.dist) < 1e-6, '거리 ' + Math.hypot(x, z)); assert.ok(Math.abs(x / z - 0.75) < 1e-9); } assert.ok(f.dodge(1, 0, rich, () => 0));
@@ -93,7 +95,7 @@ test('피하기: 마력이 되면 블링크, 모자라면 짧은 회피. 맞지 
 });
 test('딱 맞춘 회피: 0.2초 안에 닿을 공격을 맞힌다. 실제로 맞은 때와 견준다', () => {
   const count = {};
-  for (const [pack, kind, d] of [[0, 'fox', 5], [1, 'horn', 9], [2, 'spore', 9], [7, 'giant', 4], [7, 'giant', 12], [7, 'giant', 18]]) for (let seed = 0; seed < 4; seed++) {
+  for (const [pack, kind, d] of [[0, 'fox', 5], [1, 'horn', 9], [2, 'spore', 9], [7, 'giant', 4], [7, 'giant', 12], [7, 'giant', 18]] as const) for (let seed = 0; seed < 4; seed++) {
     Math.random = F.rng(seed + 40); const g = stage(), foes = g.only(pack); near(g, foes[0], d); const say = [], hits = []; let t = 0, was = 0; const x = g.me.x, z = g.me.z; if (seed % 2 && kind === 'giant') foes[0].hp = 400;
     for (; t < 40; t += DT) { if (kind === 'giant') { const a = t * 0.13; g.me.x = foes[0].hx + Math.sin(a) * d; g.me.z = foes[0].hz + Math.cos(a) * d; } else { g.me.x = x; g.me.z = z; } g.field.hp = 100; g.field.hurtRest = 0; const by = g.field.threat(F.SLOW.within); g.go(DT * 0.5); say.push([t, !!by]); if (g.field.stats.hits > was) { was = g.field.stats.hits; hits.push(t); } }
     for (const h of hits) { const k = say.filter(([q]) => q >= h - 0.13 && q <= h - 0.03); assert.ok(k.some(q => q[1]), `${kind} ${d}m ${h.toFixed(2)}초의 공격을 미리 알지 못함`); }
@@ -110,7 +112,7 @@ test('딱 맞춘 회피는 0.4초 느려지고, 5초에 한 번만 일어난다.
 test('딱 맞춰 피한 공격에는 맞지 않는다. 어느 쪽으로 피하든, 멈춰 있든 달리든, 거기서 나온 물결과 바위까지', () => {
   // [무리, 거리, 무엇, 성났나]. 세계 시간으로 1초 동안 지켜본다. 같은 적의 다음 공격은 그 안에 오지 않는다
   const tried = {}, name = (o) => o.pack === undefined ? o.kind : o.act === 'windup' && o.move === 'charge' ? 'dash' : o.move === 'slam' && o.act === 'windup' ? 'slam' : o.act === 'windup' ? 'leap' : o.act;
-  for (const [pack, d, want, rage] of [[0, 5, 'leap'], [1, 9, 'dash'], [2, 9, 'spore'], [7, 4, 'slam'], [7, 12, 'dash'], [7, 18, 'rock'], [7, 4, 'slam', true], [7, 18, 'rock', true]]) for (const rich of [false, true]) for (const turn of [1, 0.75, 0.5, 0]) for (const run of [0, 6]) for (const dt of [1 / 60, 1 / 30]) for (const late of [0, 0.06, 0.12]) {
+  for (const [pack, d, want, rage] of [[0, 5, 'leap'], [1, 9, 'dash'], [2, 9, 'spore'], [7, 4, 'slam'], [7, 12, 'dash'], [7, 18, 'rock'], [7, 4, 'slam', true], [7, 18, 'rock', true]] as [number, number, string, boolean?][]) for (const rich of [false, true]) for (const turn of [1, 0.75, 0.5, 0]) for (const run of [0, 6]) for (const dt of [1 / 60, 1 / 30]) for (const late of [0, 0.06, 0.12]) {
     Math.random = F.rng(40 + late * 100); const g = stage(), f = g.only(pack)[0], P = g.me, L = g.field; for (const o of L.packs[pack].foes) if (o !== f) o.dead = true; g.run.foes = [f]; if (rage) f.hp = f.max * 0.4;
     let t = 0, since = -1, by = null; const step = (w) => { L.step(w, g.run, P); g.run.step(w, g.world); g.run.events.length = 0; g.log.push(...L.events.splice(0)); };
     for (; t < 40; t += dt) { if (since < 0) { const a = t * 0.13; P.x = f.hx + Math.sin(a) * d; P.z = f.hz + Math.cos(a) * d; L.hp = 100; L.hurtRest = 0; } by = L.threat(F.SLOW.within); if (since < 0 && by && (by.pack === undefined ? by.kind === want : name(by) === want)) since = 0; if (since >= late - 1e-9 && since >= 0) break; if (since >= 0) since += dt; step(dt); }
@@ -139,7 +141,7 @@ test('마력: 싸우는 동안 가장 느리고 마을에서 가장 빠르다', 
   const g = stage(), foes = g.only(0); g.go(0.1); assert.equal(g.field.manaRate(), F.MANA.home); near(g, foes[0], 8); g.go(2); assert.equal(g.field.manaRate(), F.MANA.fight); assert.ok(F.MANA.fight * 1.5 < 10, '불 탄을 끝까지 모으는 동안 드는 마력보다 적게 찬다');
 });
 test('재료: 잡은 적마다 떨어지고, 다가가면 주워진다. 우두머리는 네 가지를 모두 준다', () => {
-  for (const [i, kind, want] of [[0, 'fox', 'tooth'], [1, 'horn', 'tile'], [2, 'spore', 'wood']]) { const g = stage(), f = g.only(i)[0]; g.me.x = f.x + 40; g.me.z = f.z; g.go(0.1); const back = g.field.killed({ ...f }, 'fire'); assert.equal(back, F.MANA.kill); assert.ok(g.field.drops.length >= 1 && g.field.drops.every(d => d.cat === want), kind); const at = g.field.drops[0]; g.only(-1); g.me.x = at.x; g.me.z = at.z; g.go(3); assert.equal(g.field.drops.length, 0); assert.ok(g.log.filter(e => e.type === 'take').every(e => e.cat === want)); }
+  for (const [i, kind, want] of [[0, 'fox', 'tooth'], [1, 'horn', 'tile'], [2, 'spore', 'wood']] as const) { const g = stage(), f = g.only(i)[0]; g.me.x = f.x + 40; g.me.z = f.z; g.go(0.1); const back = g.field.killed({ ...f }, 'fire'); assert.equal(back, F.MANA.kill); assert.ok(g.field.drops.length >= 1 && g.field.drops.every(d => d.cat === want), kind); const at = g.field.drops[0]; g.only(-1); g.me.x = at.x; g.me.z = at.z; g.go(3); assert.equal(g.field.drops.length, 0); assert.ok(g.log.filter(e => e.type === 'take').every(e => e.cat === want)); }
   const g = stage(); g.field.killed({ kind: 'giant', x: 8, z: 264 }, 'fire'); assert.equal(new Set(g.field.drops.map(d => d.cat)).size, 4); assert.equal(g.seen('victory') + g.field.events.filter(e => e.type === 'victory').length, 1);
 });
 test('다시 나오기: 마을에 돌아가 있으면 잡은 무리가 다시 채워진다', () => {

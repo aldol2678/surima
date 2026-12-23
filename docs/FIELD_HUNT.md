@@ -62,9 +62,9 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `field-rules.js` | 땅 높이, 길, 무리, 적의 판단, 체력·마력, 줍기. 화면 없이 돌아간다 |
-| `field-land.js` | 땅·하늘·나무·풀·물의 모양과 셰이더 |
-| `field-view.js` | 그리기, 소리, 신호, 칸 깨우기, 들어가고 나오기 |
+| `src/field-rules.ts` | 땅 높이, 길, 무리, 적의 판단, 체력·마력, 줍기. 화면 없이 돌아간다 |
+| `src/field-land.ts` | 땅·하늘·나무·풀·물의 모양과 셰이더 |
+| `src/field-view.ts` | 그리기, 소리, 신호, 칸 깨우기, 들어가고 나오기 |
 
 - 물리 코어(Rust)는 바꾸지 않았다. `house.wasm`은 2882024와 같다.
 - `index.html`은 던전과 필드를 같은 자리(`Stage`)로 부른다. 원본을 고치면 `node rust-core/build.mts`로 다시 내장한다.
@@ -116,7 +116,7 @@
 ## 시험
 
 ```
-node docs/field.test.js            # 규칙
+node docs/field.test.mts           # 규칙
 node docs/field.e2e.js             # 실제 페이지. 이름 일부를 주면 그것만
 node docs/unsupported.e2e.js       # 다른 시험과 따로 돌린다
 ```

@@ -15,14 +15,14 @@ export const SCRIPTS: Script[] = [
   { file: 'dungeon-rules.js', global: 'DungeonRules' },
   { file: 'dungeon-view.js', global: 'DungeonView' },
   { file: 'src/enemy-sense.ts', global: 'EnemySense' },
-  { file: 'field-rules.js', global: 'FieldRules' },
-  { file: 'field-land.js', global: 'FieldLand' },
+  { file: 'src/field-rules.ts', global: 'FieldRules' },
+  { file: 'src/field-land.ts', global: 'FieldLand' },
   { file: 'hero-rules.js', global: 'HeroRules' },
   { file: 'hero-motion.js', global: 'HeroMotion' },
   { file: 'hero-view.js', global: 'HeroView' },
-  { file: 'hud-rules.js', global: 'HudRules' },
-  { file: 'hud-view.js', global: 'HUD' },
-  { file: 'field-view.js', global: 'FieldView' },
+  { file: 'src/hud-rules.ts', global: 'HudRules' },
+  { file: 'src/hud-view.ts', global: 'HUD' },
+  { file: 'src/field-view.ts', global: 'FieldView' },
 ];
 
 const at = (f: string) => path.join(ROOT, f), read = (f: string) => fs.readFileSync(f, 'utf8');

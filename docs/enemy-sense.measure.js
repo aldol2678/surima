@@ -4,7 +4,7 @@
    지금 들판의 나무·바위 목록(FieldRules.solids)과 적 18마리를 그대로 쓴다. sense.update() 한 번의 시간이고 적의 걸음은 넣지 않는다.
    이 컴퓨터(클라우드 CPU)의 값이다. 폰의 값이 아니다. 최댓값에는 쓰레기 수집과 다른 프로세스에 밀린 시간도 들어간다.
    그래서 똑같은 프레임을 여러 번 되풀이해 프레임마다 가장 짧은 값도 낸다 (우연히 밀린 시간이 빠지고 셈 자체의 최댓값이 남는다). */
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), E = require('../src/enemy-sense.ts').default, F = require('../field-rules.js'), A = require('../lab/enemy-sense/src/arena.js'), W = require('../wasm-core.js');
+const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), E = require('../src/enemy-sense.ts').default, F = require('../src/field-rules.ts').default, A = require('../lab/enemy-sense/src/arena.js'), W = require('../wasm-core.js');
 const REPEAT = +process.argv[2] || 5, SECONDS = 60, LIMIT = 0.3, TAU = Math.PI * 2;
 const rounds = F.solids().list, kinds = F.PACKS.flatMap((p, i) => p.kinds.map((kind, k) => ({ kind, k, i, p })));
 // 물리 코어에 묻는 조각 120개 (들판 칸의 상한). 무리 둘레에 흩어 놓는다

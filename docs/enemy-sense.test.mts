@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import E, { type Foe, type Player } from '../src/enemy-sense.ts';
-import F from '../field-rules.js';
+import F from '../src/field-rules.ts';
 import D from '../dungeon-rules.js';
 import I from '../invasion-rules.js';
 import A from '../lab/enemy-sense/src/arena.js';

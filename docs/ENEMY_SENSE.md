@@ -69,7 +69,7 @@ const m = sense.of(foe);
 
 - `y`는 발 높이. `away`는 마을에 있거나 쓰러져 아무도 못 보는 때다. 둘째 것은 카메라의 자리, 보는 쪽, 가로로 보이는 각도의 절반이다.
 - `rules`는 바꿀 값만 적는다. 적 종류도 `{ kinds: { fox: { sight: 10 } } }`처럼 값 하나만 덮을 수 있다. 새 종류는 `sight`, `view`, `eye`가 모두 있어야 하고, 빠지면 바로 오류를 낸다.
-- `face`는 `field-rules.js`와 같다. 앞쪽이 `(sin face, cos face)`이고, 플레이어의 yaw에서는 `yaw + π`다.
+- `face`는 `src/field-rules.ts`와 같다. 앞쪽이 `(sin face, cos face)`이고, 플레이어의 yaw에서는 `yaw + π`다.
 - `wall(ax, ay, az, bx, by, bz)`는 부서지는 조각처럼 물리 코어에 물어야 하는 가림이다. 막혔으면 `true`.
 
 | `sense.of(foe)` | 뜻 |
@@ -107,9 +107,9 @@ const m = sense.of(foe);
 
 - `rust-core/build.js`의 `SCRIPTS`에 `'enemy-sense.js': 'root.EnemySense = api'`를 더한다.
 - `index.html`에서 `dungeon-rules.js`를 넣은 `<script>` **앞에** 한 줄을 더하고 `node rust-core/build.js`를 돌린다.
-- `field-rules.js`와 `dungeon-rules.js` 맨 위의 `factory(...)`에 `EnemySense`를 넘긴다.
+- `src/field-rules.ts`와 `dungeon-rules.js` 맨 위의 `factory(...)`에 `EnemySense`를 넘긴다.
 
-### 2. 들판 (`field-rules.js`, `field-view.js`)
+### 2. 들판 (`src/field-rules.ts`, `src/field-view.ts`)
 
 | 어디 (c86a697의 줄) | 무엇을 |
 |---|---|
@@ -124,9 +124,9 @@ const m = sense.of(foe);
 | `MIND.spore` (299) | `wind` 조건에 `sense.mayShoot(f)` |
 | `MIND.horn`, `MIND.giant`의 쉬는 때 (292, 326) | `spot` 쪽으로 돌아본다. 없으면 돌진 뒤에 번번이 놓친다 |
 | `struck` (360) | `alarm(f)` 줄을 `sense.hit(f)`로. 공격이 끊기는 곳과 `knocked`에 `sense.cancel(f)` |
-| `field-view.js`의 `IO` (310) | `hide`: `physEngine.ray(..., 0.02)`가 0 이상 0.98 미만이면 막힌 것 |
-| `field-view.js`의 `view.frame` (357) | `field.step`에 `gait`(수평 빠르기 0.6 아래 멈춤, 8 위 달리기), `grass`, `eye`를 넘긴다 |
-| `field-view.js`의 `topple` | `sense.noise(x, z, 'crash')`. 사본에는 넣지 않았다 |
+| `src/field-view.ts`의 `IO` (310) | `hide`: `physEngine.ray(..., 0.02)`가 0 이상 0.98 미만이면 막힌 것 |
+| `src/field-view.ts`의 `view.frame` (357) | `field.step`에 `gait`(수평 빠르기 0.6 아래 멈춤, 8 위 달리기), `grass`, `eye`를 넘긴다 |
+| `src/field-view.ts`의 `topple` | `sense.noise(x, z, 'crash')`. 사본에는 넣지 않았다 |
 
 **우두머리는 따로 다뤄야 한다.** 선돌 뒤에 숨어 돌진을 끌어들이는 싸움이라, 규칙을 그대로 쓰면 숨는 순간 놓쳐서 싸움이 되지 않는다. 사본에서는 이렇게 풀었다.
 - 싸우는 동안 매 프레임 `sense.hit(f)`를 불러 놓치지 않게 한다.
@@ -172,7 +172,7 @@ const m = sense.of(foe);
   | 4 m | 2.76 | 2.21 | 1.93 | 1.70 |
 
   높이가 2.8 m쯤이면 거인이 8 m까지 와도 바위에서 4 m 떨어진 주인공을 가린다. 지금 들판의 큰 바위 12개 가운데 9개는 1.6~1.9 m라, 거인이 8 m 앞까지 오면 1 m쯤 안에 붙어야 숨는다.
-- **풀숲의 자리가 규칙에 없다.** 덤불은 `field-land.js`가 그림으로만 심는다. `grass`를 넘기려면 규칙 쪽에 자리를 정해야 한다. 사본은 늘 `false`다.
+- **풀숲의 자리가 규칙에 없다.** 덤불은 `src/field-land.ts`가 그림으로만 심는다. `grass`를 넘기려면 규칙 쪽에 자리를 정해야 한다. 사본은 늘 `false`다.
 - **쉬워진다.** 뒤에서 먼저 치고 한 마리씩 상대할 수 있다. 난이도는 손대지 않았다.
 
 ## 확인한 것

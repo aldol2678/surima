@@ -1,11 +1,15 @@
 /* 필드 사냥의 화면: 들어가고 나오기, 걷기와 맞히기, 부서지는 물건 재우고 깨우기, 사냥감의 자세, 싸움 신호, 소리, 화면 표시.
- * 규칙은 field-rules.js, 풍경과 모양은 field-land.js, 마법의 파편·빛·소리 도구는 dungeon-view.js의 kit을 함께 쓴다. 본체(index.html)의 변수와 함수를 그대로 쓴다.
+ * 규칙은 field-rules.ts, 풍경과 모양은 field-land.ts, 마법의 파편·빛·소리 도구는 dungeon-view.js의 kit을 함께 쓴다. 본체(index.html)의 변수와 함수를 그대로 쓴다.
  * 본체는 rule.field일 때 DungeonView 대신 이 화면에 묻는다 (index.html의 Stage). 이름과 뜻이 같은 함수는 던전과 같은 때에 불린다.
  */
-(function (root) {
-  'use strict';
-  const F = root.FieldRules, L = root.FieldLand, H = root.HeroRules, HV = root.HeroView, DV = root.DungeonView, K = DV.kit, { BODY } = F;
-  const view = { on: false, RANGE: { x: 0, z: 24 } }; root.FieldView = view; // RANGE: 마을 공방의 시험 사격 자리
+import F from './field-rules.ts';
+import L from './field-land.ts';
+import HUD from './hud-view.ts';
+import H from '../hero-rules.js';
+
+const FieldView = (() => {
+  const HV = HeroView, DV = DungeonView, K = DV.kit, { BODY } = F;
+  const view: any = { on: false, RANGE: { x: 0, z: 24 } }; // RANGE: 마을 공방의 시험 사격 자리
   const { clamp, mix, ease, fr, RND, some, rgbOf, pal, shard, now, put, mark, glow, puff, light, hiss, tone, bell, growl, buzz, fade, width, say, around, dust, chips } = K;
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _r = new THREE.Matrix4(), _c = new THREE.Color();
   const TAU = Math.PI * 2, SUNROT = Math.atan2(L.CAST[0], L.CAST[1]), KIND = F.KINDS;
@@ -13,11 +17,11 @@
   let field = null, set = null, out = null, ui = null, clock = 0, eyeY = 0, hurtT = 0, titleT = 0, found = new Set(), swell = 0;
   let later = null; const tell = (t, s) => { if (titleT > 0) later = [t, s]; else say(t, s); }; // 큰 글자가 떠 있는 동안에는 안내를 미룬다
   const KEYS = '<b>WASD</b>달리기<b>왼쪽 버튼</b>꾹 눌러 시전<b>Shift</b>블링크<b>Space</b>점프<b>1~4</b>마법<b>F</b>가르기<b>가운데 버튼</b>적 붙들기';
-  let big = false; const banner = (small, name, t, stay) => { big = !!stay; K.titleText(small, name); ui.title.classList.add('on'); titleT = t; ui.say.classList.remove('on'); };
+  let big = false; const banner = (small, name, t, stay?) => { big = !!stay; K.titleText(small, name); ui.title.classList.add('on'); titleT = t; ui.say.classList.remove('on'); };
   const feel = () => DV.feel, feet = () => player.pos.y - BODY.eye;
 
   /* ============================================================ 부서지는 물건: 마을과 물건 무리 가운데 가장 가까운 한 무리만 물리에 싣는다 ============================================================ */
-  const cells = {}; let awake = null, waitMove = 0;
+  const cells: any = {}; let awake = null, waitMove = 0;
   const reach = (id) => id === 'village' ? Math.hypot(player.pos.x, player.pos.z + 6) - 30 : (() => { const s = F.SPOTS.find(o => o.id === id); return Math.hypot(player.pos.x - s.x, player.pos.z - s.z) - s.r; })();
   const own = (p) => { const c = cells[p.cell]; return !!c && (awake === p.cell ? pieces : c.list)[p.idx] === p; };
   const moving = () => { let n = 0; for (const p of pieces) if (p.chunk || p.state === 'active') n++; return n; };
@@ -58,7 +62,7 @@
   // 가르기로 잘린 조각은 본편의 재질을 그대로 써서, 해를 등진 면이 검게 보인다. 들판의 하늘빛만큼 스스로 밝힌 재질로 바꿔 준다
   const lit = new Map(), litOf = (m) => { if (Array.isArray(m)) return m.map(litOf); if (!lit.has(m)) { const b = m.clone(); b.emissive.copy(m.color).multiplyScalar(0.26); b.emissiveIntensity = 1; b.userData = { lit: true }; lit.set(m, b); } return lit.get(m); };
   function dressCuts() { for (const p of pieces) if (p.frag) { const m = p.mesh.material, a = Array.isArray(m) ? m[0] : m; if (a.emissive && !a.userData.lit) p.mesh.material = litOf(m); } }
-  function drawPieces(all) {
+  function drawPieces(all?) {
     const T = clock, tick = set.tick = (set.tick + 1) % 8;
     for (const id in cells) {
       const c = cells[id], live = id === awake; if (!live && c.drawn === c.stamp && !all) continue; c.drawn = c.stamp;
@@ -519,7 +523,7 @@
     let saved = null; try { saved = JSON.parse(localStorage.getItem(DYE_KEY)); } catch (e) {} HV.dye(saved && saved.dye); for (const k in ctl) if (saved && saved.ctl && typeof saved.ctl[k] === 'boolean') ctl[k] = saved.ctl[k];
     const g = document.createElement('div'); g.id = 'hero-dyes'; g.innerHTML = '<b>옷 색</b><div role="group" aria-label="옷 색">' + Object.entries(H.DYES).map(([k, d]) => '<button type="button" data-dye="' + k + '" title="' + d.name + '" aria-label="' + d.name + '" style="--a:' + css(d.robe) + ';--b:' + css(d.trim) + ';--c:' + css(d.cape) + '"></button>').join('') + '</div><b>조작</b><div role="group" aria-label="조작">' + Object.keys(CTL).filter(k => k === 'slow' || k === 'shake' || IS_TOUCH).map(k => '<button type="button" class="ctl" data-ctl="' + k + '">' + CTL[k][0] + '<small>' + CTL[k][1] + '</small><em></em></button>').join('') + '</div>';
     const at = document.getElementById('gfx-pause-btn'); at.parentNode.insertBefore(g, at.nextSibling); const paint = () => { for (const b of g.querySelectorAll('button')) { const c = b.dataset.ctl; b.setAttribute('aria-pressed', c ? ctl[c] : b.dataset.dye === HV.dyeName); if (c) b.lastChild.textContent = ctl[c] ? '켬' : '끔'; } }; paint();
-    g.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.ctl) { ctl[b.dataset.ctl] = !ctl[b.dataset.ctl]; if (b.dataset.ctl === 'left') HUD.place(); } else HV.dye(b.dataset.dye); keep(); paint(); });
+    g.addEventListener('click', (e) => { e.stopPropagation(); const b = (e.target as HTMLElement).closest('button'); if (!b) return; if (b.dataset.ctl) { ctl[b.dataset.ctl] = !ctl[b.dataset.ctl]; if (b.dataset.ctl === 'left') HUD.place(); } else HV.dye(b.dataset.dye); keep(); paint(); });
   }
   /* ---------------- 화면 표시. 상자와 색은 던전의 것을 함께 쓴다 ---------------- */
   const CSS = `
@@ -545,15 +549,15 @@
   #field-lock { --r: 30px; position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; } #field-lock.on { opacity: 1; } #field-lock i { position: absolute; width: 10px; height: 10px; border: 3px solid #ffcf4a; border-right: 0; border-bottom: 0; filter: drop-shadow(0 0 1px #150a05) drop-shadow(0 0 1px #150a05); } #field-lock i:nth-child(1) { transform: translate(calc(0px - var(--r)), calc(0px - var(--r))); } #field-lock i:nth-child(2) { transform: translate(calc(var(--r) - 13px), calc(0px - var(--r))) rotate(90deg); } #field-lock i:nth-child(3) { transform: translate(calc(var(--r) - 13px), calc(var(--r) - 13px)) rotate(180deg); } #field-lock i:nth-child(4) { transform: translate(calc(0px - var(--r)), calc(var(--r) - 13px)) rotate(270deg); }
   `;
   function makeUi() {
-    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); const box = K.ui().box, el = (tag, id, html, at) => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html || ''; (at || box).appendChild(e); return e; };
+    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); const box = K.ui().box, el = (tag, id, html?, at?) => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html || ''; (at || box).appendChild(e); return e; };
     const boss = el('div', 'field-boss', '<b>' + KIND.giant.name + '</b><em></em><span><u></u><i></i></span>'), goods = el('div', 'field-goods', WorkshopRules.MATS.map(c => '<span style="--c:' + WorkshopRules.CATS[c].css + '" title="' + WorkshopRules.CATS[c].name + '"></span>').join('')); goods.className = 'den-wood'; const act = el('button', 'field-act', IS_TOUCH ? '⚗ 공방 열기' : '⚗ 공방 열기 (E)'); act.type = 'button'; act.addEventListener('click', openStall);
     ui = { ...K.ui(), slow: el('div', 'field-slow'), boss, bossBar: boss.querySelector('i'), bossLag: boss.querySelector('u'), bossNote: boss.querySelector('em'), goodsBox: goods, goods: {}, act, crossMark: el('div', 'field-mark', '<i></i><i></i><i></i><i></i>', crossEl), stop: el('div', 'field-stop', '', crossEl) }; dyes(); el('i', 'hud-cost', '', ui.mpBar.parentNode); ui.lock = el('div', 'field-lock', '<i></i><i></i><i></i><i></i>'); WorkshopRules.MATS.forEach((c, i) => { ui.goods[c] = goods.children[i]; });
     set.plates = Array.from({ length: 6 }, () => { const e = el('div', '', '<u>!</u><b></b><span><i></i></span>'); e.className = 'fp'; return { el: e, name: e.querySelector('b'), bar: e.querySelector('i'), v: null }; });
     set.signs = [[F.TOWER.x, 19, F.TOWER.z, F.MARKS.ruin.name], [F.TREE.x, 28, F.TREE.z, F.MARKS.tree.name], [4, 33, 300, F.MARKS.ring.name], [0, 13, -12, '마을']].map(([x, y, z, name]) => { const e = el('div', '', name + '<small></small>'); e.className = 'fsign'; return { x, y, z, el: e, far: e.querySelector('small'), see: false }; });
   }
   function openStall() { if (view.on && set.near && !shop.open) openShop('field'); }
-  root.addEventListener('keydown', (e) => { if (view.on && e.code === 'KeyE' && playing) openStall(); });
-  root.addEventListener('resize', () => { if (view.on) K.updateCap(); });
+  window.addEventListener('keydown', (e) => { if (view.on && e.code === 'KeyE' && playing) openStall(); });
+  window.addEventListener('resize', () => { if (view.on) K.updateCap(); });
 
   /* ============================================================ 들어가고 나오기 ============================================================ */
   function build() {
@@ -595,4 +599,6 @@
   Object.assign(view, { enter });
   for (const [k, f] of Object.entries({ lock: () => lock, helped: () => helped, posts: () => (posts = standing()), field: () => field, awake: () => awake, cells: () => cells, views: () => views, set: () => set, crossKind: () => crossKind })) Object.defineProperty(view, k, { get: f });
   view.wakeCell = swap; view.clock = () => clock;
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+  return view;
+})();
+export default FieldView;
