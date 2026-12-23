@@ -298,8 +298,14 @@
       const gap = k.radius + BODY.r + (w.ram ? 0.25 : 0.45);
       if (on < 0 && w.ram) return face(f, w.ram.x, w.ram.z, 5, dt); if (on < 0 || Math.abs(off) >= gap) return;
       if (!w.side) { const go = to(w.ux || 0, w.uz || 0)[1], st = w.ram ? to(w.ram.x - f.x, w.ram.z - f.z)[1] : 0; w.side = Math.abs(go) > 0.2 ? -Math.sign(go) : Math.abs(off) > 0.3 ? -Math.sign(off) : Math.sign(st) || f.side; }
-      face(f, me.x + c * gap * w.side, me.z - s * gap * w.side, 3.2, dt);
-      if (w.ram && Math.hypot(on, off) < gap + 1.4) { const v = Math.min((gap - Math.abs(off)) / Math.max(dt, 0.08), 7) * w.side * dt; shift(f, c * v, -s * v); } // 등 뒤의 선돌에 막혀 물러나지 못한 주인공 앞에서는 옆으로도 미끄러진다
+      if (f.act === 'dash') face(f, me.x + c * gap * w.side, me.z - s * gap * w.side, 3.2, dt);
+      if ((w.ram || w.near) && Math.hypot(on, off) < gap + 1.4) { const v = Math.min((gap - Math.abs(off)) / Math.max(dt, 0.08), 7) * w.side * dt; shift(f, c * v, -s * v); } // 등 뒤의 선돌에 막혀 물러나지 못했거나 마주 파고든 주인공 앞에서는 옆으로도 미끄러진다
+    }
+    // 덤비는 적 쪽으로 딱 맞춰 파고들 때 나아갈 방향. 짧은 회피는 몸을 뚫지 않고 옆구리를 돌아 나간다. 블링크는 지나쳐 가되 몸속에 내려서지 않는다 (dist: 블링크로 가는 거리, 짧은 회피는 0)
+    function around(f, ux, uz, dist) {
+      const k = KINDS[f.kind], gap = k.radius + BODY.r + 0.2, x = f.x - me.x, z = f.z - me.z, v = f.kind === 'fox' ? k.leap / k.air : k.dash, l = Math.max(0.01, Math.hypot(x, z) - (dist ? 0 : v * SLOW.rate * STEP.time / 2));
+      const to = Math.atan2(x, z), a = Math.atan2(Math.sin(Math.atan2(ux, uz) - to), Math.cos(Math.atan2(ux, uz) - to)), least = dist ? Math.acos(clamp((dist * dist + l * l - gap * gap) / (2 * dist * l), -1, 1)) : l > gap ? Math.asin(gap / l) : Math.PI / 2; if (Math.abs(a) >= least) return [ux, uz];
+      const off = (me.x - f.x) * Math.cos(f.face) - (me.z - f.z) * Math.sin(f.face), side = Math.abs(a) > 0.05 ? Math.sign(a) : -Math.sign(off) || f.side; return [Math.sin(to + side * least), Math.cos(to + side * least)];
     }
     const lost = (f) => f.blind > 0; // 증기에 눈이 가린 동안에는 겨누지 못한다
     const MIND = {
@@ -313,7 +319,7 @@
           if (f.t < k.windup * 0.7) { face(f, me.x, me.z, 7, dt); const l = Math.min(k.leap, Math.max(2, d + 0.5)); f.ax = f.x + Math.sin(f.face) * l; f.az = f.z + Math.cos(f.face) * l; }
           if (f.t >= k.windup) { turn(f, 'leap'); f.bit = false; f.sx = f.x; f.sz = f.z; say('leap', { foe: f }); }
         } else if (f.act === 'leap') {
-          const s = clamp(f.t / k.air, 0, 1); shift(f, (f.ax - f.sx) * dt / k.air, (f.az - f.sz) * dt / k.air); f.y = (f.floor || 0) + Math.sin(Math.PI * s) * 1.25; f.ky = 0;
+          if (missed(f)) brush(f, dt); const s = clamp(f.t / k.air, 0, 1); shift(f, (f.ax - f.sx) * dt / k.air, (f.az - f.sz) * dt / k.air); f.y = (f.floor || 0) + Math.sin(Math.PI * s) * 1.25; f.ky = 0;
           if (!f.bit && toMe(f) < k.reach && Math.abs(me.y - f.y) < 1.5) { f.bit = true; hurt(k.damage, k.name, f); }
           if (s >= 1) { f.y = f.floor || 0; turn(f, 'rest'); say('land', { foe: f }); }
         } else if (f.t >= k.rest) { f.side = R() < 0.5 ? 1 : -1; turn(f, 'chase'); } else if (f.t > 0.35) { const a = Math.atan2(f.x - me.x, f.z - me.z); walk(f, me.x + Math.sin(a) * 6, me.z + Math.cos(a) * 6, k.speed * 0.5, dt); face(f, me.x, me.z, 6, dt); }
@@ -417,9 +423,12 @@
     // 피하기. rich: 블링크를 쓸 마력이 있는가, to(ux, uz): 건너갈 곳을 찾는 함수
     function dodge(dx, dz, rich, to) {
       const l = Math.hypot(dx, dz); if (!l || field.dodgeRest > 0 || field.phase !== 'play') return null;
-      const ux = dx / l, uz = dz / l, K = rich ? BLINK : STEP, all = field.slowRest > 0 ? [] : threats(SLOW.within), by = all[0] || null, out = { kind: rich ? 'blink' : 'step', ux, uz, perfect: !!by, by, to: rich ? to(ux, uz) : null };
+      let ux = dx / l, uz = dz / l, go = rich ? to(ux, uz) : null; const K = rich ? BLINK : STEP, all = field.slowRest > 0 ? [] : threats(SLOW.within), by = all[0] || null;
+      const body = all.find(a => a.kind === 'fox' || a.kind === 'horn' || a.kind === 'giant' && a.move === 'charge'), near = !!body && ux * (body.x - me.x) + uz * (body.z - me.z) > 0;
+      if (near) { const [x, z] = around(body, ux, uz, rich ? go && go.d || BLINK.dist : 0); if (x !== ux || z !== uz) { const g2 = rich ? to(x, z) : null; if (!g2 || !(g2.d < 1)) { ux = x; uz = z; go = g2; } } }
+      const out = { kind: rich ? 'blink' : 'step', ux, uz, perfect: !!by, by, to: go };
       field.safe = K.safe; field.dodgeRest = field.dodgeFull = K.rest; field.stats[rich ? 'blinks' : 'steps']++; if (!rich) { field.dash = STEP.time; field.dashX = ux; field.dashZ = uz; }
-      for (const a of all) Object.assign(a.swing = a.swing || {}, { missed: true, ux, uz });
+      for (const a of all) Object.assign(a.swing = a.swing || {}, { missed: true, near: near && a === body, ux, uz });
       if (by) { field.slow = SLOW.time; field.slowRest = SLOW.rest; field.stats.perfect++; }
       say('dodge', out); return out;
     }
