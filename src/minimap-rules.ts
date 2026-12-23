@@ -26,7 +26,8 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 function ground(F: Pick<Land, 'edge' | 'lakeAt'>): { w: number; h: number; px: Uint8ClampedArray; lake: Uint8ClampedArray } {
   const w = (AREA.x1 - AREA.x0) / STEP, h = (AREA.z1 - AREA.z0) / STEP, px = new Uint8ClampedArray(w * h * 4), wet = new Uint8ClampedArray(w * h * 4);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const x = AREA.x0 + (i + 0.5) * STEP, z = AREA.z0 + (j + 0.5) * STEP, d = F.edge(x, z), lake = d > -2 ? smooth(0.25, 0.5, F.lakeAt(x, z) - smooth(26, 46, d) * 0.5) * smooth(-0.5, 1.2, d) : 0;
+    const x = AREA.x0 + (i + 0.5) * STEP, z = AREA.z0 + (j + 0.5) * STEP, d = F.edge(x, z), far = smooth(3, 18, d); // 걸어갈 수 없는 먼 물가는 네모반듯하므로 구불구불하게 그린다. 가까운 물가는 그대로다
+    const lake = d > -2 ? smooth(0.25, 0.5, F.lakeAt(x + far * 5 * Math.sin(z * 0.11), z + Math.sign(z - 155) * far * (6 + 0.55 * d + 5 * Math.sin(x * 0.14 + 1))) - smooth(20, 40, d + 6 * Math.sin(z * 0.09 + 2) + 3 * Math.sin(z * 0.23)) * 0.6) * smooth(-0.5, 1.2, d) : 0;
     const inside = 1 - smooth(-0.8, 0.8, d), rim = 1 - smooth(1.5, 4.5, Math.abs(d)), town = 1 - smooth(22, 30, Math.hypot(x, z)), k = (j * w + i) * 4;
     for (let c = 0; c < 3; c++) {
       const out = TONE.wood[c] + (TONE.rim[c] - TONE.wood[c]) * rim, land = TONE.meadow[c] + (TONE.town[c] - TONE.meadow[c]) * town; px[k + c] = out + (land - out) * inside; wet[k + c] = TONE.water[c];

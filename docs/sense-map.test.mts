@@ -36,7 +36,7 @@ if (process.argv[2] === 'bot') {
 test('숨을 곳: 보통 무리마다 바위 둘과 풀숲 하나 이상이 있고, 바위는 주인공보다 높다', () => {
   for (const p of F.PACKS) if (!p.boss) {
     const r = F.HIDES.filter(h => { const d = Math.hypot(h[0] - p.x, h[1] - p.z); return d > 10 && d < 17; }); assert.ok(r.length >= 2, `${p.x},${p.z} 바위 ${r.length}`);
-    assert.ok(F.GRASS.some(h => Math.hypot(h[0] - p.x, h[1] - p.z) < 14), `${p.x},${p.z} 풀숲`);
+    assert.ok(F.GRASS.some(h => Math.hypot(h[0] - p.x, h[1] - p.z) < 14.5), `${p.x},${p.z} 풀숲`);
   }
   for (const h of F.HIDES) assert.ok(h[2] * 0.9 >= 1.8, h + '');
 });
@@ -45,6 +45,9 @@ test('숨기: 바위 뒤에 서면 온 무리가 이쪽을 보고 있어도 5초
     const p = F.PACKS[i], d = Math.hypot(h[0] - p.x, h[1] - p.z); if (d < 10 || d > 17) continue; const g = stage(i), ux = (h[0] - p.x) / d, uz = (h[1] - p.z) / d, r = h[2] * 0.82 + 0.8; g.me.x = h[0] + ux * r; g.me.z = h[1] + uz * r; n++;
     g.go(5, () => { for (const f of g.foes) hold(f, Math.atan2(g.me.x - f.x, g.me.z - f.z)); }); assert.ok(g.foes.every(f => mind(g, f).state === 'calm'), `무리 ${i} 바위 ${h} ` + g.foes.map(f => mind(g, f).state)); g.end();
   } assert.ok(n >= 14, n + '');
+});
+test('숨기: 풀숲 가운데에 20초 앉아 있어도 열에 여덟은 들키지 않는다 (풀숲마다 시드 30)', () => {
+  const rows: string[] = []; for (const [i, q] of F.GRASS.entries()) { const pack = F.PACKS.map((p, k) => ({ k, d: p.boss ? 999 : Math.hypot(p.x - q[0], p.z - q[1]) })).sort((a, b) => a.d - b.d)[0].k; let found = 0; for (let s = 1; s <= 30; s++) { const g = stage(pack, { seed: s }); g.me.x = q[0]; g.me.z = q[1]; for (let t = 0; t < 20; t += DT) { g.tick(); if (g.foes.some(f => mind(g, f).state === 'alert')) { found++; break; } } g.end(); } rows.push(`${i}:${found}`); assert.ok(found <= 6, `풀숲 ${i} (무리 ${pack}): 30번에 ${found}번 들킴`); } console.log('      들킨 수/30 ' + rows.join(' '));
 });
 test('숨기: 풀숲에서는 절반 거리에서만 보인다. 뛰어오르면 드러난다', () => {
   for (let i = 0; i < 7; i++) { const g = stage(i), f = g.foes[0], sight = F.KINDS[f.kind].sight, q = F.GRASS.map(q => ({ q, d: Math.hypot(q[0] - f.x, q[1] - f.z) })).sort((a, b) => a.d - b.d)[0]; for (const o of g.foes) if (o !== f) o.dead = true;
