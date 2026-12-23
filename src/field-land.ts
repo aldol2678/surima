@@ -3,6 +3,7 @@
  * 많은 것은 묶어 그린다: 나무·덤불·바위·풀은 인스턴싱, 부서지는 물건과 사냥감은 BatchedMesh. 가까운 나무만 자세한 모양을 쓴다.
  * 필드에 처음 들어갈 때 만들고, 모양은 정해진 씨앗에서 나온다 (다른 모드의 난수를 건드리지 않는다). 가져온 파일은 없다.
  */
+import T from './tall-grass.ts';
 import F from './field-rules.ts';
 
 const FieldLand = (() => {
@@ -434,7 +435,8 @@ const FieldLand = (() => {
     const group = new THREE.Group(), NEAR = phone ? [1900, 3400, 5200] : [5000, 9500, 15000], SIZE = phone ? [30, 36, 42] : [46, 58, 68]; let size = SIZE[1], lv = -1;
     R = F.rng(6061); U.uNoise.value = makeNoise(); U.uMap.value = makeMap(); U.uEye.value = new THREE.Vector3(); U.uSee.value = new THREE.Vector4(0, 0, 0, 0); U.uL = kit.U.uL; U.uLc = kit.U.uLc; land.patch.value = new THREE.Vector4(0, 0, size, 0);
     makeGround(group); makeSky(group); makeWater(group); const statics = makeStatics(group); const blades = makeGrass(kit, group, NEAR[2], size, phone ? 260 : 900); const woods = makeWoods(kit, group, phone);
-    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; blades.geometry.instanceCount = NEAR[level]; }, step(dt, eye, yaw, fov, aspect, foot) { U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); } };
+    const tall = T.makeTallGrass(group, { patches: F.GRASS, inside: F.grassIn, random: F.rng(1313), phone, uniforms: uni(), head: COMMON + GRASS_TONE, body: COMMON + SPELL, out: OUT }); // 숨는 풀숲
+    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; blades.geometry.instanceCount = NEAR[level]; }, step(dt, eye, yaw, fov, aspect, foot) { U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); tall.step(eye.x, eye.z); } };
   };
   return land;
 })();

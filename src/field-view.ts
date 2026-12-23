@@ -2,6 +2,7 @@
  * 규칙은 field-rules.ts, 풍경과 모양은 field-land.ts, 마법의 파편·빛·소리 도구는 dungeon-view.js의 kit을 함께 쓴다. 본체(index.html)의 변수와 함수를 그대로 쓴다.
  * 본체는 rule.field일 때 DungeonView 대신 이 화면에 묻는다 (index.html의 Stage). 이름과 뜻이 같은 함수는 던전과 같은 때에 불린다.
  */
+import Minimap from './minimap-view.ts';
 import F from './field-rules.ts';
 import L from './field-land.ts';
 import HUD from './hud-view.ts';
@@ -14,9 +15,9 @@ const FieldView = (() => {
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _r = new THREE.Matrix4(), _c = new THREE.Color();
   const TAU = Math.PI * 2, SUNROT = Math.atan2(L.CAST[0], L.CAST[1]), KIND = F.KINDS;
   const PLACE = { small: '첫 번째 들판', name: '해 지는 들녘' }; // 임시 이름
-  let field = null, set = null, out = null, ui = null, clock = 0, eyeY = 0, hurtT = 0, titleT = 0, found = new Set(), swell = 0;
+  let field = null, set = null, out = null, ui = null, clock = 0, eyeY = 0, hurtT = 0, titleT = 0, found = new Set<string>(), swell = 0;
   let later = null; const tell = (t, s) => { if (titleT > 0) later = [t, s]; else say(t, s); }; // 큰 글자가 떠 있는 동안에는 안내를 미룬다
-  const KEYS = '<b>WASD</b>달리기<b>왼쪽 버튼</b>꾹 눌러 시전<b>Shift</b>블링크<b>Space</b>점프<b>1~4</b>마법<b>F</b>가르기<b>가운데 버튼</b>적 붙들기';
+  const KEYS = '<b>WASD</b>달리기<b>왼쪽 버튼</b>꾹 눌러 시전<b>Shift</b>블링크<b>Space</b>점프<b>1~4</b>마법<b>F</b>가르기<b>가운데 버튼</b>적 붙들기<b>C</b>살금살금<b>M</b>지도';
   let big = false; const banner = (small, name, t, stay?) => { big = !!stay; K.titleText(small, name); ui.title.classList.add('on'); titleT = t; ui.say.classList.remove('on'); };
   const feel = () => DV.feel, feet = () => player.pos.y - BODY.eye;
 
@@ -101,6 +102,7 @@ const FieldView = (() => {
     }
   }
   function tip(up, dx, dz) {
+    field.noiseAt(up[0].home.x, up[0].home.z, 'crash'); // 기둥이 넘어가는 소리는 25 m까지 들린다
     let bottom = 1e9, top = 0; const { x, z } = up[0].home; for (const p of up) { bottom = Math.min(bottom, p.home.y - p.half.y); top = Math.max(top, p.home.y + p.half.y); }
     const w = 0.75, h = (top - bottom) / 2, R = Math.min(up[0].half.x, up[0].half.z) * 0.8, ring = [[-R, -R], [R, -R], [R, R], [-R, R]].map(([p, q]) => [x + p, bottom, z + q]); for (const p of up) piecePolys(p);
     makeChunk(up, pieceWorldVerts, { n: [0, 1, 0], o: [x, bottom, z], lower: ring, upper: ring }, [dx * w * h, 0, dz * w * h], [dz * w, 0, -dx * w]); dust(x, bottom + 0.2, z, 14, 0.9, 2.6); tone(52, 26, 1.3, 0.6, { at: { x, z }, a: 0.2 }); hiss(300, 90, 1.1, 0.4, { at: { x, z }, a: 0.2 });
@@ -194,12 +196,17 @@ const FieldView = (() => {
   }
   /* ---------------- 이름표: 싸우는 적 위의 체력, 알아챈 순간의 느낌표 ---------------- */
   function freePlate(v) { v.plate.el.className = 'fp'; v.plate.v = null; v.plate = null; }
+  /* 적이 나를 아는가: 모름은 감은 눈, 의심은 차오르는 ?, 발견은 !와 이름 옆의 붉은 !. 모르는 적의 눈은 CALM m 안에서 바로 보일 때만 뜬다 */
+  const CALM = 24;
+  function clearTo(v) { if ((v.lookT = (v.lookT || 0) - 1) < 0) { v.lookT = 11; const c = camera.position, f = v.f; v.clear = F.trace(c.x, c.y, c.z, f.x, f.y + KIND[f.kind].height, f.z, 0.02) < 0; } return v.clear; }
+  const knows = (v, bang, aimed) => bang ? '' : v.mind.mark === '?' ? ' ask' + (v.mind.state === 'search' ? ' seek' : '') : v.mind.mark === '!' ? ' known' : v.f.act === 'back' ? '' : aimed || v.f.hp < v.f.max ? ' calm' : ' calm bare';
+  function ring(p, m) { const k = m.mark === '?' ? Math.round(m.meter * 16) / 16 : 0; if (p.fill !== k) { p.fill = k; p.ask.style.setProperty('--k', String(100 - k * 100) + '%'); } }
   function plates(aimed) {
-    const list = [...views.values()].filter(v => { const f = v.f, d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); v.d = d; return f.kind !== 'giant' && !f.dead && d < 34 && (f.act !== 'idle' || f === aimed || f.hp < f.max); }).sort((a, b) => a.d - b.d).slice(0, set.plates.length), W = innerWidth, H = innerHeight;
+    const list = [...views.values()].filter(v => { const f = v.f, d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); v.d = d; v.mind = field.sense.of(f); if (f.kind === 'giant' || f.dead || d >= 34) return false; if (f.act !== 'idle' || f === aimed || f.hp < f.max || v.mind.mark) return true; return d < CALM && clearTo(v); }).sort((a, b) => a.d - b.d).slice(0, set.plates.length), W = innerWidth, H = innerHeight;
     for (const p of set.plates) if (p.v && !list.includes(p.v)) freePlate(p.v);
     for (const v of list) {
       if (!v.plate) { const p = set.plates.find(o => !o.v); p.v = v; v.plate = p; setText(p.name, KIND[v.f.kind].name); } const f = v.f, p = v.plate; _a.set(f.x, f.y + KIND[f.kind].height * BIG[f.kind] + 0.45, f.z).project(camera);
-      const off = _a.z > 1 || Math.abs(_a.x) > 1.05, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : ''); if (off) continue;
+      const off = _a.z > 1 || Math.abs(_a.x) > 1.05, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : '') + knows(v, bang, f === aimed); if (off) continue; ring(p, v.mind);
       width(p.bar, clamp(f.hp / f.max, 0, 1) * 100); p.el.style.transform = 'translate(' + ((_a.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - _a.y) / 2 * H).toFixed(1) + 'px) translate(-50%,-100%) scale(' + k.toFixed(2) + ')';
     }
     // 이름이 크게 뜨는 동안에는 체력 띠를 미뤄 둔다. 낮은 가로 화면에서 겹친다
@@ -317,6 +324,12 @@ const FieldView = (() => {
     const f = e.foe, P = player.pos;
     if (e.type === 'notice') { const v = viewOf(f); if (v) v.alert = 1; CRY[f.kind](f); if (f.kind === 'giant') { tell('땅이 울린다. 이끼 덮인 바위가 일어선다', 3); K.quake = 0.3; dust(f.x, 0.2, f.z, 40, 2.4, 4); buzz(80); } else { bell(1568, 0.05, 0, f); } }
     else if (e.type === 'engage') { if (f.kind === 'giant') { banner('선돌 터의 주인', KIND.giant.name, 2.2, true); } }
+    else if (e.type === 'suspect') { tone(520, 700, 0.14, 0.05, { at: f, type: 'triangle' }); if (!set.toldSee) { set.toldSee = true; tell('? 가 차오르면 들킨다. 바위 뒤나 풀숲으로 숨자', 3.2); } }
+    else if (e.type === 'look') tone(430, 520, 0.1, 0.035, { at: f, type: 'triangle' });
+    else if (e.type === 'scout') { if (!set.toldScout) { set.toldScout = true; tell('한 마리가 소리 난 곳을 살피러 온다', 2.6); } }
+    else if (e.type === 'refind') { const v = viewOf(f); if (v) v.alert = 1; CRY[f.kind](f); }
+    else if (e.type === 'miss') { tone(480, 300, 0.24, 0.06, { at: f, type: 'triangle' }); if (!set.toldMiss) { set.toldMiss = true; tell('적이 나를 놓쳤다. 마지막으로 본 자리를 찾는다', 2.8); } }
+    else if (e.type === 'warn') { hiss(1500, 500, 0.16, 0.16, { at: f, type: 'bandpass', q: 3 }); tone(340, 250, 0.16, 0.12, { type: 'square', at: f }); }
     else if (e.type === 'lose') { const v = viewOf(f); if (v) v.alert = 0; tone(420, 260, 0.2, 0.06, { at: f, type: 'triangle' }); }
     else if (e.type === 'windup') { if (f.kind === 'fox') growl(f, 0); else if (f.kind === 'horn') { hiss(900, 300, 0.3, 0.24, { at: f, a: 0.05 }); hiss(900, 300, 0.3, 0.2, { at: f, w: 0.42, a: 0.05 }); } else if (f.kind === 'spore') tone(380, 1150, 0.85, 0.09, { at: f, a: 0.2 }); else { tone(60, f.move === 'throw' ? 90 : 120, 0.9, 0.5, { at: f, a: 0.4, type: 'sawtooth', lp: 300 }); hiss(200, 700, 0.9, 0.24, { at: f, a: 0.5 }); } }
     else if (e.type === 'leap') { hiss(500, 1600, 0.2, 0.2, { at: f, a: 0.04, type: 'bandpass' }); dust(f.x, 0, f.z, 4, 0.3, 1.6); }
@@ -364,7 +377,9 @@ const FieldView = (() => {
   const IO = {
     walk(x, y, z, dx, dz, r, h) { if (!pieces.length || !awake || Math.hypot(x - set.mid[awake][0], z - set.mid[awake][1]) > set.mid[awake][2] + 4) return null; const o = physEngine.walk(x, y, z, dx, 0, dz, r, h, 0.45); return { x: o[0], z: o[2], floor: o[3], bump: !!o[4] }; },
     smash(x, y, z, r, damage, power) { if (pieces.length) physEngine.damageSphere(x, y, z, r, damage, power, false); }, topple, stone,
-    wall: (ax, ay, az, bx, by, bz) => pieces.length > 0 && physEngine.ray(ax, ay, az, bx, by, bz, 0.1)[0] >= 0, drop: (kind, cause) => WorkshopRules.drop(kind, cause === 'crush' && dying ? crusherOf(dying) : null),
+    wall: (ax, ay, az, bx, by, bz) => pieces.length > 0 && physEngine.ray(ax, ay, az, bx, by, bz, 0.1)[0] >= 0,
+    hide: (ax, ay, az, bx, by, bz) => { if (!pieces.length) return false; const h = physEngine.ray(ax, ay, az, bx, by, bz, 0.02); return h[0] >= 0 && h[0] < 0.98; }, // 적의 눈을 가리는 조각
+    drop: (kind, cause) => WorkshopRules.drop(kind, cause === 'crush' && dying ? crusherOf(dying) : null),
   };
 
   /* ============================================================ 본체가 묻는 것 ============================================================ */
@@ -401,11 +416,11 @@ const FieldView = (() => {
     else { mana -= F.BLINK.mana; P.set(to.x, to.y + BODY.eye, to.z); player.vel.y = from.ground ? 0 : Math.max(0, player.vel.y * 0.3); eyeY = 0; wasAt = [P.x, P.z]; HV.blinked(to.x - from.x, to.y - from.y, to.z - from.z); if (charging) charge *= 0.5; }
     return o;
   };
-  view.runs = () => !joyVec.mag || joyVec.mag > 0.92; // 폰은 끝까지 밀면 달린다. PC는 Shift가 블링크라 늘 달린다
+  view.runs = () => (!joyVec.mag || joyVec.mag > 0.92) && !keys.KeyC; // 폰은 끝까지 밀면 달린다. PC는 늘 달리고, C를 누르는 동안 살금살금 걷는다 (Shift는 블링크)
   view.chargeRate = () => field && field.slow > 0 ? F.SLOW.charge : 1;
   view.time = (wdt, dt) => { if (K.hold > 0) { K.hold -= dt; if (K.hold <= 0 || dt > 0.03) K.hold = 0; return 0; } return field && field.slow > 0 && ctl.slow ? wdt * F.SLOW.rate : wdt; };
   view.dress = (u, kind, cast, o) => { DV.dress(u, kind, cast, o); u.den.cast = cast; return u; };
-  view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; DV.splash(cast, at, r, size, dir); };
+  view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; DV.splash(cast, at, r, size, dir); if (field && size > 0) field.noiseAt(at.x, at.z, SPLASH); };
   view.cast = (cast) => { let broke = 0; for (const p of pieces) if (p.disturbed) broke++; const a = aimedFoe(); casts.push({ cast, t: 0, broke, aimed: !!a }); };
   for (const k of ['bolt', 'pool', 'castFlash', 'particle', 'mark', 'landed', 'drawn']) view[k] = (...a) => DV[k](...a);
   view.skip = () => {}; view.intro = null; view.bus = () => (view.on && K.bus() ? K.bus().dry : null); view.dropFoe = dropFoe;
@@ -488,11 +503,20 @@ const FieldView = (() => {
   view.goHome = () => { clearSpells(); field.shots.length = 0; toStart(); tell('마을로 돌아왔다', 2); };
 
   /* ---------------- 매 프레임 ---------------- */
+  // 적의 눈과 귀에 넘기는 주인공: 자리, 걸음, 카메라가 보는 쪽과 가로로 보이는 각도의 절반
+  const SPLASH = 10; // 마법이 터지는 소리가 들리는 거리(m). 뛰는 소리(8)보다 조금 멀리, 무너지는 소리(25)보다 훨씬 가까이. 빗맞힌 마법으로 한 마리를 부를 수 있다
+  const half = () => Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), face = () => Math.atan2(Math.sin(player.yaw + Math.PI), Math.cos(player.yaw + Math.PI));
+  function meNow() { const v = Math.hypot(player.vel.x, player.vel.z); return { x: player.pos.x, y: feet(), z: player.pos.z, gait: v < 0.6 ? 'still' as const : v > 8 ? 'run' as const : 'walk' as const, eye: { x: camera.position.x, z: camera.position.z, face: face(), half: half() } }; }
+  /* 미니맵에 넘기는 것. 모르는 적은 넘기지 않는다. 부술 수 있는 것은 0.5초에 한 번 다시 센다 */
+  let breaks = [], breakT = 0; const HOW = { drop: {} as Record<string, string> }; for (const c in WorkshopRules.CATS) HOW.drop[c] = WorkshopRules.CATS[c].css;
+  function standingNow() { const by = new Map<string, any>(); for (const s of F.SPOTS) for (const p of cells[s.id].list) { if (p.frag || p.disturbed || p.chunk) continue; const big = p.den && (p.den.kind === 'slab' || p.den.kind === 'drum'), k = Math.round(p.home.x / 1.4) + ',' + Math.round(p.home.z / 1.4), g = by.get(k); if (!g) by.set(k, { x: p.home.x, z: p.home.z, big: !!big }); else if (big) g.big = true; } return [...by.values()]; }
+  const mapShot = () => { const all = field.sense.minds.filter(m => m.mark && !m.foe.dead); return { x: player.pos.x, z: player.pos.z, face: face(), half: half(), hidden: field.hidden && field.phase === 'play', found, foes: all.map(m => ({ x: m.foe.x, z: m.foe.z, mark: m.mark })), drops: field.drops.map(d => ({ x: d.x, z: d.z, color: HOW.drop[d.cat] })), breaks, threats: field.phase === 'play' ? field.sense.threats() : [] }; };
+  function mapFrame(dt) { if ((breakT -= dt) <= 0) { breakT = 0.5; breaks = standingNow(); } set.map.frame(mapShot()); }
   view.frame = (dt, wdt) => {
     if (!view.on || !run) return; clock += dt; K.U.uTime.value += dt; wandFlash = Math.max(0, wandFlash - dt * 3.2); rockN = 0;
     if (titleT > 0.3 && field.calm < 1 && !big) titleT = 0.3; // 싸움이 시작되면 큰 글자는 비켜난다
     if (titleT > 0 && (titleT -= dt) <= 0) { ui.title.classList.remove('on'); if (later) { say(...later); later = null; } } if (K.quake > 0 && K.hold <= 0) { if (feel().shake) shake = Math.max(shake, K.quake); K.quake = 0; }
-    if (wdt > 0) { field.step(wdt, run, { x: player.pos.x, y: feet(), z: player.pos.z }); if (!physSuspended) { stepPillars(wdt); if (!cleave.on) stepCells(wdt); } stepCasts(wdt); }
+    if (wdt > 0) { field.step(wdt, run, meNow()); if (!physSuspended) { stepPillars(wdt); if (!cleave.on) stepCells(wdt); } stepCasts(wdt); }
     for (const e of field.events.splice(0)) onField(e);
     set.land.grass(gfx.particles < 0.5 ? 0 : gfx.particles < 0.99 ? 1 : 2); set.land.step(dt, camera.position, camera.rotation.y, camera.fov, camera.aspect * (shop.open ? 2 : 1), { x: HV.root.x, z: HV.root.z, high: Math.max(0, HV.root.y - (HV.state.base || 0)) });
     drawFoes(wdt > 0 ? dt : 0); drawShots(); for (let i = rockN; i < set.rocks.length; i++) set.beasts.setVisibleAt(set.rocks[i], false); drawLife(wdt > 0 ? dt : 0); dressCuts(); drawPieces(); craftMark(); set.quads.flush(); set.town.visible = visible(0, -6, 34);
@@ -515,7 +539,7 @@ const FieldView = (() => {
     for (const [id, m] of Object.entries(F.MARKS)) if (!found.has(id) && Math.hypot(player.pos.x - m.x, player.pos.z - m.z) < 24 && titleT <= 0 && field.phase === 'play' && playing) { found.add(id); if (id === 'ring') continue; banner('찾아냈다', m.name, 2); bell(523, 0.07, 0); bell(784, 0.07, 0.15); bell(1046, 0.06, 0.32); }
     ui.key.classList.toggle('off', field.time > 14); K.stepSay(dt); hurtT = Math.max(0, hurtT - dt * 2.2); fade(ui.slow, ctl.slow && field.slow > 0 ? Math.min(1, field.slow / 0.1) : 0); fade(ui.hurt, Math.min(1, hurtT + (hp <= 30 && field.phase === 'play' ? 0.24 + 0.1 * Math.sin(clock * 5) : 0)));
     const near = playing && Math.hypot(player.pos.x - F.STALL.x, player.pos.z - F.STALL.z) < F.STALL.r; if (near !== set.near) { set.near = near; ui.act.classList.toggle('on', near); }
-    const a = playing ? aimedFoe() : null; crossEl.classList.toggle('foe', !!a); stopMark(); lockMark(); HUD.update(dt, F); if (cross > 0 && (cross -= dt) <= 0) ui.crossMark.className = ''; plates(a);
+    const a = playing ? aimedFoe() : null; crossEl.classList.toggle('foe', !!a); stopMark(); lockMark(); HUD.update(dt, F); mapFrame(dt); if (cross > 0 && (cross -= dt) <= 0) ui.crossMark.className = ''; plates(a);
   }
   /* ---------------- 옷 색: 멈춤 화면에서 고른다 ---------------- */
   const DYE_KEY = 'wizard-sandbox:hero:v1', css = (c) => 'rgb(' + c.map(v => Math.round(255 * Math.min(1, 1.055 * Math.pow(Math.min(1, v * 1.5), 1 / 2.4) - 0.055))).join() + ')';
@@ -540,7 +564,10 @@ const FieldView = (() => {
   #hero-dyes { display: none; margin: 14px 0 4px; } body.field #hero-dyes { display: block; } #hero-dyes b { display: block; font-size: 14px; margin-bottom: 8px; } #hero-dyes div { display: flex; gap: 8px; justify-content: center; } #hero-dyes button { width: 44px; height: 44px; padding: 0; border-radius: 10px; border: 2px solid #1b0f0a; background: linear-gradient(135deg, var(--a) 0 58%, var(--b) 58% 74%, var(--c) 74%); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.25); cursor: pointer; } #hero-dyes button[aria-pressed=true] { outline: 3px solid #ffd98a; outline-offset: 2px; }
   @keyframes fhit { 0% { opacity: 1; transform: scale(1.35); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } } @keyframes fkill { 0% { opacity: 1; transform: scale(1.9) rotate(20deg); } 45% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.2); } } @keyframes fmiss { 0% { opacity: .9; } 100% { opacity: 0; transform: scale(1.35); } }
   body.field #pops .miss { font-size: 18px; color: #eef2f8; font-weight: 800; -webkit-text-stroke: 0; text-shadow: 0 1px 2px #10141c, 0 0 5px #10141c, 0 0 9px rgba(16,20,28,.8); }
-  .fp { position: absolute; left: 0; top: 0; width: 92px; text-align: center; opacity: 0; transition: opacity .15s; } .fp.on { opacity: 1; } .fp b { display: block; font-size: 12.5px; font-weight: 800; color: #fff3da; text-shadow: 0 1px 2px #000, 0 0 5px #000; } .fp span { display: block; height: 7px; margin: 2px 8px 0; border-radius: 4px; background: rgba(18,9,6,.85); border: 1px solid #000; overflow: hidden; } .fp span i { display: block; height: 100%; background: linear-gradient(180deg, #ff8a5c, #cf3424); } .fp u { display: none; font: 900 40px/0.9 inherit; font-family: inherit; text-decoration: none; color: #ffd23c; text-shadow: 0 0 0 #000, 2px 2px 0 #5a1c08, -2px 2px 0 #5a1c08, 2px -2px 0 #5a1c08, -2px -2px 0 #5a1c08; } .fp.bang u { display: block; animation: fbang .3s ease-out; } .fp.away { opacity: .45; } @keyframes fbang { 0% { transform: scale(.2) translateY(14px); } 60% { transform: scale(1.35); } 100% { transform: none; } }
+  .fp { position: absolute; left: 0; top: 0; width: 92px; text-align: center; opacity: 0; transition: opacity .15s; } .fp.on { opacity: 1; } .fp b { display: block; font-size: 12.5px; font-weight: 800; color: #fff3da; text-shadow: 0 1px 2px #000, 0 0 5px #000; } .fp span { display: block; height: 7px; margin: 2px 8px 0; border-radius: 4px; background: rgba(18,9,6,.85); border: 1px solid #000; overflow: hidden; } .fp span i { display: block; height: 100%; background: linear-gradient(180deg, #ff8a5c, #cf3424); } .fp u { display: none; font-size: 44px; line-height: .9; font-weight: 900; text-decoration: none; color: #ffd23c; text-shadow: 0 0 0 #000, 2px 2px 0 #5a1c08, -2px 2px 0 #5a1c08, 2px -2px 0 #5a1c08, -2px -2px 0 #5a1c08; } .fp.bang u { display: block; animation: fbang .3s ease-out; } .fp.away { opacity: .45; }
+  .fp s, .fp em { display: none; } .fp.ask s { display: block; position: relative; font-size: 38px; line-height: .95; font-weight: 900; text-decoration: none; color: #fff6dc; text-shadow: 2px 2px 0 #3d1c05, -2px 2px 0 #3d1c05, 2px -2px 0 #3d1c05, -2px -2px 0 #3d1c05, 0 3px 0 #3d1c05, 0 0 8px rgba(0,0,0,.8); } .fp.ask s i { position: absolute; inset: 0; font-style: normal; color: #ffae12; text-shadow: none; clip-path: inset(var(--k) 0 0 0); }
+  .fp.ask b, .fp.ask span, .fp.bare b, .fp.bare span { display: none; } .fp.seek s { animation: fseek 1.1s ease-in-out infinite; } @keyframes fseek { 0%, 100% { transform: translateX(-5px) rotate(-8deg); } 50% { transform: translateX(5px) rotate(8deg); } }
+  .fp.calm em { display: block; height: 18px; line-height: 0; opacity: .9; } .fp.known b::before { content: '! '; color: #ff6a3d; font-weight: 900; } @keyframes fbang { 0% { transform: scale(.2) translateY(14px); } 60% { transform: scale(1.35); } 100% { transform: none; } }
   #field-boss { position: absolute; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(420px, 44vw); text-align: center; opacity: 0; transition: opacity .4s; } #field-boss.on { opacity: 1; } #field-boss b { font-size: 16px; font-weight: 900; color: #fff3da; text-shadow: 0 2px 3px #000, 0 0 8px #000; } #field-boss em { margin-left: 8px; font-style: normal; font-size: 13px; font-weight: 800; color: #ffb06a; text-shadow: 0 1px 3px #000; } #field-boss.weak em { color: #7fd4ff; } #field-boss > span { position: relative; display: block; height: 15px; margin-top: 4px; border-radius: 6px; background: #170c09; border: 2px solid #b98a42; overflow: hidden; } #field-boss u, #field-boss i { position: absolute; left: 0; top: 0; bottom: 0; } #field-boss u { background: #ffd9a0; transition: width .6s ease .25s; } #field-boss i { background: linear-gradient(180deg, #ff9a5c, #c93a22 55%, #8f1f16); } #field-boss.weak i { background: linear-gradient(180deg, #a8e2ff, #3b8fe0 55%, #2459a8); }
   .fsign { position: absolute; left: 0; top: 0; font-size: 12.5px; font-weight: 800; color: #fff3da; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0,0,0,.9); white-space: nowrap; text-align: center; opacity: 0; transition: opacity .35s; } .fsign.on { opacity: .92; } .fsign small { display: block; font-size: 11px; color: #ffd98a; font-weight: 700; } .fsign::after { content: ''; display: block; width: 7px; height: 7px; margin: 3px auto 0; background: #ffd98a; transform: rotate(45deg); box-shadow: 0 0 0 1.5px #3a1e0a; }
   #field-goods { position: absolute; right: calc(12px + env(safe-area-inset-right)); top: calc(58px + env(safe-area-inset-top)); padding: 5px 11px; display: flex; gap: 11px; font-size: 13px; font-weight: 800; transition: box-shadow .2s; } #field-goods span { display: flex; align-items: center; gap: 5px; color: #fff3da; font-variant-numeric: tabular-nums; } #field-goods span::before { content: ''; width: 9px; height: 9px; background: var(--c); transform: rotate(45deg); box-shadow: 0 0 0 1.5px #1b0f0a; } #field-goods.gain { box-shadow: inset 0 0 0 2px #1b0f0a, 0 0 16px 2px #ffd98a; } .den-bar.mp.gain > span { box-shadow: 0 0 12px 2px #7fc4ff; }
@@ -556,9 +583,10 @@ const FieldView = (() => {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); const box = K.ui().box, el = (tag, id, html?, at?) => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html || ''; (at || box).appendChild(e); return e; };
     const boss = el('div', 'field-boss', '<b>' + KIND.giant.name + '</b><em></em><span><u></u><i></i></span>'), goods = el('div', 'field-goods', WorkshopRules.MATS.map(c => '<span style="--c:' + WorkshopRules.CATS[c].css + '" title="' + WorkshopRules.CATS[c].name + '"></span>').join('')); goods.className = 'den-wood'; const act = el('button', 'field-act', IS_TOUCH ? '⚗ 공방 열기' : '⚗ 공방 열기 (E)'); act.type = 'button'; act.addEventListener('click', openStall);
     ui = { ...K.ui(), slow: el('div', 'field-slow'), boss, bossBar: boss.querySelector('i'), bossLag: boss.querySelector('u'), bossNote: boss.querySelector('em'), goodsBox: goods, goods: {}, act, crossMark: el('div', 'field-mark', '<i></i><i></i><i></i><i></i>', crossEl), stop: el('div', 'field-stop', '', crossEl) }; dyes(); el('i', 'hud-cost', '', ui.mpBar.parentNode); ui.lock = el('div', 'field-lock', '<i></i><i></i><i></i><i></i>'); WorkshopRules.MATS.forEach((c, i) => { ui.goods[c] = goods.children[i]; });
-    set.plates = Array.from({ length: 6 }, () => { const e = el('div', '', '<u>!</u><b></b><span><i></i></span>'); e.className = 'fp'; return { el: e, name: e.querySelector('b'), bar: e.querySelector('i'), v: null }; });
+    set.plates = Array.from({ length: 6 }, () => { const e = el('div', '', '<u>!</u><s>?<i>?</i></s><em><svg viewBox="0 0 30 18" width="26" height="16"><path d="M3 5Q15 16 27 5M7 10 4 14M15 12v5M23 10l3 4" fill="none" stroke="#1a0f08" stroke-width="6" stroke-linecap="round"/><path d="M3 5Q15 16 27 5M7 10 4 14M15 12v5M23 10l3 4" fill="none" stroke="#f3e6c8" stroke-width="2.6" stroke-linecap="round"/></svg></em><b></b><span><i></i></span>'); e.className = 'fp'; return { el: e, ask: e.querySelector('s'), fill: -1, name: e.querySelector('b'), bar: e.querySelector('span i'), v: null }; });
     set.signs = [[F.TOWER.x, 19, F.TOWER.z, F.MARKS.ruin.name], [F.TREE.x, 28, F.TREE.z, F.MARKS.tree.name], [4, 33, 300, F.MARKS.ring.name], [0, 13, -12, '마을']].map(([x, y, z, name]) => { const e = el('div', '', name + '<small></small>'); e.className = 'fsign'; return { x, y, z, el: e, far: e.querySelector('small'), see: false }; });
   }
+  const makeMap = () => Minimap.makeMinimap({ land: F as any, name: PLACE.name, board: HUD.board(), touch: IS_TOUCH, key: 'M', look: mapShot, canOpen: () => view.on && playing && !shop.open && field.phase === 'play' && !cleave.on, pause: (on) => { if (on) { charging = false; charge = 0; cleaveCancel(); } playing = !on; } });
   function openStall() { if (view.on && set.near && !shop.open) openShop('field'); }
   window.addEventListener('keydown', (e) => { if (view.on && e.code === 'KeyE' && playing) openStall(); });
   window.addEventListener('resize', () => { if (view.on) K.updateCap(); });
@@ -579,7 +607,7 @@ const FieldView = (() => {
     set.gem = K.gemMesh(); set.hero = HV.create(); group.add(set.hero.group); set.rubble = L.plain([0.3, 0.27, 0.24]);
   }
   function enter() {
-    if (!physReady) return false; leaveRange(); shopHide(); if (run) leaveInvasion(); resetInstant(); prepareKits(); if (!set) { build(); makeUi(); } view.rubble = set.rubble;
+    if (!physReady) return false; leaveRange(); shopHide(); if (run) leaveInvasion(); resetInstant(); prepareKits(); if (!set) { build(); makeUi(); set.map = makeMap(); } view.rubble = set.rubble;
     set.group.add(...K.meshes()); K.stand({ floorAt: () => 0, wet: 0.12, day: 1, canAim: () => !!field && field.phase === 'play' }); ui.lives.parentNode.style.display = 'none';
     const pole = pieces.find(p => p.mesh.userData.flag), keep = new Set([camera, projGroup, craftKit.mark, cleavePreview, pole && pole.mesh]), rest = scene.children.filter(o => !(keep.has(o) || o.isLight || o.isPoints));
     out = { children: scene.children.slice(), rest: new Set(rest), bg: scene.background.clone(), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], hemi: hemi.intensity, sun: sun.intensity, sunAt: sun.position.clone(), sunC: sun.color.clone(), shaft: wand.children.filter(o => o !== crystal && !o.isLight) };
@@ -588,7 +616,7 @@ const FieldView = (() => {
     view.on = true; setRule('field'); document.body.classList.add('den', 'field'); awake = 'village'; loadPieces(); physEngine.setWalls([]);
     for (const s of F.SPOTS) { layCell(s.id, cells[s.id].k); cells[s.id].all = cells[s.id].list.slice(); } for (const id in cells) { cells[id].stamp = (cells[id].stamp || 0) + 1; for (const p of cells[id].all) { p.shown = undefined; p.last = null; p.tint = undefined; p.worn = 0; } }
     for (const id of [...views.keys()]) dropFoe(id); clearFoes(); run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); field = F.createField(); field.io = IO; field.fill(run); run.events.length = 0; runEnd = 0; hideResult();
-    casts = []; found = new Set(); hurtT = titleT = eyeY = cross = 0; clock = 0; lastTick = 0; mana = WorkshopRules.MANA.max; towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); wasAt = null; HV.rise(); K.updateCap(); K.resetFov(); set.near = false; ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(Boolean))); set.keyHint = ui.key.innerHTML; ui.key.innerHTML = KEYS; HUD.enter(); aimReset();
+    casts = []; found = new Set<string>(); hurtT = titleT = eyeY = cross = 0; clock = 0; lastTick = 0; mana = WorkshopRules.MANA.max; towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); wasAt = null; HV.rise(); K.updateCap(); K.resetFov(); set.near = false; ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(Boolean))); set.keyHint = ui.key.innerHTML; ui.key.innerHTML = KEYS; HUD.enter(); breaks = []; breakT = 0; set.toldSee = set.toldScout = set.toldMiss = false; aimReset();
     ambience(true); banner(PLACE.small, PLACE.name, 3); fade(ui.dark, 1); tell('문을 나서면 들판이다. 멀리 보이는 곳부터 골라 가 보자', 5); view.camera(0); drawPieces(true); try { renderer.compile(scene, camera); } catch (e) {} preStartDirty = true; return true;
   }
   // leaveInvasion이 부른다: 마을을 되돌리고 본체의 장면을 다시 놓는다
@@ -601,7 +629,7 @@ const FieldView = (() => {
     awake = null; view.on = false; field = null; out = null; K.resetFov(); applyViewport(); resetInstant(); physSuspended = false; shadowDirty = true; preStartDirty = true;
   };
   Object.assign(view, { enter });
-  for (const [k, f] of Object.entries({ lock: () => lock, helped: () => helped, posts: () => (posts = standing()), field: () => field, awake: () => awake, cells: () => cells, views: () => views, set: () => set, crossKind: () => crossKind })) Object.defineProperty(view, k, { get: f });
+  for (const [k, f] of Object.entries({ lock: () => lock, helped: () => helped, posts: () => (posts = standing()), field: () => field, awake: () => awake, cells: () => cells, views: () => views, set: () => set, crossKind: () => crossKind, map: () => set && set.map })) Object.defineProperty(view, k, { get: f });
   view.wakeCell = swap; view.clock = () => clock;
   return view;
 })();

@@ -16,12 +16,15 @@ export const SCRIPTS: Script[] = [
   { file: 'dungeon-view.js', global: 'DungeonView' },
   { file: 'src/enemy-sense.ts', global: 'EnemySense' },
   { file: 'src/field-rules.ts', global: 'FieldRules' },
+  { file: 'src/tall-grass.ts', global: 'TallGrass' },
   { file: 'src/field-land.ts', global: 'FieldLand' },
   { file: 'hero-rules.js', global: 'HeroRules' },
   { file: 'hero-motion.js', global: 'HeroMotion' },
   { file: 'hero-view.js', global: 'HeroView' },
   { file: 'src/hud-rules.ts', global: 'HudRules' },
   { file: 'src/hud-view.ts', global: 'HUD' },
+  { file: 'src/minimap-rules.ts', global: 'MinimapRules' },
+  { file: 'src/minimap-view.ts', global: 'MinimapView' },
   { file: 'src/field-view.ts', global: 'FieldView' },
 ];
 
@@ -45,7 +48,7 @@ export function buildScripts(): { file: string; js: Buffer }[] {
 function wrap(s: Script, i: number, js: string): string {
   const body = js.replace(/require\("([^"]+)"\)/g, (_, name: string) => {
     const file = path.posix.join(path.posix.dirname(s.file), name);
-    if (file.endsWith('.glsl')) return `{ default: ${JSON.stringify(read(at(file)))} }`;
+    if (file.endsWith('.glsl')) return `{ __esModule: true, default: ${JSON.stringify(read(at(file)))} }`;
     const from = SCRIPTS.findIndex(o => o.file.replace(/\.ts$/, '.js') === file);
     if (from < 0 || from >= i) throw Error(`${s.file}: ${name}은(는) 앞서 담긴 스크립트가 아니다`);
     return 'globalThis.' + SCRIPTS[from].global;

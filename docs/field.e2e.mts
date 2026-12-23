@@ -94,7 +94,7 @@ test('우두머리: 예고하고, 선돌 뒤로 피하면 들이받고 어질어
   await enter(p);
   const r = await p.evaluate(() => {
     const f = only('giant', 1), moves = new Set(), S = F.STONES; at(f.x, f.z - 15); let stun = 0, i = 0;
-    for (; i < 60 * 50 && !stun; i++) { tank(); __frame(); if (f.act === 'windup') moves.add(f.move); if (f.act === 'stun') stun = f.stun; if (f.act === 'chase' || f.act === 'windup' && f.t < 0.05) { const s = S.slice().sort((a, b) => Math.abs(Math.hypot(a.x - f.x, a.z - f.z) - 15) - Math.abs(Math.hypot(b.x - f.x, b.z - f.z) - 15))[0], d = Math.hypot(s.x - f.x, s.z - f.z); at(s.x + (s.x - f.x) / d * 2.4, s.z + (s.z - f.z) / d * 2.4); } }
+    for (; i < 60 * 50 && !stun; i++) { tank(); player.yaw = Math.atan2(player.pos.x - f.x, player.pos.z - f.z); __frame(); if (f.act === 'windup') moves.add(f.move); if (f.act === 'stun') stun = f.stun; if (f.act === 'chase' || f.act === 'windup' && f.t < 0.05) { const s = S.slice().sort((a, b) => Math.abs(Math.hypot(a.x - f.x, a.z - f.z) - 15) - Math.abs(Math.hypot(b.x - f.x, b.z - f.z) - 15))[0], d = Math.hypot(s.x - f.x, s.z - f.z); at(s.x + (s.x - f.x) / d * 2.4, s.z + (s.z - f.z) / d * 2.4); } }
     const weak = V.weak(f), hurt = f.max - f.hp; at(f.x + 2, f.z + 5); __T.frames(3); for (i = 0; i < 60 * 30 && !moves.has('slam'); i++) { tank(); at(f.x + Math.sin(f.face) * 5, f.z + Math.cos(f.face) * 5); __frame(); if (f.act === 'windup') moves.add(f.move); }
     f.hp = 1; at(f.x + 7, f.z); for (i = 0; i < 60 * 6 && run.foes.length; i++) { tank(); aim(f); if (i % 50 === 0) shoot(0); __frame(); } const drops = new Set(V.field.drops.map(d => d.cat)); return { moves: [...moves].sort(), stun, weak, hurt, dead: !run.foes.length, drops: [...drops].sort(), boss: V.field.stats.boss };
   });
