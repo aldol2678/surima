@@ -38,11 +38,12 @@
   });
   canvas.addEventListener('pointermove', (e) => { const p = pads.get(e.pointerId); if (!p) return; if (p.stick) return moveStick(e, p); turnBy(e.clientX - p.x, e.clientY - p.y, FEEL); p.x = e.clientX; p.y = e.clientY; });
   const up = (e) => { const p = pads.get(e.pointerId); pads.delete(e.pointerId); if (p && p.stick) dropStick(); }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  let grip = null; const letGo = () => { keys.clear(); pads.clear(); dropStick(); grip = null; ui.hold = null; if (touch) ui.spell = null; }; // grip: 마법 단추를 누른 손가락 하나. 떼기 전에는 다른 단추를 받지 않는다
   for (const b of buttons) {
-    const s = b.dataset.s; b.querySelector('small').textContent = S[s].mana; let p = null;
-    b.addEventListener('pointerdown', (e) => { if (mode !== 'play') return; e.preventDefault(); sound.wake(); if (!touch) { ui.spell = s; return; } b.setPointerCapture(e.pointerId); p = { x: e.clientX, y: e.clientY }; press(s); });
-    b.addEventListener('pointermove', (e) => { if (!p) return; turnBy(e.clientX - p.x, e.clientY - p.y, FEEL * 0.8); p = { x: e.clientX, y: e.clientY }; });
-    b.addEventListener('pointerup', () => { if (p) { p = null; release(); } }); b.addEventListener('pointercancel', () => { p = null; ui.hold = null; ui.spell = null; });
+    const s = b.dataset.s; b.querySelector('small').textContent = S[s].mana; const mine = (e) => grip && grip.b === b && grip.id === e.pointerId;
+    b.addEventListener('pointerdown', (e) => { if (mode !== 'play') return; e.preventDefault(); sound.wake(); if (!touch) { ui.spell = s; return; } if (grip) return; b.setPointerCapture(e.pointerId); grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY }; press(s); });
+    b.addEventListener('pointermove', (e) => { if (!mine(e)) return; turnBy(e.clientX - grip.x, e.clientY - grip.y, FEEL * 0.8); grip.x = e.clientX; grip.y = e.clientY; });
+    b.addEventListener('pointerup', (e) => { if (mine(e)) { grip = null; release(); } }); b.addEventListener('pointercancel', (e) => { if (mine(e)) { grip = null; ui.hold = null; ui.spell = null; } });
   }
   addEventListener('contextmenu', (e) => { if (e.target.id !== 'text') e.preventDefault(); });
   // 포인터 잠금이 안 되는 브라우저에서는 마우스를 누른 채 끌어 둘러보고, 스페이스로 쓴다
@@ -54,7 +55,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'KeyR' && (mode === 'play' || mode === 'over')) return again(); if (mode !== 'play') return; const n = { Digit1: 'rain', Digit2: 'push', Digit3: 'pillar', Digit4: 'bolt', Digit5: 'rock' }[e.code];
     if (n) ui.spell = n; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) cast(ui.spell || 'rain'); } if (e.code === 'Escape' && !locked) hold(); if (e.code.startsWith('Arrow')) e.preventDefault(); keys.add(e.code);
   });
-  addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); pads.clear(); dropStick(); ui.hold = null; });
+  addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', letGo);
   addEventListener('wheel', (e) => { if (mode !== 'play' || touch) return; const o = buttons.map(b => b.dataset.s), n = o.length; ui.spell = o[(o.indexOf(ui.spell) + (e.deltaY > 0 ? 1 : n - 1)) % n]; }, { passive: true });
   function walk() { let r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + sx, f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - sy; const c = Math.cos(view.cam.yaw), s = Math.sin(view.cam.yaw); sim.input.mx = r * c + f * s; sim.input.mz = r * s - f * c; }
 
@@ -99,10 +100,10 @@
   /* ---------------- 한 판 ---------------- */
   const REACT = [['spark', '함께 감전된 적', '마리', '#i-bolt'], ['stone', '날린 돌에 맞힘', '번', '#i-push'], ['ram', '뿔멧이 넘긴 기둥', '개', '#i-ram'], ['domino', '가장 긴 도미노', '개', '#i-pillar'], ['burn', '불붙은 적', '마리', '#i-fire'], ['doused', '비가 끈 불', '칸', '#i-rain']];
   const HOW = { won: '모두 막았다', lost: '쓰러졌다', time: '시간이 다 됐다' }; let lastSum = null;
-  function begin(opt, s) { sim = new R.Sim(core, s || (seed = seed * 16807 % 2147483647 || 1), opt); view.fresh(); view.before(sim); acc = stop = 0; lastSum = null; chainT = 0; $('chain').hidden = true; keys.clear(); ui.hold = null; for (const n of nums) { n.t = 9; n.e.hidden = true; } show('play'); }
+  function begin(opt, s) { sim = new R.Sim(core, s || (seed = seed * 16807 % 2147483647 || 1), opt); view.fresh(); view.before(sim); acc = stop = 0; lastSum = null; chainT = 0; $('chain').hidden = true; letGo(); for (const n of nums) { n.t = 9; n.e.hidden = true; } show('play'); }
   function show(m) { mode = m; $('hud').hidden = m === 'load' || m === 'start'; $('start').hidden = m !== 'start' && m !== 'load'; $('pause').hidden = m !== 'pause'; $('over').hidden = m !== 'over'; }
   function again() { M.stage = null; M.fix = false; begin(); if (!touch && !locked) lock(); sound.wake(); }
-  function hold() { if (mode !== 'play') return; show('pause'); sound.hush(); }
+  function hold() { if (mode !== 'play') return; letGo(); show('pause'); sound.hush(); }
   function over() {
     const q = lastSum = sim.summary(); q.time -= sim.endT; const top = Math.max(q.terrain, q.direct, 1); show('over'); if (locked) document.exitPointerLock(); $('text').hidden = true;
     $('how').textContent = HOW[q.how]; $('how2').textContent = `${q.time.toFixed(0)}초 · 남은 체력 ${Math.ceil(q.hp)}`; $('oT').textContent = Math.round(q.terrain); $('oD').textContent = Math.round(q.direct); $('wT').style.setProperty('--w', q.terrain / top * 100 + '%'); $('wD').style.setProperty('--w', q.direct / top * 100 + '%'); $('mT').textContent = `쓰러뜨린 적 ${q.kills.terrain}`; $('mD').textContent = `쓰러뜨린 적 ${q.kills.direct}`; $('react').innerHTML = REACT.map(([key, name, unit, id]) => `<div class="${q.react[key] ? '' : 'none'}"><svg viewBox="0 0 16 16"><use href="${id}"/></svg><b>${q.react[key]}<small>${unit}</small></b><span>${name}</span></div>`).join(''); $('route').innerHTML = q.route.length > 1 ? '<span>가장 길게 이어진 반응</span>' + icons(q.route.slice(0, 9)) : '';

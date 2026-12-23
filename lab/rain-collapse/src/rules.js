@@ -67,6 +67,7 @@
   ];
   const WALLS = [[0, -7.5, 3, 0], [-7.3, -1.5, 3, 0], [7.3, -1.5, 3, 0]]; // [가운데 x, z, 벽돌 수, 0 = x축으로 놓임]
   const DRUMS = 6, MAXP = STONES.length + SPELLS.pillar.max, BRICK = [0.5, 0.28, 0.32];
+  const NAV = { cell: 0.5, every: 0.45, far: 1e8, n: Math.ceil(FIELD.edge * 4) }; // 적의 거리 지도
   const WALL0 = MAXP * DRUMS, PIECES = WALL0 + WALLS.reduce((n, w) => n + w[2] * 2, 0);
 
   const lcg = (seed) => { let s = (seed ^ 0x9e3779b9) >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
@@ -84,7 +85,7 @@
       this.wet = new Int16Array(FIELD.n * FIELD.n); this.wetT = 0; this.rains = []; this.rocks = []; this.stones = []; this.foes = [];
       this.fuel = new Int16Array(FIELD.n * FIELD.n).fill(FIRE.full); this.heat = new Int16Array(FIELD.n * FIELD.n); this.fire = new Uint8Array(FIELD.n * FIELD.n); this.burning = 0; this.firePath = [];
       const a = this.rnd() * TAU; this.breeze = { x: Math.sin(a), z: Math.cos(a) }; this.gust = null; // 처음부터 부는 산들바람. 등 떠밀기를 쓰면 5초 동안 그쪽으로 세게 분다
-      this.nextFoe = 1; this.wave = 0; this.spent = new Uint8Array(PIECES); // spent: 이미 한 번 날린 돌
+      this.nav = new Map(); this.navQ = Array.from({ length: 16 }, () => []); this.navT = -1; this.nextFoe = 1; this.wave = 0; this.spent = new Uint8Array(PIECES); // spent: 이미 한 번 날린 돌
       this.stat = { mana: zero(SPELLS), casts: zero(SPELLS), dealt: zero(FROM), raw: zero(FROM), kills: { terrain: 0, direct: 0 }, falls: 0, chains: 0, best: 0, taken: 0,
         react: { spark: 0, sparkBest: 0, stone: 0, ram: 0, domino: 0, burn: 0, doused: 0 }, route: [] }; // react: 반응마다 센 수, route: 적을 다치게 한 가장 긴 이어짐
       this.log = []; // 넘어간 기둥마다: 0.6초 전에 보인 쪽과 실제로 넘어간 쪽 (시험이 읽는다)
@@ -291,7 +292,9 @@
         this.say(why === 'clash' ? 'smash' : 'land', { id: p.id, x: p.x, z: p.z, hx, hz, h: p.h, w: p.w, speed, hits: E.hits, dealt: p.dealt });
       } else this.say('crumble', { id: p.id, x: p.x, z: p.z, h: p.h });
     }
-    knock(b, vx, vz) { b.up = false; this.live[b.i] = 2; b.t = 0; this.core.disturb(b.i); this.core.impulse(b.i, vx + (this.rnd() - 0.5) * 2, 1.5 + this.rnd() * 2, vz + (this.rnd() - 0.5) * 2); this.say('brick', { x: b.x, y: b.y, z: b.z }); }
+    knock(b, vx, vz) { b.up = false; this.live[b.i] = 2; b.t = 0; this.core.disturb(b.i); this.core.impulse(b.i, vx + (this.rnd() - 0.5) * 2, 1.5 + this.rnd() * 2, vz + (this.rnd() - 0.5) * 2); this.say('brick', { x: b.x, y: b.y, z: b.z });
+      if (!b.r) { const o = this.walls.find(o => o.r && o.up && o.i === b.i + 1); if (o) this.knock(o, vx * 0.6, vz * 0.6); } // 받치던 벽돌이 빠지면 위 벽돌도 떨어진다
+    }
     /** 다 굴러간 잔해를 묻는다. 바람에 날아간 돌은 뺀다 */
     fade(o, ids) {
       ids = ids.filter(i => this.live[i] === 2 || this.live[i] === 3);
@@ -420,13 +423,33 @@
       for (const b of this.walls) { if (!b.up) continue; const cx = clamp(o.x, b.x - BRICK[0], b.x + BRICK[0]), cz = clamp(o.z, b.z - BRICK[2], b.z + BRICK[2]), dx = o.x - cx, dz = o.z - cz, d = Math.hypot(dx, dz); if (d >= r) continue; if (d > 1e-6) { o.x = cx + dx / d * r; o.z = cz + dz / d * r; } else o.z = b.z + (o.z > b.z ? 1 : -1) * (BRICK[2] + r); }
       o.x = clamp(o.x, -FIELD.edge, FIELD.edge); o.z = clamp(o.z, -FIELD.edge, FIELD.edge);
     }
-    /** 담이나 기둥이 가로막으면 가까운 끝으로 돌아간다 */
+    /** (ax, az)에서 (bx, bz)까지 반지름 r인 몸이 곧장 갈 때 담에 걸리는가. posts면 서 있는 기둥도 본다 */
+    barred(ax, az, bx, bz, r, posts) {
+      const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1e-9;
+      for (const b of this.walls) { if (!b.up || b.r) continue; let lo = 0, hi = 1; const ex = BRICK[0] + r, ez = BRICK[2] + r; if (Math.abs(dx) < 1e-9) { if (Math.abs(ax - b.x) >= ex) continue; } else { const s = (b.x - ex - ax) / dx, t = (b.x + ex - ax) / dx; lo = Math.max(lo, Math.min(s, t)); hi = Math.min(hi, Math.max(s, t)); } if (Math.abs(dz) < 1e-9) { if (Math.abs(az - b.z) >= ez) continue; } else { const s = (b.z - ez - az) / dz, t = (b.z + ez - az) / dz; lo = Math.max(lo, Math.min(s, t)); hi = Math.min(hi, Math.max(s, t)); } if (lo < hi) return true; }
+      if (posts) for (const p of this.pillars) { if (p.state !== 'stand' || p.up < 0.5) continue; const t = clamp(((p.x - ax) * dx + (p.z - az) * dz) / L, 0, 1); if (Math.hypot(ax + dx * t - p.x, az + dz * t - p.z) < p.w * 1.1 + r) return true; }
+      return false;
+    }
+    /** 주인공까지의 거리 지도 (0.5 m 칸, 몸의 크기마다 하나). 길이 막힌 적이 있을 때만, 0.45초에 한 번, 한 걸음에 하나씩만 새로 만든다 */
+    paths(K) {
+      const N = NAV.n, r = K.r, old = this.nav.get(r); if (old && (this.t - old.t < NAV.every || this.navT === this.tick)) return old.cost; this.navT = this.tick; const cost = old ? old.cost : new Int32Array(N * N), at = (i) => (i + 0.5) * NAV.cell - FIELD.edge, h = this.hero; cost.fill(NAV.far);
+      const shut = (x, z, ex, ez, hit) => { const i0 = Math.max(0, Math.floor((x - ex + FIELD.edge) / NAV.cell)), i1 = Math.min(N - 1, Math.floor((x + ex + FIELD.edge) / NAV.cell)), j0 = Math.max(0, Math.floor((z - ez + FIELD.edge) / NAV.cell)), j1 = Math.min(N - 1, Math.floor((z + ez + FIELD.edge) / NAV.cell)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) hit(j * N + i, at(i) - x, at(j) - z); };
+      for (const p of this.pillars) if (p.state === 'stand' && p.up >= 0.5) { const m = p.w * 1.1 + r; shut(p.x, p.z, m, m, (k, x, z) => { if (x * x + z * z < m * m) cost[k] = -1; }); }
+      for (const b of this.walls) if (b.up && !b.r) shut(b.x, b.z, BRICK[0] + r, BRICK[2] + r, (k, x, z) => { if (Math.hypot(Math.max(0, Math.abs(x) - BRICK[0]), Math.max(0, Math.abs(z) - BRICK[2])) < r) cost[k] = -1; });
+      const Q = this.navQ, m = r + HERO.r + BITE.reach * 0.7; let left = 0; shut(h.x, h.z, m, m, (k, x, z) => { const d = Math.hypot(x, z); if (d < m && cost[k] >= 0) { cost[k] = Math.round(d * 4); Q[cost[k]].push(k); left++; } });
+      for (let c = 0; left > 0; c++) { const q = Q[c % 16]; for (let a = 0; a < q.length; a++) { left--; const k = q[a]; if (cost[k] !== c) continue; const i = k % N, j = k / N | 0; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { if (!u && !v) continue; const x = i + u, z = j + v; if (x < 0 || z < 0 || x >= N || z >= N) continue; const o = z * N + x, w = c + (u && v ? 7 : 5); if (cost[o] > w && (!(u && v) || (cost[j * N + x] >= 0 && cost[z * N + i] >= 0))) { cost[o] = w; Q[w % 16].push(o); left++; } } } q.length = 0; }
+      this.nav.set(r, { t: this.t, cost }); return cost;
+    }
+    /** 곧장 갈 수 있으면 곧장, 담에 막히면 거리 지도를 따라 돌아간다 */
     route(f, K) {
       const h = this.hero; let gx = h.x, gz = h.z;
-      for (const [x, z, n] of WALLS) {
-        const half = n * 0.51 + K.r + 0.25; if ((f.z - z) * (gz - z) >= 0 || !this.walls.some(b => b.up && Math.abs(b.z - z) < 0.1 && Math.abs(b.x - x) < half)) continue;
-        const k = (z - f.z) / (gz - f.z), cx = f.x + (gx - f.x) * k; if (Math.abs(cx - x) >= half) continue;
-        const a = x - half - 0.15, b = x + half + 0.15, la = Math.abs(f.x - a) + Math.abs(h.x - a), lb = Math.abs(f.x - b) + Math.abs(h.x - b); gx = la + f.lane < lb ? a : b; gz = z; break;
+      if (this.barred(f.x, f.z, h.x, h.z, K.r - 0.05, true)) {
+        const N = NAV.n, cost = this.paths(K), at = (i) => (i + 0.5) * NAV.cell - FIELD.edge, ci = clamp(Math.floor((f.x + FIELD.edge) / NAV.cell), 0, N - 1), cj = clamp(Math.floor((f.z + FIELD.edge) / NAV.cell), 0, N - 1); let k = -1, low = NAV.far;
+        for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const i = ci + u, j = cj + v; if (i < 0 || j < 0 || i >= N || j >= N) continue; const c = cost[j * N + i]; if (c < 0 || c >= NAV.far) continue; const l = Math.hypot(at(i) - f.x, at(j) - f.z), w = c + l * 10; if (w < low && !this.barred(f.x, f.z, at(i), at(j), K.r - 0.12, true)) { low = w; k = j * N + i; } }
+        if (k >= 0) { // 지도를 따라 내려가며 곧장 보이는 가장 먼 칸을 겨눈다
+          for (let n = 0; n < 10; n++) { const i = k % N, j = k / N | 0; let to = -1, c = cost[k]; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const x = i + u, z = j + v; if (x < 0 || z < 0 || x >= N || z >= N) continue; const o = z * N + x; if (cost[o] >= 0 && cost[o] < c && (!(u && v) || (cost[j * N + x] >= 0 && cost[z * N + i] >= 0))) { c = cost[o]; to = o; } } if (to < 0 || this.barred(f.x, f.z, at(to % N), at(to / N | 0), K.r - 0.06, true)) break; k = to; }
+          const x = at(k % N) - f.x, z = at(k / N | 0) - f.z, l = Math.hypot(x, z); if (l > 0.02) return [x / l, z / l];
+        }
       }
       let dx = gx - f.x, dz = gz - f.z, d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
       for (const p of this.pillars) { if (p.state !== 'stand') continue; const ox = p.x - f.x, oz = p.z - f.z, s = ox * dx + oz * dz, l = ox * dz - oz * dx, m = p.w + K.r + 0.35; if (s > 0 && s < 2.6 && Math.abs(l) < m) { const k = (l > 0 ? -1 : 1) * (1 - Math.abs(l) / m) * 1.5; dx += dz * k; dz -= dx * k; d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; } }
