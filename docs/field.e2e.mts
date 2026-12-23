@@ -1,7 +1,8 @@
-'use strict';
-/* 필드 사냥을 실제 게임 페이지에서 확인한다: node docs/field.e2e.js [이름 일부]
+/* 필드 사냥을 실제 게임 페이지에서 확인한다: node docs/field.e2e.mts [이름 일부]
  * 화면은 그리지 않고 진행만 돌린다 (배치와 그리기 횟수만 실제로 그린다). 속도는 재지 않는다. */
-const assert = require('node:assert'), B = require('./invasion.bot.js'), only = process.argv[2] || '';
+import assert from 'node:assert';
+import B from './invasion.bot.js';
+const pick = process.argv[2] || '';
 const PHONE = { v: 1, preset: 'custom', shadows: false, particles: 0.7, resolution: 1, fpsCap: 60 };
 const tests = [], test = (name, opt, f) => tests.push([name, opt, f]);
 
@@ -54,9 +55,9 @@ test('부서진 것은 멀어지면 잠들고, 돌아오면 부서진 그대로�
 test('적: 멀면 그대로, 다가가면 알아챈 뒤 덤비고, 달아나면 돌아간다. 맞아도 덤빈다', {}, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => {
-    const out = {};
+    const out: any = {};
     for (const kind of ['fox', 'horn', 'spore']) {
-      const f = run.foes.find(f => f.kind === kind), k = InvasionRules.KINDS[kind], home = [f.hx, f.hz], o = {}; const put = (d) => { const a = Math.atan2(4 - home[0], 60 - home[1]); at(f.x + Math.sin(a) * d, f.z + Math.cos(a) * d); };
+      const f = run.foes.find(f => f.kind === kind), k = InvasionRules.KINDS[kind], home = [f.hx, f.hz], o: any = {}; const put = (d) => { const a = Math.atan2(4 - home[0], 60 - home[1]); at(f.x + Math.sin(a) * d, f.z + Math.cos(a) * d); };
       put(k.sight + 16); __T.frames(120); o.far = f.act; put(k.sight - 2); let seen = [], n = 0; for (; n < 900 && !['windup', 'leap', 'dash'].includes(f.act); n++) { tank(); __frame(); if (seen.at(-1) !== f.act) seen.push(f.act); if (n > 400) put(k.sight * 0.5); } o.seen = seen;
       at(4, 40); let back = false; for (n = 0; n < 60 * 40; n++) { tank(); __frame(); back = back || f.act === 'back'; if (back && f.act === 'idle') break; } o.back = back; o.end = f.act; o.home = Math.hypot(f.x - home[0], f.z - home[1]); o.full = f.hp === f.max; out[kind] = o;
     }
@@ -78,7 +79,7 @@ test('사냥 → 재료 → 마을 공방에서 고쳐 다시 나간다. 새로�
     const name = loadout[1] && loadout[1].form + ' ' + CR.find(shopSave(), shopSave().slots[1]).name, at2 = [player.pos.x, player.pos.z], m2 = { ...shopSave().mats }; __T.frames(60);
     return { left, kills, dropped, m0, m1, m2, got, farShop, near, open, on, made: !!made, name, at2, still: V.on && !shop.open, foes: V.field.phase };
   });
-  assert.equal(a.left, 0); assert.equal(a.kills, 2); assert.ok(Object.values(a.got).reduce((x, y) => x + y) >= 2, JSON.stringify(a.got)); for (const k of Object.keys(a.got)) assert.equal(a.m1[k], a.m0[k] + a.got[k], k);
+  assert.equal(a.left, 0); assert.equal(a.kills, 2); assert.ok(Object.values<number>(a.got).reduce((x, y) => x + y) >= 2, JSON.stringify(a.got)); for (const k of Object.keys(a.got)) assert.equal(a.m1[k], a.m0[k] + a.got[k], k);
   assert.equal(a.farShop, ''); assert.equal(a.near, 'on'); assert.ok(a.open && a.on && a.still, '공방 뒤에도 들판'); assert.equal(a.name, 'erupt 들불'); assert.ok(Math.hypot(a.at2[0] - 10.5, a.at2[1] - 15) < 1, a.at2.join());
   await p.reload(); await B.wait(p, () => typeof physReady !== 'undefined' && physReady); const b = await p.evaluate(() => ({ m: { ...shopSave().mats }, has: shopSave().spells.some(s => s.name === '들불') })); assert.deepEqual(b.m, a.m2); assert.ok(b.has);
 });
@@ -103,7 +104,7 @@ test('우두머리: 예고하고, 선돌 뒤로 피하면 들이받고 어질어
 test('명중·빗나감·처치가 다르게 보이고, 마력은 천천히 차다가 잡으면 돌아온다', {}, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => {
-    const f = only('horn', 1), mark = () => document.getElementById('field-mark').className, o = {}; at(f.x + 8, f.z + 8); for (let i = 0; i < 400 && f.act !== 'chase'; i++) { tank(); aim(f); __frame(); }
+    const f = only('horn', 1), mark = () => document.getElementById('field-mark').className, o: any = {}; at(f.x + 8, f.z + 8); for (let i = 0; i < 400 && f.act !== 'chase'; i++) { tank(); aim(f); __frame(); }
     const wait = (want) => { for (let i = 0; i < 150; i++) { tank(); __frame(); if (mark() === want) return true; } return mark(); };
     aim(f); player.yaw += 0.8; __T.look(); shoot(0); o.miss = wait('miss'); o.word = !!document.querySelector('#pops .miss'); aim(f); shoot(0); o.hit = wait('hit'); o.burn = f.burn > 0; f.hp = 1; f.burn = 0; for (let i = 0; i < 60 && f.act === 'dash'; i++) __frame(); aim(f); charging = false; charge = 0; craftRest = 0; mana = 50; pickCraft(0); release(1); o.kill = wait('kill'); o.mana = mana;
     mana = 0; V.field.calm = 0; __T.frames(60); o.fight = mana; return o;
@@ -145,7 +146,7 @@ for (const [name, how] of [['약속이 거절됨', 'reject'], ['오류 신호만
 test('폰: 시작 화면에서 눌러 들어가고, 시전 단추로 싸워 잡고, 그리기 호출이 120 이하', { vp: { width: 412, height: 915 }, touch: true, gfx: PHONE }, async (p) => {
   await p.tap('#field-btn'); await p.waitForTimeout(80); await p.evaluate(() => { window.V = FieldView; window.F = FieldRules; __T.frames(5); }); assert.ok(await p.evaluate(() => V.on && playing && startOverlay.classList.contains('hidden')));
   const f = await p.evaluate(() => { let k = 0; run.foes = run.foes.filter(f => f.kind === 'fox' && k++ < 1 || (V.dropFoe(f.id), false)); const f = run.foes[0]; player.pos.set(f.x + 7, 1.7, f.z); f.hp = 20; __T.frames(2); __T.aim(f.x, 0.6, f.z); return true; }); assert.ok(f);
-  const b = await p.evaluate(() => { const e = [...document.querySelectorAll('.tc-btn')].find(e => /시전/.test(e.innerText)), r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e || e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))]; }); assert.ok(b[2], '시전 단추가 가려짐');
+  const b = await p.evaluate(() => { const e = [...document.querySelectorAll<HTMLElement>('.tc-btn')].find(e => /시전/.test(e.innerText)), r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e || e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))]; }); assert.ok(b[2], '시전 단추가 가려짐');
   const cdp = await p.context().newCDPSession(p); let dead = false;
   for (let n = 0; n < 8 && !dead; n++) { await p.evaluate(() => { const f = run.foes[0]; if (f) __T.aim(f.x, 0.6, f.z); }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b[0], y: b[1] }] }); await p.evaluate(() => { for (let i = 0; i < 30; i++) { V.field.hp = 100; const f = run.foes[0]; if (f) __T.aim(f.x, 0.6, f.z); __frame(); } }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); dead = await p.evaluate(() => { for (let i = 0; i < 40; i++) { V.field.hp = 100; __frame(); } return !run.foes.length; }); }
   assert.ok(dead, '단추로 잡지 못함');
@@ -169,7 +170,7 @@ test('?fps 표시가 필드에서도 나온다', { vp: { width: 412, height: 816
 });
 
 (async () => {
-  const s = await B.serve(), list = tests.filter(t => t[0].includes(only)), fails = []; let ok = 0;
+  const s = await B.serve(), list = tests.filter(t => t[0].includes(pick)), fails = []; let ok = 0;
   const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const [name, o, f] = t, at = Date.now(); let p; try { p = await B.open(b, s.url + (o.query || ''), o); await f(p); const e = await p.evaluate(() => document.getElementById('error-box').textContent); assert.equal(e, ''); assert.deepEqual(p.logs, []); ok++; console.log('확인  ' + name + '  (' + Math.round((Date.now() - at) / 1000) + '초)'); } catch (e) { fails.push(name); console.log('실패  ' + name + '\n      ' + String(e.message).slice(0, 900)); } if (p) await p.context().close(); } await b.close(); };
   await Promise.all([lane(), lane(), lane()]); s.close(); console.log(ok + '가지 확인' + (fails.length ? ', ' + fails.length + '가지 실패' : '')); process.exit(fails.length ? 1 : 0);
 })();

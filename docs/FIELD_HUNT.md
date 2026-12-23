@@ -117,7 +117,7 @@
 
 ```
 node docs/field.test.mts           # 규칙
-node docs/field.e2e.js             # 실제 페이지. 이름 일부를 주면 그것만
+node docs/field.e2e.mts             # 실제 페이지. 이름 일부를 주면 그것만
 node docs/unsupported.e2e.js       # 다른 시험과 따로 돌린다
 ```
 
