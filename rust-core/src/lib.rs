@@ -447,6 +447,11 @@ pub extern "C" fn tw_pillar_drop(id: u32) {
         g.drop_pillar(id);
     });
 }
+/// Make the pieces from number `k` (0 = lowest) up a pillar of their own, leaning just as they are. Returns its id (0 = rejected).
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_pillar_split(id: u32, k: usize) -> u32 {
+    game(|g| g.split_pillar(id, k))
+}
 /// Break a pillar up into moving pieces. buf: 3 random numbers in 0..1 per piece.
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_pillar_release(id: u32, spread: f64) {

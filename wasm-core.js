@@ -16,7 +16,7 @@
     'tw_chunk_new', 'tw_chunk_drop', 'tw_chunk_release', 'tw_chunks_step', 'tw_chunk_get',
     'tw_durability', 'tw_piece_tough', 'tw_piece_wear', 'tw_damage_sphere', 'tw_take_crush', 'tw_out',
     'tw_walls', 'tw_walk', 'tw_ray', 'tw_piece_hp',
-    'tw_pillar_new', 'tw_pillar_soft', 'tw_pillar_push', 'tw_pillar_fall', 'tw_pillar_slow', 'tw_pillar_meets', 'tw_pillar_drop', 'tw_pillar_release', 'tw_pillars_step'];
+    'tw_pillar_new', 'tw_pillar_soft', 'tw_pillar_push', 'tw_pillar_fall', 'tw_pillar_slow', 'tw_pillar_meets', 'tw_pillar_split', 'tw_pillar_drop', 'tw_pillar_release', 'tw_pillars_step'];
 
   // code: unsupported (no WebAssembly) | load (could not fetch) | corrupt (not a valid module) | blocked (CSP) | version (wrong ABI)
   const fail = (code, message) => Object.assign(Error(message), { code });
@@ -111,6 +111,8 @@
       fallPillar: (id, dx, dz, spin) => wasm.tw_pillar_fall(id, dx, dz, spin) === 1,
       slowPillar: (id, k) => wasm.tw_pillar_slow(id, k),
       pillarMeets: (id, dx, dz) => wasm.tw_pillar_meets(id, dx, dz),
+      /** Cuts a standing pillar above its k lowest pieces. Returns the id of the upper part (0 = rejected) */
+      splitPillar: (id, k) => wasm.tw_pillar_split(id, k >>> 0),
       dropPillar: (id) => wasm.tw_pillar_drop(id),
       releasePillar: (id, pieces, spread, random) => { send(Array.from({ length: pieces * 3 }, () => random())); wasm.tw_pillar_release(id, spread); },
       /** Returns 14 numbers per pillar (see tw_pillars_step in lib.rs) in one flat list */

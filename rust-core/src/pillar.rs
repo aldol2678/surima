@@ -440,6 +440,45 @@ impl Game {
         Some(p)
     }
 
+    /// 아래에서 `k`번째 조각부터 위를 새 기둥으로 나눈다. 둘 다 지금 기운 자세 그대로다 (조각은 아래부터 적혀 있어야 한다)
+    pub fn split_pillar(&mut self, id: u32, k: usize) -> u32 {
+        let Some(at) = self.pillars.iter().position(|p| p.id == id) else { return 0 };
+        if k == 0 || k >= self.pillars[at].parts.len() || !self.pillars[at].stands() {
+            return 0;
+        }
+        self.last_id += 1;
+        let new = self.last_id;
+        let p = &mut self.pillars[at];
+        let mut parts = p.parts.split_off(k);
+        let half = parts.first().and_then(|&(i, ..)| self.pieces.get(i)).map_or([0.0; 3], |q| q.half);
+        let cut = parts[0].1[1] - half[1];
+        // 새 밑면의 가운데가 지금 있는 곳. 그 자리를 축으로 삼으면 자세가 이어진다
+        let (o, q) = p.frame();
+        let up = body::mul(&body::quat_mat(q), [0.0, cut, 0.0]);
+        let base = [p.base[0] + up[0], o[1] + up[1], p.base[2] + up[2]];
+        for (i, rel, _) in &mut parts {
+            rel[1] -= cut;
+            if let Some(q) = self.pieces.get_mut(*i) {
+                q.pillar = new;
+            }
+        }
+        let (h, wide) = (p.h - cut, if p.half[0] == half[0] && p.half[1] == half[2] { p.half } else { [half[0], half[2]] });
+        p.h = cut;
+        let other = Pillar { id: new, parts, base, axes: p.axes, half: wide, round: p.round, h, ease: p.ease, soft: p.soft, lean: p.lean, v: [0.0; 2], push: None, fall: None, up: 1.0, sink: 0.0, outcome: Outcome::None };
+        // 밑면이 좁아지면 축도 옮겨 가므로, 그만큼 밑면을 옮겨 자세를 잇는다
+        let d = unit(other.lean);
+        let (w0, w1) = (p.width(d), other.width(d));
+        let r = body::quat_mat(q);
+        let slip = |w: f64| { let m = body::mul(&r, [w * d[0], 0.0, w * d[1]]); [w * d[0] - m[0], -m[1], w * d[1] - m[2]] };
+        let (a, b) = (slip(w0), slip(w1));
+        let mut other = other;
+        for k in 0..3 {
+            other.base[k] += a[k] - b[k];
+        }
+        self.pillars.push(other);
+        new
+    }
+
     /// 기둥을 조각으로 푼다. 조각마다 그 순간의 속도(ω×r)에 흩어짐을 더한다. `rnd`는 조각마다 0~1 난수 3개
     pub fn release_pillar(&mut self, id: u32, spread: f64, rnd: &[f64]) {
         let Some(at) = self.pillars.iter().position(|p| p.id == id) else { return };
@@ -513,6 +552,25 @@ mod tests {
             }
         }
         panic!("멈추지 않음");
+    }
+
+    #[test]
+    fn splitting_a_leaning_pillar_keeps_every_piece_in_place() {
+        let (mut g, id) = field(&[(0.0, 0.0, 5)]);
+        g.push_pillar(id[0], [0.6, 0.8], 0.8, 0.0);
+        run(&mut g, 1.5);
+        let was: Vec<_> = g.pieces.iter().map(|p| (p.pos, p.q)).collect();
+        let up = g.split_pillar(id[0], 2);
+        assert!(up != 0 && g.pillars.len() == 2);
+        run(&mut g, 0.1);
+        for at in 0..2 { g.pose(at); }
+        for (p, (x, q)) in g.pieces.iter().zip(&was) {
+            for k in 0..3 { assert!((p.pos[k] - x[k]).abs() < 1e-6, "{:?} {:?}", p.pos, x); }
+            for k in 0..4 { assert!((p.q[k] - q[k]).abs() < 1e-6); }
+        }
+        assert!(g.fall_pillar(up, [0.6, 0.8], 0.1));
+        assert_eq!(until(&mut g, up), Outcome::Loose); // 밑이 2.4 m 위라 땅까지 돌지 않는다
+        assert!(g.pillar(id[0]).unwrap().stands());
     }
 
     #[test]

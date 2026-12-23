@@ -20,6 +20,7 @@ export const SCRIPTS: Script[] = [
   { file: 'dungeon-rules.js', global: 'DungeonRules' },
   { file: 'dungeon-view.js', global: 'DungeonView' },
   { file: 'src/enemy-sense.ts', global: 'EnemySense' },
+  { file: 'src/rain-rules.ts', global: 'RainRules' },
   { file: 'src/field-rules.ts', global: 'FieldRules' },
   { file: 'src/tall-grass.ts', global: 'TallGrass' },
   { file: 'src/field-land.ts', global: 'FieldLand' },
