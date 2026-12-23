@@ -67,4 +67,10 @@ test('자리: 모든 화면에서 단추·윗줄·미니맵 자리와 겹치지 
     for (const b of [seat.card, bag, seat.low].filter(Boolean) as B[]) { assert.ok(b.h >= 44 && b.w >= 44, at); assert.ok(b.x >= safe.l && b.y >= safe.t && b.x + b.w <= w - safe.r, at + ' 밖 ' + JSON.stringify(b)); for (const r of rest) assert.ok(!over(b, r), `${at} 겹침 ${JSON.stringify(b)} ${JSON.stringify(r)}`); assert.ok(b.y + b.h < h / 2 - 20 || b.x > w / 2 + 44 || b.x + b.w < w / 2 - 44, at + ' 조준점'); }
     assert.ok(!over(seat.card, bag), at); assert.ok(seat.card.w >= 200, at + ' 글 자리 ' + seat.card.w); assert.ok(seat.away || !over(bag, L.boss), at + ' 우두머리 체력'); if (seat.low) { assert.ok(!over(seat.low, bag) && !over(seat.low, L.boss), at); }
   } assert.ok(k > 50); });
+test('그림과 글꼴: 재료와 할 일마다 도트 그림이 있고, 문구의 글자가 모두 글꼴에 담은 범위(KS X 1001 한글 2,350자와 기본 부호) 안이다', () => {
+  const PIX = read('journey-art.json'); for (const [k, r] of Object.entries<string[]>(PIX.art)) for (const l of r) { assert.equal(l.length, r[0].length, k); for (const c of l) assert.ok(c === '.' || PIX.ink[c], k + ' 색 ' + c); }
+  for (const k of [...W.MATS, ...data.quests.flatMap(q => q.goals.map(g => 't_' + g.type))]) assert.ok(PIX.art[k], '그림 없음 ' + k);
+  const D = new TextDecoder('euc-kr'), ok = new Set('·‘’“”…×→←↑↓✓℃〈〉《》—–'); for (let a = 0xb0; a < 0xc9; a++) for (let b = 0xa1; b < 0xff; b++) ok.add(D.decode(new Uint8Array([a, b]))); for (let c = 32; c < 127; c++) ok.add(String.fromCharCode(c));
+  const text = JSON.stringify([STORY, W.CATS, W.PROPS, W.FORMS, F.KINDS, F.MARKS]) + fs.readFileSync(new URL('../src/journey-view.ts', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''); for (const c of text) if (c > '~') assert.ok(ok.has(c), '글꼴에 없는 글자 ' + c);
+});
 console.log('모두 확인 ' + n + '가지');

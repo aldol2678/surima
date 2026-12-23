@@ -17,7 +17,7 @@ const FieldView = (() => {
   const TAU = Math.PI * 2, SUNROT = Math.atan2(L.CAST[0], L.CAST[1]), KIND = F.KINDS;
   const PLACE = { small: '첫 번째 들판', name: '해 지는 들녘' }; // 임시 이름
   let field = null, set = null, out = null, ui = null, clock = 0, eyeY = 0, hurtT = 0, titleT = 0, found = new Set<string>(), swell = 0;
-  let later = null; const tell = (t, s) => { if (titleT > 0) later = [t, s]; else say(t, s); }; // 큰 글자가 떠 있는 동안에는 안내를 미룬다
+  const FADE = 0.45; let later = null; const tell = (t, s) => { if (titleT > -FADE) later = [t, s]; else say(t, s); }; // 큰 글자가 떠 있거나 사라지는 동안(#den-title의 transition)에는 안내를 미룬다
   const KEYS = '<b>WASD</b>달리기<b>왼쪽 버튼</b>꾹 눌러 시전<b>Shift</b>블링크<b>Space</b>점프<b>1~4</b>마법<b>F</b>가르기<b>가운데 버튼</b>적 붙들기<b>C</b>살금살금<b>M</b>지도<b>B</b>가방<b>J</b>의뢰';
   let big = false; const banner = (small, name, t, stay?) => { big = !!stay; K.titleText(small, name); ui.title.classList.add('on'); titleT = t; ui.say.classList.remove('on'); };
   const feel = () => DV.feel, feet = () => player.pos.y - BODY.eye;
@@ -527,7 +527,7 @@ const FieldView = (() => {
   view.frame = (dt, wdt) => {
     if (!view.on || !run) return; clock += dt; K.U.uTime.value += dt; wandFlash = Math.max(0, wandFlash - dt * 3.2); rockN = 0;
     if (titleT > 0.3 && field.calm < 1 && !big) titleT = 0.3; // 싸움이 시작되면 큰 글자는 비켜난다
-    if (titleT > 0 && (titleT -= dt) <= 0) { ui.title.classList.remove('on'); if (later) { say(...later); later = null; } } if (K.quake > 0 && K.hold <= 0) { if (feel().shake) shake = Math.max(shake, K.quake); K.quake = 0; }
+    if (titleT > -FADE) { const on = titleT > 0; titleT -= dt; if (on && titleT <= 0) ui.title.classList.remove('on'); if (titleT <= -FADE && later) { say(...later); later = null; } } if (K.quake > 0 && K.hold <= 0) { if (feel().shake) shake = Math.max(shake, K.quake); K.quake = 0; }
     if (wdt > 0) { field.step(wdt, run, meNow()); if (!physSuspended) { stepPillars(wdt); if (!cleave.on) stepCells(wdt); } stepCasts(wdt); }
     for (const e of field.events.splice(0)) onField(e);
     set.land.grass(gfx.particles < 0.5 ? 0 : gfx.particles < 0.99 ? 1 : 2); set.land.step(dt, camera.position, camera.rotation.y, camera.fov, camera.aspect * (shop.open ? 2 : 1), { x: HV.root.x, z: HV.root.z, high: Math.max(0, HV.root.y - (HV.state.base || 0)) });

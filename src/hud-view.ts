@@ -119,6 +119,8 @@ const HUD = (() => {
     if (IS_TOUCH && view.L.tag.up) { const y = el('field-act').classList.contains('on') ? view.L.tag.y - view.L.tag.up : view.L.tag.y; if (view.tagY !== y) { view.tagY = y; set(tag, { top: y }); } }
     const cost = cut ? 0 : loadout[craftSel] ? loadout[craftSel].mana : 0, M = CR.MANA.max, c0 = clamp((mana - cost) / M * 100, 0, 100), c1 = cost <= mana ? cost / M * 100 : 0, k = c0.toFixed(1) + c1.toFixed(1); if (view.cost !== k) { view.cost = k; const e = el('hud-cost'); if (e) { e.style.left = c0 + '%'; e.style.width = c1 + '%'; } }
   };
+  // 들판 밖(가방)에서도 같은 단추 그림을 쓴다. 속성은 그림, 형태는 테두리
+  view.medal = (q, px, on) => { const n = U.dots(px), W = n + PAD * 2, c = make('canvas', 'hud-cv'); c.width = c.height = W; c.style.cssText = 'width:' + W * DOT + 'px;height:' + W * DOT + 'px;margin:' + -W * DOT / 2 + 'px 0 0 ' + -W * DOT / 2 + 'px'; draw({ n, x: c.getContext('2d'), key: '' }, spell(q, null, on)); return c; };
   view.board = () => board(); view.tagged = () => tag && tag.classList.contains('on') ? tag.textContent : '';
 
   /* ---------------- 나무판과 글꼴 ---------------- */

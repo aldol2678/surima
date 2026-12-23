@@ -1,6 +1,7 @@
 /* 화면 파일이 이름으로 바로 쓰는 것들. 본체(index.html)의 스크립트가 만든다. 아직 자바스크립트라 있는지만 알고 모양은 모른다 (any).
    본체에서 이름이 바뀌면 여기도 고친다. 규칙 파일은 이것을 쓰지 않는다 */
 declare module '*.glsl' { const text: string; export default text; }
+declare module '*.woff2' { const base64: string; export default base64; }
 
 declare const THREE: any;
 // 먼저 담긴 자바스크립트 스크립트

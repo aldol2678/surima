@@ -51,6 +51,7 @@ function wrap(s: Script, i: number, js: string): string {
   const body = js.replace(/require\("([^"]+)"\)/g, (_, name: string) => {
     const file = path.posix.join(path.posix.dirname(s.file), name);
     if (file.endsWith('.glsl')) return `{ __esModule: true, default: ${JSON.stringify(read(at(file)))} }`;
+    if (file.endsWith('.woff2')) return `{ __esModule: true, default: ${JSON.stringify(fs.readFileSync(at(file)).toString('base64'))} }`; // 글꼴
     if (file.endsWith('.json')) return JSON.stringify(JSON.parse(read(at(file)))); // 정해진 데이터 (의뢰, 문구)
     const from = SCRIPTS.findIndex(o => o.file.replace(/\.ts$/, '.js') === file);
     if (from < 0 || from >= i) throw Error(`${s.file}: ${name}은(는) 앞서 담긴 스크립트가 아니다`);
