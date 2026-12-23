@@ -172,7 +172,7 @@ const Journey = (() => {
   /* 의뢰가 가리키는 곳: 살아 있는 사냥감의 무리, 기둥이 선 곳, 마을 공방 가운데 가까운 것 */
   function wayTo(q: Quest) {
     const P = player.pos, near = <T extends { x: number; z: number }>(l: T[]) => l.sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0], stall = { id: 'stall', name: '마을 공방', x: F.STALL.x, z: F.STALL.z }; if (J.phase(save(), q) === 'ready') return stall;
-    const g = q.goals[J.goalOf(save(), q)]; if (g.type === 'make') return stall; if (g.type === 'fell') return near(['ruin', 'ring'].map(k => ({ id: k, name: names[k], x: F.MARKS[k].x, z: F.MARKS[k].z })));
+    const g = q.goals[J.goalOf(save(), q)]; if (g.type === 'make') return stall; if (g.type === 'fell') return near((FieldView.columns() as { kind: string; x: number; z: number }[]).map(c => ({ id: '', name: c.kind === 'slab' ? '선돌' : '돌기둥', x: c.x, z: c.z }))) || null;
     const wants = (k: string) => g.type === 'kill' ? k === g.of : g.type === 'take' ? !!CR.drop(k, null)[g.of as string] && k !== 'giant' : k !== 'giant';
     const packs = (FieldView.field.packs as any[]).filter(p => p.foes.some((f: any) => !f.dead && wants(f.kind))).map(p => ({ id: '', name: (names[g.type === 'kill' ? g.of as string : p.kinds.find(wants)] || '사냥감') + ' 무리', x: p.x, z: p.z })); return near(packs) || null;
   }
@@ -224,6 +224,7 @@ const Journey = (() => {
   // 코드로 공방을 바꾼 바로 뒤에 부른다. 진행이 담기지 않은 옛 코드면 지금 진행을 그대로 둔다
   function load(more: unknown) { const s = J.unpack(more, ids()); if (s) book.save = s; else J.unlink(save()); book.broken = false; keep(); return !!s; }
   const guiding = () => !!J.stepOf(save(), data);
+  const breaking = () => { const step = J.stepOf(save(), data); return !!step && step.type === 'break'; };
 
   /* ---------------- 가죽, 안감, 나무판, 종이: 도트로 찍어 아홉 조각으로 늘여 쓴다 ---------------- */
   function skin() {
@@ -297,6 +298,7 @@ const Journey = (() => {
   @media (max-width: 359px) { .book .jn-slip { min-height: 0; margin: 0 2px 4px; } .jn-put { grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 4px; } .book .jn-face, .book .jn-tell + .jn-hint, .book .jn-hint:has(+ .jn-put) { display: none; } }
   @media (max-width: 359px), (orientation: landscape) and (max-width: 700px) { .book .jn-slip { display: flex; flex-direction: column; } .book .jn-slip > * { flex: none; } .book .jn-slip :is(.jn-tell, .jn-made) { order: 9; } }
   @media (orientation: landscape) and (max-width: 700px) { .jn-put { grid-template-columns: repeat(4, 1fr); } .jn-put [data-do=unequip] { grid-column: 1 / 5; } }
+  @media (orientation: landscape) and (max-width: 700px) { .jn-list { padding-top: 14px; } .jn-goal { grid-template-columns: auto 1fr auto; align-items: center; } .jn-goal > div { grid-column: 2; grid-row: 1; justify-content: flex-end; } .jn-goal > b { grid-column: 3; } }
   @media (max-width: 359px), (orientation: landscape) and (max-width: 700px) { .jn-quest.done .jn-face { display: none; } .jn-quest.done { min-height: 80px; justify-content: center; } }
   @media (orientation: landscape) and (max-width: 700px) { .jn-slip { flex-basis: 47%; } .jn-slip .jn-face, .book .jn-hint:has(+ .jn-put) { display: none; } }
   @media (orientation: landscape) and (max-width: 960px) { #jn-tabs button { flex-direction: column; gap: 1px; font-size: 12px; line-height: 14px; } }
@@ -304,6 +306,6 @@ const Journey = (() => {
   @media (max-height: 600px) { .jn-stand .jn-pic { width: min(100%, 192px); } .jn-slip .jn-hint.more { display: none; } .jn-sack { padding-top: 8px; } .jn-sack h3:not(:first-child) { margin-top: 8px !important; } .jn-mats, .jn-belt { margin-top: 4px; } .jn-mat { height: 62px; } #jn-in header { padding-bottom: 5px; } }
   `;
   Object.defineProperty(state, 'busy', { get: () => state.open || HudSeat.open || !!(FieldView.on && FieldView.map && FieldView.map.open) }); // 메뉴·지도·단추 옮기기 가운데 하나라도 떠 있다
-  return Object.assign(state, { settings, wayTo, tell, frame, show: open, close, enter, leave, shopHint, pack, load, guiding, lineOf, signAt });
+  return Object.assign(state, { settings, wayTo, tell, frame, show: open, close, enter, leave, shopHint, pack, load, guiding, breaking, lineOf, signAt });
 })();
 export default Journey;

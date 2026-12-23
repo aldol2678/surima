@@ -112,6 +112,8 @@ const FieldView = (() => {
     const need = q.goals.filter(g => g.type === 'fell').reduce((n, g) => n + g.n, 0); if (!need || view.pillars() >= need) return;
     swap('village'); for (const s of F.SPOTS) { const c = cells[s.id]; if (!c.fell.size) continue; for (const p of c.list) if (p.frag) { scene.remove(p.mesh); p.mesh.geometry.dispose(); } layCell(s.id, c.k); freshCell(c); }
   };
+  // 아직 서 있는 기둥과 선돌의 자리: 의뢰의 길 찾기가 가리킨다
+  view.columns = () => F.SPOTS.flatMap(s => cells[s.id].defs.filter(d => d.tag && d.floor === 0 && !(cells[s.id].fell && cells[s.id].fell.has(1000 + cells[s.id].k * 20 + d.tag))).map(d => ({ kind: d.kind, x: d.x, z: d.z })));
   view.pillars = () => Object.values<any>(cells).reduce((n, c) => n + (c.posts ? c.posts.size - c.fell.size : 0), 0);
   function freshCell(c) { c.all = c.list.slice(); c.stamp = (c.stamp || 0) + 1; for (const p of c.all) { p.shown = undefined; p.last = null; p.tint = undefined; p.worn = 0; } }
   function tip(up, dx, dz) {
@@ -447,7 +449,9 @@ const FieldView = (() => {
   // 서 있는 기둥: 선돌, 망루의 돌기둥, 나무줄기. 조각을 세로로 묶는다
   function standing() {
     const by = new Map(); for (const p of pieces) { const k = p.den && p.den.kind, id = k === 'slab' || k === 'drum' ? k + Math.round(p.home.x / 1.4) + ',' + Math.round(p.home.z / 1.4) : p.baseMat === MAT.trunk ? 't' + p.struct : null; if (id === null || !stands(p) || Math.hypot(p.pos.x - player.pos.x, p.pos.z - player.pos.z) > HELP.far) continue; const y0 = p.pos.y - p.half.y, y1 = p.pos.y + p.half.y, g = by.get(id); if (!g) by.set(id, { x: p.pos.x, z: p.pos.z, y0, y1, r: Math.max(p.half.x, p.half.z), n: 1 }); else { g.x += (p.pos.x - g.x) / ++g.n; g.z += (p.pos.z - g.z) / g.n; g.y0 = Math.min(g.y0, y0); g.y1 = Math.max(g.y1, y1); } }
-    return [...by.values()].filter(g => g.y1 - g.y0 > 1.2 && g.y0 < 1.5);
+    const out = [...by.values()].filter(g => g.y1 - g.y0 > 1.2 && g.y0 < 1.5);
+    if (Journey.breaking()) for (const p of pieces) if (p.den && p.den.kind === 'crate' && !p.den.hide && stands(p)) out.push({ x: p.pos.x, z: p.pos.z, y0: p.pos.y - p.half.y * 0.5, y1: p.pos.y + p.half.y * 0.5, r: p.half.x, n: 1 }); // 첫 안내가 상자 더미를 부수라고 하는 동안에는 상자도 당긴다. 낮아서 그냥 쏘면 위로 지나간다
+    return out;
   }
   // 카메라에서 볼 때 화면 가운데에서 대상까지 돌려야 하는 각. 세로로는 대상의 몸통 어디든 좋다
   function errTo(o, g) { const x = g.x - o.x, z = g.z - o.z, l = Math.hypot(x, z) || 1e-6, a = turnTo(Math.atan2(-x, -z) - player.yaw), slack = Math.atan(g.r * 0.4 / l), p0 = Math.atan2(g.y0 - o.y, l), p1 = Math.atan2(g.y1 - o.y, l), dp = clamp(player.pitch, p0, p1) - player.pitch, dy = Math.sign(a) * Math.max(0, Math.abs(a) - slack); return { dy, dp, l, a: Math.hypot(dy * Math.cos(player.pitch), dp) }; }
