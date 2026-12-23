@@ -304,6 +304,13 @@ const FieldRules = (() => {
     // 덤비는 수를 둘로 묶는다. 나머지는 둘레를 돈다
     function mayAttack() { let n = 0; for (const p of field.packs) for (const f of p.foes) if (f.act === 'windup' || f.act === 'dash' || f.act === 'leap') n++; return n < ATTACKERS; }
 
+    // 그만두고 돌아간다. 무리가 함께 간다 (뛰어드는 중인 동료는 내려앉은 다음 저마다 정한다)
+    function quit(f) { for (const o of field.packs[f.pack].foes) if (awake(o) && (o === f || o.act === 'chase' || o.act === 'rest' || o.act === 'notice')) { if (o.act === 'windup') sense.cancel(o.swing); turn(o, 'back'); sense.giveUp(o); say('lose', { foe: o }); } }
+    // leash가 있는 적: 주인공이 그 금 밖에 섰는가. 밖이면 덤비지 않고, 뛰어들던 것도 물지 못한다
+    const beyond = (f) => { const l = KINDS[f.kind].leash; return !!l && Math.hypot(me.x - f.hx, me.z - f.hz) > l; };
+    // 보는 쪽으로 l m 뛸 때, 자기 자리에서 leash 안에 내려앉도록 줄인 길이
+    function within(f, l) { const r = KINDS[f.kind].leash, x = f.x - f.hx, z = f.z - f.hz, on = x * Math.sin(f.face) + z * Math.cos(f.face); return Math.min(l, Math.max(0, Math.sqrt(Math.max(0, on * on - x * x - z * z + r * r)) - on)); }
+
     /* --- 판단. 본편 규칙이 적마다 매 프레임 부른다 --- */
     function mind(f, dt) {
       const k = KINDS[f.kind], m = sense.of(f) as Mind, d = toMe(f), away = Math.hypot(f.x - f.hx, f.z - f.hz); f.vx = f.vz = 0;
@@ -326,7 +333,7 @@ const FieldRules = (() => {
         if (away < 1.2 || f.t > 14) { f.x = f.hx; f.z = f.hz; f.hp = f.max; f.rage = false; turn(f, 'idle'); } else walk(f, f.hx, f.hz, k.speed * 1.25, dt);
         return;
       }
-      if ((away > (k.leash || LEASH) || Math.hypot(me.x - f.hx, me.z - f.hz) > LOSE || field.inVillage) && (f.act === 'chase' || f.act === 'rest')) { for (const o of field.packs[f.pack].foes) if (awake(o) && (o.act === 'chase' || o.act === 'rest' || o.act === 'notice')) { turn(o, 'back'); sense.giveUp(o); say('lose', { foe: o }); } return; }
+      if ((away > (k.leash || LEASH) || Math.hypot(me.x - f.hx, me.z - f.hz) > LOSE || field.inVillage) && (f.act === 'chase' || f.act === 'rest') || (f.act === 'windup' || f.act === 'rest') && beyond(f)) { quit(f); return; }
       if (m.state !== 'alert' && (f.act === 'chase' || f.act === 'rest')) { turn(f, 'idle'); return; } // 놓쳤다. 마지막으로 본 자리를 찾아간다
       // 거인은 싸우는 동안 놓치지 않는다. 선돌 뒤에 숨어 돌진을 끌어들이는 싸움이기 때문이다. 다른 적은 못 보면 마지막으로 본 자리로 간다
       if (k === KINDS.giant) sense.hit(f, me); else if (!m.sees && f.act === 'chase') { face(f, m.spot.x, m.spot.z, 5, dt); walk(f, m.spot.x, m.spot.z, k.speed, dt); return; }
@@ -345,7 +352,7 @@ const FieldRules = (() => {
     // 매 프레임: 준비하는 동안 화면 밖이면 0.5초를 채울 만큼 늦춘다. 달려들기 시작하면 늦추지 못하고 알리기만 한다. 물었거나 지나쳤으면 그친다
     function aimed(f) {
       if (f.act === 'windup') { f.t -= sense.attack({ key: f.swing, foe: f, in: due(f) }); return; } if (f.act !== 'dash' && f.act !== 'leap') return;
-      if (f.bit || missed(f) || (me.x - f.x) * Math.sin(f.face) + (me.z - f.z) * Math.cos(f.face) < 0) sense.cancel(f.swing); else sense.attack({ key: f.swing, foe: f, in: due(f), sent: true });
+      if (f.bit || missed(f) || beyond(f) || (me.x - f.x) * Math.sin(f.face) + (me.z - f.z) * Math.cos(f.face) < 0) sense.cancel(f.swing); else sense.attack({ key: f.swing, foe: f, in: due(f), sent: true });
     }
     const stun = (f, s, by) => { turn(f, 'stun'); f.stun = s; f.daze = 0; say('stun', { foe: f, by }); };
     const missed = (o) => !!(o && o.swing && o.swing.missed); // 딱 맞춰 피한 공격이다: 맞지 않고, 더 따라오지도 않는다
@@ -373,13 +380,13 @@ const FieldRules = (() => {
         if (f.act === 'chase') {
           face(f, me.x, me.z, 8, dt); const want = 4.6, a = Math.atan2(f.x - me.x, f.z - me.z) + f.side * 0.75;
           if (d > 8) walk(f, me.x, me.z, k.speed, dt); else if (walk(f, me.x + Math.sin(a) * want, me.z + Math.cos(a) * want, k.speed * 0.78, dt)) f.side = -f.side;
-          if (d < 6 && f.t > 0.7 + 0.35 * (f.id % 4) && !lost(f) && mayAttack()) wind(f);
+          if (d < 6 && f.t > 0.7 + 0.35 * (f.id % 4) && !lost(f)) { if (beyond(f)) quit(f); else if (mayAttack()) wind(f); }
         } else if (f.act === 'windup') {
-          if (f.t < k.windup * 0.7) { face(f, me.x, me.z, 7, dt); const l = Math.min(k.leap, Math.max(2, d + 0.5)); f.ax = f.x + Math.sin(f.face) * l; f.az = f.z + Math.cos(f.face) * l; }
+          if (f.t < k.windup * 0.7) { face(f, me.x, me.z, 7, dt); const l = within(f, Math.min(k.leap, Math.max(2, d + 0.5))); f.ax = f.x + Math.sin(f.face) * l; f.az = f.z + Math.cos(f.face) * l; }
           if (f.t >= k.windup) { turn(f, 'leap'); f.bit = false; f.sx = f.x; f.sz = f.z; say('leap', { foe: f }); }
         } else if (f.act === 'leap') {
           if (missed(f)) brush(f, dt); const s = clamp(f.t / k.air, 0, 1); shift(f, (f.ax - f.sx) * dt / k.air, (f.az - f.sz) * dt / k.air); f.y = (f.floor || 0) + Math.sin(Math.PI * s) * 1.25; f.ky = 0;
-          if (!f.bit && toMe(f) < k.reach && Math.abs(me.y - f.y) < 1.5) { f.bit = true; hurt(k.damage, k.name, f); }
+          if (!f.bit && !beyond(f) && toMe(f) < k.reach && Math.abs(me.y - f.y) < 1.5) { f.bit = true; hurt(k.damage, k.name, f); }
           if (s >= 1) { f.y = f.floor || 0; turn(f, 'rest'); say('land', { foe: f }); }
         } else if (f.t >= k.rest) { f.side = R() < 0.5 ? 1 : -1; turn(f, 'chase'); } else if (f.t > 0.35) { const a = Math.atan2(f.x - me.x, f.z - me.z); walk(f, me.x + Math.sin(a) * 6, me.z + Math.cos(a) * 6, k.speed * 0.5, dt); face(f, me.x, me.z, 6, dt); }
       },
