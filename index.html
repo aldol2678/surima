@@ -762,16 +762,14 @@
       gfx.preset = 'custom';
       return true;
     }
-    // 저장이 깨졌으면 지우지 않고 옆(…:broken)에 남기고, 마지막으로 저장한 값의 사본(…:last), 예전 이름의 값 차례로 이어받는다
+    // 저장이 깨졌으면 지우지 않고 옆(…:broken)에 남기고, 마지막으로 저장한 값의 사본(…:last), 예전 이름의 값 차례로 이어받는다. 저장 자체는 설정을 바꿀 때까지 그대로 둔다
     function loadGfx() {
       try {
         const box = window.localStorage, raw = box.getItem(GFX_STORE_KEY);
         gfxStoreOk = true; // 읽기가 예외 없이 끝났으면 저장소는 쓸 수 있다
         if (raw && takeGfx(raw)) { copyGfx(raw); return; }
-        const next = [GFX_STORE_KEY + ':last', GFX_OLD_KEY].map((k) => box.getItem(k)).find((v) => v && v !== raw && takeGfx(v));
-        if (!raw) return;
-        if (box.getItem(GFX_STORE_KEY + ':broken') === null) box.setItem(GFX_STORE_KEY + ':broken', raw);
-        if (next) box.setItem(GFX_STORE_KEY, next);
+        [GFX_STORE_KEY + ':last', GFX_OLD_KEY].map((k) => box.getItem(k)).find((v) => v && v !== raw && takeGfx(v));
+        if (raw && box.getItem(GFX_STORE_KEY + ':broken') === null) box.setItem(GFX_STORE_KEY + ':broken', raw);
       } catch (e) { gfxStoreOk = false; }
     }
     loadGfx();

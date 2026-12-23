@@ -73,7 +73,7 @@ test('공방의 코드 칸: 설정까지 담기고, 다른 주소의 공방에�
 for (const [name, opt] of [['폰', TALL], ['PC', PC]] as [string, any][]) test('그래픽 저장이 깨지면 마지막으로 저장한 값으로 돌아가고, 깨진 것은 따로 남긴다: ' + name, opt, async (p) => {
   await p.evaluate(() => setGfx({ particles: 0.65, fpsCap: 30 })); const key = await p.evaluate(() => GFX_STORE_KEY), look = () => p.evaluate((k) => [gfx.preset, gfx.particles, gfx.fpsCap, localStorage.getItem(k + ':broken'), gfxStoreOk], key);
   await p.addInitScript((k) => { if (sessionStorage.getItem('bad')) { localStorage.setItem(k, sessionStorage.getItem('bad')!); if (sessionStorage.getItem('gone')) localStorage.removeItem(k + ':last'); } }, key);
-  for (const bad of ['{깨짐', '{"v":1,"preset":"없는 것"}', 'null']) { await p.evaluate(([k, bad]) => { localStorage.removeItem(k + ':broken'); sessionStorage.setItem('bad', bad); }, [key, bad]); await p.reload(); assert.deepEqual(await look(), ['custom', 0.65, 30, bad, true], bad); }
+  for (const bad of ['{깨짐', '{"v":1,"preset":"없는 것"}', 'null']) { await p.evaluate(([k, bad]) => { localStorage.removeItem(k + ':broken'); sessionStorage.setItem('bad', bad); }, [key, bad]); await p.reload(); assert.deepEqual(await look(), ['custom', 0.65, 30, bad, true], bad); assert.equal(await p.evaluate((k) => localStorage.getItem(k), key), bad, '여는 것만으로 저장을 바꾸지 않는다'); }
   if (name === '폰') { await p.evaluate(() => sessionStorage.setItem('gone', '1')); await p.reload(); assert.equal((await look())[0], 'low', '사본도 없으면 예전 이름의 값'); }
 });
 
