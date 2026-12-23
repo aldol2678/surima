@@ -142,8 +142,8 @@ test('나가면 마을이 그대로: 조각·빛·장면 순서·침략 모드·
 test('연출 끄기: 흔들림과 멈춤이 사라지고, 다시 열어도 남는다', {}, async (p) => {
   const shakeOf = () => p.evaluate(() => { let s = 0, h = 0; V.room.hurtRest = 999; mana = 100; craftRest = 0; pickCraft(0); shake = 0; const f = run.foes[0]; __T.aim(f.x, 0.5, f.z); __T.look(); release(1); for (let i = 0; i < 90; i++) { V.room.hurtRest = 9; __frame(); s = Math.max(s, shake); if (V.time(1, 0) === 0) h++; } return { s, h }; });
   await enter(p); const on = await shakeOf(); assert.ok(on.s > 0.15 && on.h > 0, '켬 ' + JSON.stringify(on));
-  await p.evaluate(() => { for (const k of ['shake', 'freeze', 'flash']) document.querySelector('#seg-feel [data-feel=' + k + ']').click(); }); const off = await shakeOf(); assert.ok(off.s < 0.02 && off.h === 0, '끔 ' + JSON.stringify(off));
-  await p.reload(); await B.wait(p, () => typeof physReady !== 'undefined' && physReady); assert.deepEqual(await p.evaluate(() => DungeonView.feel), { shake: false, flash: false, freeze: false, buzz: true });
+  await p.evaluate(() => { Settings.set('eyes.shake', false); Settings.set('eyes.freeze', false); Settings.set('eyes.flash', true); }); const off = await shakeOf(); assert.ok(off.s < 0.02 && off.h === 0, '끔 ' + JSON.stringify(off));
+  await p.reload(); await B.wait(p, () => typeof physReady !== 'undefined' && physReady); assert.deepEqual(await p.evaluate(() => ({ ...DungeonView.feel })), { shake: false, flash: false, freeze: false, buzz: false });
 });
 
 for (const [name, vp] of [['세로 360×740', { width: 360, height: 740 }], ['세로 412×816', { width: 412, height: 816 }], ['가로 816×412', { width: 816, height: 412 }]]) test('폰 배치 ' + name + ': 버튼 44px 이상, 겹치지 않고 화면 안이며 글자가 읽힌다', { vp, touch: true, gfx: PHONE }, async (p) => {

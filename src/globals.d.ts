@@ -5,11 +5,12 @@ declare module '*.woff2' { const base64: string; export default base64; }
 
 declare const THREE: any;
 // 먼저 담긴 자바스크립트 스크립트
-declare const InvasionRules: any, WorkshopRules: any, DungeonView: any, HeroView: any, FieldRules: any, HudRules: any, HUD: any;
+declare const Settings: any, HudSeat: any, HeroRules: any, Journey: any;
+declare const Music: any, SpellSfx: any, InvasionRules: any, WorkshopRules: any, DungeonView: any, HeroView: any, FieldRules: any, HudRules: any, HUD: any;
 // 뒤에 담기는 것. 부를 때에는 이미 있다
-declare const FieldView: any;
+declare const FieldView: any, Portrait: any;
 // 화면과 세계
-declare const renderer: any, scene: any, camera: any, sun: any, hemi: any, gfx: any, wandBase: any, wand: any, crystal: any, crystalMat: any, projGroup: any, MAT: any, IS_TOUCH: boolean, boxGeo: any, applyViewport: any, noiseBuffer: any, pauseOverlay: HTMLElement, SFX: any;
+declare const renderer: any, scene: any, camera: any, sun: any, hemi: any, gfx: any, wandBase: any, wand: any, crystal: any, crystalMat: any, projGroup: any, MAT: any, IS_TOUCH: boolean, boxGeo: any, applyViewport: any, syncSettingsUI: any, defaultGfx: any, noiseBuffer: any, pauseOverlay: HTMLElement, SFX: any;
 declare let shadowDirty: boolean, shake: number, wandFlash: number, preStartDirty: boolean;
 // 주인공과 조작
 declare const player: any, keys: any, joyVec: any, joyEl: HTMLElement, joyKnob: HTMLElement, castBtn: HTMLElement, crossEl: HTMLElement, joyUpdate: any, joyReset: any, aimDir: any, wallAim: any, placeAt: any, beginPlay: any;
@@ -21,7 +22,7 @@ declare let physEngine: any, physReady: boolean, physSuspended: boolean, buildTa
 declare const cleave: any, cleaveMode: any, cleaveHud: any, cleavePreview: any, cleaveCancel: any;
 declare let cleaveFade: any;
 // 마법과 공방
-declare const SPELLS: any[], CR: any, crafts: any, curPlan: any, loadout: any, craftBar: HTMLElement, craftHud: any, craftMark: any, pickCraft: any, prepareKits: any, gain: any, shop: any, openShop: any, shopHide: any, shopSave: any, saveShop: any;
+declare const SPELLS: any[], CR: any, crafts: any, curPlan: any, loadout: any, craftBar: HTMLElement, craftHud: any, craftMark: any, pickCraft: any, prepareKits: any, gain: any, shop: any, openShop: any, shopHide: any, shopSave: any, saveShop: any, takeShop: any;
 declare let craftKit: any, craftSel: number, craftRest: any, mana: number, towerUp: any, loot: any;
 // 판의 진행
 declare let rule: any, run: any, runEnd: any;

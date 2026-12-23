@@ -44,7 +44,7 @@ test('깨진 저장은 지우지 않고 따로 남긴다. 옮길 자리가 없�
   const full = { o: { [J.KEY]: '{' } as Record<string, string>, getItem: (k: string) => full.o[k] ?? null, setItem: () => { throw new Error('quota'); } }, o = J.open(full); assert.ok(!J.keep(o, full)); assert.equal(full.o[J.KEY], '{');
   const none = J.open(null); assert.ok(!none.ok && !J.keep(none, null)); const shut = { getItem: () => { throw new Error('막힘'); }, setItem: () => { throw new Error('막힘'); } }; assert.ok(!J.open(shut).ok);
 });
-test('이상한 값은 걸러 읽는다', () => { const s = J.clean({ v: 1, quests: { 'q.hunt.fox': { state: 'on', got: [-1, 'x', 1e9], made: [0, 3.5, 4] }, __proto__x: { state: 'on' }, 'q.a.b': { state: '?' } }, track: 'q.none.x', guide: { state: '??', got: 3 } }) as Save; assert.deepEqual(s, { v: 1, quests: { 'q.hunt.fox': { state: 'on', got: [0, 0, 9999], made: [4] } }, track: '', guide: { state: 'new', step: '', got: 0 } }); });
+test('이상한 값은 걸러 읽는다', () => { const s = J.clean({ v: 1, quests: { 'q.hunt.fox': { state: 'on', got: [-1, 'x', 1e9], made: [0, 3.5, 4] }, __proto__x: { state: 'on' }, 'q.a.b': { state: '?' } }, track: 'q.none.x', guide: { state: '??', got: 3 } }) as Save; assert.deepEqual(s, { v: 1, quests: { 'q.hunt.fox': { state: 'on', got: [0, 0, 9999], made: [4] } }, track: '', foes: {}, guide: { state: 'new', step: '', got: 0 } }); });
 
 // 진행을 담기 전의 게임(bf12271)이 만든 코드
 const OLD = 'WS1.eyJtIjpbMTIsMyw0MCwwXSwibCI6WzAsNCwyLDNdLCJzIjpbWyJmaXJlIiwiYm9sdCIsMCwwLDAsIuu2iOq9g-2DhCIsMF0sWyJ3YXRlciIsImJvbHQiLDAsMCwwLCLrrLzrs7TrnbwiLDBdLFsid2luZCIsImJsYWRlIiwwLDAsMCwi67CU656M7Lm8IiwwXSxbImVhcnRoIiwiYm9sdCIsMCwwLDAsIuuwlOychCDrjZjsp4DquLAiLDBdLFsiZmlyZSIsIndoaXJsIiwwLDAsMCwi7LKrIOu2iCIsMF1dfQ.qc32v';
@@ -58,6 +58,12 @@ test('옛 코드는 그대로 읽히고, 새 코드도 옛 게임이 읽는다',
   // 옛 fromCode는 m, l, s만 읽는다: 새 코드에서 그 셋이 그대로인지 본다
   const open = (c: string) => JSON.parse(Buffer.from(c.split('.')[1], 'base64url').toString('utf8')), a = open(OLD), b = open(W.toCode(shop(), J.pack(some(), []))); assert.deepEqual([b.m, b.l, b.s], [a.m, a.l, a.s]); assert.ok(b.j && !a.j);
   for (const bad of [0, {}, [2], [1, {}, '', []], [1, [], '', null], 'x']) assert.equal(J.unpack(bad, []), null); assert.equal(W.moreOf('WS1.xx.yy'), null);
+});
+test('도감: 만나면 이름이, 하나 잡으면 재료가, 셋 잡으면 상대하는 법이 보인다. 우두머리는 한 번이면 된다', () => {
+  const s = J.fresh(), at = (k: string, boss = false) => { const o = J.known(s, k, boss); return [o.met, o.n, o.drop, o.how, o.left].map(Number).join(); }; assert.equal(at('fox'), '0,0,0,0,1'); assert.ok(J.meet(s, 'fox')); assert.ok(!J.meet(s, 'fox')); assert.equal(at('fox'), '1,0,0,0,1');
+  J.tell(s, data, 'kill', 'fox'); assert.equal(at('fox'), '1,1,1,0,2'); J.tell(s, data, 'kill', 'fox', 2); assert.equal(at('fox').slice(0, 7), '1,3,1,1'); J.tell(s, data, 'kill', 'giant'); assert.equal(at('giant', true).slice(0, 7), '1,1,1,1');
+  const t = J.parse(JSON.stringify(s)) as Save; assert.deepEqual(t.foes, s.foes); const old = JSON.parse(JSON.stringify(s)); delete old.foes; assert.deepEqual((J.clean(old) as Save).foes, {}, '도감이 생기기 전의 저장도 읽힌다'); assert.deepEqual((J.unpack(J.pack(s, []), []) as Save).foes, s.foes); assert.deepEqual((J.unpack((J.pack(s, []) as unknown[]).slice(0, 4), []) as Save).foes, {}, '예전 코드도 읽힌다');
+  assert.deepEqual(Object.keys(STORY.foes).sort(), Object.keys(F.KINDS).sort()); for (const k in STORY.foes) assert.ok(STORY.foes[k].how.length && STORY.foes[k].tale);
 });
 test('칸 빼기: 칸만 비고 마법은 남는다', () => { const s = shop(), id = s.slots[1], many = s.spells.length; assert.ok(W.unequip(s, id)); assert.deepEqual([s.slots[1], s.spells.length], [0, many]); assert.ok(!W.unequip(s, id)); });
 test('자리: 모든 화면에서 단추·윗줄·미니맵 자리와 겹치지 않고 44px 이상이다', () => {

@@ -184,10 +184,6 @@
   const REWARD = { stone: 2, tooth: 1 };
   const SUITS = { form: 'erupt', why: '기둥 사이로 몰려오는 떼는 땅에서 솟는 마법에 약하다. 푸른 금이 간 기둥도 함께 노려 보자.' };
 
-  /* 연출·흔들림을 저마다 끌 수 있다. PC와 폰의 값은 따로 저장한다 */
-  const FEEL = { shake: true, flash: true, freeze: true, buzz: true };
-  function cleanFeel(d) { const o = { ...FEEL }; if (d && typeof d === 'object') for (const k of Object.keys(FEEL)) if (typeof d[k] === 'boolean') o[k] = d[k]; return o; }
-
-  return { ROOM, START, ALTAR, PILLAR, BRAZIERS, STATUE, DOOR, MAX_PIECES, MAX_FALLING, WEAK, BODY, HERO, ROLL, PACKS, FOE_COUNT, BITERS, CIRCLE, REWARD, SUITS, FEEL,
-    solids, pillars, pieces, open, createWay, createRoom, cleanFeel };
+  return { ROOM, START, ALTAR, PILLAR, BRAZIERS, STATUE, DOOR, MAX_PIECES, MAX_FALLING, WEAK, BODY, HERO, ROLL, PACKS, FOE_COUNT, BITERS, CIRCLE, REWARD, SUITS,
+    solids, pillars, pieces, open, createWay, createRoom };
 });

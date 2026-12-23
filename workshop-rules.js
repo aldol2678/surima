@@ -218,11 +218,12 @@
   const load = (text) => { try { return clean(JSON.parse(text)); } catch (e) { return null; } };
 
   /* 내보내기 코드: 'WS1.' + base64url(UTF-8 JSON) + '.' + 확인 숫자. 한 글자라도 빠지거나 바뀌면 받지 않는다.
-     j에는 공방 밖의 진행(의뢰와 첫 안내)을 그대로 싣는다. 옛 코드에는 j가 없고, 옛 게임은 j를 읽지 않고 지나간다 */
+     j에는 공방 밖의 진행(의뢰와 첫 안내)을 그대로 싣는다. 옛 코드에는 j가 없고, 옛 게임은 j를 읽지 않고 지나간다.
+     설정 창에서 만든 코드에는 k에 설정도 싣는다 (src/settings-rules.ts) */
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const sum = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
-  function toCode(s, more) {
-    const pack = { m: MATS.map(k => s.mats[k]), l: s.slots.map(id => s.spells.findIndex(q => q.id === id)), s: s.spells.map(q => [q.prop, q.form, q.path || 0, q.end || 0, q.forge || 0, q.name, q.paid ? MATS.map(k => q.paid[k] || 0) : 0]) }; if (more !== undefined) pack.j = more;
+  function toCode(s, more, set) {
+    const pack = { m: MATS.map(k => s.mats[k]), l: s.slots.map(id => s.spells.findIndex(q => q.id === id)), s: s.spells.map(q => [q.prop, q.form, q.path || 0, q.end || 0, q.forge || 0, q.name, q.paid ? MATS.map(k => q.paid[k] || 0) : 0]) }; if (more !== undefined) pack.j = more; if (set !== undefined) pack.k = set;
     const raw = unescape(encodeURIComponent(JSON.stringify(pack))); let t = '';
     for (let i = 0; i < raw.length; i += 3) {
       const a = raw.charCodeAt(i), b = raw.charCodeAt(i + 1), c = raw.charCodeAt(i + 2), n = a << 16 | (b || 0) << 8 | (c || 0);
@@ -249,7 +250,9 @@
   // 코드에 함께 실린 진행. 없으면 null
   const moreOf = (code) => { const d = unpack(code); return d && d.j !== undefined ? d.j : null; };
 
+  const setOf = (code) => { const d = unpack(code); return d && d.k !== undefined ? d.k : null; };
+
   return { ELEMENTS, PROPS, FORMS, CATS, FORGE, PATH, END, STACK, DULL, LAVA_POOL, MANA, REACH, RISE, WHIRL_WEAR, REST, CHARGE, MAX_EMIT, MATS, MAKE, FORGE_COST, SWAP, KEEP, SLOTS, NAME_MAX, START, PRESETS,
     mixOf, pickElement, valid, recipe, all, compile, radiusAt, bodyAt, structAt, interval, mixName, nameOf, partsOf, describe, priceOf,
-    drop, salvage, add, quote, makeNeed, forgeQuote, listMats, fresh, find, cleanName, make, forge, unforge, drain, equip, unequip, clean, load, toCode, fromCode, moreOf };
+    drop, salvage, add, quote, makeNeed, forgeQuote, listMats, fresh, find, cleanName, make, forge, unforge, drain, equip, unequip, clean, load, toCode, fromCode, moreOf, setOf };
 });

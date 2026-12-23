@@ -258,6 +258,76 @@
       ".kkkkkkktihk",
       "..khiiiiihhk",
       "...kkkkkkkk."
+    ],
+    "book": [
+      ".kkkkkkkkk..",
+      "kzAAAAAAAk..",
+      "kzAAACAAAkk.",
+      "kzAACDCAAkhk",
+      "kzACDDDCAkhk",
+      "kzAACDCAAkhk",
+      "kzAAACAAAkhk",
+      "kzAAAAAAAkhk",
+      "kzzzzzzzzkhk",
+      ".kiiiiiiikhk",
+      ".kkkkkkkkkkk",
+      "............"
+    ],
+    "map": [
+      "............",
+      "kkkk....kkkk",
+      "ktikkkkkkhhk",
+      "kiiRiihhhhgk",
+      "kiRRRihhRhgk",
+      "kiiRiihhhhgk",
+      "kiiiimmhhRgk",
+      "kihmmmhhRhgk",
+      "kikkkkkkkkgk",
+      "kkkk....kkkk",
+      "............",
+      "............"
+    ],
+    "foe": [
+      "..kk....kk..",
+      ".kook..kook.",
+      ".koopkkpook.",
+      ".koooooooook",
+      "kooooooooook",
+      "kokCkookCkok",
+      "kooooooooook",
+      ".koookkoook.",
+      "..kottttok..",
+      "...kttttk...",
+      "....kkkk....",
+      "............"
+    ],
+    "me": [
+      ".....kk.....",
+      "....kAAk....",
+      "...kAABk....",
+      "...kzAAAk...",
+      "..kzAAAAk...",
+      "..kzCCCCk...",
+      ".kzzAAAAAk..",
+      "kzzzzzzzzzzk",
+      ".kkiiiiiikk.",
+      "..kikiikik..",
+      "..kiiiiiik..",
+      "...kkkkkk..."
+    ],
+    "gear": [
+      "....kkkk....",
+      ".kk.kcck.kk.",
+      "kcckkcckkbbk",
+      "kccccbbbbbbk",
+      ".kccckkbbbk.",
+      "kkcckggkbbkk",
+      "kcbbkggkbaak",
+      ".kbbbkkbaak.",
+      "kbbbbbbaaaak",
+      "kbbkkbakkaak",
+      ".kk.kbak.kk.",
+      "....kkkk...."
     ]
   }
 }
