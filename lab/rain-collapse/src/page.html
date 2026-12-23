@@ -20,8 +20,10 @@
   #tally { font-size: 14px; font-weight: 700; margin-top: 7px; line-height: 1.5; } #tally .hot { color: #ffb25c; } #tally .cold { color: #cfd6da; }
   #top { position: absolute; right: var(--r); top: var(--t); display: flex; gap: 8px; } #top button { padding: 0 10px; font-size: 14px; }
   #wave { position: absolute; right: var(--r); top: calc(var(--t) + 52px); font-size: 14px; font-weight: 700; text-align: right; }
+  #wave { display: flex; align-items: center; gap: 7px; } #breeze { width: 24px; height: 24px; flex: none; } body.touch.perf #note { display: none; }
+  #chain { display: flex; align-items: center; background: rgba(18, 21, 23, .7); padding: 5px 9px; } #chain svg, #route svg { width: 30px; height: 30px; flex: none; } #chain i, #route i { width: 9px; height: 9px; margin: 0 3px; border: solid var(--ink); border-width: 2px 2px 0 0; transform: rotate(45deg) scale(.75); flex: none; }
   #cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; } #cross::before, #cross::after { content: ""; position: absolute; background: var(--ink); box-shadow: 0 0 2px #000; } #cross::before { left: 10px; top: 0; width: 2px; height: 22px; } #cross::after { top: 10px; left: 0; height: 2px; width: 22px; } #cross.on { transform: rotate(45deg) scale(1.25); } #cross.on::before, #cross.on::after { background: #ff5a36; }
-  #hint { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); width: max-content; max-width: min(84vw, 460px); text-align: center; font-weight: 700; font-size: 16px; padding: 7px 14px; background: rgba(18, 21, 23, .7); word-break: keep-all; opacity: 0; transition: opacity .25s; } #hint.on { opacity: 1; }
+  #note { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); width: min(84vw, 460px); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 6px; } #hint { width: max-content; max-width: 100%; text-align: center; font-weight: 700; font-size: 16px; padding: 7px 14px; background: rgba(18, 21, 23, .7); word-break: keep-all; opacity: 0; transition: opacity .25s; } #hint.on { opacity: 1; }
   #spells { position: absolute; right: var(--r); bottom: var(--b); display: grid; grid-template-columns: 78px 78px; gap: 10px; }
   #spells button { width: 78px; height: 78px; padding: 0; position: relative; overflow: hidden; font-size: 13px; line-height: 1.15; border-width: 3px; word-break: keep-all; }
   #spells svg { display: block; width: 32px; height: 32px; margin: 2px auto 1px; image-rendering: pixelated; } #spells small { position: absolute; right: 4px; top: 1px; font-size: 12px; color: var(--cold); } #spells kbd { position: absolute; left: 4px; top: 1px; font: 700 12px/1.45 inherit; font-family: inherit; color: var(--dim); }
@@ -29,53 +31,68 @@
   #spells button.sel { border-color: var(--hot); background: rgba(66, 42, 18, .9); } #spells button.poor { opacity: .5; } #spells button.nudge { border-color: #ffe0a6; animation: nudge .8s steps(2) infinite; } @keyframes nudge { 50% { background: rgba(120, 78, 26, .95); } }
   #stick { position: absolute; left: calc(var(--l) + 14px); bottom: calc(var(--b) + 10px); width: 124px; height: 124px; border: 3px solid rgba(243, 239, 230, .4); border-radius: 50%; background: rgba(20, 24, 26, .3); } #stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: rgba(243, 239, 230, .55); }
   #cast { position: absolute; left: 50%; top: calc(50% + 26px); width: 96px; height: 7px; margin-left: -48px; background: rgba(10, 12, 13, .7); } #cast i { display: block; height: 100%; background: var(--hot); transform-origin: left; }
-  .num { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 19px; will-change: transform; color: #fff; } .num.hot { color: #ffb347; font-size: 25px; } .num.big { font-size: 32px; color: #ffd98a; }
+  .num { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 19px; will-change: transform; color: #fff; } .num.hot { color: #ffb347; font-size: 25px; } .num.big { font-size: 32px; color: #ffd98a; } .num.zap { color: #9be4ff; font-size: 25px; } .num.wind { color: #d9f1ff; } .num.burn { color: #ff7a3a; font-size: 17px; } .num.ram { color: #ffe9b8; font-size: 25px; }
   #hurt { position: absolute; inset: 0; box-shadow: inset 0 0 90px 24px #c02a12; opacity: 0; }
   .sheet { position: fixed; inset: 0; display: grid; place-items: center; padding: 14px; overflow: auto; background: rgba(12, 16, 18, .55); }
   .card { width: min(100%, 520px); background: rgba(24, 27, 29, .95); border: 3px solid var(--edge); border-radius: 6px; padding: 18px 20px; } .card h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; } .card p { margin: 8px 0; word-break: keep-all; } .dim { color: var(--dim); font-size: 14px; }
   .card ol { margin: 10px 0; padding-left: 22px; } .card li { margin: 5px 0; word-break: keep-all; } .go { width: 100%; min-height: 54px; font-size: 18px; background: #a84f17; border-color: #e6914f; margin-top: 8px; } .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .row button { flex: 1 1 130px; padding: 6px 10px; }
   .split { margin: 12px 0; } .split div { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: baseline; margin: 9px 0; } .split b { font-size: 22px; } .split i { grid-column: 1 / -1; height: 14px; background: linear-gradient(var(--c), var(--c)) no-repeat #0d0f10; background-size: var(--w) 100%; } .split small { grid-column: 1 / -1; color: var(--dim); font-size: 13.5px; }
+  #react { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; } #react div { background: #15191b; padding: 7px 6px 6px; text-align: center; } #react svg { width: 26px; height: 26px; vertical-align: -5px; margin-right: 5px; } #react b { font-size: 20px; white-space: nowrap; } #react b small { font-size: 12px; font-weight: 400; margin-left: 1px; } #react span { display: block; font-size: 12.5px; color: var(--dim); word-break: keep-all; line-height: 1.3; } #react .none { opacity: .45; }
+  #route { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 0; } #route span { width: 100%; font-size: 13.5px; color: var(--dim); }
   #perf { position: absolute; right: var(--r); top: calc(var(--t) + 52px); width: min(214px, 62vw - 38px); padding: 9px 10px; background: rgba(14, 17, 18, .9); border: 2px solid var(--edge); pointer-events: auto; text-shadow: none; font-size: 13.5px; } #perf pre { margin: 0 0 8px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; } #perf button { width: 100%; margin-top: 6px; font-size: 14px; }
   #text { width: 100%; height: 130px; margin-top: 8px; background: #0e1112; color: inherit; border: 1px solid var(--edge); font: 12px/1.5 ui-monospace, monospace; user-select: text; -webkit-user-select: text; }
   #error { position: fixed; left: 12px; right: 12px; bottom: 12px; padding: 12px; background: #6b1f16; z-index: 9; white-space: pre-wrap; }
-  body.touch kbd, body.touch .pc { display: none; } body:not(.touch) .phone, body:not(.touch) #stick { display: none; } body:not(.touch) #spells { grid-template-columns: repeat(4, 78px); }
+  body.touch kbd, body.touch .pc { display: none; } body:not(.touch) .phone, body:not(.touch) #stick { display: none; } body:not(.touch) #spells { grid-template-columns: repeat(5, 78px); } body.touch [data-s=rock] { order: -1; grid-column: 2; }
   body.perf #wave { display: none; }
-  @media (max-height: 480px) { #spells { grid-template-columns: repeat(2, 74px); gap: 8px; } #spells button { width: 74px; height: 74px; } .card { padding: 12px 16px; width: min(100%, 660px); } .card h1 { font-size: 19px; margin-bottom: 4px; } .card p, .card ol { margin: 5px 0; } .card li { margin: 2px 0; } #hint { top: 16%; font-size: 15px; } .split { margin: 6px 0; } .split div { margin: 5px 0; } .go { min-height: 48px; }
-    body.touch #perf { right: calc(var(--r) + 170px); } }
+  @media (max-height: 480px) { #spells { grid-template-columns: repeat(3, 74px); gap: 8px; } body.touch [data-s=rock] { grid-column: auto; order: 0; } #react { grid-template-columns: repeat(6, 1fr); margin: 6px 0; } #react div { padding: 4px 3px; } #react svg { width: 20px; height: 20px; } #react b { font-size: 17px; } #react span { font-size: 12px; } #over .split { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; } #over .split small, #more { display: none; } #over #how { display: inline; margin-right: 10px; } #over #how2 { display: inline; } #route svg { width: 24px; height: 24px; } #route span { width: auto; margin-right: 8px; } #over .go { margin-top: 6px; } #over .row { margin-top: 6px; } #spells button { width: 74px; height: 74px; } .card { padding: 12px 16px; width: min(100%, 660px); } .card h1 { font-size: 19px; margin-bottom: 4px; } .card p, .card ol { margin: 5px 0; } .card li { margin: 2px 0; } #note { top: 15%; } #hint { font-size: 15px; } .split { margin: 6px 0; } .split div { margin: 5px 0; } .go { min-height: 48px; }
+    body.touch #perf { right: calc(var(--r) + 250px); width: 184px; } }
+  @media (max-width: 480px) and (max-height: 760px) { .card { padding: 12px 14px; } .split div { margin: 5px 0; } .split small, #more { display: none; } #react div { padding: 5px 2px; } #react svg { width: 20px; height: 20px; margin-right: 3px; } #react b { font-size: 17px; } #route svg { width: 22px; height: 22px; } #route i { margin: 0 1px; } }
   @media (prefers-reduced-motion: reduce) { #spells button.nudge { animation: none; } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" shape-rendering="crispEdges">
+  <symbol id="i-rain" viewBox="0 0 16 16"><path fill="#c9d6de" d="M4 2h6v1h2v1h2v4H2V5h1V3h1z"/><path fill="#8397a5" d="M2 7h12v2H2z"/><path fill="#6fc0f2" d="M3 10h1v3H3zM6 11h1v4H6zM9 10h1v3H9zM12 11h1v4h-1z"/></symbol>
+  <symbol id="i-push" viewBox="0 0 16 16"><path fill="#dff2fb" d="M1 4h8v1H1zM2 7h7v1H2zM1 10h8v1H1z"/><path fill="#8ecbf0" d="M9 2h1v1h1v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1h-1v1H9z"/></symbol>
+  <symbol id="i-pillar" viewBox="0 0 16 16"><path fill="#b98a62" d="M5 1h6v12H5z"/><path fill="#7c5839" d="M9 1h2v12H9zM5 4h6v1H5zM5 8h6v1H5z"/><path fill="#5b4230" d="M2 13h12v2H2z"/></symbol>
+  <symbol id="i-rock" viewBox="0 0 16 16"><path fill="#9b968c" d="M6 3h6v2h2v6h-2v2H6v-2H4V5h2z"/><path fill="#6c6963" d="M9 9h5v2h-2v2H6v-2h3z"/><path fill="#d8d3c7" d="M7 4h3v2H7zM1 6h2v1H1zM0 9h3v1H0z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 16 16"><path fill="#fff3b0" d="M8 0h5v1h-1v2h-1v2h-1v1h3v2h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v2H5v-3h1v-2h1V9H3V7h1V5h1V3h1V1h2z"/><path fill="#f2b53a" d="M7 9H3V8h5v1H7zM12 7h1v1h-1v1h-1v1h-1v1H9v-1h1V9h1V8h1z"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 16 16"><path fill="#ff5a1f" d="M8 0h1v2h1v2h1v1h1V4h1v3h1v5h-1v2h-1v1H4v-1H3v-2H2V8h1V6h1V5h1v2h1V4h1V2h1z"/><path fill="#ffc23d" d="M8 7h1v2h1v1h1v3h-1v1H6v-1H5v-3h1V9h1V8h1z"/></symbol>
+  <symbol id="i-pool" viewBox="0 0 16 16"><path fill="#4a8fc4" d="M4 6h8v1h2v1h1v4h-1v1h-2v1H4v-1H2v-1H1V8h1V7h2z"/><path fill="#bfe6fb" d="M4 8h5v1H4zM8 11h4v1H8z"/></symbol>
+  <symbol id="i-ram" viewBox="0 0 16 16"><path fill="#e8ddc4" d="M1 3h3v1h1v2H4v2h1v1H2V8H1zM15 3h-3v1h-1v2h1v2h-1v1h3V8h1z"/><path fill="#8794ad" d="M5 4h6v3h1v4h-1v2H9v1H7v-1H5v-2H4V7h1z"/><path fill="#ffd36a" d="M6 8h1v1H6zM9 8h1v1H9z"/></symbol>
+</svg>
 <canvas id="view" aria-label="시험 들판"></canvas>
 <div id="hud" hidden>
   <div id="hurt"></div>
   <div id="bars"><div class="bar" role="img" aria-label="체력"><i id="hp"></i><b id="hpN"></b></div><div class="bar mana" role="img" aria-label="마력"><i id="mana"></i><b id="manaN"></b></div>
     <div id="tally"><div class="hot">무너뜨려 <span id="nT">0</span></div><div class="cold">쏴서 <span id="nD">0</span></div></div></div>
-  <div id="wave"></div>
-  <div id="cross"></div><div id="cast" hidden><i></i></div><div id="hint" role="status"></div><div id="nums"></div>
+  <div id="wave"><span id="waveT"></span><svg id="breeze" role="img" aria-label="바람이 부는 쪽" viewBox="0 0 16 16"><path fill="#15181a" d="M8 0l6 7h-4v9H6V7H2z"/><path fill="#cfeafa" d="M8 1.6L12 6.2H9V15H7V6.2H4z"/></svg></div>
+  <div id="cross"></div><div id="cast" hidden><i></i></div><div id="note"><div id="hint" role="status"></div><div id="chain" hidden></div></div><div id="nums"></div>
   <div id="stick"><i></i></div>
   <div id="spells">
-    <button data-s="rain" aria-label="소나기"><kbd>1</kbd><small></small><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#c9d6de" d="M4 2h6v1h2v1h2v4H2V5h1V3h1z"/><path fill="#8397a5" d="M2 7h12v2H2z"/><path fill="#6fc0f2" d="M3 10h1v3H3zM6 11h1v4H6zM9 10h1v3H9zM12 11h1v4h-1z"/></svg>소나기</button>
-    <button data-s="push" aria-label="등 떠밀기"><kbd>2</kbd><small></small><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#dff2fb" d="M1 4h8v1H1zM2 7h7v1H2zM1 10h8v1H1z"/><path fill="#8ecbf0" d="M9 2h1v1h1v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1h-1v1H9z"/></svg>등 떠밀기</button>
-    <button data-s="pillar" aria-label="돌기둥 세우기"><kbd>3</kbd><small></small><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#b98a62" d="M5 1h6v12H5z"/><path fill="#7c5839" d="M9 1h2v12H9zM5 4h6v1H5zM5 8h6v1H5z"/><path fill="#5b4230" d="M2 13h12v2H2z"/></svg>돌기둥</button>
-    <button data-s="rock" aria-label="바위 던지기"><kbd>4</kbd><small></small><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#9b968c" d="M6 3h6v2h2v6h-2v2H6v-2H4V5h2z"/><path fill="#6c6963" d="M9 9h5v2h-2v2H6v-2h3z"/><path fill="#d8d3c7" d="M7 4h3v2H7zM1 6h2v1H1zM0 9h3v1H0z"/></svg>바위</button>
+    <button data-s="rain" aria-label="소나기"><kbd>1</kbd><small></small><svg viewBox="0 0 16 16"><use href="#i-rain"/></svg>소나기</button>
+    <button data-s="push" aria-label="등 떠밀기"><kbd>2</kbd><small></small><svg viewBox="0 0 16 16"><use href="#i-push"/></svg>등 떠밀기</button>
+    <button data-s="pillar" aria-label="돌기둥 세우기"><kbd>3</kbd><small></small><svg viewBox="0 0 16 16"><use href="#i-pillar"/></svg>돌기둥</button>
+    <button data-s="bolt" aria-label="번개"><kbd>4</kbd><small></small><svg viewBox="0 0 16 16"><use href="#i-bolt"/></svg>번개</button>
+    <button data-s="rock" aria-label="바위 던지기"><kbd>5</kbd><small></small><svg viewBox="0 0 16 16"><use href="#i-rock"/></svg>바위</button>
   </div>
   <div id="top"><button id="sound" aria-pressed="true">소리 켬</button><button id="meter" aria-expanded="false">측정</button><button id="again0">다시</button></div>
-  <div id="perf" hidden><pre id="stats">재는 중…</pre><button id="stage">붕괴 장면 재기 (12초)</button><button id="copy1">결과 복사</button></div>
+  <div id="perf" hidden><pre id="stats">재는 중…</pre><button id="stage">겹친 붕괴 재기 (12초)</button><button id="copy1">결과 복사</button></div>
 </div>
 <div id="start" class="sheet"><div class="card">
   <h1>비와 무너뜨리기 시험장</h1>
   <p>적이 들판 끝에서 걸어온다. 2분 안에 모두 막는다.</p>
-  <ol><li><b>소나기</b>로 선돌 밑의 흙을 적신다. 무거운 돌이 스스로 기운다.</li><li>바닥의 <b style="color:#ffb25c">주황 띠</b>가 넘어갈 자리다. 붉어지면 곧 무너진다.</li><li>적을 겨누고 <b>등 떠밀기</b>. 띠가 적 쪽으로 돈다. 선돌이 없으면 <b>돌기둥</b>을 세운다.</li><li><b>바위 던지기</b>는 비교용이다. 그냥 쏘는 마법이다.</li></ol>
+  <ol><li><b>소나기</b>는 땅을 무르게 하고 웅덩이를 만들고 불을 끈다.</li><li>바닥의 <b style="color:#ffb25c">주황 띠</b>가 넘어갈 자리다. <b>등 떠밀기</b>는 띠와 줄기둥, 부서진 돌, 불길을 민다.</li><li><b>번개</b>는 웅덩이의 적을 함께 감전시키고, 마른 풀에는 불을 붙인다.</li><li>뿔 달린 적이 겨누면 <b>기둥 뒤</b>로 간다. 대신 들이받아 넘긴다.</li></ol>
   <p class="dim phone">왼쪽 막대로 걷고, 빈 곳을 끌어 둘러본다. 마법 단추는 누른 채 끌어 겨누고 떼면 쓴다.</p>
-  <p class="dim pc">WASD로 걷고 마우스로 둘러본다. 1~4로 마법을 고르고, 눌렀다 떼면 쓴다. R은 다시 하기, Esc는 멈춤.</p>
+  <p class="dim pc">WASD로 걷고 마우스로 둘러본다. 1~5로 마법을 고르고, 눌렀다 떼면 쓴다. R은 다시 하기, Esc는 멈춤.</p>
   <button id="go" class="go" disabled>불러오는 중…</button>
 </div></div>
 <div id="pause" class="sheet" hidden><div class="card"><h1>멈춤</h1><button id="resume" class="go">이어 하기</button></div></div>
 <div id="over" class="sheet" hidden><div class="card">
   <h1 id="how"></h1><p id="how2" class="dim"></p>
-  <div class="split"><div><span>무너뜨려서 준 피해</span><b id="oT"></b><i id="wT" style="--c:#ff9a2e"></i><small id="mT"></small></div><div><span>직접 쏴서 준 피해</span><b id="oD"></b><i id="wD" style="--c:#aab3b8"></i><small id="mD"></small></div></div>
-  <p id="more"></p>
+  <div class="split"><div><span>무너뜨리고 이어서 준 피해</span><b id="oT"></b><i id="wT" style="--c:#ff9a2e"></i><small id="mT"></small></div><div><span>직접 쏴서 준 피해</span><b id="oD"></b><i id="wD" style="--c:#aab3b8"></i><small id="mD"></small></div></div>
+  <div id="react"></div><div id="route"></div>
+  <p id="more" class="dim"></p>
   <button id="again" class="go">다시 하기</button><div class="row"><button id="copy2">결과 복사</button></div><textarea id="text" aria-label="결과 글" readonly hidden></textarea>
 </div></div>
 <div id="error" role="alert" hidden></div>
