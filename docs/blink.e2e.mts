@@ -94,13 +94,31 @@ test('선돌 앞에서 딱 맞춰 피하면 거인은 주인공을 돌아 선돌
     assert.deepEqual(r, { perfect: true, act: 'stun', fell: 1, hits: 0, apart: true }, `선돌 ${stone}, ${back} m, ${turn}`);
   }
 });
-test('기우는 선돌이 주인공을 가리면 성글게 비친다. 가리지 않으면 비치는 재질을 쓰지 않는다', { vp: { width: 390, height: 844 }, touch: true, gfx: PHONE }, async (p) => {
+test('선돌이 주인공을 가리면, 서 있든 기울든 성글게 비친다. 가리지 않으면 비치는 재질을 쓰지 않는다', { vp: { width: 390, height: 844 }, touch: true, gfx: PHONE }, async (p) => {
   await enter(p); const r = await p.evaluate(() => {
     const S = F.STONES[2], m = F.MARKS.ring, l = Math.hypot(m.x - S.x, m.z - S.z), ux = (m.x - S.x) / l, uz = (m.z - S.z) / l, thin = () => { let n = 0; scene.traverseVisible(o => { if (o.isMesh && o.material.defines && 'SEE' in o.material.defines) n++; }); return n; };
     onlyFoe(); at(m.x, m.z + 3, Math.PI, 0); __T.frames(60); const open = thin(); at(S.x + ux * 3, S.z + uz * 3, Math.atan2(-ux, -uz), -0.1); __T.frames(60); const wall = thin(); V.field.io.topple(S.x, S.z, uz, -ux); let most = 0, hid = 0;
     for (let i = 0; i < 90; i++) { __frame(); const P = player.pos, c = camera.position, d = Math.hypot(c.x - P.x, c.z - P.z), cut = pieces.some(q => { const t = ((q.pos.x - P.x) * (c.x - P.x) + (q.pos.z - P.z) * (c.z - P.z)) / d / d; return t > 0.1 && t < 0.9 && q.half.length() > 1 && Math.abs(q.pos.y - 1) < 0.8 && Math.hypot(q.pos.x - P.x - (c.x - P.x) * t, q.pos.z - P.z - (c.z - P.z) * t) < 0.5; }); if (cut) { hid++; if (thin()) most++; } }
     return { open, wall, hid, most }; });
-  console.log('      ' + JSON.stringify(r)); assert.ok(r.open === 0 && r.wall === 0 && r.hid > 10 && r.most === r.hid, JSON.stringify(r));
+  console.log('      ' + JSON.stringify(r)); assert.ok(r.open === 0 && r.wall > 0 && r.hid > 10 && r.most === r.hid, JSON.stringify(r)); // 서 있는 선돌도 카메라를 당기지 않고 비친다
+});
+for (const [name, vp, touch] of [['세로 390×844', { width: 390, height: 844 }, true], ['가로 844×390', { width: 844, height: 390 }, true], ['PC 1280×720', { width: 1280, height: 720 }, false]]) test(`선돌을 등지고 막판에 피해도 카메라가 몸속으로 들어오지 않고 주인공이 늘 보인다. 피했다는 말은 0.8초 넘게 남는다: ${name}`, { vp, touch, gfx: PHONE }, async (p) => {
+  for (const [kind, back] of [['step', 1.25], ['step', 2], ['blink', 2.8], ['blink', 3.5]]) { await enter(p); const r = await p.evaluate(([kind, back]) => {
+    const f = run.foes.find(q => q.kind === 'giant'), S = F.STONES[2], m = F.MARKS.ring, l = Math.hypot(m.x - S.x, m.z - S.z), ux = (m.x - S.x) / l, uz = (m.z - S.z) / l; run.foes = run.foes.filter(q => q === f || (V.dropFoe(q.id), false)); at(m.x, m.z + 3, 0, -0.1); __T.frames(400);
+    f.x = S.x + ux * (12 + back); f.z = S.z + uz * (12 + back); f.act = 'chase'; f.t = 0; f.n = 2; for (let i = 0; i < 900 && !(f.act === 'dash' && V.field.threat(0.13)); i++) { at(S.x + ux * back, S.z + uz * back, Math.atan2(S.x + ux * back - f.x, S.z + uz * back - f.z)); V.field.hp = 100; V.field.hurtRest = 0; __frame(); }
+    ready(); mana = kind === 'blink' ? 100 : 0; const full = HV.cam.dist, hits = V.field.stats.hits, e = V.roll(), say = document.getElementById('den-say'); let least = 99, fade = 9, kept = 0, stun = false; const word = kind === 'blink' ? '딱 맞춰 피했다' : '아슬아슬하게 피했다';
+    for (let i = 0; i < 110; i++) { __frame(); least = Math.min(least, HV.cam.dist); if (i > 12) fade = Math.min(fade, HV.cam.fade); const on = say.classList.contains('on'); if (on && say.textContent === word && kept === i) kept++; if (on && say.textContent.includes('선돌에 부딪혀')) stun = true; }
+    return { kind: e && e.kind, perfect: e && e.perfect, hits: V.field.stats.hits - hits, full, least, fade, kept, stun }; }, [kind, back]);
+    assert.ok(r.kind === kind && r.perfect && r.hits === 0 && r.least > r.full - 0.5 && r.least > 4 && r.fade > 0.9 && r.kept >= 48 && r.stun, `${kind} ${back}: ` + JSON.stringify(r)); }
+});
+test('비치는 재질이 켜져도 카메라 옆에 선 다른 선돌은 그대로다', { vp: { width: 844, height: 390 }, touch: true, gfx: PHONE }, async (p) => {
+  await enter(p); const r = await p.evaluate(() => {
+    const S = F.STONES[2], m = F.MARKS.ring, L = FieldLand, out = []; onlyFoe(); at(m.x, m.z + 3, 0, 0); __T.frames(60); const see = L.see, list = []; L.see = (o, on) => { list.push(o); return see(o, on); }; __frame(); L.see = see; const props = list.at(-2);
+    const cam = new THREE.PerspectiveCamera(62, 2.16, 0.05, 200), rt = new THREE.WebGLRenderTarget(216, 100), px = new Uint8Array(216 * 100 * 4), shown = (on) => { see(props, on); renderer.setRenderTarget(rt); renderer.setClearColor(0xff00ff, 1); renderer.clear(); const one = new THREE.Scene(), up = props.parent; one.add(props); renderer.render(one, cam); up.add(props); renderer.readRenderTargetPixels(rt, 0, 0, 216, 100, px); renderer.setRenderTarget(null); let n = 0; for (let i = 0; i < px.length; i += 4) if (!(px[i] > 200 && px[i + 1] < 60 && px[i + 2] > 200)) n++; return n; };
+    // 조각의 반지름은 1.15 m다. col은 사이에 낀 선돌이 있을 때
+    for (const [ahead, side, col] of [[1.2, 2.7, 0], [1.2, -2.7, 0], [1.9, -2.7, 0], [2.4, -3.4, 1], [3, 0, 1]]) { cam.position.set(S.x - side, 2.4, S.z + ahead); cam.lookAt(S.x - side, 1.6, S.z + ahead - 10); cam.updateMatrixWorld(); L.U.uSee.value.set(S.x - side, 1.2, S.z + ahead - 6.2, 0.95); props.material.uniforms.uCol && (props.material.uniforms.uCol.value = col); out.push([ahead, side, shown(false), shown(true)]); }
+    return out; });
+  console.log('      앞, 옆, 끈 점, 켠 점 ' + JSON.stringify(r)); for (const [a, s, off, on] of r.slice(0, 4)) assert.ok(off > 300 && on > off * 0.99, JSON.stringify([a, s, off, on])); assert.ok(r[4][3] < r[4][2] * 0.6, '사이에 낀 선돌은 비친다 ' + r[4]);
 });
 test('딱 맞춘 순간에도 블링크와 짧은 회피가 다르게 보인다: 문구와 화면 가장자리 색', { gfx: PHONE }, async (p) => {
   await enter(p); const r = await p.evaluate(() => { const out = []; onlyFoe(); at(1.2, 60, Math.PI, 0); __T.frames(400); // 장소 이름이 사라진 뒤에 본다

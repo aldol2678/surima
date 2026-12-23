@@ -133,11 +133,22 @@ test('딱 맞춰 피한 공격에는 맞지 않는다. 어느 쪽으로 피하�
     Math.random = F.rng(40 + late * 100); const g = stage(), f = g.only(pack)[0], P = g.me, L = g.field; for (const o of L.packs[pack].foes) if (o !== f) o.dead = true; g.run.foes = [f]; if (rage) f.hp = f.max * 0.4;
     let t = 0, since = -1, by = null; const step = (w) => { L.step(w, g.run, P); g.run.step(w, g.world); g.run.events.length = 0; g.log.push(...L.events.splice(0)); };
     for (; t < 40; t += dt) { if (since < 0) { const a = t * 0.13; P.x = f.hx + Math.sin(a) * d; P.z = f.hz + Math.cos(a) * d; L.hp = 100; L.hurtRest = 0; } by = L.threat(F.SLOW.within); if (since < 0 && by && (by.pack === undefined ? by.kind === want : name(by) === want)) since = 0; if (since >= late - 1e-9 && since >= 0) break; if (since >= 0) since += dt; step(dt); }
-    if (!by) continue; const a = Math.atan2(by.x - P.x, by.z - P.z) + Math.PI * turn, ux = Math.sin(a), uz = Math.cos(a), key = want + (rage ? '+' : ''); g.log.length = 0; const o = L.dodge(ux, uz, rich, () => ({})); assert.ok(o.perfect); if (rich) { P.x += ux * F.BLINK.dist; P.z += uz * F.BLINK.dist; }
+    if (!by) continue; const a = Math.atan2(by.x - P.x, by.z - P.z) + Math.PI * turn, ux = Math.sin(a), uz = Math.cos(a), key = want + (rage ? '+' : ''); g.log.length = 0; const o = L.dodge(ux, uz, rich, () => ({})); assert.ok(o.perfect); if (rich) { P.x += o.ux * F.BLINK.dist; P.z += o.uz * F.BLINK.dist; }
     for (let w = 0; w < 1;) { const v = L.pushOf(dt) || [ux * run, uz * run], k = L.slow > 0 ? dt * F.SLOW.rate : dt; P.x += v[0] * dt; P.z += v[1] * dt; L.tick(dt); step(k); w += k; }
     assert.ok(!g.log.some(e => e.type === 'hurt' || e.type === 'down'), `${key} ${rich ? '블링크' : '짧은 회피'} 방향 ${turn} 달리기 ${run} ${late}초 뒤: 피했다고 하고 맞았다`); tried[key] = (tried[key] || 0) + 1;
   }
   assert.equal(Object.keys(tried).length, 7); for (const k in tried) assert.ok(tried[k] >= 60, k + tried[k]); console.log('      피한 공격 ' + JSON.stringify(tried));
+});
+test('딱 맞춰 피하면 몸이 겹치지 않는다: 여우의 뛰어들기와 두 돌진, 마주 파고들어도', () => {
+  const least = {}; for (const [pack, kind, d, act] of [[0, 'fox', 5, 'leap'], [1, 'horn', 9, 'dash'], [7, 'giant', 12, 'dash']] as [number, string, number, string][]) for (const rich of [false, true]) for (const turn of [0, 0.25, 0.5, 0.75, 1]) for (const dt of [1 / 60, 1 / 30]) for (const late of [0, 0.08, 0.16]) for (const from of [0, 2]) {
+    Math.random = F.rng(40 + late * 100 + from * 7); const g = stage(), f = g.only(pack).find(f => f.kind === kind), P = g.me, L = g.field; for (const o of L.packs[pack].foes) if (o !== f) o.dead = true; g.run.foes = [f];
+    const step = (w) => { L.step(w, g.run, P); g.run.step(w, g.world); g.run.events.length = L.events.length = 0; }; let since = -1, by = null;
+    for (let t = 0; t < 40; t += dt) { if (since < 0) { const a = t * 0.13 + from; P.x = f.hx + Math.sin(a) * d; P.z = f.hz + Math.cos(a) * d; L.hp = 100; L.hurtRest = 0; } by = L.threat(F.SLOW.within); if (since < 0 && by === f && f.act === act) since = 0; if (since >= late - 1e-9 && since >= 0) break; if (since >= 0) since += dt; step(dt); }
+    if (!by) continue; const a = Math.atan2(f.x - P.x, f.z - P.z) + Math.PI * turn, o = L.dodge(Math.sin(a), Math.cos(a), rich, () => ({})), hits = L.stats.hits; assert.ok(o.perfect); if (rich) { P.x += o.ux * F.BLINK.dist; P.z += o.uz * F.BLINK.dist; }
+    let gap = 99; for (let w = 0; w < 1.2;) { const v = L.pushOf(dt) || [0, 0], k = L.slow > 0 ? dt * F.SLOW.rate : dt; P.x += v[0] * dt; P.z += v[1] * dt; L.tick(dt); step(k); w += k; if (f.act === act) gap = Math.min(gap, Math.hypot(f.x - P.x, f.z - P.z) - F.KINDS[kind].radius - F.BODY.r); }
+    const key = kind + (rich ? ' 블링크' : ' 짧은 회피'); assert.equal(L.stats.hits, hits, key + ' 맞음'); if (gap > 90) continue; assert.ok(gap > 0.1, `${key} 방향 ${turn} ${late}초 뒤 ${from}: 틈 ${gap.toFixed(2)} m`); const q = least[key] = least[key] || [9, 0]; q[0] = Math.min(q[0], +gap.toFixed(2)); q[1]++;
+  }
+  assert.equal(Object.keys(least).length, 6); for (const k in least) assert.ok(least[k][1] >= 40, k + least[k][1]); console.log('      가장 좁은 틈(m)과 잰 수 ' + JSON.stringify(least));
 });
 test('딱 맞춰 피한 것은 그 공격뿐이다. 함께 닿으려던 것은 모두 빗나가고, 다음 공격과 딱 맞추지 못한 회피는 그대로 맞는다', () => {
   const g = stage({ x: 0, z: 90 }), f = g.field; g.only(-1); const rock = (life) => { const s = { kind: 'rock', x: 0, y: 3, z: 90, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 10, life, full: 1, tx: 0, tz: 90, boom: 3, who: '시험' }; f.shots.push(s); return s; };
