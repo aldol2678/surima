@@ -51,6 +51,7 @@ WASM을 쓸 수 없는 환경에서는 게임을 시작하지 않고 이유를 �
 - `invasion-rules.js` — 침략 모드의 규칙(웨이브·몬스터·점수). 화면도 물리도 모르는 순수 JS
 - `workshop-rules.js` — 공방의 규칙(부품 표·조합·재료·저장 코드). 화면도 물리도 모르는 순수 JS
 - `dungeon-rules.js`, `dungeon-view.js` — 던전 첫 방의 규칙과 화면·소리
+- `src/spell-sfx.ts`, `src/spell-sounds.ts` — 고른 마법 효과음 12개를 트는 곳과 그 소리 (`docs/SFX.md`)
 - `docs/DUNGEON_ROOM.md` — 던전 첫 방: 하는 법, 바퀴마다 고친 것, 폰에서 프레임 재는 법, 미검증 항목
 - `docs/WORKSHOP.md` — 연금술 공방 시험판 M3a: 하는 법, 쏠림 측정, 문서와 다른 점, 미검증 항목
 - `docs/INVASION.md` — 침략 모드 M1: 규칙, 코드 지도, 수용 기준별 측정, 미검증 항목

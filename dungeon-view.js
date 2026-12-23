@@ -537,6 +537,12 @@
     storm(at, k) { tone(110, 40, 0.45, 0.45, { at }); hiss(500, 3200, 0.5, 0.32, { at, type: 'bandpass' }); hiss(1600, 120, 0.7, 0.34, { at, w: 0.06 }); },
     lava(at, k) { tone(66, 26, 1, 0.8, { at }); hiss(500, 60, 0.9, 0.5, { at }); for (let i = 0; i < 4; i++) tone(90 + RND() * 60, 190, 0.12, 0.2, { at, w: 0.2 + RND() * 0.8 }); },
   };
+  // 고른 효과음(src/spell-sfx.ts)을 먼저 쓰고, 아직 쓸 수 없으면 위의 코드 소리를 낸다
+  const picked = (name) => { const ac = snd(); return ac && SpellSfx.ready(name, ac) ? ac : null; };
+  function boom(prop, at, k) {
+    const name = 'impact_' + (prop === 'storm' ? 'firestorm' : prop), ac = picked(name); if (!ac) { BOOM[prop](at, k); return; }
+    const [g, v] = place(ac, at, 0.8 + 0.3 * k); g.gain.value = v; SpellSfx.play(name, ac, g);
+  }
   function ambience(on) {
     if (!bus) return; for (const l of bus.loops.splice(0)) { try { l.stop(); } catch (e) {} } if (!on) return;
     const ac = bus.ac, loop = (f, q, type, gain, rate) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), d = ac.createGain(); s.buffer = bus.noise || (bus.noise = noiseBuffer(ac, 2)); s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = gain; l.frequency.value = rate; d.gain.value = gain * 0.6; l.connect(d); d.connect(g.gain); s.connect(b); b.connect(g); g.connect(bus.out); s.start(); l.start(); bus.loops.push(s, l); };
@@ -600,9 +606,9 @@
     }
     if (size < 1) return;
     if (first) {
-      castOf.set(cast, 1); BOOM[prop](at, cast.c); dim = Math.max(dim, 0.2 + 0.4 * cast.c);
+      castOf.set(cast, 1); boom(prop, at, cast.c); dim = Math.max(dim, 0.2 + 0.4 * cast.c);
       if (full) { hold = feel.freeze ? 0.06 : 0; kick = 0.4; quake = form === 'blade' ? 0.16 : 0.34; buzz(60); }
-    } else if (form !== 'blade') BOOM[prop](at, cast.c * 0.5);
+    } else if (form !== 'blade') boom(prop, at, cast.c * 0.5);
   }
   const lowSteam = [];
   /* 날아가고 도는 것의 모습. crafts마다 매 프레임 그린다 */
@@ -636,8 +642,8 @@
   function dress(u, kind, cast, o) {
     u.den = { kind, plan: cast.plan, rot: RND() * 6, ...o, lamp: lampOf(cast.plan, kind === 'erupt' ? 0.1 : kind === 'whirl' ? 1.1 : 1.3 + 1.2 * cast.c, kind === 'whirl' ? 6 : 8) };
     if (u.mesh) u.mesh.visible = false; // 기본 도형은 숨기고 파편으로 그린다
-    if (kind === 'erupt' && !cast.den) { cast.den = 1; tone(46, 88, 0.62, 0.34 * (0.4 + cast.c), { at: o.pos, a: 0.12 }); hiss(120, 700, 0.6, 0.2, { at: o.pos, a: 0.3 }); }
-    if (kind === 'bolt') hiss(900, 3000, 0.16, 0.16, { type: 'bandpass' });
+    if (kind === 'erupt' && !cast.den) { cast.den = 1; if (!picked('cast_burst')) { tone(46, 88, 0.62, 0.34 * (0.4 + cast.c), { at: o.pos, a: 0.12 }); hiss(120, 700, 0.6, 0.2, { at: o.pos, a: 0.3 }); } }
+    if (kind === 'bolt' && (castOf.has(cast) || !picked('cast_projectile'))) hiss(900, 3000, 0.16, 0.16, { type: 'bandpass' });
     return u;
   }
   function bolt(from, to, prop, c) { // 옮겨붙는 이빨: 꺾이며 이어지는 빛줄기
