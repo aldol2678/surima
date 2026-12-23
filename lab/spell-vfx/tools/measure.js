@@ -1,6 +1,6 @@
 'use strict';
 /* 효과의 값 재기: node lab/spell-vfx/tools/measure.js [phone]
-   한 가지씩 가득 모아 쏘는 3.5초 동안과, 1초에 아홉 발씩 겹쳐 쏘는 5초 동안의 프로세서 시간·그리기 횟수·입자 수를 잰다. 브라우저 시계의 눈금이 0.1 ms라 평균을 함께 본다. 그래픽 칩의 시간은 재지 못한다 (여기에는 그래픽 칩이 없다) */
+   한 가지씩 가득 모아 쏘는 3.5초 동안과, 28가지를 1초에 약 7.6발씩 겹쳐 쏘는 5초 동안의 프로세서 시간·그리기 횟수·입자 수를 잰다. 브라우저 시계의 눈금이 0.1 ms라 평균을 함께 본다. 그래픽 칩의 시간은 재지 못한다 (여기에는 그래픽 칩이 없다) */
 const { open } = require('./film.js'), phone = process.argv.includes('phone'), f = (x, n = 2) => x.toFixed(n);
 (async () => {
   const { browser, page, errors } = await open(phone ? { w: 390, h: 844, phone: 1 } : { w: 1280, h: 720 });

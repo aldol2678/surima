@@ -8839,7 +8839,9 @@ function stepCharge(dt        )       {
 function tell(g     )       { if (S.form === 'cleave' && charging) { fx.gather(null); cleaving = cutPlan(); cleaving.info.c = Math.max(0.05, charge); fx.cleaveAim(cleaving.info); return; } if (cleaving || fx.aiming) { cleaving = null; fx.cleaveAim(null); } fx.gather(g); }
 
 /* 겹쳐 쏘기: 스물여덟 가지를 돌아가며 두 표적 둘레에 쏟는다 */
-function stepStorm(dt        )       { if (!S.storm) return; stormT -= dt; while (stormT <= 0) { stormT += 0.11; const i = stormN++, prop = PROP_KEYS[i % 7]        , form = FORM_KEYS[(i + Math.floor(i / 7)) % 4]        , t = TARGET[i % 2 ? 'stone' : 'grass'], a = i * 2.399, q = (i % 5) * 0.8, tip = HV.tip(), ground = form === 'whirl' || form === 'erupt'; if (form === 'whirl' && shots.list.filter(s => s.form === 'whirl').length > 4) continue; shots.fire(prop, form, 0.5 + 0.5 * ((i * 0.37) % 1), V(tip[0], tip[1], tip[2]), V(t.x + Math.sin(a) * q, ground ? 0 : 0.8, t.z + Math.cos(a) * q)); } }
+/* 겹쳐 쏘기: 7과 4는 서로소라 i % 7과 i % 4만으로 28차례에 28가지를 한 번씩 고른다. 28차례마다 표적을 바꿔 풀과 돌을 다 거친다.
+   회오리는 오래 남으므로 화면에 다섯이 있으면 그 차례를 건너뛴다 */
+function stepStorm(dt        )       { if (!S.storm) return; stormT -= dt; while (stormT <= 0) { stormT += 0.11; const i = stormN++, prop = PROP_KEYS[i % 7]        , form = FORM_KEYS[i % 4]        , t = TARGET[(i + Math.floor(i / 28)) % 2 ? 'stone' : 'grass'], a = i * 2.399, q = (i % 5) * 0.8, tip = HV.tip(), ground = form === 'whirl' || form === 'erupt'; if (form === 'whirl' && shots.list.filter(s => s.form === 'whirl').length > 4) continue; shots.fire(prop, form, 0.5 + 0.5 * ((i * 0.37) % 1), V(tip[0], tip[1], tip[2]), V(t.x + Math.sin(a) * q, ground ? 0 : 0.8, t.z + Math.cos(a) * q)); } }
 
 /* ---------------- 매 프레임 ---------------- */
 const gemOf = (p      )           => (S.form === 'cleave' ? [0.78, 0.68, 1] : (ELEMENTS[p].light            ));
