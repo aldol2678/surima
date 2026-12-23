@@ -245,7 +245,7 @@
       let least = 1e9; for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4; b++) least = Math.min(least, F.edge(cx + a * 10, cz + b * 10)); if (least > 52) continue;
       const pos = new Float32Array((H + 1) * (H + 1) * 3), nor = new Float32Array(pos.length), idx = [];
       for (let j = 0; j <= H; j++) for (let i = 0; i <= H; i++) { const x = cx + i * Q, z = cz + j * Q, k = (j * (H + 1) + i) * 3, y = F.groundY(x, z), n = unit([F.groundY(x - 1, z) - F.groundY(x + 1, z), 2, F.groundY(x, z - 1) - F.groundY(x, z + 1)]); pos[k] = x; pos[k + 1] = y; pos[k + 2] = z; nor.set(n, k); if (i < H && j < H) { const a = j * (H + 1) + i; idx.push(a, a + H + 1, a + 1, a + 1, a + H + 1, a + H + 2); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; group.add(m);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.renderOrder = 0.5; group.add(m); // 풀·나무·주인공 뒤에 그려, 가려질 땅을 칠하지 않는다
     }
   }
   /* ---------------- 하늘·먼 산·물 ---------------- */
