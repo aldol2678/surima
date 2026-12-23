@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>비와 무너뜨리기 시험장 — 마법사 샌드박스</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root { color-scheme: dark; --ink: #f3efe6; --dim: #c3c0b6; --panel: rgba(22, 25, 27, .82); --edge: #5a5a50; --hot: #ff9a2e; --cold: #8ecbf0; --l: max(12px, env(safe-area-inset-left)); --r: max(12px, env(safe-area-inset-right)); --t: max(10px, env(safe-area-inset-top)); --b: max(14px, env(safe-area-inset-bottom)); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a2024; color: var(--ink); font: 15px/1.45 "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  [hidden] { display: none !important; }
+  button { font: inherit; font-weight: 700; color: inherit; min-width: 44px; min-height: 44px; background: var(--panel); border: 2px solid var(--edge); border-radius: 4px; cursor: pointer; touch-action: none; }
+  button:focus-visible { outline: 3px solid var(--cold); outline-offset: 2px; }
+  #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, .6); font-variant-numeric: tabular-nums; } #hud button { pointer-events: auto; text-shadow: none; }
+  #bars { position: absolute; left: var(--l); top: var(--t); width: min(38vw, 210px); }
+  .bar { height: 16px; background: rgba(10, 12, 13, .72); border: 2px solid #15181a; margin-bottom: 5px; position: relative; } .bar i { position: absolute; inset: 0; transform-origin: left; background: #d5482e; } .bar.mana i { background: #3f8fd0; } .bar b { position: absolute; right: 5px; top: -4px; font-size: 13px; }
+  #tally { font-size: 14px; font-weight: 700; margin-top: 7px; line-height: 1.5; } #tally .hot { color: #ffb25c; } #tally .cold { color: #cfd6da; }
+  #top { position: absolute; right: var(--r); top: var(--t); display: flex; gap: 8px; } #top button { padding: 0 10px; font-size: 14px; }
+  #wave { position: absolute; right: var(--r); top: calc(var(--t) + 52px); font-size: 14px; font-weight: 700; text-align: right; }
+  #cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; } #cross::before, #cross::after { content: ""; position: absolute; background: var(--ink); box-shadow: 0 0 2px #000; } #cross::before { left: 10px; top: 0; width: 2px; height: 22px; } #cross::after { top: 10px; left: 0; height: 2px; width: 22px; } #cross.on { transform: rotate(45deg) scale(1.25); } #cross.on::before, #cross.on::after { background: #ff5a36; }
+  #hint { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); width: max-content; max-width: min(84vw, 460px); text-align: center; font-weight: 700; font-size: 16px; padding: 7px 14px; background: rgba(18, 21, 23, .7); word-break: keep-all; opacity: 0; transition: opacity .25s; } #hint.on { opacity: 1; }
+  #spells { position: absolute; right: var(--r); bottom: var(--b); display: grid; grid-template-columns: 78px 78px; gap: 10px; }
+  #spells button { width: 78px; height: 78px; padding: 0; position: relative; overflow: hidden; font-size: 13px; line-height: 1.15; border-width: 3px; word-break: keep-all; }
+  #spells svg { display: block; width: 32px; height: 32px; margin: 2px auto 1px; image-rendering: pixelated; } #spells small { position: absolute; right: 4px; top: 1px; font-size: 12px; color: var(--cold); } #spells kbd { position: absolute; left: 4px; top: 1px; font: 700 12px/1.45 inherit; font-family: inherit; color: var(--dim); }
+  #spells button::after { content: ""; position: absolute; inset: 0; background: rgba(8, 10, 11, .74); transform-origin: top; transform: scaleY(var(--rest, 0)); } #spells em { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font: 700 24px/1 inherit; font-family: inherit; font-size: 24px; font-style: normal; text-shadow: 0 1px 3px #000; }
+  #spells button.sel { border-color: var(--hot); background: rgba(66, 42, 18, .9); } #spells button.poor { opacity: .5; } #spells button.nudge { border-color: #ffe0a6; animation: nudge .8s steps(2) infinite; } @keyframes nudge { 50% { background: rgba(120, 78, 26, .95); } }
+  #stick { position: absolute; left: calc(var(--l) + 14px); bottom: calc(var(--b) + 10px); width: 124px; height: 124px; border: 3px solid rgba(243, 239, 230, .4); border-radius: 50%; background: rgba(20, 24, 26, .3); } #stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: rgba(243, 239, 230, .55); }
+  #cast { position: absolute; left: 50%; top: calc(50% + 26px); width: 96px; height: 7px; margin-left: -48px; background: rgba(10, 12, 13, .7); } #cast i { display: block; height: 100%; background: var(--hot); transform-origin: left; }
+  .num { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 19px; will-change: transform; color: #fff; } .num.hot { color: #ffb347; font-size: 25px; } .num.big { font-size: 32px; color: #ffd98a; }
+  #hurt { position: absolute; inset: 0; box-shadow: inset 0 0 90px 24px #c02a12; opacity: 0; }
+  .sheet { position: fixed; inset: 0; display: grid; place-items: center; padding: 14px; overflow: auto; background: rgba(12, 16, 18, .55); }
+  .card { width: min(100%, 520px); background: rgba(24, 27, 29, .95); border: 3px solid var(--edge); border-radius: 6px; padding: 18px 20px; } .card h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; } .card p { margin: 8px 0; word-break: keep-all; } .dim { color: var(--dim); font-size: 14px; }
+  .card ol { margin: 10px 0; padding-left: 22px; } .card li { margin: 5px 0; word-break: keep-all; } .go { width: 100%; min-height: 54px; font-size: 18px; background: #a84f17; border-color: #e6914f; margin-top: 8px; } .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .row button { flex: 1 1 130px; padding: 6px 10px; }
+  .split { margin: 12px 0; } .split div { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: baseline; margin: 9px 0; } .split b { font-size: 22px; } .split i { grid-column: 1 / -1; height: 14px; background: linear-gradient(var(--c), var(--c)) no-repeat #0d0f10; background-size: var(--w) 100%; } .split small { grid-column: 1 / -1; color: var(--dim); font-size: 13.5px; }
+  #perf { position: absolute; right: var(--r); top: calc(var(--t) + 52px); width: min(214px, 62vw - 38px); padding: 9px 10px; background: rgba(14, 17, 18, .9); border: 2px solid var(--edge); pointer-events: auto; text-shadow: none; font-size: 13.5px; } #perf pre { margin: 0 0 8px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; } #perf button { width: 100%; margin-top: 6px; font-size: 14px; }
+  #text { width: 100%; height: 130px; margin-top: 8px; background: #0e1112; color: inherit; border: 1px solid var(--edge); font: 12px/1.5 ui-monospace, monospace; user-select: text; -webkit-user-select: text; }
+  #error { position: fixed; left: 12px; right: 12px; bottom: 12px; padding: 12px; background: #6b1f16; z-index: 9; white-space: pre-wrap; }
+  body.touch kbd, body.touch .pc { display: none; } body:not(.touch) .phone, body:not(.touch) #stick { display: none; } body:not(.touch) #spells { grid-template-columns: repeat(4, 78px); }
+  body.perf #wave { display: none; }
+  @media (max-height: 480px) { #spells { grid-template-columns: repeat(2, 74px); gap: 8px; } #spells button { width: 74px; height: 74px; } .card { padding: 12px 16px; width: min(100%, 660px); } .card h1 { font-size: 19px; margin-bottom: 4px; } .card p, .card ol { margin: 5px 0; } .card li { margin: 2px 0; } #hint { top: 16%; font-size: 15px; } .split { margin: 6px 0; } .split div { margin: 5px 0; } .go { min-height: 48px; }
+    body.touch #perf { right: calc(var(--r) + 170px); } }
+  @media (prefers-reduced-motion: reduce) { #spells button.nudge { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="시험 들판"></canvas>
+<div id="hud" hidden>
+  <div id="hurt"></div>
+  <div id="bars"><div class="bar" role="img" aria-label="체력"><i id="hp"></i><b id="hpN"></b></div><div class="bar mana" role="img" aria-label="마력"><i id="mana"></i><b id="manaN"></b></div>
+    <div id="tally"><div class="hot">무너뜨려 <span id="nT">0</span></div><div class="cold">쏴서 <span id="nD">0</span></div></div></div>
+  <div id="wave"></div>
+  <div id="cross"></div><div id="cast" hidden><i></i></div><div id="hint" role="status"></div><div id="nums"></div>
+  <div id="stick"><i></i></div>
+  <div id="spells">
+    <button data-s="rain" aria-label="소나기"><kbd>1</kbd><small></small><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#c9d6de" d="M4 2h6v1h2v1h2v4H2V5h1V3h1z"/><path fill="#8397a5" d="M2 7h12v2H2z"/><path fill="#6fc0f2" d="M3 10h1v3H3zM6 11h1v4H6zM9 10h1v3H9zM12 11h1v4h-1z"/></svg>소나기</button>
+    <button data-s="push" aria-label="등 떠밀기"><kbd>2</kbd><small></small><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#dff2fb" d="M1 4h8v1H1zM2 7h7v1H2zM1 10h8v1H1z"/><path fill="#8ecbf0" d="M9 2h1v1h1v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1h-1v1H9z"/></svg>등 떠밀기</button>
+    <button data-s="pillar" aria-label="돌기둥 세우기"><kbd>3</kbd><small></small><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#b98a62" d="M5 1h6v12H5z"/><path fill="#7c5839" d="M9 1h2v12H9zM5 4h6v1H5zM5 8h6v1H5z"/><path fill="#5b4230" d="M2 13h12v2H2z"/></svg>돌기둥</button>
+    <button data-s="rock" aria-label="바위 던지기"><kbd>4</kbd><small></small><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#9b968c" d="M6 3h6v2h2v6h-2v2H6v-2H4V5h2z"/><path fill="#6c6963" d="M9 9h5v2h-2v2H6v-2h3z"/><path fill="#d8d3c7" d="M7 4h3v2H7zM1 6h2v1H1zM0 9h3v1H0z"/></svg>바위</button>
+  </div>
+  <div id="top"><button id="sound" aria-pressed="true">소리 켬</button><button id="meter" aria-expanded="false">측정</button><button id="again0">다시</button></div>
+  <div id="perf" hidden><pre id="stats">재는 중…</pre><button id="stage">붕괴 장면 재기 (12초)</button><button id="copy1">결과 복사</button></div>
+</div>
+<div id="start" class="sheet"><div class="card">
+  <h1>비와 무너뜨리기 시험장</h1>
+  <p>적이 들판 끝에서 걸어온다. 2분 안에 모두 막는다.</p>
+  <ol><li><b>소나기</b>로 선돌 밑의 흙을 적신다. 무거운 돌이 스스로 기운다.</li><li>바닥의 <b style="color:#ffb25c">주황 띠</b>가 넘어갈 자리다. 붉어지면 곧 무너진다.</li><li>적을 겨누고 <b>등 떠밀기</b>. 띠가 적 쪽으로 돈다. 선돌이 없으면 <b>돌기둥</b>을 세운다.</li><li><b>바위 던지기</b>는 비교용이다. 그냥 쏘는 마법이다.</li></ol>
+  <p class="dim phone">왼쪽 막대로 걷고, 빈 곳을 끌어 둘러본다. 마법 단추는 누른 채 끌어 겨누고 떼면 쓴다.</p>
+  <p class="dim pc">WASD로 걷고 마우스로 둘러본다. 1~4로 마법을 고르고, 눌렀다 떼면 쓴다. R은 다시 하기, Esc는 멈춤.</p>
+  <button id="go" class="go" disabled>불러오는 중…</button>
+</div></div>
+<div id="pause" class="sheet" hidden><div class="card"><h1>멈춤</h1><button id="resume" class="go">이어 하기</button></div></div>
+<div id="over" class="sheet" hidden><div class="card">
+  <h1 id="how"></h1><p id="how2" class="dim"></p>
+  <div class="split"><div><span>무너뜨려서 준 피해</span><b id="oT"></b><i id="wT" style="--c:#ff9a2e"></i><small id="mT"></small></div><div><span>직접 쏴서 준 피해</span><b id="oD"></b><i id="wD" style="--c:#aab3b8"></i><small id="mD"></small></div></div>
+  <p id="more"></p>
+  <button id="again" class="go">다시 하기</button><div class="row"><button id="copy2">결과 복사</button></div><textarea id="text" aria-label="결과 글" readonly hidden></textarea>
+</div></div>
+<div id="error" role="alert" hidden></div>
+<!--DATA-->
+</body>
+</html>
