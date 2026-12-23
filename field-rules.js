@@ -1,4 +1,4 @@
-/* 필드 사냥 첫 구역의 규칙: 땅의 모양과 끝, 나무와 바위, 길잡이, 부서지는 물건, 사냥감 무리와 우두머리의 판단, 체력·구르기·쓰러짐, 주울 것.
+/* 필드 사냥 첫 구역의 규칙: 땅의 모양과 끝, 나무와 바위, 길잡이, 부서지는 물건, 사냥감 무리와 우두머리의 판단, 체력·피하기·쓰러짐, 주울 것.
  * 화면(DOM·three.js)도 물리 코어도 모른다. 길이는 m, 시간은 초. 마을이 원점이고 구역은 남쪽(+z)으로 이어진다. 걷는 땅은 어디나 높이 0이다.
  * 바깥에는 `io`의 함수 넷으로만 말을 건다 (모두 없어도 된다):
  *   walk(x, y, z, dx, dz, r, h) → { x, z, floor, bump }  서 있는 조각 사이를 걷는다. 가까이에 깨어 있는 조각이 없으면 null
@@ -147,6 +147,20 @@
     for (let i = 1; i <= n; i++) if (shut(i / n)) { let a = (i - 1) / n, b = i / n; for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (shut(m)) b = m; else a = m; } return a; }
     return 1;
   }
+  /* 블링크로 닿을 곳. at: { x, y 발, z, ground }, (ux, uz): 길이 1인 방향
+     벽은 뚫지 않는다: 몸에서 낮은 잔해보다 높은 부분이 지나갈 수 있는 데까지만 간다. 그 안에서 설 수 있는 가장 먼 자리를 back씩 당겨 가며 찾는다.
+     가는 나무처럼 살짝 비키면 멀리 가는 것에 막히면 방향을 조금 튼다. probe: 조각에게 묻는 함수 { pass(x, y, z, dx, dz, step) → 지나가는가, stand(x, y, z, step) → 발 높이 또는 null } */
+  function blinkTo(at, ux, uz, probe) {
+    const lift = at.ground ? BLINK.low : Math.max(BODY.step, BLINK.low - at.y), n = 40, h = BLINK.dist / n, r = BODY.r - 0.03, lo = at.y + lift;
+    const open = (x, z) => { if (edge(x, z) + BODY.r > 0) return false; for (const c of solids().near(x, z)) if (c[3] > lo && Math.hypot(x - c[0], z - c[1]) < c[2] + r) return false; return true; };
+    const reach = (dx, dz) => {
+      let i = 0; for (; i < n; i++) { const x = at.x + dx * h * i, z = at.z + dz * h * i; if (!open(x + dx * h, z + dz * h) || probe && !probe.pass(x, at.y, z, dx * h, dz * h, lift)) break; }
+      for (let d = Math.floor(i * h / BLINK.back + 1e-6) * BLINK.back; d > 0; d -= BLINK.back) { const x = at.x + dx * d, z = at.z + dz * d; if (slide(x, z, BODY.r, at.y).bump) continue; const y = probe ? probe.stand(x, at.y, z, lift) : at.y; if (y !== null) return { x, y, z, d }; }
+      return { x: at.x, y: at.y, z: at.z, d: 0 };
+    };
+    let best = reach(ux, uz); if (best.d < BLINK.dist - 1) for (const a of [0.16, -0.16, 0.32, -0.32, 0.46, -0.46]) { const s = Math.sin(a), c = Math.cos(a), o = reach(ux * c - uz * s, ux * s + uz * c); if (o.d > best.d + 1.4) best = o; }
+    return best;
+  }
   // 날아가는 것이 a→b에서 처음 닿는 나무·바위·비탈: 0~1 또는 -1
   function trace(ax, ay, az, bx, by, bz, r) {
     const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(l / 0.3));
@@ -155,7 +169,11 @@
   }
 
   /* ---------------- 플레이어 ---------------- */
-  const { BODY, ROLL } = D;
+  const { BODY } = D;
+  /* 피하기는 단추 하나다. 마력이 되면 블링크, 모자라면 짧은 회피가 나간다
+     safe: 맞지 않는 시간, rest: 다시 쓰기까지, back: 막히면 이만큼씩 앞으로 당긴다, low: 이보다 낮은 잔해는 넘어간다 */
+  const BLINK = { dist: 6, safe: 0.25, rest: 2.5, mana: 12, back: 0.5, low: 0.9 }, STEP = { dist: 2, time: 0.2, safe: 0.15, rest: 1.2 };
+  const SLOW = { within: 0.2, time: 0.4, rate: 0.4, rest: 5, charge: 2 }; // 딱 맞춘 회피: 공격이 닿기 within초 안에 쓰면 time초 동안 세계가 rate배로 흐르고, 마법은 charge배로 빨리 모인다. rest초에 한 번
   const HERO = { hp: 100, hurtRest: 0.35, calm: 5, heal: 2.5, home: 30, down: 2.2 }; // calm: 싸움이 끝나고 체력이 차기 시작할 때까지, heal·home: 들판·마을에서 초당 회복
   const START = { x: 1.2, z: 33, yaw: Math.PI, pitch: 0.045 };
   const MANA = { fight: 4, calm: 6, home: 40, kill: 6, gem: 30 };
@@ -178,9 +196,9 @@
   function createField() {
     const field = {
       hp: HERO.hp, phase: 'play', down: 0, time: 0, calm: 9, inVillage: true, falls: 0,
-      rolling: 0, rollRest: 0, rollX: 0, rollZ: 0, hurtRest: 0, killer: null,
-      shots: [], drops: [], events: [], boss: null, packs: PACKS.map((p, i) => ({ ...p, i, foes: [], gone: 0 })), stats: { hits: 0, rolls: 0, boss: 0 },
-      fill, step, mind, move, knocked, hurt, roll, pushOf, struck, killed, manaRate, take, io: {},
+      dash: 0, dashX: 0, dashZ: 0, safe: 0, dodgeRest: 0, dodgeFull: 1, slow: 0, slowRest: 0, hurtRest: 0, killer: null,
+      shots: [], drops: [], events: [], boss: null, packs: PACKS.map((p, i) => ({ ...p, i, foes: [], gone: 0 })), stats: { hits: 0, blinks: 0, steps: 0, perfect: 0, boss: 0 },
+      fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, killed, manaRate, take, io: {},
     };
     let me = { x: START.x, y: 0, z: START.z }, run = null, lastDrop = 0;
     const say = (type, more) => field.events.push({ type, ...more });
@@ -203,7 +221,7 @@
     }
     function step(dt, r, at) {
       run = r; me = at; field.time += dt;
-      field.rollRest = Math.max(0, field.rollRest - dt); field.rolling = Math.max(0, field.rolling - dt); field.hurtRest = Math.max(0, field.hurtRest - dt);
+      field.safe = Math.max(0, field.safe - dt); field.hurtRest = Math.max(0, field.hurtRest - dt);
       for (const p of field.packs) { p.foes = p.foes.filter(f => !f.dead); if (!p.foes.length) p.gone += dt; }
       if (field.boss && field.boss.dead) field.boss = null;
       if (field.phase === 'down') {
@@ -219,6 +237,8 @@
       if (home) field.hp = Math.min(HERO.hp, field.hp + HERO.home * dt); else if (field.calm > HERO.calm) field.hp = Math.min(HERO.hp, field.hp + HERO.heal * dt);
       stepShots(dt); stepDrops(dt);
     }
+    // 주인공의 시간: 세계가 느려져도 그대로 흐른다. 맞지 않는 시간(safe)만은 적과 함께 느려진다
+    function tick(dt) { for (const k of ['dash', 'dodgeRest', 'slow', 'slowRest']) field[k] = Math.max(0, field[k] - dt); }
     function manaRate() { return field.inVillage ? MANA.home : field.calm > 1.5 ? MANA.calm : MANA.fight; }
 
     /* --- 움직임 --- */
@@ -376,19 +396,43 @@
       return MANA.kill;
     }
     function hurt(damage, who, from) {
-      if (field.phase !== 'play' || field.hurtRest > 0 || field.rolling > ROLL.time - ROLL.safe) return false;
+      if (field.phase !== 'play' || field.hurtRest > 0 || field.safe > 0) return false;
       field.hp = Math.max(0, field.hp - damage); field.hurtRest = HERO.hurtRest; field.stats.hits++; field.calm = 0;
       if (field.hp > 0) { say('hurt', { damage, who, from }); return true; }
-      field.phase = 'down'; field.down = HERO.down; field.falls++; field.killer = who; field.rolling = 0; say('down', { who }); return true;
+      field.phase = 'down'; field.down = HERO.down; field.falls++; field.killer = who; field.dash = field.slow = 0; say('down', { who }); return true;
     }
-    function roll(dx, dz) {
-      const l = Math.hypot(dx, dz); if (!l || field.rollRest > 0 || field.phase !== 'play') return false;
-      field.rolling = ROLL.time; field.rollRest = ROLL.time + ROLL.rest; field.rollX = dx / l; field.rollZ = dz / l; field.stats.rolls++; say('roll'); return true;
+    // 피하기. rich: 블링크를 쓸 마력이 있는가, to(ux, uz): 건너갈 곳을 찾는 함수
+    function dodge(dx, dz, rich, to) {
+      const l = Math.hypot(dx, dz); if (!l || field.dodgeRest > 0 || field.phase !== 'play') return null;
+      const ux = dx / l, uz = dz / l, K = rich ? BLINK : STEP, by = field.slowRest > 0 ? null : threat(SLOW.within), out = { kind: rich ? 'blink' : 'step', ux, uz, perfect: !!by, by, to: rich ? to(ux, uz) : null };
+      field.safe = K.safe; field.dodgeRest = field.dodgeFull = K.rest; field.stats[rich ? 'blinks' : 'steps']++; if (!rich) { field.dash = STEP.time; field.dashX = ux; field.dashZ = uz; }
+      if (by) { field.slow = SLOW.time; field.slowRest = SLOW.rest; field.stats.perfect++; }
+      say('dodge', out); return out;
     }
-    function pushOf() { if (field.rolling <= 0) return null; const v = ROLL.dist / ROLL.time * (0.5 + field.rolling / ROLL.time); return [field.rollX * v, field.rollZ * v]; }
+    // 짧은 회피로 이번 dt 동안 움직일 빠르기. 처음이 빠르고, 어떤 간격으로 나눠도 모두 더하면 STEP.dist이다
+    function pushOf(dt) { if (field.dash <= 0) return null; const at = (t) => { const u = Math.max(0, t) / STEP.time; return STEP.dist * (u + u * u) / 2; }, v = dt > 0 ? (at(field.dash) - at(field.dash - dt)) / dt : STEP.dist / STEP.time; return [field.dashX * v, field.dashZ * v]; }
+    // within초 안에 나에게 닿을 공격. 지금의 움직임을 그대로 앞당겨 본다
+    function threat(within) {
+      const far = (x, z) => Math.hypot(me.x - x, me.z - z), soon = (test) => { for (let i = 0; i <= 12; i++) { const t = within * i / 12; if (t >= field.hurtRest && test(t)) return true; } return false; };
+      const run1 = (f, v0, up, t) => { const v = KINDS[f.kind].dash * slow(f), k = Math.min(t, (1 - v0) / up), d = v * (v0 * k + up * k * k / 2 + Math.max(0, t - k)); return far(f.x + Math.sin(f.face) * d, f.z + Math.cos(f.face) * d); };
+      for (const p of field.packs) for (const f of p.foes) {
+        if (f.dead || f.daze > 0) continue; const k = KINDS[f.kind], wait = f.act === 'windup' ? k.windup * (f.rage ? 0.78 : 1) * (f.move === 'throw' ? 1.1 : 1) - f.t : 0; let hit = null;
+        if (f.kind === 'fox' && (f.act === 'leap' && !f.bit || f.act === 'windup' && f.ax !== undefined)) { const sx = f.act === 'leap' ? f.sx : f.x, sz = f.act === 'leap' ? f.sz : f.z, was = f.act === 'leap' ? f.t : -wait; hit = (t) => { const s = (was + t) / k.air; return s >= 0 && s < 1 && far(mix(sx, f.ax, s), mix(sz, f.az, s)) < k.reach && Math.abs(me.y - (f.floor || 0) - Math.sin(Math.PI * s) * 1.25) < 1.5; }; }
+        else if (f.kind === 'horn' && (f.act === 'dash' && !f.bit || f.act === 'windup')) { const v0 = f.act === 'dash' ? Math.min(1, 0.5 + f.t * 4) : 0.5; hit = (t) => t >= wait && me.y - f.y < 1.3 && run1(f, v0, 4, t - wait) < k.reach + BODY.r; }
+        else if (f.kind === 'giant' && f.act === 'windup' && f.move === 'slam') hit = (t) => t >= wait && me.y < 1.2 && far(f.ax, f.az) < k.slam + BODY.r;
+        else if (f.kind === 'giant' && (f.act === 'dash' && !f.bit || f.act === 'windup' && f.move === 'charge')) { const v0 = f.act === 'dash' ? Math.min(1, 0.35 + f.t * 1.6) : 0.35; hit = (t) => t >= wait && run1(f, v0, 1.6, t - wait) < k.radius + BODY.r + 0.7; }
+        if (hit && soon(hit)) return f;
+      }
+      for (const s of field.shots) {
+        if (s.kind === 'ring') { if (!s.hit && me.y < 0.45 && s.r - 0.3 <= far(s.x, s.z) && soon((t) => s.r + s.grow * t + 0.3 >= far(s.x, s.z) && s.r + s.grow * t < s.end)) return s; }
+        else if (s.kind === 'rock') { if (s.life <= within && s.life >= field.hurtRest && me.y < 1.2 && far(s.tx, s.tz) < s.boom + BODY.r) return s; }
+        else if (soon((t) => { const y = s.y + s.vy * t; return Math.hypot(far(s.x + s.vx * t, s.z + s.vz * t), clamp(y, me.y, me.y + BODY.h) - y) < s.r + BODY.r; })) return s;
+      }
+      return null;
+    }
     return field;
   }
 
-  return { CELL, BOUNDS, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, ROLL, HERO, START, MANA,
-    rng, noise, edge, lakeAt, groundY, toLine, pathD, pieces, scenery, solids, slide, trace, sight, createField };
+  return { CELL, BOUNDS, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
+    rng, noise, edge, lakeAt, groundY, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
 });

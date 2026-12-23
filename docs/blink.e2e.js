@@ -1,0 +1,83 @@
+'use strict';
+/* 블링크·짧은 회피·딱 맞춘 회피를 실제 게임 페이지에서 확인한다: node docs/blink.e2e.js [이름 일부]
+ * 시간은 시험용 시계로 돈다. */
+const assert = require('node:assert'), B = require('./invasion.bot.js'), only = process.argv[2] || '';
+const tests = [], test = (name, opt, f) => tests.push([name, opt, f]), PHONE = { v: 1, preset: 'low' };
+const enter = (p) => p.evaluate(() => {
+  canvas.requestPointerLock = () => {}; __seed(11); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
+  window.F = FieldRules; window.V = FieldView; window.HV = HeroView; __T.frames(5);
+  window.at = (x, z, yaw, pitch) => { player.pos.set(x, F.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); if (yaw !== undefined) player.yaw = yaw; if (pitch !== undefined) player.pitch = pitch; };
+  window.clearFoes = () => { run.foes = run.foes.filter(f => (V.dropFoe(f.id), false)); };
+  window.ready = () => { V.field.dodgeRest = 0; V.field.slowRest = 0; mana = 100; };
+  // 서 있는 자리가 온전한가. 막힌 것 속이면 이름을 돌려준다
+  window.stuck = () => { const P = player.pos, y = P.y - 1.7; if (![P.x, P.y, P.z].every(Number.isFinite)) return '수가 아님'; if (F.edge(P.x, P.z) > 0) return '구역 밖'; if (F.slide(P.x, P.z, 0.3, y).bump) return '나무·바위 속'; if (pieces.length && physEngine.walk(P.x, y, P.z, 0, 0, 0, 0.3, 1.7, 0.45)[4]) return '조각 속'; return ''; };
+  // 여덟 쪽 가운데 걸어서 나갈 수 있는 쪽의 수
+  window.ways = () => { const P = player.pos, y = P.y - 1.7; let n = 0; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, dx = Math.sin(a) * 0.6, dz = Math.cos(a) * 0.6, o = pieces.length ? physEngine.walk(P.x, y, P.z, dx, 0, dz, 0.35, 1.8, 0.45) : [P.x + dx, y, P.z + dz], s = F.slide(o[0], o[2], 0.35, y); if (Math.hypot(s.x - P.x, s.z - P.z) > 0.4) n++; } return n; };
+});
+
+for (const fps of [60, 30]) test(`무작위 10,000번 블링크: 벽을 뚫거나 갇히지 않는다 (${fps}fps)`, { gfx: PHONE }, async (p) => {
+  await enter(p); const sum = { n: 0, far: 0, step: 0, over: 0, air: 0, d: 0, bad: [], least: 9 };
+  for (let part = 0; part < 10; part++) {
+    const r = await p.evaluate(([fps, part]) => {
+      const R = F.rng(part * 77 + fps), dt = 1 / fps, T = F.TOWER, bad = [], o = { n: 0, far: 0, step: 0, over: 0, air: 0, d: 0, least: 9 }; clearFoes(); shake = 0;
+      const spots = [[T.x, T.z, T.r + 6], [F.MARKS.ruin.x, F.MARKS.ruin.z, 14], [F.MARKS.ring.x, F.MARKS.ring.z, 18], [F.TREE.x, F.TREE.z, 12], [13, 95, 9], [0, -6, 16], [2, 33, 10], [40, 150, 20], [-20, 128, 20], [1.2, 60, 12]];
+      const [sx, sz, sr] = spots[part]; at(sx, sz); __T.frames(8); if (part % 2) { const q = pieces.filter(p => p.state === 'static' && p.pos.y < 3); for (let i = 0; i < 3 && q.length; i++) { const w = q[R() * q.length | 0]; physEngine.damageSphere(w.pos.x, w.pos.y, w.pos.z, 2.5, 400, 9, false); } __T.frames(150); } const want = ['ruin', 'ruin', 'ring', 'tree', 'camp', 'village', 'village', null, null, null][part]; for (let i = 0; i < 60 && want && V.awake !== want; i++) __T.frames(20); if (want && V.awake !== want) bad.push(['물건이 깨지 않음', V.awake]);
+      const put = () => { for (let k = 0; k < 400; k++) { const x = sx + (R() - 0.5) * 2 * sr, z = sz + (R() - 0.5) * 2 * sr; if (F.edge(x, z) > -0.5) continue; const s = F.slide(x, z, 0.35); if (s.bump && F.slide(s.x, s.z, 0.35).bump) continue; at(s.x, s.z); if (!stuck() && ways() > 1) return true; } return false; };
+      let ok = put(), idle = 0;
+      while (o.n < 1000 && ok) {
+        player.yaw = R() * 6.2832; const a = R() * 6.2832; joyVec.x = Math.sin(a); joyVec.y = Math.cos(a); joyVec.mag = 1; if (R() < 0.15) { joyVec.x = joyVec.y = joyVec.mag = 0; } touchJump = R() < 0.2; ready(); for (let i = R() * 5 | 0; i > 0; i--) stepPlayer(dt); touchJump = false;
+        const settled = () => { let s = stuck(); for (let i = 0; s && i < 20; i++) { stepPlayer(dt); s = stuck(); } if (s) { joyVec.x = joyVec.y = joyVec.mag = 0; for (let i = 0; s && i < 60; i++) { stepPlayer(dt); s = stuck(); } } return s; }; // 내려서거나 벽을 밀며 뛰는 동안에는 잠깐 겹칠 수 있다 (걷기만 해도 그렇다). 풀리지 않으면 갇힌 것이다
+        const was = settled(); if (was) { bad.push(['걷다가 ' + was, player.pos.toArray(), ways(), player.onGround, JSON.stringify(pieces.filter(p => Math.abs(p.pos.x - player.pos.x) < p.half.x + 0.4 && Math.abs(p.pos.z - player.pos.z) < p.half.z + 0.4 && p.pos.y - p.half.y < player.pos.y && p.pos.y + p.half.y > player.pos.y - 1.7).map(p => [p.state, p.pos.toArray().map(v => +v.toFixed(2)), p.half.toArray().map(v => +v.toFixed(2))]))]); ok = put(); continue; }
+        ready(); const from = player.pos.clone(), air = !player.onGround, e = V.roll(); if (!e) { bad.push(['안 나감']); ok = put(); continue; }
+        const to = player.pos.clone(), d = Math.hypot(to.x - from.x, to.z - from.z), w = [sx, sz, from.toArray().map(v => +v.toFixed(2)), to.toArray().map(v => +v.toFixed(2)), e.kind]; o.n++; if (air) o.air++; if (e.kind === 'step') o.step++; else { o.d += d; if (d > 5.99) o.far++; }
+        const s = stuck(); if (s) bad.push([s, ...w]); if (d > 6.001) bad.push(['너무 멀리', ...w]); const n = ways(); o.least = Math.min(o.least, n); if (n < 1) bad.push(['갇힘', ...w]);
+        // 지나온 길: 가슴 높이로 다시 훑는다. 낮은 잔해(0.9 m)보다 높은 것을 지났으면 뚫은 것이다
+        const y = from.y - 1.7 + 1.35; if (d > 0.01 && (pieces.length && physEngine.ray(from.x, y, from.z, to.x, y, to.z, 0.15)[0] >= 0 || F.trace(from.x, y, from.z, to.x, y, to.z, 0.1) >= 0)) bad.push(['뚫음', ...w]); if (d > 0.01 && pieces.length && physEngine.ray(from.x, from.y - 1.4, from.z, to.x, from.y - 1.4, to.z, 0.2)[0] >= 0) o.over++;
+        for (let i = 2 + (R() * 4 | 0); i > 0; i--) stepPlayer(dt); const s2 = settled(); if (s2) bad.push(['다음 걸음 ' + s2, ...w]); if (++idle % 40 === 0) { joyVec.x = joyVec.y = joyVec.mag = 0; __frame(1000 * dt); __frame(1000 * dt); }
+        if (bad.length > 5) break; if (s || s2 || Math.hypot(player.pos.x - sx, player.pos.z - sz) > sr + 6) ok = put();
+      }
+      joyVec.x = joyVec.y = joyVec.mag = 0; return { ...o, bad: bad.slice(0, 6), awake: V.awake, pieces: pieces.length };
+    }, [fps, part]);
+    for (const k of ['n', 'far', 'step', 'over', 'air', 'd']) sum[k] += r[k]; sum.least = Math.min(sum.least, r.least); sum.bad.push(...r.bad); if (process.env.SHOW) console.log(JSON.stringify(r));
+  }
+  assert.equal(JSON.stringify(sum.bad.slice(0, 3)), '[]'); assert.equal(sum.n, 10000); assert.ok(sum.over > 50, '낮은 잔해를 넘은 적이 거의 없음 ' + sum.over);
+  console.log(`      ${sum.n}번: 6 m를 다 간 것 ${sum.far}, 막혀서 짧은 회피가 된 것 ${sum.step}, 낮은 잔해를 넘은 것 ${sum.over}, 공중에서 ${sum.air}, 블링크 평균 ${(sum.d / (sum.n - sum.step)).toFixed(1)} m`);
+});
+
+test('마력 12를 쓰고, 모으던 것은 절반 남고, 마력이 모자라면 짧은 회피가 나간다', {}, async (p) => {
+  await enter(p); const r = await p.evaluate(() => {
+    clearFoes(); at(1.2, 60, Math.PI, 0); __T.frames(20); const out = {}, P = player.pos; let was = P.clone();
+    const go = (ms) => { was = P.clone(); mana = ms; V.field.dodgeRest = 0; const m0 = mana, e = V.roll(); return { kind: e && e.kind, d: Math.hypot(P.x - was.x, P.z - was.z), used: +(m0 - mana).toFixed(2), rest: V.field.dodgeRest, back: (P.x - was.x) * Math.sin(player.yaw) + (P.z - was.z) * Math.cos(player.yaw) }; };
+    charging = true; charge = 0.8; out.blink = go(100); out.half = charge; out.again = V.roll(); charging = false; charge = 0; out.edge = go(12).kind; __T.frames(90);
+    out.step = go(11.9); __T.frames(30); out.stepped = Math.hypot(P.x - was.x, P.z - was.z); joyVec.x = 1; joyVec.mag = 1; out.side = go(100); joyVec.x = joyVec.mag = 0; out.sideAt = (P.x - was.x) * Math.cos(player.yaw) - (P.z - was.z) * Math.sin(player.yaw);
+    keys.KeyW = true; out.fwd = go(100).back; keys.KeyW = false; return out; });
+  assert.equal(r.blink.kind, 'blink'); assert.ok(Math.abs(r.blink.d - 6) < 1e-6 && Math.abs(r.blink.back - 6) < 1e-6, JSON.stringify(r)); assert.equal(r.blink.used, 12); assert.equal(r.half, 0.4); assert.equal(r.again, null); assert.equal(r.edge, 'blink');
+  assert.equal(r.step.kind, 'step'); assert.equal(r.step.used, 0); assert.ok(Math.abs(r.stepped - 2) < 0.05, '짧은 회피 거리 ' + r.stepped); assert.ok(r.sideAt > 5.99); assert.ok(r.fwd < -5.99);
+});
+
+test('적은 뚫고 지나가지만 벽은 못 뚫는다. 적 속에 서지도 않는다', {}, async (p) => {
+  await enter(p); const r = await p.evaluate(() => {
+    const out = {}, f = run.foes.find(f => f.kind === 'giant'), k = InvasionRules.KINDS.giant, P = player.pos; run.foes = run.foes.filter(q => q === f || (V.dropFoe(q.id), false)); f.x = 8; f.z = 250; f.act = 'idle'; f.floor = f.y = 0;
+    const from = (d) => { at(8, 250 + d, 0, 0); ready(); keys.KeyW = true; const e = V.roll(); keys.KeyW = false; return { kind: e.kind, z: P.z - 250, gap: Math.hypot(P.x - f.x, P.z - f.z) - k.radius }; };
+    out.through = from(k.radius + 1.2); out.into = from(6); const T = F.TOWER; at(T.x + T.r + 1.6, T.z, 0, 0); player.yaw = Math.PI / 2; ready(); keys.KeyW = true; const e = V.roll(); keys.KeyW = false; __T.frames(20); out.wall = Math.hypot(P.x - T.x, P.z - T.z) - T.r; out.kind = e.kind; out.r = k.radius; return out; });
+  assert.equal(r.through.kind, 'blink'); assert.ok(r.through.z < -1, '뚫고 지나가지 못함 ' + JSON.stringify(r)); assert.ok(r.through.gap > 0.3 && r.into.gap > 0.3, '적 속 ' + JSON.stringify(r)); assert.ok(r.wall > 0.3, '망루를 뚫음 ' + JSON.stringify(r));
+});
+
+for (const fps of [60, 30]) test(`딱 맞춘 회피: 0.4초 동안 세계만 0.4배로 흐르고 마법은 두 배로 빨리 모인다 (${fps}fps)`, {}, async (p) => {
+  await enter(p); const r = await p.evaluate((fps) => {
+    clearFoes(); const ms = 1000 / fps, out = {}, rock = () => V.field.shots.push({ kind: 'rock', x: player.pos.x, y: 3, z: player.pos.z, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 1, life: 0.15, full: 1, tx: player.pos.x, tz: player.pos.z, boom: 3, who: '시험' }), go = (slow) => {
+      at(1.2, 60, Math.PI, 0); for (let i = 0; i < 90; i++) __frame(ms); V.field.shots.length = 0; ready(); pickCraft(0); craftRest = 0; V.ctl.slow = slow; rock(); const e = V.roll(), t0 = V.field.time, hp = V.field.hp; charging = true; charge = 0; let real = 0, blue = 0; const c1 = []; while (V.field.slow > 0 && real < 2) { __frame(ms); real += ms / 1000; blue = Math.max(blue, +document.getElementById('field-slow').style.opacity || 0); c1.push(charge); } const q = { perfect: e.perfect, real, world: V.field.time - t0, charge, blue, hurt: hp - V.field.hp }; const c0 = charge; for (let i = 0; i < 6; i++) __frame(ms); q.after = (charge - c0) / (6 * ms / 1000); q.during = c0 / real; charging = false; charge = 0; return q; };
+    out.on = go(true); out.off = go(false); V.ctl.slow = true; return out; }, fps);
+  const s = 1 / fps; assert.ok(r.on.perfect && r.off.perfect); assert.ok(Math.abs(r.on.real - 0.4) <= s * 1.5, JSON.stringify(r)); assert.ok(Math.abs(r.on.world / r.on.real - 0.4) < 0.06, '세계의 빠르기 ' + JSON.stringify(r)); assert.ok(r.on.blue > 0.9 && r.off.blue === 0); assert.ok(Math.abs(r.off.world / r.off.real - 1) < 0.06, '껐는데 느려짐'); assert.ok(Math.abs(r.on.during / r.on.after - 2) < 0.15, '모으는 빠르기 ' + JSON.stringify(r)); assert.equal(r.on.hurt, 0);
+});
+
+for (const [name, vp, touch] of [['세로 390×844', { width: 390, height: 844 }, true], ['PC 1280×720', { width: 1280, height: 720 }, false]]) test(`블링크할 때 카메라가 튀지 않고 0.3초 안에 따라붙는다: ${name}`, { vp, touch, gfx: touch ? PHONE : null }, async (p) => {
+  await enter(p); const r = await p.evaluate(() => { clearFoes(); const out = []; for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) { at(1.2, 60, Math.PI, -0.1); __T.frames(60); ready(); const c = camera.position.clone(), rel = c.clone().sub(player.pos), last = c.clone(); keys[key] = true; V.roll(); keys[key] = false; player.vel.set(0, 0, 0); let most = 0; for (let i = 0; i < 18; i++) { __frame(); most = Math.max(most, camera.position.distanceTo(last)); last.copy(camera.position); } out.push([key, +most.toFixed(2), +camera.position.clone().sub(player.pos).distanceTo(rel).toFixed(2)]); } return out; });
+  for (const [k, most, off] of r) { assert.ok(most < 1.4, k + ' 한 프레임에 ' + most + ' m'); assert.ok(off < 0.7, k + ' 0.3초 뒤에도 ' + off + ' m 떨어짐'); } console.log(`      ${name}: ` + r.map(q => q[0].slice(3) + ' 최대 ' + q[1] + ' m').join(', '));
+});
+
+(async () => {
+  const s = await B.serve(), list = tests.filter(t => t[0].includes(only)), fails = []; let ok = 0;
+  const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const [name, o, f] = t, at = Date.now(); let p; try { p = await B.open(b, s.url, o); await f(p); assert.equal(await p.evaluate(() => document.getElementById('error-box').textContent), ''); assert.deepEqual(p.logs, []); ok++; console.log('확인  ' + name + '  (' + Math.round((Date.now() - at) / 1000) + '초)'); } catch (e) { fails.push(name); console.log('실패  ' + name + '\n      ' + String(e.stack || e).split('\n').slice(0, 6).join('\n      ')); } if (p) await p.context().close(); } await b.close(); };
+  await Promise.all([lane(), lane(), lane()]); s.close(); console.log(ok + '가지 확인' + (fails.length ? ', ' + fails.length + '가지 실패' : '')); process.exit(fails.length ? 1 : 0);
+})();

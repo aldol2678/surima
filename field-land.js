@@ -90,6 +90,9 @@
       #if defined(INST) || defined(SEE)
         if (uSee.w > 0.0) { vec3 h = uSee.xyz - cameraPosition; float l = length(h), t = dot(v, h) / l; if (t < l - 0.7) { float q = length(v - h / l * t) / (uSee.w * (0.3 + 0.7 * max(t, 0.0) / l)); if (q < 1.0 && 0.14 + 0.86 * smoothstep(0.62, 1.0, q) < dots()) discard; } } // 주인공을 가리는 것은 성글게 비친다
       #endif
+      #ifdef SEE
+        if (uSee.w > 0.0 && smoothstep(1.3, 2.8, length(v)) < dots()) discard; // 카메라 코앞에 걸린 등불이나 들보도 비켜 준다
+      #endif
       #ifdef SKIN
         if (uFade < 1.0 && uFade < dots()) discard;
       #endif

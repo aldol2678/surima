@@ -80,8 +80,42 @@ test('원소마다 반응이 다르다: 불은 타고, 물은 느려지고 불�
 test('체력: 쓰러지면 마을에서 일어나고, 적은 모두 제자리에서 다 나아 있다', () => {
   const g = stage(), foes = g.only(0); near(g, foes[0], 3); g.go(3); g.field.hp = 1; g.field.hurtRest = 0; g.go(6, () => { if (g.field.phase === 'play') g.field.hp = Math.min(g.field.hp, 1); }); assert.ok(g.field.falls >= 1); g.go(3, () => { if (g.log.some(e => e.type === 'wake')) { g.me.x = F.START.x; g.me.z = F.START.z; } }); assert.ok(g.seen('wake') >= 1); g.go(2); assert.equal(g.field.phase, 'play'); assert.equal(g.field.hp, 100); assert.ok(g.foes().every(f => f.act === 'idle' && f.hp === f.max));
 });
-test('체력: 구르는 앞부분에는 맞지 않고, 싸움이 끝나야 찬다', () => {
-  const g = stage({ x: 0, z: 90 }); g.only(-1); assert.ok(g.field.roll(1, 0)); assert.equal(g.field.hurt(10, '시험'), false); g.go(1); assert.ok(g.field.hurt(50, '시험')); g.go(3); assert.equal(g.field.hp, 50); g.go(6); assert.ok(g.field.hp > 55 && g.field.hp < 75); g.me.z = 10; g.go(3); assert.equal(g.field.hp, 100);
+test('체력: 피한 직후에는 맞지 않고, 싸움이 끝나야 찬다', () => {
+  const g = stage({ x: 0, z: 90 }); g.only(-1); assert.ok(g.field.dodge(1, 0, false)); assert.equal(g.field.hurt(10, '시험'), false); g.go(1); assert.ok(g.field.hurt(50, '시험')); g.go(3); assert.equal(g.field.hp, 50); g.go(6); assert.ok(g.field.hp > 55 && g.field.hp < 75); g.me.z = 10; g.go(3); assert.equal(g.field.hp, 100);
+});
+test('피하기: 마력이 되면 블링크, 모자라면 짧은 회피. 맞지 않는 시간과 다시 쓰기까지의 시간이 정한 값이다', () => {
+  for (const [rich, K, kind] of [[true, F.BLINK, 'blink'], [false, F.STEP, 'step']]) for (const dt of [1 / 60, 1 / 30]) {
+    const g = stage({ x: 0, z: 90 }), f = g.field; g.only(-1); assert.equal(f.dodge(0, 0, rich, () => 0), null, '방향이 없으면 나가지 않는다'); let asked = null; const o = f.dodge(3, 4, rich, (x, z) => (asked = [x, z])); assert.equal(o.kind, kind); assert.deepEqual(asked, rich ? [0.6, 0.8] : null);
+    let x = 0, z = 0, t = 0, safe = 0; while (f.dodgeRest > 0) { const v = f.pushOf(dt); if (v) { x += v[0] * dt; z += v[1] * dt; } f.tick(dt); f.step(dt, g.run, g.me); t += dt; if (f.safe > 0) safe += dt; assert.ok(t < 5); if (f.dodgeRest > 0.001) assert.equal(f.dodge(1, 0, rich, () => 0), null); }
+    assert.ok(Math.abs(t - K.rest) < dt * 1.5, kind + ' 쉼 ' + t); assert.ok(Math.abs(safe - K.safe) <= dt + 1e-9, kind + ' 무적 ' + safe); if (!rich) { assert.ok(Math.abs(Math.hypot(x, z) - K.dist) < 1e-6, '거리 ' + Math.hypot(x, z)); assert.ok(Math.abs(x / z - 0.75) < 1e-9); } assert.ok(f.dodge(1, 0, rich, () => 0));
+  }
+  const g = stage(); g.field.phase = 'down'; assert.equal(g.field.dodge(1, 0, true, () => 0), null);
+});
+test('딱 맞춘 회피: 0.2초 안에 닿을 공격을 맞힌다. 실제로 맞은 때와 견준다', () => {
+  const count = {};
+  for (const [pack, kind, d] of [[0, 'fox', 5], [1, 'horn', 9], [2, 'spore', 9], [7, 'giant', 4], [7, 'giant', 12], [7, 'giant', 18]]) for (let seed = 0; seed < 4; seed++) {
+    Math.random = F.rng(seed + 40); const g = stage(), foes = g.only(pack); near(g, foes[0], d); const say = [], hits = []; let t = 0, was = 0; const x = g.me.x, z = g.me.z; if (seed % 2 && kind === 'giant') foes[0].hp = 400;
+    for (; t < 40; t += DT) { if (kind === 'giant') { const a = t * 0.13; g.me.x = foes[0].hx + Math.sin(a) * d; g.me.z = foes[0].hz + Math.cos(a) * d; } else { g.me.x = x; g.me.z = z; } g.field.hp = 100; g.field.hurtRest = 0; const by = g.field.threat(F.SLOW.within); g.go(DT * 0.5); say.push([t, !!by]); if (g.field.stats.hits > was) { was = g.field.stats.hits; hits.push(t); } }
+    for (const h of hits) { const k = say.filter(([q]) => q >= h - 0.13 && q <= h - 0.03); assert.ok(k.some(q => q[1]), `${kind} ${d}m ${h.toFixed(2)}초의 공격을 미리 알지 못함`); }
+    for (const [q, on] of say) if (on && q < 39.5) assert.ok(hits.some(h => h >= q - 0.02 && h <= q + 0.26), `${kind} ${d}m ${q.toFixed(2)}초: 오지 않은 공격`);
+    count[kind] = (count[kind] || 0) + hits.length;
+  }
+  for (const k of ['fox', 'horn', 'spore', 'giant']) assert.ok(count[k] >= 5, k + ' ' + count[k]); console.log('      맞은 공격 ' + JSON.stringify(count));
+});
+test('딱 맞춘 회피는 0.4초 느려지고, 5초에 한 번만 일어난다. 너무 이르거나 늦으면 일어나지 않는다', () => {
+  const g = stage({ x: 0, z: 90 }), f = g.field; g.only(-1); const rock = (life) => f.shots.push({ kind: 'rock', x: 0, y: 3, z: 90, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 1, life, full: 1, tx: g.me.x, tz: g.me.z, boom: 3, who: '시험' });
+  g.go(DT); rock(0.5); assert.equal(f.dodge(1, 0, true, () => 0).perfect, false); assert.equal(f.slow, 0); f.shots.length = 0; f.tick(3); rock(0.15); assert.ok(f.dodge(1, 0, true, () => 0).perfect); assert.equal(f.slow, F.SLOW.time); f.tick(0.39); assert.ok(f.slow > 0); f.tick(0.02); assert.equal(f.slow, 0);
+  f.shots.length = 0; f.tick(3); rock(0.15); assert.equal(f.dodge(1, 0, true, () => 0).perfect, false, '5초 안에 두 번'); f.shots.length = 0; f.tick(3); rock(0.15); assert.ok(f.dodge(1, 0, false).perfect, '짧은 회피도 된다');
+});
+test('블링크: 벽·나무·구역 끝을 뚫지 않고, 닿은 자리는 늘 비어 있다 (무작위 10,000번)', () => {
+  const R = F.rng(77), S = F.solids(), r = F.BODY.r; let full = 0, zero = 0, n = 0, turned = 0;
+  while (n < 10000) {
+    const c = S.list[R() * S.list.length | 0], near = R() < 0.6, x = near ? c[0] + (R() - 0.5) * 9 : -90 + R() * 190, z = near ? c[1] + (R() - 0.5) * 9 : -55 + R() * 350, a = R() * 6.2832, p = F.slide(x, z, r); if (p.bump && F.slide(p.x, p.z, r).bump || F.edge(p.x, p.z) > -r) continue; n++;
+    const ux = Math.sin(a), uz = Math.cos(a), o = F.blinkTo({ x: p.x, y: 0, z: p.z, ground: true }, ux, uz, null), dx = o.x - p.x, dz = o.z - p.z, l = Math.hypot(dx, dz); assert.ok(l <= F.BLINK.dist + 1e-6 && Math.abs(l - o.d) < 1e-6); assert.ok(Math.abs(o.d * 2 - Math.round(o.d * 2)) < 1e-6);
+    if (o.d === 0) { zero++; continue; } if (o.d === F.BLINK.dist) full++; const cos = (dx * ux + dz * uz) / l; assert.ok(cos > Math.cos(0.47)); if (cos < 0.9999) turned++;
+    assert.equal(F.slide(o.x, o.z, r).bump, null, '닿은 자리가 막힘'); for (let t = 0; t <= 1.0001; t += 0.01) { const X = p.x + dx * t, Z = p.z + dz * t; assert.ok(F.edge(X, Z) < 0, '구역 밖을 지남'); for (const q of S.near(X, Z)) if (q[3] > 0.9) assert.ok(Math.hypot(X - q[0], Z - q[1]) > q[2], '뚫음 ' + JSON.stringify([p, o, q])); }
+  }
+  console.log(`      6 m를 다 간 것 ${full}, 비켜 간 것 ${turned}, 제자리 ${zero}`); assert.ok(full > 5000 && turned > 200); assert.ok(zero < 1200, '막힌 곳에 붙거나 구역 끝을 보고 쓴 것 말고는 제자리가 없어야 한다 ' + zero);
 });
 test('마력: 싸우는 동안 가장 느리고 마을에서 가장 빠르다', () => {
   const g = stage(), foes = g.only(0); g.go(0.1); assert.equal(g.field.manaRate(), F.MANA.home); near(g, foes[0], 8); g.go(2); assert.equal(g.field.manaRate(), F.MANA.fight); assert.ok(F.MANA.fight * 1.5 < 10, '불 탄을 끝까지 모으는 동안 드는 마력보다 적게 찬다');
