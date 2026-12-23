@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>적의 눈과 귀 시험장 — 마법사 샌드박스</title>
+<style>
+  :root { color-scheme: dark; --bg: #1d2620; --panel: #161d18ee; --line: #46564a; --ink: #edf1e6; --dim: #b3bfae; --calm: #d8d3b0; --ask: #ffc34d; --mad: #ff6a4d; --hero: #8fd4ff; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break: keep-all; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  canvas:focus-visible { outline: 3px solid var(--hero); outline-offset: -3px; }
+  header { position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; pointer-events: none; }
+  header > * { pointer-events: auto; }
+  button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; touch-action: manipulation; }
+  button:hover { border-color: var(--dim); } button:focus-visible { outline: 3px solid var(--hero); outline-offset: 2px; }
+  button[aria-pressed="true"] { background: #3b4a3a; border-color: var(--calm); }
+  .group { display: flex; } .group button { border-radius: 0; margin-left: -1px; } .group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .group button:last-child { border-radius: 0 6px 6px 0; }
+  #say { position: fixed; left: 50%; transform: translateX(-50%); top: calc(max(8px, env(safe-area-inset-top)) + 60px); max-width: min(92vw, 560px); background: var(--panel); border-radius: 6px; padding: 8px 12px; pointer-events: none; text-align: center; }
+  #acts { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: grid; gap: 8px; justify-items: stretch; }
+  #acts button { min-height: 52px; min-width: 96px; }
+  #info { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); font-size: 13px; line-height: 1.5; color: var(--dim); pointer-events: none; font-variant-numeric: tabular-nums; max-width: calc(100vw - 150px); text-shadow: 0 1px 3px #000; }
+  #info b { color: var(--ink); font-weight: 600; } #info .warn { color: var(--mad); font-weight: 600; }
+  dialog { max-width: 520px; width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto; background: #18201b; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 16px; } dialog::backdrop { background: #0009; }
+  dialog h1 { font-size: 19px; margin: 0 0 8px; } dialog p { margin: 0 0 12px; } dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 12px; } dt { font-weight: 600; white-space: nowrap; } dd { margin: 0; color: var(--dim); }
+  .note { border: 1px solid var(--calm); border-radius: 6px; padding: 8px 12px; } dialog form { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 8px 16px 16px; background: #18201b; } dialog button { background: #3b4a3a; width: 100%; }
+  @media (max-width: 570px) { header button { padding: 0 9px; } #say { top: calc(max(8px, env(safe-area-inset-top)) + 112px); } }
+  @media (max-height: 480px) and (min-width: 571px) { #acts { grid-auto-flow: column; } #acts button { min-width: 72px; } #info { max-width: 34vw; } }
+</style>
+</head>
+<body>
+<canvas id="map" tabindex="0" aria-label="위에서 내려다본 시험장. 화살표나 WASD로 걷고 Shift를 누르면 달린다"></canvas>
+<header>
+  <div class="group" role="group" aria-label="장면"><button data-scene="back">뒤에서</button><button data-scene="seven">무리 일곱</button><button data-scene="field">들판 18</button></div>
+  <button id="again">다시</button><button id="bot" aria-pressed="false">봇 시범</button><button id="screen" aria-pressed="false">화면 범위</button><button id="help">설명</button>
+</header>
+<div id="say" role="status"></div>
+<div id="info"></div>
+<div id="acts"><button id="run" aria-pressed="false">달리기</button><button id="crash">쿵 소리</button><button id="hit">치기</button></div>
+<dialog id="about">
+  <h1>적의 눈과 귀 시험장</h1>
+  <p class="note"><b>부채꼴과 원은 이 시험 페이지에서만 보인다.</b> 규칙이 맞는지 눈으로 보려고 그린 것이고, 게임 화면에 넣자는 뜻이 아니다.</p>
+  <dl>
+    <dt>움직이기</dt><dd>폰은 화면을 누른 채 끈다. PC는 <b>WASD</b>나 화살표</dd>
+    <dt>달리기</dt><dd>멀리 끌거나 달리기 단추, PC는 <b>Shift</b></dd>
+    <dt>부채꼴</dt><dd>적이 보는 곳. 바위와 벽에 가린 곳은 비어 있다</dd>
+    <dt>주인공 둘레 원</dt><dd>지금 내는 발소리가 들리는 거리. 걷기 4 m, 달리기 8 m</dd>
+    <dt>짙은 풀밭</dt><dd>들어가면 적이 보는 거리가 절반이 된다</dd>
+    <dt>?</dt><dd>소리를 들었거나 무언가 보았다. 둘레의 테가 다 차면 알아챈다</dd>
+    <dt>!</dt><dd>알아챘다</dd>
+    <dt>쿵 소리 <b>C</b></dt><dd>주인공 자리에서 25 m까지 들리는 무너지는 소리를 낸다</dd>
+    <dt>치기 <b>F</b></dt><dd>14 m 안의 가장 가까운 적을 맞힌다. 맞은 적은 바로 알아챈다</dd>
+    <dt>화면 범위</dt><dd>게임 카메라에 보이는 폭을 어림한 것. 이 밖의 홀씨와 거인은 쏘기 시작하지 않는다</dd>
+  </dl>
+  <p>한 마리만 꾀어내려면: 바위 뒤에 숨어 달리는 소리를 내고, <b>?</b>가 뜬 한 마리가 올 때까지 가만히 기다린다.</p>
+  <form method="dialog"><button autofocus>시작</button></form>
+</dialog>
+<!--DATA-->
+</body>
+</html>
