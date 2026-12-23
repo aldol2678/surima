@@ -15,7 +15,7 @@
   canvas:focus-visible { outline: 3px solid var(--hero); outline-offset: -3px; }
   header { position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; pointer-events: none; }
   header > * { pointer-events: auto; }
-  button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; touch-action: manipulation; }
+  button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; touch-action: none; }
   button:hover { border-color: var(--dim); } button:focus-visible { outline: 3px solid var(--hero); outline-offset: 2px; }
   button[aria-pressed="true"] { background: #3b4a3a; border-color: var(--calm); }
   .group { display: flex; } .group button { border-radius: 0; margin-left: -1px; } .group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .group button:last-child { border-radius: 0 6px 6px 0; }
@@ -26,7 +26,7 @@
   #info b { color: var(--ink); font-weight: 600; } #info .warn { color: var(--mad); font-weight: 600; }
   dialog { max-width: 520px; width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto; background: #18201b; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 16px; } dialog::backdrop { background: #0009; }
   dialog h1 { font-size: 19px; margin: 0 0 8px; } dialog p { margin: 0 0 12px; } dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 12px; } dt { font-weight: 600; white-space: nowrap; } dd { margin: 0; color: var(--dim); }
-  .note { border: 1px solid var(--calm); border-radius: 6px; padding: 8px 12px; } dialog form { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 8px 16px 16px; background: #18201b; } dialog button { background: #3b4a3a; width: 100%; }
+  .note { border: 1px solid var(--calm); border-radius: 6px; padding: 8px 12px; } dialog form { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 8px 16px 16px; background: #18201b; } dialog button { touch-action: manipulation; background: #3b4a3a; width: 100%; }
   @media (max-width: 570px) { header button { padding: 0 9px; } #say { top: calc(max(8px, env(safe-area-inset-top)) + 112px); } }
   @media (max-height: 480px) and (min-width: 571px) { #acts { grid-auto-flow: column; } #acts button { min-width: 72px; } #info { max-width: 34vw; } }
 </style>

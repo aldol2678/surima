@@ -27,10 +27,14 @@
     warn: { lead: 0.5 },           // 화면 밖 공격은 닿기 이만큼 전에 알린다
     map: { radius: 40 },           // 미니맵에 보이는 반지름
   };
-  // 값 몇 개만 바꿔서 쓴다: tune({ pack: { reach: 3 } })
+  // 값 몇 개만 바꿔서 쓴다: tune({ pack: { reach: 3 }, kinds: { fox: { sight: 10 } } }). 적 종류는 그 안의 값 하나씩 덮는다. 값이 빠진 종류는 엉뚱하게 보므로 바로 알린다
   function tune(more) {
     const out = {};
     for (const k of Object.keys(SENSE)) out[k] = typeof SENSE[k] === 'object' ? { ...SENSE[k], ...(more && more[k]) } : more && more[k] !== undefined ? more[k] : SENSE[k];
+    for (const [name, k] of Object.entries(out.kinds)) {
+      out.kinds[name] = { ...SENSE.kinds[name], ...k };
+      for (const v of ['sight', 'view', 'eye']) if (!Number.isFinite(out.kinds[name][v])) throw Error(`SENSE.kinds.${name}에 ${v} 값이 없다`);
+    }
     return out;
   }
 
@@ -116,11 +120,13 @@
         foe, pack: pack === undefined ? null : pack, state: 'calm', mark: '', meter: 0, sees: false, spot: { x: foe.x, z: foe.z }, look: null, go: null,
         t: 0, home: home ? { x: home.x, z: home.z } : { x: foe.hx === undefined ? foe.x : foe.hx, z: foe.hz === undefined ? foe.z : foe.hz },
         wait: ((n * 0.6180339887 + phase) % 1) * GAP, // 황금비로 흩어 놓아 같은 프레임에 겹치지 않는다
-        fill: 0, seen: -1e9, heard: 0, hunt: false, scout: false, deaf: false, stir: 0, caller: null, there: false, turn: 0, target: { x: 0, z: 0 },
+        fill: 0, seen: -1e9, heard: 0, hunt: false, scout: false, deaf: false, calls: [], there: false, turn: 0, target: { x: 0, z: 0 },
       };
       minds.push(m); byFoe.set(foe, m); return m;
     }
-    function remove(foe) { const m = byFoe.get(foe); if (!m) return; byFoe.delete(foe); minds.splice(minds.indexOf(m), 1); for (const [k, a] of attacks) if (a.foe === foe) attacks.delete(k); }
+    function remove(foe) { const m = byFoe.get(foe); if (!m) return; byFoe.delete(foe); minds.splice(minds.indexOf(m), 1); hush(m); for (const [k, a] of attacks) if (a.foe === foe) attacks.delete(k); }
+    // 부른 적이 죽거나 빠졌다. 그 부름은 없던 것이 된다
+    function hush(by) { for (const p of minds) if (p.calls.length) p.calls = p.calls.filter(c => c.by !== by); }
     const of = (foe) => byFoe.get(foe) || null;
 
     /* --- 보기와 듣기 --- */
@@ -151,19 +157,18 @@
     const mates = (m, f) => { if (m.pack !== null) for (const p of minds) if (p !== m && p.pack === m.pack && !p.foe.dead) f(p); };
     // cause: sight(보았다) hit(맞았다) call(동료를 보았다) stir(둘레가 소란하다)
     function wake(m, cause) {
-      m.hunt = m.hunt && m.state === 'search'; m.stir = 0; m.deaf = false; m.meter = 1; m.seen = now; turnTo(m, 'alert'); say('alert', m, { cause });
+      m.hunt = m.hunt && m.state === 'search'; m.calls.length = 0; m.deaf = false; m.meter = 1; m.seen = now; turnTo(m, 'alert'); say('alert', m, { cause });
       if (cause === 'call' || cause === 'stir') return; // 불려서 깬 적은 다시 부르지 않는다. 그러지 않으면 무리 끝까지 이어진다
       mates(m, (p) => {
         if (p.deaf || p.state === 'alert') return;
         const d = flat(p.foe, m.foe);
         if (d < S.pack.together && canSee(p.foe, m.foe.x, m.foe.y, m.foe.z, S.kinds[m.foe.kind].eye, 1)) { know(p, m.spot); wake(p, 'call'); }
-        else if (d < S.pack.reach && !(p.stir > 0)) { p.stir = S.pack.rest; p.caller = m; }
+        else if (d < S.pack.reach && !p.calls.some(c => c.by === m)) p.calls.push({ by: m, left: S.pack.rest });
       });
     }
     // 1.5초가 지났다. 부른 동료가 그사이 멀리 끌려갔으면 깨지 않고 그쪽을 돌아보기만 한다
-    function stirred(m) {
-      m.stir = 0; if (m.state === 'alert' || m.deaf) return;
-      const c = m.caller; m.caller = null;
+    function stirred(m, c) {
+      if (m.state === 'alert' || m.deaf) return;
       if (flat(m.foe, c.foe) < S.pack.reach) { know(m, c.spot); wake(m, 'stir'); } else if (m.state === 'calm') { know(m, c.foe); turnTo(m, 'look'); say('look', m); }
     }
     function lose(m) { turnTo(m, 'search'); say('lose', m); }
@@ -199,7 +204,7 @@
     function tick(m, dt) {
       const L = S.lose; m.t += dt;
       if (m.state !== 'alert') m.meter = clamp(m.meter + (m.sees && m.state === 'suspect' ? dt * m.fill : -dt / S.suspect.fade), 0, 1);
-      if (m.stir > 0 && (m.stir -= dt) <= EPS) stirred(m);
+      for (let i = 0; i < m.calls.length; i++) if ((m.calls[i].left -= dt) <= EPS) stirred(m, m.calls.splice(i--, 1)[0].by); // 깨면 calls가 비어 여기서 끝난다
       if (m.state === 'look') {
         if (m.t >= S.look.scout && myTurn(m)) { m.scout = true; m.hunt = false; turnTo(m, 'search'); say('scout', m); }
         else if (m.t >= S.look.stay) turnTo(m, flat(m.foe, m.home) < L.yard ? 'calm' : 'back');
@@ -227,9 +232,9 @@
     // 맞았다. from: 어디서 맞았는지 (없으면 주인공의 자리)
     function hit(foe, from) { const m = byFoe.get(foe); if (!m || foe.dead) return; know(m, from || hero); if (m.state === 'alert') m.seen = now; else wake(m, 'hit'); }
     // 쫓기를 그만둔다 (자기 자리에서 너무 멀어졌을 때). 돌아갈 때까지 보지도 듣지도 않는다. 맞으면 다시 깬다
-    function giveUp(foe) { const m = byFoe.get(foe); if (!m || m.state === 'calm' || m.deaf) return; m.sees = false; m.stir = 0; home(m); m.deaf = true; }
+    function giveUp(foe) { const m = byFoe.get(foe); if (!m || m.state === 'calm' || m.deaf) return; m.sees = false; m.calls.length = 0; home(m); m.deaf = true; }
     // 모두 처음으로 (주인공이 쓰러졌다 일어날 때)
-    function calm() { for (const m of minds) { m.meter = m.stir = 0; m.sees = false; m.seen = -1e9; turnTo(m, 'calm'); } attacks.clear(); noises.length = 0; }
+    function calm() { for (const m of minds) { m.meter = m.calls.length = 0; m.sees = false; m.seen = -1e9; turnTo(m, 'calm'); } attacks.clear(); noises.length = 0; }
 
     /* --- 화면 밖의 공격 --- */
     const onScreen = (x, y, z) => { if (!view) return true; if (view.has) return !!view.has(x, y, z); return Math.abs(wrap(Math.atan2(x - view.x, z - view.z) - view.face)) <= view.half; };

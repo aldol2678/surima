@@ -9,6 +9,13 @@ const wait = (p, ms) => p.waitForTimeout(ms);
 // 손가락 하나로 누르고 끈다
 async function finger(p) { const c = await p.context().newCDPSession(p), send = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); return { down: (x, y) => send('touchStart', x, y), move: (x, y) => send('touchMove', x, y), up: () => send('touchEnd') }; }
 
+// 손가락 여럿. 하나를 누른 채 다른 하나로 단추를 두드린다
+async function fingers(p) {
+  const c = await p.context().newCDPSession(p), on = new Map(), send = (type, points = [...on.values()]) => c.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  const f = { down: (id, x, y) => { on.set(id, { x, y, id }); return send('touchStart'); }, move: (id, x, y) => { on.set(id, { x, y, id }); return send('touchMove'); }, up: (id) => { const was = on.get(id); on.delete(id); return send('touchEnd', [was]); } }; // 떼는 손가락만 보낸다
+  f.tap = async (id, sel) => { const b = await p.locator(sel).boundingBox(); await f.down(id, b.x + b.width / 2, b.y + b.height / 2); await wait(p, 60); await f.up(id); await wait(p, 60); }; return f;
+}
+
 test('설명 창이 처음에 열리고, 부채꼴은 여기서만 보인다고 적혀 있다', PC, false, async (p) => {
   assert.ok(await p.evaluate(() => document.getElementById('about').open)); assert.match(await p.textContent('.note'), /이 시험 페이지에서만 보인다.*게임 화면에 넣자는 뜻이 아니다/s);
   const t = await p.evaluate(() => LAB.world.time); await wait(p, 200); assert.equal(await p.evaluate(() => LAB.world.time), t, '설명을 읽는 동안 멈춘다');
@@ -25,6 +32,22 @@ test('폰: 살짝 끌면 걷고 멀리 끌면 달린다. 달리기 단추로도 
   const f = await finger(p), a = await hero(p); await f.down(120, 600); await f.move(160, 600); await wait(p, 400); const b = await hero(p); assert.equal(b.gait, 'walk'); assert.ok(b.x > a.x + 0.8, JSON.stringify([a, b]));
   await f.move(220, 600); await wait(p, 200); assert.equal((await hero(p)).gait, 'run'); await f.up(); await wait(p, 120); assert.equal((await hero(p)).gait, 'still');
   await p.tap('#run'); assert.equal(await p.getAttribute('#run', 'aria-pressed'), 'true'); await f.down(120, 600); await f.move(120, 560); await wait(p, 200); assert.equal((await hero(p)).gait, 'run'); await f.up();
+});
+test('폰: 한 손가락으로 움직이면서 다른 손가락으로 단추를 누른다. 한 번 누르면 한 번만 먹고, 움직임은 이어진다', PHONE, true, async (p) => {
+  await p.evaluate(() => { LAB.world.hero.z = 12; const w = LAB.world, was = w.crash; window.booms = 0; w.crash = (...a) => { booms++; was(...a); }; }); const f = await fingers(p), run = () => p.getAttribute('#run', 'aria-pressed'), gait = async () => (await hero(p)).gait;
+  await f.down(1, 120, 600); await f.move(1, 120, 640); await wait(p, 150); assert.equal(await gait(), 'walk');
+  await f.tap(2, '#run'); assert.equal(await run(), 'true'); await wait(p, 100); assert.equal(await gait(), 'run'); await f.tap(2, '#run'); assert.equal(await run(), 'false'); await wait(p, 100); assert.equal(await gait(), 'walk');
+  await f.tap(2, '#crash'); await f.tap(2, '#crash'); assert.equal(await p.evaluate(() => booms), 2);
+  await f.tap(2, '#hit'); assert.match(await p.textContent('#say'), /맞혔다|맞힐 적이 없다/); assert.equal(await gait(), 'walk');
+  await f.tap(2, '#screen'); assert.equal(await p.getAttribute('#screen', 'aria-pressed'), 'true'); await f.tap(2, '[data-scene="seven"]'); assert.equal(await p.getAttribute('[data-scene="seven"]', 'aria-pressed'), 'true');
+  await f.tap(2, '#help'); assert.ok(await p.evaluate(() => document.getElementById('about').open)); await f.up(1); await wait(p, 100); assert.ok(await p.evaluate(() => document.getElementById('about').open)); await p.tap('dialog button'); await wait(p, 150); assert.equal(await gait(), 'still');
+});
+test('단추는 한 손가락, 마우스, 키보드, 화면 읽기로 눌러도 한 번씩만 먹는다', PHONE, true, async (p) => {
+  await p.evaluate(() => { const w = LAB.world, was = w.crash; window.booms = 0; w.crash = (...a) => { booms++; was(...a); }; }); const run = () => p.getAttribute('#run', 'aria-pressed'), booms = () => p.evaluate(() => window.booms);
+  await p.tap('#crash'); await wait(p, 400); assert.equal(await booms(), 1, '손가락'); await p.click('#crash'); await wait(p, 50); assert.equal(await booms(), 2, '마우스');
+  await p.focus('#crash'); await p.keyboard.press('Enter'); assert.equal(await booms(), 3, 'Enter'); await p.keyboard.press('Space'); assert.equal(await booms(), 4, 'Space'); await p.evaluate(() => document.getElementById('crash').click()); assert.equal(await booms(), 5, '화면 읽기');
+  // 누른 채 벗어나 click이 오지 않은 뒤에도 다음 키보드 누름을 잃지 않는다
+  const f = await fingers(p); await f.down(1, 120, 600); await f.tap(2, '#run'); await f.up(1); assert.equal(await run(), 'true'); await p.focus('#run'); await p.keyboard.press('Enter'); assert.equal(await run(), 'false'); await p.click('#run', { button: 'right' }); assert.equal(await run(), 'false', '오른쪽 단추');
 });
 test('뒤에서 걸어가면 4 m 앞까지 표시가 없고, 더 다가가면 ?, 돌아본 뒤 !가 된다', PC, false, async (p) => {
   const r = await p.evaluate(() => {

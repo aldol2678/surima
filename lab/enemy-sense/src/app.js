@@ -21,14 +21,24 @@
   let hits = 0;
 
   /* ---------------- 조작 ---------------- */
-  for (const b of document.querySelectorAll('[data-scene]')) b.onclick = () => { start(b.dataset.scene); canvas.focus(); };
-  $('again').onclick = () => { start(scene, scene !== 'back'); canvas.focus(); };
-  $('bot').onclick = () => { if (bot) { bot = null; press('bot', false); say('봇을 멈췄다', 3); return; } if (scene !== 'seven' || world.time > 0.5) start('seven', scene === 'seven'); bot = SenseBot.createLurer(world); press('bot', true); say('봇이 바위 뒤에 숨어 한 마리를 부른다', 5); canvas.focus(); };
-  $('screen').onclick = () => { showScreen = !showScreen; press('screen', showScreen); };
-  $('run').onclick = () => { runOn = !runOn; press('run', runOn); };
-  const about = () => { $('about').showModal(); $('about').scrollTop = 0; }; $('help').onclick = about; $('about').addEventListener('close', () => { clear(); canvas.focus(); });
+  /* 단추. 손가락 하나가 이미 화면을 누르고 있으면 다른 손가락으로 눌러도 click이 오지 않는다 → pointer로 받는다.
+     now: 닿자마자 먹는다(싸울 때 쓰는 단추). 아니면 움직이는 중에만 손을 뗄 때 먹고, 평소에는 click 그대로다.
+     키보드와 화면 읽기는 pointer 없이 click만 오므로 click도 받는다. 같은 누름에 뒤따라온 click만 거른다 */
+  function button(b, f, now) {
+    let until = 0; const used = () => { until = Infinity; f(); };
+    b.addEventListener('pointerdown', (e) => { until = 0; if (now && e.button === 0) used(); });
+    b.addEventListener('pointerup', (e) => { if (!now && stick && e.pointerId !== stick.id && e.button === 0 && b.contains(document.elementFromPoint(e.clientX, e.clientY))) used(); });
+    for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (until) until = performance.now() + 500; });
+    b.addEventListener('click', (e) => { const same = e.detail > 0 && performance.now() < until; until = 0; if (!same) f(); });
+  }
+  for (const b of document.querySelectorAll('[data-scene]')) button(b, () => { start(b.dataset.scene); canvas.focus(); });
+  button($('again'), () => { start(scene, scene !== 'back'); canvas.focus(); });
+  button($('bot'), () => { if (bot) { bot = null; press('bot', false); say('봇을 멈췄다', 3); return; } if (scene !== 'seven' || world.time > 0.5) start('seven', scene === 'seven'); bot = SenseBot.createLurer(world); press('bot', true); say('봇이 바위 뒤에 숨어 한 마리를 부른다', 5); canvas.focus(); });
+  button($('screen'), () => { showScreen = !showScreen; press('screen', showScreen); });
+  button($('run'), () => { runOn = !runOn; press('run', runOn); }, true);
+  const about = () => { $('about').showModal(); $('about').scrollTop = 0; }; button($('help'), () => { clear(); about(); }); $('about').addEventListener('close', () => { clear(); canvas.focus(); });
   const crash = () => { world.crash(world.hero.x, world.hero.z); rings.push({ x: world.hero.x, z: world.hero.z, r: S.sound.crash, t: 0 }); }, hit = () => { const f = world.strike(); say(f ? A.FOES[f.kind].name + '를 맞혔다' : '14 m 안에 맞힐 적이 없다', 2); };
-  $('crash').onclick = crash; $('hit').onclick = hit;
+  button($('crash'), crash, true); button($('hit'), hit, true);
   const clear = () => { keys.clear(); stick = null; };
   addEventListener('keydown', (e) => { if ($('about').open || e.ctrlKey || e.metaKey || e.altKey) return; if (/^(Arrow|Key[WASD])/.test(e.code)) { keys.add(e.code); e.preventDefault(); } else if (e.key === 'Shift') keys.add('Shift'); else if (!e.repeat && e.code === 'KeyC') crash(); else if (!e.repeat && e.code === 'KeyF') hit(); });
   addEventListener('keyup', (e) => keys.delete(e.key === 'Shift' ? 'Shift' : e.code)); addEventListener('blur', clear);

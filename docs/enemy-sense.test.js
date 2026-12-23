@@ -43,6 +43,15 @@ test('시험장의 빠르기가 지금 게임과 같다', () => {
   assert.ok(fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').includes(`? ${A.HERO.run} : ${A.HERO.walk};`));
 });
 test('표를 일부만 바꿔도 나머지와 원래 표는 그대로다', () => { const t = E.tune({ pack: { reach: 3 }, grass: 0.3 }); assert.equal(t.pack.reach, 3); assert.equal(t.pack.rest, S.pack.rest); assert.equal(t.grass, 0.3); assert.equal(S.pack.reach, 6); });
+test('적 종류의 값 하나만 바꿔도 그 적의 나머지 값과 시야가 그대로다', () => {
+  const t = E.tune({ kinds: { fox: { sight: 10 } } }); assert.deepEqual(t.kinds.fox, { ...S.kinds.fox, sight: 10 }); assert.deepEqual(t.kinds.horn, S.kinds.horn); assert.equal(S.kinds.fox.sight, 15);
+  t.kinds.horn.sight = 1; assert.equal(S.kinds.horn.sight, 14, '바꾼 표를 고쳐도 원래 표는 그대로다');
+  const rules = { kinds: { fox: { sight: 10 } } }; for (const [d, deg, want] of [[9.99, 0, true], [10.01, 0, false], [5, 54.9, true], [5, 55.1, false], [5, 180, false]]) assert.equal(seen('fox', at(d, deg), { rules }), want, `${d} m ${deg}도`);
+  assert.equal(seen('fox', at(5, 0), { rules, cover: E.createCover({ rounds: [[0, 2, 1, 2]] }) }), false, '바위 뒤');
+  const wolf = { sight: 12, view: 90, eye: 1 }; assert.equal(seen('wolf', at(11, 0), { rules: { kinds: { wolf } } }), true); assert.equal(seen('wolf', at(5, 46), { rules: { kinds: { wolf } } }), false);
+  // 값이 빠진 적은 엉뚱하게 보지 말고 바로 알린다
+  for (const kinds of [{ wolf: { sight: 12 } }, { fox: { view: undefined } }, { fox: { eye: NaN } }]) assert.throws(() => E.createSense({ rules: { kinds } }), /SENSE\.kinds/);
+});
 
 /* ---------------- 시야 ---------------- */
 test('시야 각도: 경계 0.1도 안은 보이고 0.1도 밖은 안 보인다', () => {
@@ -138,6 +147,13 @@ test('6 m 안이지만 못 본 동료는 1.5초 뒤에 깬다', () => {
   for (const s of [pair(5, 0), pair(5, Math.PI, { cover: E.createCover({ boxes: [[-1, 0, 2, 1, 3, 3]] }) })]) { const t = s.time; assert.equal(s.minds[1].state, 'calm'); s.go(1.45, at(60, 90)); assert.notEqual(s.minds[1].state, 'alert'); s.go(0.1, at(60, 90)); assert.equal(s.minds[1].state, 'alert'); const e = s.log.find(x => x.cause === 'stir'); assert.ok(Math.abs(e.at - t - 1.5) < 0.02, String(e.at - t)); }
 });
 test('그사이 부른 동료가 6 m 밖으로 끌려가면 깨지 않고 돌아보기만 한다', () => { const s = pair(5, 0); s.go(1, at(60, 90)); s.foes[0].z = -3; s.go(1, at(60, 90)); assert.equal(s.minds[1].state, 'look'); assert.ok(s.minds[1].spot.z < 0); });
+test('부른 동료가 1.5초 안에 죽거나 빠지면 나머지는 깨지 않는다', () => {
+  for (const gone of [(s) => { s.foes[0].dead = true; }, (s) => s.sense.remove(s.foes[0])]) for (const when of [0, 0.7, 1.4]) { const s = pair(5, 0); s.go(when, at(60, 90)); gone(s); s.go(3, at(60, 90)); assert.equal(s.minds[1].state, 'calm', when + '초'); assert.equal(s.count('look') + s.log.filter(e => e.cause === 'stir').length, 0); }
+});
+test('부른 동료가 죽어도 살아 있는 다른 동료가 불렀으면 그 부름으로 깬다', () => {
+  const s = stage(null, { foes: [foe('fox'), foe('fox', { z: 5 }), foe('fox', { x: 5, z: 5 })] }); s.go(0.3, at(60, 90)); s.sense.hit(s.foes[0]); s.go(0.5, at(60, 90)); assert.equal(s.minds[1].state, 'calm'); s.sense.hit(s.foes[2]); const t = s.time; s.go(0.5, at(60, 90)); s.foes[0].dead = true;
+  s.go(0.95, at(60, 90)); assert.equal(s.minds[1].state, 'calm'); s.go(0.1, at(60, 90)); assert.equal(s.minds[1].state, 'alert'); assert.ok(Math.abs(s.log.find(e => e.cause === 'stir').at - t - 1.5) < 0.02);
+});
 test('불려서 깬 동료는 또 부르지 않고, 다른 무리는 깨지 않는다', () => {
   const s = stage(null, { foes: [foe('fox'), foe('fox', { z: 5, face: Math.PI }), foe('fox', { z: 10, face: Math.PI })] }); s.go(0.3, at(60, 90)); s.sense.hit(s.foes[0]); assert.equal(s.minds[1].state, 'alert'); s.go(2, at(60, 90)); assert.notEqual(s.minds[2].state, 'alert');
   const x = E.createSense({ seed: 1 }), a = foe('fox'), b = foe('fox', { z: 3, face: Math.PI }); x.add(a, { pack: 1 }); x.add(b, { pack: 2 }); x.update(DT, at(60, 90)); x.hit(a); assert.equal(x.of(b).state, 'calm');
