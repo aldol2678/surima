@@ -40,7 +40,7 @@ const SettingsRules = (() => {
      게임은 늘 처음의 글쇠(base)로 듣는다. 누른 글쇠를 처음의 글쇠로 바꾸어 넘기므로, 듣는 쪽은 바뀐 것을 모른다 */
   const KEYS: { id: string; name: string; base: string }[] = [
     { id: 'front', name: '앞으로', base: 'KeyW' }, { id: 'back', name: '뒤로', base: 'KeyS' }, { id: 'left', name: '왼쪽', base: 'KeyA' }, { id: 'right', name: '오른쪽', base: 'KeyD' }, { id: 'jump', name: '뛰기', base: 'Space' }, { id: 'blink', name: '블링크', base: 'ShiftLeft' }, { id: 'sneak', name: '살금살금', base: 'KeyC' },
-    { id: 's1', name: '마법 1', base: 'Digit1' }, { id: 's2', name: '마법 2', base: 'Digit2' }, { id: 's3', name: '마법 3', base: 'Digit3' }, { id: 's4', name: '마법 4', base: 'Digit4' }, { id: 'cleave', name: '가르기', base: 'KeyF' }, { id: 'reset', name: '되돌리기', base: 'KeyR' }, { id: 'use', name: '공방 열기', base: 'KeyE' },
+    { id: 's1', name: '마법 1', base: 'Digit1' }, { id: 's2', name: '마법 2', base: 'Digit2' }, { id: 's3', name: '마법 3', base: 'Digit3' }, { id: 's4', name: '마법 4', base: 'Digit4' }, { id: 'cleave', name: '가르기', base: 'KeyF' }, { id: 'rain', name: '소나기', base: 'KeyQ' }, { id: 'stone', name: '돌기둥', base: 'KeyT' }, { id: 'push', name: '등 떠밀기', base: 'KeyV' }, { id: 'reset', name: '되돌리기', base: 'KeyR' }, { id: 'use', name: '공방 열기', base: 'KeyE' },
     { id: 'bag', name: '가방', base: 'KeyB' }, { id: 'book', name: '마법책', base: 'KeyG' }, { id: 'quest', name: '의뢰', base: 'KeyJ' }, { id: 'map', name: '지도', base: 'KeyM' }, { id: 'me', name: '캐릭터', base: 'KeyP' }, { id: 'skip', name: '안내 건너뛰기', base: 'KeyK' },
   ];
   const BASE = new Map(KEYS.map(k => [k.id, k.base]));

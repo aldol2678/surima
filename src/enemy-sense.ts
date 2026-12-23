@@ -14,8 +14,8 @@ export type Gait = 'still' | 'walk' | 'run';
 export type State = 'calm' | 'look' | 'suspect' | 'alert' | 'search' | 'back';
 export type Mark = '' | '?' | '!';
 export type Cause = 'sight' | 'hit' | 'call' | 'stir';
-/** 주인공. y는 발, grass는 풀숲인가, away는 마을에 있거나 쓰러져 아무도 못 보는가 */
-export type Player = { x: number; y: number; z: number; gait?: Gait; grass?: boolean; away?: boolean };
+/** 주인공. y는 발, grass는 풀숲인가, dim은 비처럼 보는 거리를 줄이는 것의 배율, away는 마을에 있거나 쓰러져 아무도 못 보는가 */
+export type Player = { x: number; y: number; z: number; gait?: Gait; grass?: boolean; dim?: number; away?: boolean };
 /** 카메라. face는 보는 쪽, half는 가로로 보이는 각도의 절반. has를 주면 화면 안인지를 그것으로 묻는다 */
 export type Eye = { x: number; z: number; face: number; half: number; has?: (x: number, y: number, z: number) => boolean };
 export type Blocked = (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => boolean;
@@ -167,7 +167,7 @@ function createSense(o?: { seed?: number; cover?: Pick<Cover, 'blocked'> | null;
     if (dx * Math.sin(foe.face) + dz * Math.cos(foe.face) < cones[foe.kind] * Math.sqrt(l2) - 1e-9) return false;
     return clear(foe.x, foe.y + k.eye, foe.z, x, y + up, z);
   }
-  const seesHero = (m: Mind) => !hero.away && canSee(m.foe, hero.x, hero.y, hero.z, S.chest, hero.grass ? S.grass : 1);
+  const seesHero = (m: Mind) => !hero.away && canSee(m.foe, hero.x, hero.y, hero.z, S.chest, (hero.grass ? S.grass : 1) * (hero.dim ?? 1));
   // 이번에 새로 들은 소리의 자리. 발소리가 먼저다
   function hears(m: Mind): Spot | null {
     const f = m.foe; let spot: Spot | null = null;
@@ -216,7 +216,7 @@ function createSense(o?: { seed?: number; cover?: Pick<Cover, 'blocked'> | null;
     if (m.sees) {
       know(m, hero); m.seen = now;
       if (m.state === 'alert') return;
-      const dx = hero.x - m.foe.x, dz = hero.z - m.foe.z, k = S.suspect, range = S.kinds[m.foe.kind].sight * (hero.grass ? S.grass : 1);
+      const dx = hero.x - m.foe.x, dz = hero.z - m.foe.z, k = S.suspect, range = S.kinds[m.foe.kind].sight * (hero.grass ? S.grass : 1) * (hero.dim ?? 1);
       m.fill = 1 / (k.near + (k.far - k.near) * clamp((Math.sqrt(dx * dx + dz * dz) - k.close) / Math.max(0.1, range - k.close), 0, 1));
       if (m.state === 'search' && m.hunt) { wake(m, 'sight'); return; } // 쫓던 주인공을 다시 보았다
       if (m.state !== 'suspect') { turnTo(m, 'suspect'); say('suspect', m); }

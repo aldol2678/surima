@@ -19,7 +19,7 @@ declare let touchJump: boolean, playing: boolean, started: boolean, charging: bo
 declare class Piece { constructor(...args: any[]); [key: string]: any }
 declare const pieces: any[], chunks: any[], cleaveOriginals: Map<any, any>, loadPieces: any, sendPiece: any, syncPieces: any, makeChunk: any, releaseChunk: any, piecePolys: any, pieceWorldVerts: any, toughOf: any, crusherOf: any;
 declare let physEngine: any, physReady: boolean, physSuspended: boolean, buildTag: any;
-declare const cleave: any, cleaveMode: any, cleaveHud: any, cleavePreview: any, cleaveCancel: any;
+declare const cleave: any, cleaveMode: any, cleaveHud: any, cleavePreview: any, cleaveCancel: any, screenRay: any, sendSupports: any, setPieceScale: any, disturb: any;
 declare let cleaveFade: any;
 // 마법과 공방
 declare const SPELLS: any[], CR: any, crafts: any, curPlan: any, loadout: any, craftBar: HTMLElement, craftHud: any, craftMark: any, pickCraft: any, prepareKits: any, gain: any, shop: any, openShop: any, shopHide: any, shopSave: any, saveShop: any, takeShop: any;

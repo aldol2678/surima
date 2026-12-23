@@ -5,6 +5,9 @@
  */
 import T from './tall-grass.ts';
 import F from './field-rules.ts';
+import WEATHER from './shaders/weather.glsl';
+import WET from './shaders/wet-ground.glsl';
+import MARK from './shaders/ground-mark.glsl';
 
 const FieldLand = (() => {
   const land: any = {};
@@ -15,32 +18,33 @@ const FieldLand = (() => {
   const B = F.BOUNDS, MW = B.x1 - B.x0, MH = B.z1 - B.z0, LOW = 3, TALL = 15; // 땅 지도: 1 m가 한 점
 
   /* ============================================================ 셰이더가 함께 쓰는 것 ============================================================ */
-  const U = land.U = { uTime: { value: 0 }, uMap: { value: null }, uNoise: { value: null }, uEye: { value: null }, uFoot: { value: new THREE.Vector3() }, uWind: { value: 1 }, uL: null, uLc: null, uHaze: { value: 0.0052 }, uSee: { value: null }, uCol: { value: 0 } };
+  const U = land.U = { uTime: { value: 0 }, uMap: { value: null }, uNoise: { value: null }, uEye: { value: null }, uFoot: { value: new THREE.Vector3() }, uWind: { value: 1 }, uL: null, uLc: null, uHaze: { value: 0.0052 }, uSee: { value: null }, uCol: { value: 0 }, uWet: { value: null }, uWetAt: { value: new THREE.Vector2() }, uRain: { value: new THREE.Vector4(0, 0, 9, 0) }, uGloom: { value: 0 } };
   const v3 = (a) => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`;
   const COMMON = `
     #define S ${v3(SUN)}
     uniform float uTime, uHaze, uWind; uniform sampler2D uMap, uNoise;
+    ${WEATHER}
     const vec3 SUNC = vec3(3.9, 1.98, 0.74);
     vec2 mapUv(vec2 p) { return (p - vec2(${B.x0.toFixed(1)}, ${B.z0.toFixed(1)})) / vec2(${MW.toFixed(1)}, ${MH.toFixed(1)}); }
     vec3 skyAt(vec3 d) {
       float h = max(d.y, 0.0), s = max(dot(d, S), 0.0), w = 0.5 + 0.5 * dot(normalize(d.xz + 0.0001), normalize(S.xz));
       vec3 c = mix(mix(vec3(0.34, 0.36, 0.47), vec3(1.02, 0.50, 0.19), w * w), mix(vec3(0.15, 0.25, 0.46), vec3(0.56, 0.40, 0.36), w * w), smoothstep(0.0, 0.24, h));
       c = mix(c, vec3(0.045, 0.115, 0.31), smoothstep(0.1, 0.72, h));
-      return c + vec3(1.0, 0.52, 0.18) * pow(s, 7.0) * 0.42 * exp(-h * 2.2);
+      return dull(c + vec3(1.0, 0.52, 0.18) * pow(s, 7.0) * 0.42 * exp(-h * 2.2));
     }
     vec3 air(vec3 c, vec3 w) {
       vec3 v = w - cameraPosition; float l = length(v) + 0.001; vec3 d = v / l; float f = 1.0 - exp(-pow(l * uHaze, 1.4));
       f = max(f, smoothstep(5.0, -1.0, w.y) * (1.0 - exp(-max(0.0, l - 14.0) * 0.012)) * 0.42);
       return mix(c, skyAt(normalize(vec3(d.x, max(d.y, 0.0) * 0.5 + 0.03, d.z))) * 0.94, min(f, 0.965));
     }
-    float cloudShade(vec2 p) { return 0.72 + 0.28 * smoothstep(0.36, 0.56, texture2D(uNoise, p * 0.0042 + uTime * 0.0011).r); }`;
+    float cloudShade(vec2 p) { return (0.72 + 0.28 * smoothstep(0.36, 0.56, texture2D(uNoise, p * 0.0042 + uTime * 0.0011).r)) * (1.0 - 0.74 * max(overcast(p), uGloom * 0.6)); }`;
   const SPELL = `
     uniform vec4 uL[4]; uniform vec3 uLc[4];
     vec3 spell(vec3 p, vec3 n) { vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) { vec3 d = uL[i].xyz - p; float l = length(d) + 0.001, k = max(0.0, 1.0 - l / uL[i].w); c += uLc[i] * k * k * (0.3 + 0.7 * max(0.0, dot(n, d / l))); } return c; }`;
   const OUT = `
       #include <tonemapping_fragment>
       #include <colorspace_fragment>`;
-  const uni = (more?) => ({ ...U, ...more });
+  land.COMMON = COMMON; const uni = (more?) => ({ ...U, ...more });
 
   /* 단단한 것과 잎: 나무, 바위, 길잡이, 집, 부서지는 물건, 사냥감이 모두 이 셰이더 하나를 쓴다
      aC = 색(제곱근)·가려짐, aK = 잎(흔들리고 빛이 비친다)·스스로 빛남 */
@@ -69,7 +73,7 @@ const FieldLand = (() => {
       #else
         w = m * vec4(position, 1.0); n = mat3(m) * normal;
       #endif
-      vN = normalize(n); vC = aC.rgb * aC.rgb * (1.0 + vary * vec3(0.34, 0.24, 0.14)); vK = vec4(aC.a, aK.x, aK.y, lit);
+      vN = normalize(n); vC = aC.rgb * aC.rgb * (1.0 + vary * vec3(0.34, 0.24, 0.14)) * (1.0 - 0.34 * wetAt(w.xz)); vK = vec4(aC.a, aK.x, aK.y, lit);
       #ifdef SKIN
         int dye = int(aK.x * 10.2 + 0.5); if (dye > 0) vC *= uDye[dye - 1] * 2.0; vK.y = 0.0; // 물들인 곳의 색은 밝기만 적혀 있다 (0.5 = 그대로)
       #else
@@ -237,7 +241,7 @@ const FieldLand = (() => {
   // 땅: 칸(CELL)마다 메시 하나. 화면 밖의 칸은 그리지 않는다
   function makeGround(group) {
     const mat = new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: `varying vec3 vW, vN; void main() { vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`, fragmentShader: `
-      ${COMMON} ${SPELL} ${GRASS_TONE} varying vec3 vW, vN;
+      ${COMMON} ${SPELL} ${GRASS_TONE} ${WET} varying vec3 vW, vN;
       void main() {
         vec4 m = texture2D(uMap, mapUv(vW.xz)), a = texture2D(uNoise, vW.xz * 0.055), b = texture2D(uNoise, vW.xz * 0.23), e = texture2D(uNoise, vW.xz * 0.9);
         vec3 face = normalize(cross(dFdx(vW), dFdy(vW))), n = normalize(mix(vN, face, smoothstep(0.98, 0.86, vN.y) * 0.75));
@@ -246,8 +250,10 @@ const FieldLand = (() => {
         vec3 c = mix(g, dirt, path);
         float steep = smoothstep(0.82, 0.6, vN.y + (b.r - 0.5) * 0.3); vec3 rock = mix(vec3(0.25, 0.225, 0.2), vec3(0.42, 0.36, 0.29), smoothstep(0.35, 0.65, texture2D(uNoise, vec2(vW.x + vW.z, vW.y * 3.2) * 0.03).r)) * (0.65 + 0.7 * b.b); c = mix(c, rock, steep);
         c = mix(c, vec3(0.36, 0.285, 0.17) * (0.8 + 0.4 * e.b), smoothstep(0.12, -0.12, vW.y) * (1.0 - steep)); c *= mix(1.0, 0.45, smoothstep(-0.2, -0.5, vW.y)); // 물가의 모래와 젖은 바닥
+        float eye = length(vW - cameraPosition), wet = wetAt(vW.xz) * smoothstep(0.7, 0.9, n.y); vec4 mud = vec4(c, 0.0); if (wet > 0.004) mud = wetGround(c, vW.xz, eye, wet); c = mud.rgb;
         float sun = pow(max(0.0, dot(n, S)), 0.62) * m.g * cloudShade(vW.xz);
         vec3 o = c * (mix(vec3(0.17, 0.14, 0.12), vec3(0.24, 0.33, 0.56), n.y * 0.5 + 0.5) * (0.5 + 0.5 * m.g) + SUNC * sun * 0.86 + spell(vW, n) * 1.5);
+        if (mud.a > 0.0) { vec3 d = (vW - cameraPosition) / eye, q = reflect(d, normalize(vec3((b.r - 0.5) * 0.10, 1.0, (b.g - 0.5) * 0.10))); q.y = abs(q.y); float up = 1.0 - max(0.0, -d.y); o = mix(o, skyAt(q), mud.a * (0.22 + 0.78 * up * up * up)) + dull(vec3(0.55, 0.60, 0.66)) * ripples(vW.xz, eye) * 0.55; }
         gl_FragColor = vec4(air(o, vW), 1.0);${OUT}
       }` });
     const Q = 2, H = F.CELL / Q; // 2 m마다 한 점
@@ -341,7 +347,7 @@ const FieldLand = (() => {
       vec2 spot(out vec4 m, out float k) { vec2 p = uC.xy + mod(iA.xy * uC.z - uC.xy, uC.z) - uC.z * 0.5; m = texture2D(uMap, mapUv(p)); vec2 d = abs(p - uC.xy) / (uC.z * 0.5); k = smoothstep(1.0, 0.72, max(d.x, d.y)) * smoothstep(0.5, 2.3, length(p - uEye.xz)); return p; }`; // 카메라 코앞의 풀은 눕혀 앞을 가리지 않게 한다
     const blades = make(geo, count, {}, `${COMMON} ${GRASS_TONE} ${place}
       void main() { vec4 m; float k; vec2 p = spot(m, k); float patchy = texture2D(uNoise, p * 0.045).r, h = m.a * k * (0.26 + 0.42 * iA.z + 0.34 * smoothstep(0.35, 0.7, patchy)) * step(0.12, m.a); float a = iA.w * 6.283, c = cos(a), s = sin(a); vec3 q = vec3(position.x * c + position.z * s, position.y * h, -position.x * s + position.z * c); q.xz *= 0.75 + h * 0.8;
-        vec3 w = vec3(p.x, m.b * ${TALL.toFixed(1)} - ${LOW.toFixed(1)} - 0.04, p.y) + q + sway(p, h * aU * aU); vec3 g = grassTone(p); vC = mix(g * 0.72, mix(g * 1.6, vec3(0.50, 0.36, 0.09), 0.12 + 0.42 * iA.z * smoothstep(0.4, 0.75, patchy)), aU) * (0.8 + 0.4 * iA.w); vK = vec2(aU, m.g * cloudShade(p)); vW = w; if (h < 0.05) w.y = -90.0; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
+        vec3 w = vec3(p.x, m.b * ${TALL.toFixed(1)} - ${LOW.toFixed(1)} - 0.04, p.y) + q + sway(p, h * aU * aU); vec3 g = grassTone(p) * (1.0 - 0.44 * wetAt(p)); vC = mix(g * 0.72, mix(g * 1.6, vec3(0.50, 0.36, 0.09), 0.12 + 0.42 * iA.z * smoothstep(0.4, 0.75, patchy)), aU) * (0.8 + 0.4 * iA.w); vK = vec2(aU, m.g * cloudShade(p)); vW = w; if (h < 0.05) w.y = -90.0; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
       `${COMMON} ${SPELL} varying vec3 vC, vW; varying vec2 vK;
       void main() { vec3 v = normalize(vW - cameraPosition); float t = pow(max(0.0, dot(v, S)), 3.0); vec3 o = vC * (vec3(0.22, 0.32, 0.48) * (0.4 + 0.6 * vK.x) + SUNC * vK.y * (0.30 + 0.34 * vK.x + t * vK.x * 0.95) + spell(vW, vec3(0.0, 1.0, 0.0)) * 1.4); gl_FragColor = vec4(air(o, vW), 1.0);${OUT} }`);
     if (!flowers) return blades;
@@ -424,10 +430,10 @@ const FieldLand = (() => {
   /* ============================================================ 바닥에 눕는 것: 긴 그림자, 돌진하는 길 ============================================================ */
   land.makeQuads = (kit) => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 0, 1, -1, 0, 1], 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
-    const s = kit.inst(g, 96, [['iA', 4], ['iB', 4], ['iC', 4]], new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: uni(),
-      vertexShader: 'attribute vec4 iA, iB, iC; varying vec2 vP; varying vec4 vC; varying vec2 vK; void main() { vP = position.xz; vC = iC; vK = iB.yz; float s = sin(iB.x), c = cos(iB.x), a = position.x * iA.w, b = iB.y > 1.5 ? (position.z * 2.0 - 1.0) * iA.z : position.z * iA.z; gl_Position = projectionMatrix * viewMatrix * vec4(iA.x + a * c + b * s, 0.035 + iB.w, iA.y - a * s + b * c, 1.0); }',
+    const s = kit.inst(g, 128, [['iA', 4], ['iB', 4], ['iC', 4]], new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: uni(),
+      vertexShader: 'attribute vec4 iA, iB, iC; varying vec2 vP; varying vec4 vC; varying vec2 vK, vM, vZ; void main() { vP = position.xz; vC = iC; vK = iB.yz; float s = sin(iB.x), c = cos(iB.x), a = position.x * iA.w, b = iB.y > 1.5 && iB.y < 2.5 || abs(iB.y - 5.0) < 0.5 ? (position.z * 2.0 - 1.0) * iA.z : position.z * iA.z; vM = vec2(a, position.z * iA.z); vZ = iA.zw; vec3 at = vec3(iA.x + a * c + b * s, 0.035 + iB.w, iA.y - a * s + b * c); if (iB.y > 6.5) at = vec3(iA.x + b * s, iB.w + (position.x * 0.5 + 0.5) * iA.w, iA.y + b * c); vec4 v = viewMatrix * vec4(at, 1.0); if (iB.y > 2.5) v.xyz *= 0.85; gl_Position = projectionMatrix * v; }', // 비와 무너짐의 표시(3~8)는 화면의 같은 자리에서 깊이만 당겨, 앞을 가린 풀 위로 보인다
       // 종류: 0 그림자, 1 돌진 예고, 2 둥근 예고 (p = 0→1로 차오르고, 다 차면 떨어진다)
-      fragmentShader: 'uniform float uTime; varying vec2 vP; varying vec4 vC; varying vec2 vK; void main() { if (vK.x < 0.5) { float e = length(vec2(vP.x, max(0.0, abs(vP.y - 0.45) * 2.0 - 0.3))); gl_FragColor = vec4(vC.rgb, vC.a * smoothstep(1.0, 0.35, e) * (1.0 - vP.y * 0.45)); } else if (vK.x > 1.5) { vec2 q = vec2(vP.x, vP.y * 2.0 - 1.0); float r = length(q), w = fwidth(r) * 1.5, rim = smoothstep(1.0, 1.0 - w, r) * smoothstep(0.90 - w, 0.92, r), fill = smoothstep(vK.y, vK.y - 0.06 - w, r), lead = smoothstep(0.07 + w, 0.0, abs(r - vK.y)), tick = step(0.55, fract(atan(q.x, q.y) * 1.9099 + uTime * 0.35)) * smoothstep(0.76, 0.78, r) * smoothstep(0.88, 0.86, r); if (r > 1.0) discard; gl_FragColor = vec4(mix(vC.rgb, vec3(1.0, 0.75, 0.35), lead * 0.7), vC.a * (0.13 + rim * 0.75 + fill * 0.30 + lead * 0.5 + tick * 0.4)); } else { float e = smoothstep(1.0, 0.93, abs(vP.x)), side = smoothstep(0.8, 0.9, abs(vP.x)), arrow = step(0.62, fract(vP.y * 7.0 + abs(vP.x) * 0.55 - uTime * 1.4)), fill = step(vP.y, vK.y); gl_FragColor = vec4(vC.rgb, vC.a * e * (0.16 + side * 0.6 + arrow * 0.2 + fill * 0.26) * smoothstep(1.0, 0.86, vP.y)); } }' })); s.m.renderOrder = 1.9; return s;
+      fragmentShader: 'uniform float uTime; uniform sampler2D uNoise; const vec3 S = ' + v3(SUN) + '; varying vec2 vP; varying vec4 vC; varying vec2 vK, vM, vZ;\n' + MARK + '\nvoid main() { if (vK.x > 2.5) gl_FragColor = groundMark(vK.x, vP, vM, vZ, vK.y, vC); else if (vK.x < 0.5) { float e = length(vec2(vP.x, max(0.0, abs(vP.y - 0.45) * 2.0 - 0.3))); gl_FragColor = vec4(vC.rgb, vC.a * smoothstep(1.0, 0.35, e) * (1.0 - vP.y * 0.45)); } else if (vK.x > 1.5) { vec2 q = vec2(vP.x, vP.y * 2.0 - 1.0); float r = length(q), w = fwidth(r) * 1.5, rim = smoothstep(1.0, 1.0 - w, r) * smoothstep(0.90 - w, 0.92, r), fill = smoothstep(vK.y, vK.y - 0.06 - w, r), lead = smoothstep(0.07 + w, 0.0, abs(r - vK.y)), tick = step(0.55, fract(atan(q.x, q.y) * 1.9099 + uTime * 0.35)) * smoothstep(0.76, 0.78, r) * smoothstep(0.88, 0.86, r); if (r > 1.0) discard; gl_FragColor = vec4(mix(vC.rgb, vec3(1.0, 0.75, 0.35), lead * 0.7), vC.a * (0.13 + rim * 0.75 + fill * 0.30 + lead * 0.5 + tick * 0.4)); } else { float e = smoothstep(1.0, 0.93, abs(vP.x)), side = smoothstep(0.8, 0.9, abs(vP.x)), arrow = step(0.62, fract(vP.y * 7.0 + abs(vP.x) * 0.55 - uTime * 1.4)), fill = step(vP.y, vK.y); gl_FragColor = vec4(vC.rgb, vC.a * e * (0.16 + side * 0.6 + arrow * 0.2 + fill * 0.26) * smoothstep(1.0, 0.86, vP.y)); } }' })); s.m.renderOrder = 1.9; return s;
   };
 
   /* ============================================================ 한데 모으기 ============================================================ */

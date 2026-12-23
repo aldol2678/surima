@@ -3,11 +3,13 @@
  * 바깥에는 `io`의 함수 넷으로만 말을 건다 (모두 없어도 된다):
  *   walk(x, y, z, dx, dz, r, h) → { x, z, floor, bump }  서 있는 조각 사이를 걷는다. 가까이에 깨어 있는 조각이 없으면 null
  *   smash(x, y, z, r, damage, power)                      우두머리의 공격이 조각을 부순다
- *   topple(x, z, dx, dz) → 넘어갔는가                       우두머리가 들이받은 선돌을 넘어뜨린다
+ *   topple(x, z, dx, dz) → 넘어갔는가                       우두머리가 들이받은 선돌을 넘어뜨린다. 넘어갈 쪽은 0.6초 전에 보인다 (rain-rules.ts)
+ *   ram(x, z, dx, dz, r), rain(x, z), mud(x, z)             들이받힌 기둥, 비가 오는가, 진흙에서 남는 빠르기
  *   drop(kind, cause) → { 재료: 개수 }                      쓰러뜨린 적이 내놓는 재료
  *   hide(ax, ay, az, bx, by, bz) → 가렸는가                 적의 눈과 주인공 사이를 조각이 가리는가
  * 적이 무엇을 보고 듣는지는 enemy-sense.ts가 정하고(field.sense), 여기서는 알아챈 뒤의 움직임을 정한다. 설명은 docs/SENSE_MAP.md
  */
+import Rain from './rain-rules.ts';
 import D from '../dungeon-rules.js';
 import I from '../invasion-rules.js';
 import E, { type Eye, type Gait, type Foe, type Mind } from './enemy-sense.ts';
@@ -21,12 +23,15 @@ type IO = {
   wall?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean;
   drop?(kind: string, cause: string): Record<string, number>;
   hide?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean;
+  rain?(x: number, z: number): boolean; mud?(x: number, z: number): number; // 비가 내리는가, 무른 땅에서 남는 빠르기 (마르면 1)
+  ram?(x: number, z: number, dx: number, dz: number, r: number): boolean; // 뿔멧이 들이받은 기둥
 };
 
 // 주인공. gait 아래는 적의 눈과 귀에 쓴다. 넘기지 않으면 가만히 서 있고 화면에 다 보이는 것으로 친다
 type Me = { x: number; y: number; z: number; gait?: Gait; eye?: Eye };
 
 const FieldRules = (() => {
+  const RAIN = Rain.T.rain;
   const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
   const S = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -68,10 +73,11 @@ const FieldRules = (() => {
 
   /* ---------------- 길잡이와 부서지는 물건 ----------------
      무리(cell)는 물리에 함께 들어가는 단위다. 한 번에 하나만 깨어 있다 (비용은 조각 수의 제곱으로 는다) */
-  const MARKS = { ruin: { name: '무너진 망루', x: -38, z: 152 }, tree: { name: '금빛 큰나무', x: 52, z: 142 }, ring: { name: '선돌 터', x: 8, z: 264 } };
+  const MARKS = { ruin: { name: '무너진 망루', x: -38, z: 152 }, tree: { name: '금빛 큰나무', x: 52, z: 142 }, ring: { name: '선돌 터', x: 8, z: 264 }, trial: { name: '기우는 기둥 터', x: -13, z: 189 } };
   const SPOTS = [
     { id: 'camp', x: 13, z: 91, r: 9 }, { id: 'ruin', x: MARKS.ruin.x, z: MARKS.ruin.z, r: 15 },
     { id: 'tree', x: 47, z: 139, r: 16 }, { id: 'ring', x: MARKS.ring.x, z: MARKS.ring.z, r: 27 },
+    { id: 'trial', x: MARKS.trial.x, z: MARKS.trial.z, r: 11.5 }, // 비와 무너짐을 시험하는 들판: 여섯째 무리가 기둥 사이에 산다
   ];
   const WAKE = 34, REST = 46, MAX_PIECES = 120; // 이만큼 가까우면 깨우고, 이만큼 멀어지면 재운다 (물건 무리의 가장자리에서 잰 거리)
   const TREE = { x: 52, z: 142, r: 3.1 };
@@ -98,6 +104,9 @@ const FieldRules = (() => {
     } else if (id === 'ring') { // 우두머리가 들이받으면 넘어가는 선돌 여섯
       STONES.forEach((s, k) => { for (let i = 0; i < s.tall; i++) add('slab', s.x, 0.7 + i * 1.4, s.z, [0.98 - i * 0.07, 0.697, 0.6 - i * 0.03], { tag: 1 + k, floor: i, ry: s.ry, mass: 2, tough: i < 2 ? 60 : 110 }); });
       for (const a of [0.8, 2.5, 3.7, 5.7]) gem(at.x + Math.sin(a) * 21.5, at.z + Math.cos(a) * 21.5);
+    } else if (id === 'trial') { // 무너진 회랑의 기둥 여덟. 한 줄 넷은 서로 닿는 사이라 이어서 넘어간다
+      [[-8.4, 6.4, 5], [-4.2, 6.9, 5], [0, 7, 4], [4.2, 6.6, 5], [-9.2, -1.2, 4], [-5.4, -7.2, 5], [1.6, -5.6, 4], [7.4, 0.6, 5]].forEach(([x, z, n], k) => { for (let i = 0; i < n; i++) add('drum', at.x + x, 0.6 + i * 1.2, at.z + z, [0.62, 0.596, 0.62], { tag: 1 + k, floor: i, mass: 1.4, tough: i < 2 ? 34 : 90 }); });
+      gem(at.x + 7.6, at.z + 6.2); gem(at.x - 9.6, at.z + 2.6); crate(at.x + 5.6, at.z - 6.8, 0.45);
     }
     return out;
   }
@@ -226,7 +235,7 @@ const FieldRules = (() => {
       hp: HERO.hp, phase: 'play', down: 0, time: 0, calm: 9, inVillage: true, falls: 0,
       dash: 0, dashX: 0, dashZ: 0, safe: 0, dodgeRest: 0, dodgeFull: 1, slow: 0, slowRest: 0, hurtRest: 0, killer: null,
       shots: [], drops: [], events: [], boss: null, packs: PACKS.map((p, i) => ({ ...p, i, foes: [], gone: 0 })), sense: null as unknown as ReturnType<typeof E.createSense>, hidden: false, stats: { hits: 0, blinks: 0, steps: 0, perfect: 0, boss: 0 },
-      fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, killed, manaRate, take, noiseAt, io: {} as IO,
+      fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, killed, dazed, trapped, washed, manaRate, take, noiseAt, io: {} as IO,
     };
     let me: Me = { x: START.x, y: 0, z: START.z }, run = null, lastDrop = 0;
     const say = (type, more?) => field.events.push({ type, ...more });
@@ -269,7 +278,7 @@ const FieldRules = (() => {
       if (home) field.hp = Math.min(HERO.hp, field.hp + HERO.home * dt); else if (field.calm > HERO.calm) field.hp = Math.min(HERO.hp, field.hp + HERO.heal * dt);
       stepShots(dt); warnShots(); stepDrops(dt);
       field.hidden = me.y < 0.6 && grassIn(me.x, me.z) > 0; listen();
-      sense.update(dt, { x: me.x, y: me.y, z: me.z, gait: field.dash > 0 ? 'run' : me.gait, grass: field.hidden, away: field.phase !== 'play' || field.inVillage }, me.eye); listen();
+      sense.update(dt, { x: me.x, y: me.y, z: me.z, gait: field.dash > 0 ? 'run' : me.gait, grass: field.hidden, dim: field.io.rain && field.io.rain(me.x, me.z) ? RAIN.sight : 1, away: field.phase !== 'play' || field.inVillage }, me.eye); listen();
     }
     // 눈과 귀의 소식을 움직임으로 옮긴다. 알아챈 적은 놀라는 동작부터 하고, 놓쳤다가 다시 찾은 적은 바로 쫓는다
     function listen() {
@@ -298,7 +307,7 @@ const FieldRules = (() => {
     const toMe = (f) => Math.hypot(me.x - f.x, me.z - f.z);
     function face(f, x, z, rate, dt) { const a = Math.atan2(x - f.x, z - f.z); let d = a - f.face; d = Math.atan2(Math.sin(d), Math.cos(d)); f.face += clamp(d, -rate * dt, rate * dt); return Math.abs(d); }
     function walk(f, x, z, speed, dt) { const dx = x - f.x, dz = z - f.z, l = Math.hypot(dx, dz) || 1; let s = speed * slow(f); const vx = dx / l * s, vz = dz / l * s; let ox = 0, oz = 0; for (const p of field.packs[f.pack].foes) { if (p === f) continue; const ex = f.x - p.x, ez = f.z - p.z, e = Math.hypot(ex, ez), m = KINDS[f.kind].radius + KINDS[p.kind].radius + 0.25; if (e < m && e > 0.01) { ox += ex / e * (m - e) * 4; oz += ez / e * (m - e) * 4; } } f.vx = vx; f.vz = vz; return shift(f, (vx + ox) * dt, (vz + oz) * dt); }
-    function slow(f) { let s = f.wet > 0 ? WET : 1; for (const z of run ? run.zones : []) if (Math.hypot(f.x - z.x, f.z - z.z) < z.r + KINDS[f.kind].radius) s = Math.min(s, z.slow); return s; }
+    function slow(f) { let s = f.wet > 0 ? WET : 1; for (const z of run ? run.zones : []) if (Math.hypot(f.x - z.x, f.z - z.z) < z.r + KINDS[f.kind].radius) s = Math.min(s, z.slow); return field.io.mud ? Math.min(s, field.io.mud(f.x, f.z)) : s; }
     // 적은 주인공 몸 안으로 파고들지 못한다
     function apart(f) { const k = KINDS[f.kind], dx = f.x - me.x, dz = f.z - me.z, l = Math.hypot(dx, dz), m = BODY.r + k.radius + 0.45; if (l < m && l > 0.01 && Math.abs(me.y - f.y) < k.height) shift(f, dx / l * Math.min(0.15, m - l), dz / l * Math.min(0.15, m - l)); }
     // 덤비는 수를 둘로 묶는다. 나머지는 둘레를 돈다
@@ -307,8 +316,9 @@ const FieldRules = (() => {
     /* --- 판단. 본편 규칙이 적마다 매 프레임 부른다 --- */
     function mind(f, dt) {
       const k = KINDS[f.kind], m = sense.of(f) as Mind, d = toMe(f), away = Math.hypot(f.x - f.hx, f.z - f.hz); f.vx = f.vz = 0;
-      if (f.burn > 0) { f.burn -= dt; f.tick = (f.tick || 0) + dt; if (f.tick > 0.5) { f.tick = 0; run.wound(f, BURN * 0.5, 'burn', 0, 0, 0); if (f.dead) return; } }
-      f.wet = Math.max(0, f.wet - dt); f.blind = Math.max(0, f.blind - dt);
+      const rain = !!field.io.rain && field.io.rain(f.x, f.z); if (rain) f.wet = Math.max(f.wet, 0.4); f.sunk = Math.max(0, (f.sunk || 0) - dt);
+      if (f.burn > 0) { f.burn -= rain ? dt / RAIN.burn : dt; f.tick = (f.tick || 0) + dt; if (f.tick > 0.5) { f.tick = 0; run.wound(f, BURN * 0.5, 'burn', 0, 0, 0); if (f.dead) return; } }
+      f.wet = Math.max(0, f.wet - (rain ? dt / RAIN.wet : dt)); f.blind = Math.max(0, f.blind - dt);
       if (f.daze > 0 && f.act !== 'stun') { f.daze -= dt; f.t -= dt; return; }
       if (field.phase !== 'play' && awake(f)) { turn(f, 'back'); sense.giveUp(f); say('lose', { foe: f }); }
       if (f.act === 'idle') {
@@ -392,7 +402,7 @@ const FieldRules = (() => {
         else if (f.act === 'dash') {
           if (missed(f)) brush(f, dt); else face(f, me.x, me.z, 0.55, dt); const v = k.dash * slow(f) * Math.min(1, 0.5 + f.t * 4), bump = shift(f, Math.sin(f.face) * v * dt, Math.cos(f.face) * v * dt); f.vx = Math.sin(f.face) * v; f.vz = Math.cos(f.face) * v;
           if (!f.bit && toMe(f) < k.reach + BODY.r && me.y - f.y < 1.3) { f.bit = true; hurt(k.damage, k.name, f); }
-          if (bump && f.t > 0.12) { if (field.io.smash) field.io.smash(f.x + Math.sin(f.face) * 0.9, 0.8, f.z + Math.cos(f.face) * 0.9, 1.1, 60, 7); say('ram', { foe: f, x: f.x, z: f.z }); stun(f, k.stun, bump); } else if (f.t >= k.run) turn(f, 'rest');
+          if (bump && f.t > 0.12) { if (field.io.ram) field.io.ram(f.x, f.z, Math.sin(f.face), Math.cos(f.face), k.radius + 0.7); if (field.io.smash) field.io.smash(f.x + Math.sin(f.face) * 0.9, 0.8, f.z + Math.cos(f.face) * 0.9, 1.1, 60, 7); say('ram', { foe: f, x: f.x, z: f.z }); stun(f, k.stun, bump); } else if (f.t >= k.run) turn(f, 'rest');
         } else { const m = sense.of(f) as Mind; face(f, m.spot.x, m.spot.z, 4, dt); if (f.t >= k.rest) turn(f, 'chase'); }
       },
       // 떠돌이 홀씨: 거리를 두고 떠다니며 느린 포자를 쏜다. 다가가면 뒤로 물러난다
@@ -477,6 +487,12 @@ const FieldRules = (() => {
       if (r.burn) { f.burn = Math.max(f.burn, r.burn); f.wet = 0; } if (r.wet) { f.wet = r.wet; f.burn = 0; } if (r.blind) f.blind = r.blind;
       if (r.daze && KINDS[f.kind].firm !== 0) { f.daze = Math.max(f.daze, r.daze); if (f.act === 'windup' && r.daze > 0.5) { turn(f, 'rest'); sense.cancel(f.swing); } }
     }
+    // 비틀거리게 한다. s초 동안 아무것도 하지 못한다. 우두머리는 버틴다
+    function dazed(f, s) { if (f.dead || KINDS[f.kind].firm === 0 || f.act === 'stun') return false; f.daze = Math.max(f.daze, s); if (f.act !== 'idle' && f.act !== 'back' && f.act !== 'notice') { turn(f, 'rest'); sense.cancel(f.swing); } return true; }
+    // 땅에 낸 틈에 빠졌다
+    function trapped(f, s) { if (dazed(f, s)) f.sunk = s; }
+    // 비가 냄새를 씻는다: 그 안에서 주인공을 못 보고 찾아다니던 적은 놓친다
+    function washed(x, z, r) { for (const p of field.packs) for (const f of p.foes) { const m = sense.of(f) as Mind; if (f.dead || KINDS[f.kind].firm === 0 || !m || m.sees || m.state === 'calm' || m.state === 'back' || Math.hypot(f.x - x, f.z - z) > r) continue; if (awake(f)) turn(f, 'back'); sense.giveUp(f); say('lose', { foe: f }); } }
     // 쓰러뜨렸다: 재료를 흘리고 마력을 돌려준다
     function killed(f, cause) {
       const bag = field.io.drop ? field.io.drop(f.kind, cause) : { tooth: 1 }; spill(f.x, f.z, bag);

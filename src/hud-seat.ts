@@ -10,7 +10,7 @@ const HudSeat = (() => {
   let root: HTMLElement | null = null, done: () => void = () => {}, mine: Record<string, Seat> = {}, was: Record<string, Seat> = {}, drag: { id: string; pid: number; x: number; y: number; from: Seat; good: Seat } | null = null;
   const way = () => innerWidth > innerHeight ? 'land' : 'port', wide = () => innerWidth > innerHeight;
   const lay = () => HudRules.layout(innerWidth, innerHeight, HUD.safe(), { ...HUD.want(innerWidth, innerHeight), seats: mine, raw: true });
-  const discs = (L: any): [string, Disc, number][] => [['cast', L.cast, 0], ['blink', L.blink, 0], ['jump', L.jump, 0], ['joy', L.joy, 0], ...L.slots.map((d: Disc, i: number) => ['slots', d, i + 1])];
+  const discs = (L: any): [string, Disc, number][] => [['cast', L.cast, 0], ['blink', L.blink, 0], ['jump', L.jump, 0], ['joy', L.joy, 0], ...[...L.slots, ...L.wild].map((d: Disc, i: number) => ['slots', d, i + 1] as [string, Disc, number])];
   function make() {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); root = document.createElement('section'); root.id = 'hud-seat'; root.className = 'hidden'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '단추 자리 옮기기');
     root.innerHTML = '<div class="hs-fix"></div><div class="hs-card"><p role="status"></p><div><button type="button" class="jn-btn" data-seat="first">처음 자리로</button><button type="button" class="jn-btn" data-seat="no">그만두기</button><button type="button" class="jn-btn go" data-seat="ok">이대로 쓰기</button></div></div><div class="hs-all"></div>'; document.body.appendChild(root);
@@ -28,7 +28,7 @@ const HudSeat = (() => {
     at.querySelector('.hs-fix')!.innerHTML = box(T.stat, '체력') + (T.name.w > 40 ? box(T.name, '마법 이름') : '') + box(T.goods, '재료') + box(T.pause, '') + box(L.map, '미니맵') + box({ ...L.boss, h: wide() ? L.boss.h : 96 }, '진행과 메뉴');
     // 가로에서는 조이스틱과 마법 단추 사이에 둔다. 단추를 옮겨 자리가 좁아지면 가운데로
     { const low = [L.cast, L.blink, L.jump, ...L.slots, L.joy].filter((d: Disc) => d.y + d.d / 2 > 100), a = L.joy.x < L.w / 2, lo = Math.max(...low.filter((d: Disc) => d.x < L.w / 2 && (a ? d === L.joy : true)).map((d: Disc) => d.x + d.d / 2), 0) + 8, hi = Math.min(...low.filter((d: Disc) => d.x >= L.w / 2 && (a || d === L.joy)).map((d: Disc) => d.x - d.d / 2), L.w) - 8, fit = wide() && hi - lo >= 190; card.classList.toggle('low', fit); card.style.left = fit ? (lo + hi) / 2 + 'px' : ''; card.style.width = fit ? Math.min(300, hi - lo) + 'px' : ''; }
-    const all = at.querySelector('.hs-all') as HTMLElement, list = discs(L); if (all.children.length !== list.length) all.innerHTML = list.map(([id, , n]) => `<b data-id="${id}">${n ? (n < 5 ? n : '가르기') : NAMES[id]}</b>`).join('');
+    const all = at.querySelector('.hs-all') as HTMLElement, list = discs(L); if (all.children.length !== list.length) all.innerHTML = list.map(([id, , n]) => `<b data-id="${id}">${n ? (n < 5 ? n : ['가르기', '비', '돌', '밀기'][n - 5]) : NAMES[id]}</b>`).join('');
     list.forEach(([id, d], i) => { const e = all.children[i] as HTMLElement; e.style.cssText = `left:${d.x - d.d / 2}px;top:${d.y - d.d / 2}px;width:${d.d}px;height:${d.d}px`; e.className = (drag && drag.id === id ? 'on' : '') + (state.bad.includes(id) ? ' bad' : ''); });
     card.querySelector('p')!.textContent = note || (state.bad.length ? '여기에는 놓을 수 없다' : wide() ? '끌어서 옮긴다. 폰을 세우면 세로 자리를 따로 정한다' : '끌어서 옮긴다. 폰을 눕히면 가로 자리를 따로 정한다');
   }

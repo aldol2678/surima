@@ -24,6 +24,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/field-rules.ts', global: 'FieldRules' },
   { file: 'src/tall-grass.ts', global: 'TallGrass' },
   { file: 'src/field-land.ts', global: 'FieldLand' },
+  { file: 'src/rain-view.ts', global: 'RainView' },
   { file: 'hero-rules.js', global: 'HeroRules' },
   { file: 'hero-motion.js', global: 'HeroMotion' },
   { file: 'hero-view.js', global: 'HeroView' },
