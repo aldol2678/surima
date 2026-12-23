@@ -1,11 +1,13 @@
-/* 필드 사냥의 풍경: 땅·풀·나무·물·하늘·먼 산, 길잡이, 사냥감과 물건의 모양. 규칙과 자리는 field-rules.js, 싸움과 소리는 field-view.js에 있다.
+/* 필드 사냥의 풍경: 땅·풀·나무·물·하늘·먼 산, 길잡이, 사냥감과 물건의 모양. 규칙과 자리는 field-rules.ts, 싸움과 소리는 field-view.ts에 있다.
  * 빛은 하나로 정해져 있다: 서쪽 호수 위로 기운 낮은 해. 그림자는 땅 지도 한 장에 미리 그려 두고, 움직이는 것만 발밑에 길게 눕힌다 (그림자맵을 쓰지 않는다).
  * 많은 것은 묶어 그린다: 나무·덤불·바위·풀은 인스턴싱, 부서지는 물건과 사냥감은 BatchedMesh. 가까운 나무만 자세한 모양을 쓴다.
  * 필드에 처음 들어갈 때 만들고, 모양은 정해진 씨앗에서 나온다 (다른 모드의 난수를 건드리지 않는다). 가져온 파일은 없다.
  */
-(function (root) {
-  'use strict';
-  const F = root.FieldRules, land = {}; root.FieldLand = land;
+import T from './tall-grass.ts';
+import F from './field-rules.ts';
+
+const FieldLand = (() => {
+  const land: any = {};
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, S01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   let R = F.rng(1); const rr = (a, b) => a + (b - a) * R();
   const SUN = (() => { const v = [-0.6, 0.3, 0.74], l = Math.hypot(...v); return v.map(x => x / l); })(), FLAT = Math.hypot(SUN[0], SUN[2]), CAST = [-SUN[0] / FLAT, -SUN[2] / FLAT]; // CAST: 그림자가 눕는 쪽
@@ -38,7 +40,7 @@
   const OUT = `
       #include <tonemapping_fragment>
       #include <colorspace_fragment>`;
-  const uni = (more) => ({ ...U, ...more });
+  const uni = (more?) => ({ ...U, ...more });
 
   /* 단단한 것과 잎: 나무, 바위, 길잡이, 집, 부서지는 물건, 사냥감이 모두 이 셰이더 하나를 쓴다
      aC = 색(제곱근)·가려짐, aK = 잎(흔들리고 빛이 비친다)·스스로 빛남 */
@@ -160,21 +162,22 @@
     return [f, split(f)];
   })();
   class G {
+    p: number[]; n: number[]; c: number[]; k: number[];
     constructor() { this.p = []; this.n = []; this.c = []; this.k = []; }
-    tri(a, b, c, col, o, na, nb, nc, ao) { // o: { leaf, glow, ao }
+    tri(a, b, c, col, o, na?, nb?, nc?, ao?) { // o: { leaf, glow, ao }
       const n = na ? null : unit(cross(sub(b, a), sub(c, a))), A = ao || [o.ao, o.ao, o.ao];
       [[a, na], [b, nb], [c, nc]].forEach(([v, m], i) => { this.p.push(...v); this.n.push(...(n || m)); for (const x of col) this.c.push(clamp(Math.sqrt(Math.max(0, x)) * 255, 0, 255)); this.c.push(255 * clamp(A[i] === undefined ? 1 : A[i], 0, 1)); this.k.push(255 * (o.leaf || 0), 255 * (o.glow || 0)); });
       return this;
     }
     tone(col, j) { const k = 1 + rr(-1, 1) * (j === undefined ? 0.13 : j), w = rr(-0.05, 0.05); return [col[0] * (k + w), col[1] * k, col[2] * (k - w)]; }
-    box(x, y, z, hx, hy, hz, col, o) {
+    box(x, y, z, hx, hy, hz, col, o?) {
       o = o || {}; const T = turn(o), top = o.top === undefined ? 1 : o.top, P = (a, b, c) => { const k = b > 0 ? top : 1, q = T([a * hx * k, b * hy, c * hz * k]); return [q[0] + x, q[1] + y, q[2] + z]; };
-      for (const [a, b, c, d] of [[[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]], [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]], [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]], [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]]]) { const t = this.tone(col, o.j), q = [a, b, c, d].map(v => P(...v)), u = o.grad ? [a, b, c, d].map(v => v[1] > 0 ? 1 : 1 - o.grad) : [1, 1, 1, 1]; this.tri(q[0], q[1], q[2], t, o, null, null, null, [u[0], u[1], u[2]]).tri(q[0], q[2], q[3], t, o, null, null, null, [u[0], u[2], u[3]]); }
+      for (const [a, b, c, d] of [[[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]], [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]], [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]], [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]]]) { const t = this.tone(col, o.j), q = [a, b, c, d].map(v => P(...(v as [number, number, number]))), u = o.grad ? [a, b, c, d].map(v => v[1] > 0 ? 1 : 1 - o.grad) : [1, 1, 1, 1]; this.tri(q[0], q[1], q[2], t, o, null, null, null, [u[0], u[1], u[2]]).tri(q[0], q[2], q[3], t, o, null, null, null, [u[0], u[2], u[3]]); }
       return this;
     }
     // 위아래 굵기가 다른 통. jag: 위 테두리가 들쭉날쭉한 정도, bend: 휘어짐
-    tube(x, y, z, r0, r1, h, n, col, o) {
-      o = o || {}; const T = turn(o), at = (r, a, t, k) => { const j = o.jag && k ? 1 - o.jag * (k % 2) : 1, q = T([Math.sin(a) * r * j + (o.bend || 0) * t * t, t * h - (o.jag && k % 2 ? 0 : 0), Math.cos(a) * r * j]); return [q[0] + x, q[1] + y, q[2] + z]; }, seg = o.seg || 1, tw = R() * 6;
+    tube(x, y, z, r0, r1, h, n, col, o?) {
+      o = o || {}; const T = turn(o), at = (r, a, t, k?) => { const j = o.jag && k ? 1 - o.jag * (k % 2) : 1, q = T([Math.sin(a) * r * j + (o.bend || 0) * t * t, t * h - (o.jag && k % 2 ? 0 : 0), Math.cos(a) * r * j]); return [q[0] + x, q[1] + y, q[2] + z]; }, seg = o.seg || 1, tw = R() * 6;
       for (let s = 0; s < seg; s++) for (let i = 0; i < n; i++) { const a = tw + i / n * 6.2832, b = tw + (i + 1) / n * 6.2832, t0 = s / seg, t1 = (s + 1) / seg, R0 = mix(r0, r1, t0), R1 = mix(r0, r1, t1), t = this.tone(col, o.j), ao = [mix(o.ao0 === undefined ? 1 : o.ao0, 1, t0), mix(o.ao0 === undefined ? 1 : o.ao0, 1, t1)], A = at(R0, a, t0), C = at(R0, b, t0), D = at(R1, b, t1), E = at(R1, a, t1); this.tri(A, C, D, t, o, null, null, null, [ao[0], ao[0], ao[1]]); if (R1 > 0.001) this.tri(A, D, E, t, o, null, null, null, [ao[0], ao[1], ao[1]]); }
       if (o.cap) for (let i = 0; i < n; i++) { const a = tw + i / n * 6.2832, b = tw + (i + 1) / n * 6.2832; this.tri(at(r1, a, 1), at(r1, b, 1), at(0, 0, 1), o.capCol || this.tone(col, o.j), o); }
       return this;
@@ -189,7 +192,7 @@
       return this;
     }
     build() {
-      const g = new THREE.BufferGeometry(), f = (k, a, n, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, n, !!norm));
+      const g = new THREE.BufferGeometry(), f = (k, a, n, norm?) => g.setAttribute(k, new THREE.BufferAttribute(a, n, !!norm));
       f('position', new Float32Array(this.p), 3); f('normal', new Float32Array(this.n), 3); f('aC', new Uint8Array(this.c), 4, true); f('aK', new Uint8Array(this.k), 2, true); g.setIndex(Array.from({ length: this.p.length / 3 }, (_, i) => i));
       return g;
     }
@@ -292,13 +295,13 @@
   /* ============================================================ 나무·덤불·바위 ============================================================ */
   const leaf = (o) => ({ leaf: 0.5, round: 1, ...o });
   const SHAPES = {
-    oak() { const g = new G(); g.tube(0, 0, 0, 0.42, 0.2, 3.4, 7, C.bark, { ao0: 0.4, seg: 2, bend: 0.15 }); g.tube(0.1, 2.3, 0, 0.16, 0.07, 1.9, 5, C.bark, { rz: -0.8 }); g.tube(0, 2.1, 0.1, 0.15, 0.06, 1.9, 5, C.bark, { rx: 0.9 }); const o = (a) => leaf({ tip: C.oakTip, shards: 26, leafSize: 0.34, core: [0, 3.6, 0], ...a }); g.blob(0.1, 5.4, 0, 2.1, 1.7, 2.0, C.oak, o()); g.blob(1.45, 4.3, 0.3, 1.45, 1.15, 1.4, C.oak, o()); g.blob(-1.35, 4.5, 0.55, 1.45, 1.2, 1.35, C.oak, o()); g.blob(0.15, 4.2, -1.4, 1.5, 1.15, 1.3, C.oak, o()); g.blob(0.2, 3.9, 1.6, 1.3, 1.0, 1.2, C.oak, o({ base: 0.3 })); return g; },
+    oak() { const g = new G(); g.tube(0, 0, 0, 0.42, 0.2, 3.4, 7, C.bark, { ao0: 0.4, seg: 2, bend: 0.15 }); g.tube(0.1, 2.3, 0, 0.16, 0.07, 1.9, 5, C.bark, { rz: -0.8 }); g.tube(0, 2.1, 0.1, 0.15, 0.06, 1.9, 5, C.bark, { rx: 0.9 }); const o = (a?) => leaf({ tip: C.oakTip, shards: 26, leafSize: 0.34, core: [0, 3.6, 0], ...a }); g.blob(0.1, 5.4, 0, 2.1, 1.7, 2.0, C.oak, o()); g.blob(1.45, 4.3, 0.3, 1.45, 1.15, 1.4, C.oak, o()); g.blob(-1.35, 4.5, 0.55, 1.45, 1.2, 1.35, C.oak, o()); g.blob(0.15, 4.2, -1.4, 1.5, 1.15, 1.3, C.oak, o()); g.blob(0.2, 3.9, 1.6, 1.3, 1.0, 1.2, C.oak, o({ base: 0.3 })); return g; },
     oakFar() { const g = new G(); g.tube(0, 0, 0, 0.42, 0.2, 3.4, 4, C.bark, { ao0: 0.4 }); g.blob(0.1, 5.3, 0, 2.2, 1.8, 2.1, C.oak, leaf({ tip: C.oakTip, sub: 0, core: [0, 3.6, 0] })); g.blob(0.1, 4.2, 0.1, 2.6, 1.15, 2.4, C.oak, leaf({ sub: 0, core: [0, 3.6, 0], base: 0.3 })); return g; },
     pine() { const g = new G(); g.tube(0, 0, 0, 0.32, 0.08, 9.4, 6, C.bark, { ao0: 0.35 }); for (let i = 0; i < 7; i++) { const t = i / 6, r = mix(2.35, 0.55, Math.pow(t, 0.85)), y = mix(1.5, 8.6, t), h = mix(2.5, 1.9, t), n = 11, tw = i * 0.7; for (let k = 0; k < n; k++) { const a = tw + k / n * 6.2832, b = tw + (k + 0.5) / n * 6.2832, c = tw + (k + 1) / n * 6.2832, l = r * rr(0.86, 1.12), P = (q, u, w) => [Math.sin(q) * u, y + w, Math.cos(q) * u], tip = P(b, l, -0.35 - 0.1 * r), nn = (q, u) => unit([Math.sin(q), u, Math.cos(q)]); g.tri(P(a, l * 0.62, 0.05), tip, P(b, 0.03, h), g.tone(C.pineTip, 0.2), leaf({}), nn(a, 0.35), nn(b, 0.55), nn(b, 1.2), [0.6, 1, 0.55]).tri(tip, P(c, l * 0.62, 0.05), P(b, 0.03, h), g.tone(C.pine, 0.2), leaf({}), nn(b, 0.55), nn(c, 0.35), nn(b, 1.2), [1, 0.6, 0.55]).tri(P(a, l * 0.62, 0.05), P(c, l * 0.62, 0.05), tip, g.tone(C.pine, 0.1).map(x => x * 0.55), leaf({}), [0, -1, 0], [0, -1, 0], [0, -1, 0], [0.2, 0.2, 0.5]); } } return g; },
     pineFar() { const g = new G(); g.tube(0, 0, 0, 0.3, 0.15, 2.2, 3, C.bark, { ao0: 0.4 }); for (let i = 0; i < 4; i++) { const t = i / 3; g.tube(0, mix(1.4, 7.4, t), 0, mix(2.2, 0.8, t), 0, mix(3.4, 2.4, t), 6, i % 2 ? C.pine : C.pine.map((x, k) => mix(x, C.pineTip[k], 0.45)), { leaf: 0.5, ao0: 0.75 }); } return g; },
-    birch() { const g = new G(); for (let i = 0; i < 6; i++) { g.tube(0.02 * i, i * 1.05, 0, 0.17 - i * 0.02, 0.15 - i * 0.02, 1.05, 6, C.pale, { ao0: i ? 0.95 : 0.4, j: 0.1 }); g.box(0.02 * i + 0.09, i * 1.05 + 0.5, 0.08, 0.07, 0.035, 0.07, C.dark); } const o = (a) => leaf({ tip: C.birchTip, shards: 34, leafSize: 0.24, core: [0, 4.4, 0], leaf: 0.75, ...a }); g.blob(0.1, 6.6, 0, 1.15, 1.35, 1.1, C.birch, o()); g.blob(0.7, 5.2, 0.35, 1.0, 0.95, 0.95, C.birch, o()); g.blob(-0.65, 5.4, -0.2, 1.05, 0.95, 1, C.birch, o()); g.blob(0.05, 4.4, 0.5, 0.95, 0.75, 0.85, C.birch, o({ base: 0.35 })); return g; },
+    birch() { const g = new G(); for (let i = 0; i < 6; i++) { g.tube(0.02 * i, i * 1.05, 0, 0.17 - i * 0.02, 0.15 - i * 0.02, 1.05, 6, C.pale, { ao0: i ? 0.95 : 0.4, j: 0.1 }); g.box(0.02 * i + 0.09, i * 1.05 + 0.5, 0.08, 0.07, 0.035, 0.07, C.dark); } const o = (a?) => leaf({ tip: C.birchTip, shards: 34, leafSize: 0.24, core: [0, 4.4, 0], leaf: 0.75, ...a }); g.blob(0.1, 6.6, 0, 1.15, 1.35, 1.1, C.birch, o()); g.blob(0.7, 5.2, 0.35, 1.0, 0.95, 0.95, C.birch, o()); g.blob(-0.65, 5.4, -0.2, 1.05, 0.95, 1, C.birch, o()); g.blob(0.05, 4.4, 0.5, 0.95, 0.75, 0.85, C.birch, o({ base: 0.35 })); return g; },
     birchFar() { const g = new G(); g.tube(0, 0, 0, 0.17, 0.1, 4.6, 4, C.pale, { ao0: 0.5 }); g.blob(0, 5.7, 0, 1.4, 1.9, 1.35, C.birch, leaf({ tip: C.birchTip, sub: 0, core: [0, 4.4, 0] })); return g; },
-    bush() { const g = new G(), o = (a) => leaf({ tip: C.oakTip, shards: 30, leafSize: 0.24, leaf: 0.35, core: [0, 0, 0], base: 0.25, sub: 0, ...a }); g.blob(0, 0.42, 0, 0.8, 0.62, 0.72, C.oak, o()); g.blob(0.6, 0.3, 0.2, 0.5, 0.42, 0.48, C.oak, o()); return g; },
+    bush() { const g = new G(), o = (a?) => leaf({ tip: C.oakTip, shards: 30, leafSize: 0.24, leaf: 0.35, core: [0, 0, 0], base: 0.25, sub: 0, ...a }); g.blob(0, 0.42, 0, 0.8, 0.62, 0.72, C.oak, o()); g.blob(0.6, 0.3, 0.2, 0.5, 0.42, 0.48, C.oak, o()); return g; },
     fern() { const g = new G(); for (let i = 0; i < 9; i++) { const a = i * 0.7 + rr(-0.2, 0.2), l = rr(0.7, 1.05), s = Math.sin(a), c = Math.cos(a), P = (t, w) => [s * l * t + c * w, Math.sin(t * 2.4) * 0.52, c * l * t - s * w], n = unit([s * 0.4, 1, c * 0.4]), t = g.tone(i % 3 ? [0.10, 0.2, 0.04] : [0.42, 0.24, 0.05], 0.2), o = { leaf: 0.4 }; for (const [p, q, r2, ao] of [[P(0, 0.02), P(0.5, 0.15), P(0.5, -0.15), [0.3, 0.9, 0.9]], [P(0.5, -0.15), P(0.5, 0.15), P(1, 0), [0.9, 0.9, 1]]]) { g.tri(p, q, r2, t, o, n, n, n, ao).tri(q, p, r2, t, o, n, n, n, [ao[1], ao[0], ao[2]]); } } return g; },
     rock() { const g = new G(); g.blob(0, 0.32, 0, 0.98, 0.66, 0.86, C.stone, { rough: 0.32, base: 0.45, j: 0.1 }); return g; },
     slabrock() { const g = new G(); g.blob(0, 0.4, 0, 0.82, 0.86, 0.72, C.stone, { rough: 0.4, base: 0.4, j: 0.1 }); g.blob(0.62, 0.16, 0.4, 0.4, 0.3, 0.36, C.stone, { rough: 0.3, sub: 0 }); return g; },
@@ -306,7 +309,7 @@
   };
   // 눈에 보이는 것만 골라 묶음에 싣는다
   function makeWoods(kit, group, phone) {
-    const plain = solidMat({ INST: 1 }), mossy = solidMat({ INST: 1, MOSS: 1 }), sets = {}, set = (name, cap, mat) => { const src = SHAPES[name]().build(), s = kit.inst(src, cap, [['iP', 4], ['iR', 4]], mat || plain); s.g.setAttribute('aC', src.attributes.aC); s.g.setAttribute('aK', src.attributes.aK); group.add(s.m); return sets[name] = s; };
+    const plain = solidMat({ INST: 1 }), mossy = solidMat({ INST: 1, MOSS: 1 }), sets = {}, set = (name, cap, mat?) => { const src = SHAPES[name]().build(), s = kit.inst(src, cap, [['iP', 4], ['iR', 4]], mat || plain); s.g.setAttribute('aC', src.attributes.aC); s.g.setAttribute('aK', src.attributes.aK); group.add(s.m); return sets[name] = s; };
     const { trees, rocks } = F.scenery(), n = (k) => trees.filter(t => t.kind === k).length;
     set('oak', 70); set('pine', 90); set('birch', 40); set('oakFar', n('oak')); set('pineFar', n('pine')); set('birchFar', n('birch')); set('bush', 150); set('fern', 170); set('rock', rocks.length, mossy); set('slabrock', rocks.length, mossy);
     const list = trees.map((t, i) => ({ x: t.x, y: t.y, z: t.z, s: t.s, c: Math.cos(t.ry), w: Math.sin(t.ry), v: ((i * 37) % 100) / 50 - 1, l: F.edge(t.x, t.z) > 4 ? 0.8 : 1, near: t.kind, far: t.kind + 'Far', lim: 235, r: 5 }));
@@ -348,11 +351,11 @@
   /* ============================================================ 길잡이와 고정된 것 ============================================================ */
   function makeStatics(group) {
     const all = [];
-    R = F.rng(4242); const add = (g, moss) => { const m = new THREE.Mesh(g.build(), solidMat(moss ? { MOSS: 1 } : {})); m.matrixAutoUpdate = false; group.add(m); all.push(m); return m; };
+    R = F.rng(4242); const add = (g, moss?) => { const m = new THREE.Mesh(g.build(), solidMat(moss ? { MOSS: 1 } : {})); m.matrixAutoUpdate = false; group.add(m); all.push(m); return m; };
     /* 금빛 큰나무 */
     { const T = F.TREE, g = new G(); g.tube(T.x, -0.4, T.z, 2.7, 1.5, 6.5, 11, C.bark, { ao0: 0.35, seg: 3 }); g.tube(T.x, 6, T.z, 1.52, 0.8, 7, 9, C.bark, { seg: 2, rz: 0.06 }); for (let i = 0; i < 9; i++) { const a = i * 0.7 + rr(-0.15, 0.15), l = rr(3.2, 5.2); g.tube(T.x + Math.sin(a) * l, -0.6, T.z + Math.cos(a) * l, 0.22, 0.95, l * 0.9, 5, C.bark, { rx: -Math.cos(a) * 1.05, rz: Math.sin(a) * 1.05, ao0: 0.45 }); }
       for (let i = 0; i < 8; i++) { const a = i * 0.79, y = rr(7.5, 11); g.tube(T.x + Math.sin(a) * 0.6, y, T.z + Math.cos(a) * 0.6, 0.6, 0.16, rr(6, 8), 6, C.bark, { rx: Math.cos(a) * 0.95, rz: -Math.sin(a) * 0.95 }); }
-      const o = (a) => leaf({ tip: C.goldTip, shards: 70, leafSize: 0.7, core: [T.x, 11, T.z], leaf: 0.6, base: 0.35, ...a }); g.blob(T.x, 19.5, T.z, 6.2, 4.4, 6.0, C.gold, o()); for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2, l = rr(5.4, 7.2); g.blob(T.x + Math.sin(a) * l, rr(12.2, 16.5), T.z + Math.cos(a) * l, rr(3.6, 4.7), rr(2.3, 3.1), rr(3.6, 4.7), C.gold, o()); } g.blob(T.x, 24, T.z, 3.8, 2.7, 3.6, C.gold, o()); add(g); }
+      const o = (a?) => leaf({ tip: C.goldTip, shards: 70, leafSize: 0.7, core: [T.x, 11, T.z], leaf: 0.6, base: 0.35, ...a }); g.blob(T.x, 19.5, T.z, 6.2, 4.4, 6.0, C.gold, o()); for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2, l = rr(5.4, 7.2); g.blob(T.x + Math.sin(a) * l, rr(12.2, 16.5), T.z + Math.cos(a) * l, rr(3.6, 4.7), rr(2.3, 3.1), rr(3.6, 4.7), C.gold, o()); } g.blob(T.x, 24, T.z, 3.8, 2.7, 3.6, C.gold, o()); add(g); }
     /* 무너진 망루의 몸통: 부서지지 않는다. 꼭대기에 푸른 돌이 아직 빛난다 */
     { const T = F.TOWER, g = new G(), h = 0.55; for (let r = 0; r < 31; r++) { const n = 12, tall = (a) => 31 - 14 * S01(-0.3, 1, Math.sin(a + 0.9)) - (F.noise(a * 3 + 9, 2) * 5); for (let i = 0; i < n; i++) { const a = (i + (r % 2) * 0.5) / n * 6.2832; if (r > tall(a) || r > 5 && r < 10 && i === 3 || r > 14 && r < 18 && (i === 8 || i === 2)) continue; const k = 2.55 + rr(-0.05, 0.07); g.box(T.x + Math.sin(a) * k, h * r + h / 2, T.z + Math.cos(a) * k, 0.65, h / 2 - 0.012, 0.36, R() < 0.2 ? C.dark : C.stone, { ry: a, grad: r < 3 ? 0.4 : 0.12 }); } }
       for (let i = 0; i < 3; i++) g.box(T.x + rr(-0.4, 0.4), 9.3 + i * 0.1, T.z + rr(-1.4, 1.4), 2.2, 0.12, 0.16, C.wood, { ry: rr(-0.3, 0.3) }); g.tube(T.x, 9.4, T.z, 0.5, 0.35, 2.4, 6, C.stone); g.blob(T.x, 13, T.z, 0.6, 1.3, 0.6, C.blue, { sub: 0, rough: 0.1, glow: 1 }); for (let i = 0; i < 26; i++) { const a = rr(0, 6.28), l = rr(3.3, 7.5); g.box(T.x + Math.sin(a) * l, 0.12, T.z + Math.cos(a) * l, rr(0.2, 0.55), rr(0.16, 0.34), rr(0.2, 0.4), C.stone, { ry: rr(0, 3), rx: rr(-0.4, 0.4), rz: rr(-0.4, 0.4) }); } g.box(T.x + 2.9, 5.6, T.z + 1.1, 0.03, 1.5, 0.55, C.cloth, { ry: 0.35 }); add(g, true); }
@@ -383,7 +386,7 @@
     list('slab', (g, i) => { g.box(0, 0, 0, 1, 1, 1, C.stone, { top: 0.96, grad: 0.15, j: 0.06 }); if (i) { g.box(0, 0.05, 1.0, 0.09, 0.6, 0.035, C.blue, { glow: 0.5 }); g.box(0.24, 0.3, 1.0, 0.24, 0.09, 0.035, C.blue, { glow: 0.5, rz: 0.5 }); g.box(0, 0.05, -1.0, 0.09, 0.6, 0.035, C.blue, { glow: 0.5 }); g.box(-0.2, -0.2, -1.0, 0.24, 0.09, 0.035, C.blue, { glow: 0.5, rz: 0.5 }); } }, 2);
     return S;
   };
-  // 사냥감마다 움직이는 부위들. 자리는 field-view.js의 자세가 정한다
+  // 사냥감마다 움직이는 부위들. 자리는 field-view.ts의 자세가 정한다
   land.foeShapes = () => {
     R = F.rng(99); const P = {}, part = (k, f) => { const g = new G(); f(g); P[k] = g; }, fur = [0.36, 0.13, 0.045], furTip = [0.56, 0.27, 0.07], belly = [0.72, 0.56, 0.36], soot = [0.06, 0.045, 0.045], eye = [1, 0.72, 0.16], bone = [0.75, 0.66, 0.48], hide = [0.2, 0.155, 0.13], hideTip = [0.33, 0.27, 0.2], glow = { glow: 1, j: 0 };
     /* 덤불여우: 등과 꼬리가 마른 덤불이다 */
@@ -400,7 +403,7 @@
     part('sporeCap', (g) => { for (let i = 0; i < 22; i++) { const a = i * 2.4, u = 0.25 + 0.75 * ((i * 7) % 22) / 22, l = 0.85, x = Math.sin(a) * u, z = Math.cos(a) * u, y = Math.sqrt(1.15 - u * u) * 0.75, e = [x * l, y * l + 0.1, z * l], n = unit([x, y + 0.4, z]), o = { leaf: 0.5 }; g.tri([-0.012, 0.1, 0], [0.012, 0.1, 0], e, [0.8, 0.76, 0.55], o, n, n, n); for (let k = 0; k < 4; k++) { const b = k * 1.57 + i; const p = [e[0] + Math.sin(b) * 0.2, e[1] + 0.09, e[2] + Math.cos(b) * 0.2], q = [e[0] + Math.sin(b + 0.5) * 0.17, e[1] + 0.1, e[2] + Math.cos(b + 0.5) * 0.17]; g.tri(e, p, q, [1, 0.96, 0.8], o, n, n, n).tri(e, q, p, [1, 0.96, 0.8], o, n, n, n); } } });
     part('sporeRoot', (g) => { for (let i = 0; i < 6; i++) { const a = i * 1.05; g.tube(Math.sin(a) * 0.12, -0.25 - 0.55, Math.cos(a) * 0.12, 0.005, 0.035, rr(0.45, 0.62), 4, [0.42, 0.34, 0.16], { rx: -Math.cos(a) * 0.25, rz: Math.sin(a) * 0.25, leaf: 0.3 }); } });
     /* 이끼거인: 바위로 쌓은 몸, 가슴에 푸른 심장 */
-    const rock = (g, x, y, z, a, b, c, o) => g.blob(x, y, z, a, b, c, [0.2, 0.185, 0.165], { rough: 0.24, base: 0.5, j: 0.09, ...o }), moss = (g, x, y, z, a, b, c) => g.blob(x, y, z, a, b, c, C.moss, { tip: [0.3, 0.34, 0.07], shards: 46, leafSize: 0.26, round: 1, leaf: 0.12, core: [x, y - 1, z] });
+    const rock = (g, x, y, z, a, b, c, o?) => g.blob(x, y, z, a, b, c, [0.2, 0.185, 0.165], { rough: 0.24, base: 0.5, j: 0.09, ...o }), moss = (g, x, y, z, a, b, c) => g.blob(x, y, z, a, b, c, C.moss, { tip: [0.3, 0.34, 0.07], shards: 46, leafSize: 0.26, round: 1, leaf: 0.12, core: [x, y - 1, z] });
     part('giantBody', (g) => { rock(g, 0, 0.1, 0, 1.45, 1.35, 1.05); rock(g, 0, -1.15, 0, 0.95, 0.7, 0.8); rock(g, -0.85, 0.85, -0.05, 0.85, 0.7, 0.85); rock(g, 0.85, 0.85, -0.05, 0.85, 0.7, 0.85); moss(g, 0, 1.2, -0.25, 1.25, 0.42, 0.85); moss(g, -1.05, 1.32, 0, 0.72, 0.32, 0.68); moss(g, 1.05, 1.32, 0, 0.72, 0.32, 0.68); g.blob(0, 0.15, 0.92, 0.36, 0.42, 0.2, C.blue, { sub: 0, glow: 0.9 }); for (let i = 0; i < 6; i++) g.box(Math.sin(i * 1.05) * 0.55, 0.15 + Math.cos(i * 1.05) * 0.6, 0.93, 0.05, 0.2, 0.04, C.blue, { rz: -i * 1.05, glow: 0.6 }); g.tube(0.5, 1.5, -0.3, 0.09, 0.04, 1.3, 5, C.bark, { rz: -0.3 }); g.blob(0.85, 2.85, -0.3, 0.5, 0.4, 0.5, C.gold, leaf({ tip: C.goldTip, sub: 0, shards: 16 })); });
     part('giantHead', (g) => { rock(g, 0, 0.12, 0, 0.55, 0.5, 0.52); rock(g, 0, -0.18, 0.2, 0.46, 0.26, 0.36, { sub: 0 }); g.box(0, 0.24, 0.42, 0.46, 0.1, 0.16, C.dark, { rx: 0.2 }); for (const s of [-1, 1]) g.box(s * 0.2, 0.09, 0.5, 0.09, 0.055, 0.05, eye, glow); moss(g, 0, 0.52, -0.08, 0.5, 0.2, 0.46); });
     part('giantArm', (g) => { rock(g, 0, -0.55, 0, 0.42, 0.75, 0.42); rock(g, 0, -1.3, 0.08, 0.4, 0.4, 0.42, { sub: 0 }); moss(g, 0, -0.1, 0, 0.42, 0.26, 0.42); });
@@ -432,6 +435,9 @@
     const group = new THREE.Group(), NEAR = phone ? [1900, 3400, 5200] : [5000, 9500, 15000], SIZE = phone ? [30, 36, 42] : [46, 58, 68]; let size = SIZE[1], lv = -1;
     R = F.rng(6061); U.uNoise.value = makeNoise(); U.uMap.value = makeMap(); U.uEye.value = new THREE.Vector3(); U.uSee.value = new THREE.Vector4(0, 0, 0, 0); U.uL = kit.U.uL; U.uLc = kit.U.uLc; land.patch.value = new THREE.Vector4(0, 0, size, 0);
     makeGround(group); makeSky(group); makeWater(group); const statics = makeStatics(group); const blades = makeGrass(kit, group, NEAR[2], size, phone ? 260 : 900); const woods = makeWoods(kit, group, phone);
-    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; blades.geometry.instanceCount = NEAR[level]; }, step(dt, eye, yaw, fov, aspect, foot) { U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); } };
+    const tall = T.makeTallGrass(group, { patches: F.GRASS, inside: F.grassIn, random: F.rng(1313), phone, uniforms: uni(), head: COMMON + GRASS_TONE, body: COMMON + SPELL, out: OUT }); // 숨는 풀숲
+    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; blades.geometry.instanceCount = NEAR[level]; }, step(dt, eye, yaw, fov, aspect, foot) { U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); tall.step(eye.x, eye.z, Math.max(0, lv)); } };
   };
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+  return land;
+})();
+export default FieldLand;

@@ -5,14 +5,28 @@
  *   smash(x, y, z, r, damage, power)                      우두머리의 공격이 조각을 부순다
  *   topple(x, z, dx, dz) → 넘어갔는가                       우두머리가 들이받은 선돌을 넘어뜨린다
  *   drop(kind, cause) → { 재료: 개수 }                      쓰러뜨린 적이 내놓는 재료
+ *   hide(ax, ay, az, bx, by, bz) → 가렸는가                 적의 눈과 주인공 사이를 조각이 가리는가
+ * 적이 무엇을 보고 듣는지는 enemy-sense.ts가 정하고(field.sense), 여기서는 알아챈 뒤의 움직임을 정한다. 설명은 docs/SENSE_MAP.md
  */
-(function (root, factory) {
-  const node = typeof module !== 'undefined' && module.exports;
-  const api = factory(node ? require('./dungeon-rules.js') : root.DungeonRules, node ? require('./invasion-rules.js') : root.InvasionRules);
-  if (node) module.exports = api;
-  root.FieldRules = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (D, I) {
-  'use strict';
+import D from '../dungeon-rules.js';
+import I from '../invasion-rules.js';
+import E, { type Eye, type Gait, type Foe, type Mind } from './enemy-sense.ts';
+
+// 바깥에 부탁하는 일 (위의 설명). 모두 없어도 된다
+type IO = {
+  walk?(x: number, y: number, z: number, dx: number, dz: number, r: number, h: number): { x: number; z: number; floor: number; bump: boolean } | null;
+  smash?(x: number, y: number, z: number, r: number, damage: number, power: number): void;
+  topple?(x: number, z: number, dx: number, dz: number): boolean;
+  stone?(x: number, z: number, dx: number, dz: number, far: number): { x: number; z: number } | null;
+  wall?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean;
+  drop?(kind: string, cause: string): Record<string, number>;
+  hide?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean;
+};
+
+// 주인공. gait 아래는 적의 눈과 귀에 쓴다. 넘기지 않으면 가만히 서 있고 화면에 다 보이는 것으로 친다
+type Me = { x: number; y: number; z: number; gait?: Gait; eye?: Eye };
+
+const FieldRules = (() => {
   const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
   const S = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -65,7 +79,7 @@
   const STONES = [0.35, 1.2, 2.05, 3.0, 4.2, 5.15].map((a, i) => ({ x: MARKS.ring.x + Math.sin(a) * 18.5, z: MARKS.ring.z + Math.cos(a) * 18.5, ry: a, tall: 4 + (i % 2) }));
   function pieces(id) {
     const out = [], R = rng(id.charCodeAt(0) * 977 + id.length), add = (kind, x, y, z, half, o) => out.push({ kind, x, y, z, half, mass: 1, tough: 60, ry: 0, tag: 0, floor: 0, ...o });
-    const at = SPOTS.find(s => s.id === id), crate = (x, z, s, y) => add('crate', x, (y || 0) + s, z, [s, s, s], { mass: 0.6, tough: 12, ry: R() * 0.5, floor: y ? 1 : 0 });
+    const at = SPOTS.find(s => s.id === id), crate = (x, z, s, y?) => add('crate', x, (y || 0) + s, z, [s, s, s], { mass: 0.6, tough: 12, ry: R() * 0.5, floor: y ? 1 : 0 });
     const gem = (x, z) => add('gem', x, 0.55, z, [0.32, 0.55, 0.32], { mass: 0.4, tough: 6, ry: R() * 3 });
     if (id === 'camp') { // 버려진 짐마차: 처음 만나는 부서지는 물건
       crate(at.x - 1, at.z, 0.5); crate(at.x + 0.2, at.z + 0.3, 0.45); crate(at.x - 0.5, at.z + 0.15, 0.4, 1.0); crate(at.x + 2.6, at.z - 1.4, 0.48); crate(at.x - 3.2, at.z + 1.6, 0.42); gem(at.x + 1.6, at.z + 1.7);
@@ -95,6 +109,19 @@
     { x: MARKS.ring.x, z: MARKS.ring.z + 4, kinds: ['giant'], boss: true },
   ];
   const GROVES = [[-6, 160, 11], [38, 172, 10], [20, 128, 7], [-40, 118, 8], [32, 98, 8], [-24, 84, 8], [-24, 198, 9], [34, 200, 9], [66, 138, 7]];
+  /* 숨을 곳: 무리마다 큰 바위 둘과 풀숲. 바위 [x, z, 크기]는 높이가 1.8 m를 넘어 거인 말고는 넘겨다보지 못한다 (높이 = 0.9 × 크기, 반지름 = 0.82 × 크기).
+     무리의 가운데에서 12~15 m라 걷는 소리(4 m)도 뛰는 소리(8 m)도 닿지 않는다. 풀숲 [x, z, 반지름]은 바위 곁, 무리에서 12~14 m에 있다. 그 안에서는 적이 반만큼 가까워야 본다.
+     적은 제자리에서 4.5 m까지 돌아다닌다. 더 가까이 두면 앉아 있다가 들킨다 (8.5 m에서는 20초 안에 열에 일고여덟) */
+  const HIDES = [
+    [10.2, 97.1, 2.2], [30.8, 102.4, 2], [-14.5, 95.8, 2.3], [-18.5, 118.2, 2], [34.8, 134.1, 2.2], [25.8, 119.4, 2.4], [-23.5, 135.3, 2.3], [-22.5, 146.8, 2.1],
+    [29.3, 153.8, 2.3], [26.1, 175.8, 2.2], [49.3, 151.5, 2.4], [61.5, 145.6, 2.1], [0, 182.7, 2.3], [-5.5, 175.4, 2.1],
+  ];
+  const GRASS = [
+    [8.3, 100.6, 3.2], [29.4, 100, 3.2], [-13.2, 98.9, 3.2], [38.5, 134.5, 3.2], [24.5, 122.4, 3.4], [-25.6, 132.7, 3], [-24.2, 152, 3],
+    [31.3, 156.4, 3.2], [22.7, 176, 3.2], [47, 154.3, 3.4], [65.1, 146.6, 3.2], [-0.2, 179.4, 3.2], [-8.1, 174.1, 3.2],
+  ];
+  // 풀숲의 가장자리는 들쭉날쭉하다. 규칙과 그림이 같은 셈을 쓴다. 안쪽이 양수(m)
+  function grassIn(x, z) { let d = -9; for (const [a, b, r] of GRASS) { const l = Math.hypot(x - a, z - b); if (l < r + 1) d = Math.max(d, r * (0.86 + 0.28 * noise(x * 0.7 + 11, z * 0.7 + 5)) - l); } return d; }
   let made = null;
   function scenery() {
     if (made) return made;
@@ -117,6 +144,7 @@
       if (d > 7 || clear(x, z) || pick > (near ? 0.42 : 0.02) || !free(x, z, 2.6)) continue;
       const s = near ? 0.6 + size * 1.5 : 0.35 + size * 0.8; put(rocks, { x, z, y: d > 0 ? groundY(x, z) - 0.2 : 0, s, ry: pick * 60, solid: d < 2 && s > 0.6 });
     }
+    HIDES.forEach(([x, z, s], i) => rocks.push({ x, z, y: 0, s, ry: i * 2.4, solid: true }));
     return made = { trees, rocks };
   }
   /* 부딪히는 둥근 것: 나무줄기, 바위, 큰나무, 마을 문기둥 [x, z, 반지름, 높이] */
@@ -131,7 +159,7 @@
   }
   const STALL = { x: 10.5, z: 11.5, r: 4.2 }; // 마을 공방
   // 몸을 나무·바위 밖으로, 구역 안으로 밀어 넣는다
-  function slide(x, z, r, feet) {
+  function slide(x, z, r, feet?) {
     let bump = null;
     for (let n = 0; n < 3; n++) {
       let moved = false;
@@ -142,7 +170,7 @@
     return { x, z, bump };
   }
   // 카메라가 a에서 b까지 물러날 수 있는 만큼 (0~1). 가는 줄기(반지름 thin 미만)는 막지 않고 비쳐 보인다
-  function sight(ax, ay, az, bx, by, bz, r, thin) {
+  function sight(ax, ay, az, bx, by, bz, r, thin?) {
     const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(l / 0.3)), shut = (t) => { const x = mix(ax, bx, t), y = mix(ay, by, t), z = mix(az, bz, t); for (const c of solids().near(x, z)) if (c[2] >= (thin || 0) && y < c[3] && Math.hypot(x - c[0], z - c[1]) < c[2] + r) return true; return edge(x, z) > 0 && y - r < groundY(x, z); };
     for (let i = 1; i <= n; i++) if (shut(i / n)) { let a = (i - 1) / n, b = i / n; for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (shut(m)) b = m; else a = m; } return a; }
     return 1;
@@ -197,29 +225,33 @@
     const field = {
       hp: HERO.hp, phase: 'play', down: 0, time: 0, calm: 9, inVillage: true, falls: 0,
       dash: 0, dashX: 0, dashZ: 0, safe: 0, dodgeRest: 0, dodgeFull: 1, slow: 0, slowRest: 0, hurtRest: 0, killer: null,
-      shots: [], drops: [], events: [], boss: null, packs: PACKS.map((p, i) => ({ ...p, i, foes: [], gone: 0 })), stats: { hits: 0, blinks: 0, steps: 0, perfect: 0, boss: 0 },
-      fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, killed, manaRate, take, io: {},
+      shots: [], drops: [], events: [], boss: null, packs: PACKS.map((p, i) => ({ ...p, i, foes: [], gone: 0 })), sense: null as unknown as ReturnType<typeof E.createSense>, hidden: false, stats: { hits: 0, blinks: 0, steps: 0, perfect: 0, boss: 0 },
+      fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, killed, manaRate, take, noiseAt, io: {} as IO,
     };
-    let me = { x: START.x, y: 0, z: START.z }, run = null, lastDrop = 0;
-    const say = (type, more) => field.events.push({ type, ...more });
+    let me: Me = { x: START.x, y: 0, z: START.z }, run = null, lastDrop = 0;
+    const say = (type, more?) => field.events.push({ type, ...more });
+    // 적의 눈을 가리는 것: 나무와 바위, 구역 끝의 비탈, 깨어 있는 조각(io.hide)
+    const hill = (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2); for (let i = 1; i < n; i++) { const t = i / n, x = mix(ax, bx, t), z = mix(az, bz, t); if (edge(x, z) > 0 && groundY(x, z) > mix(ay, by, t)) return true; } return false; };
+    const sense = E.createSense({ seed: 1, cover: E.createCover({ rounds: solids().list }), wall: (...a) => hill(...a) || !!field.io.hide && field.io.hide(...a) });
+    field.sense = sense;
     const turn = (f, act) => { f.act = act; f.t = 0; };
     const awake = (f) => f.act !== 'idle' && f.act !== 'back';
     const R = Math.random;
 
     // 빈 무리를 채운다. 마을에 있을 때와 쓰러졌다 일어날 때 부른다
-    function fill(r, wait) {
+    function fill(r, wait?) {
       run = r;
       for (const p of field.packs) {
         if (p.foes.length || p.gone > 0 && p.gone < (wait || 0)) continue;
         p.gone = 0;
         p.kinds.forEach((kind, k) => {
           const a = k * TAU / p.kinds.length + p.i, l = p.boss ? 0 : 2 + k * 0.4, s = slide(p.x + Math.sin(a) * l, p.z + Math.cos(a) * l, KINDS[kind].radius), f = run.place(kind, s.x, s.z);
-          Object.assign(f, { act: 'idle', pack: p.i, hx: s.x, hz: s.z, face: p.boss ? Math.PI : a * 2.3, wander: 1 + k * 1.7, tx: s.x, tz: s.z, burn: 0, wet: 0, blind: 0, daze: 0, max: KINDS[kind].hp, side: k % 2 ? 1 : -1, n: 0, rage: false }); p.foes.push(f);
+          Object.assign(f, { act: 'idle', pack: p.i, hx: s.x, hz: s.z, face: p.boss ? Math.PI : a * 2.3, wander: 1 + k * 1.7, tx: s.x, tz: s.z, burn: 0, wet: 0, blind: 0, daze: 0, max: KINDS[kind].hp, side: k % 2 ? 1 : -1, n: 0, rage: false }); p.foes.push(f); sense.add(f, { pack: p.i, home: { x: s.x, z: s.z } });
           if (p.boss) field.boss = f;
         });
       }
     }
-    function step(dt, r, at) {
+    function step(dt: number, r, at: Me) {
       run = r; me = at; field.time += dt;
       field.safe = Math.max(0, field.safe - dt); field.hurtRest = Math.max(0, field.hurtRest - dt);
       for (const p of field.packs) { p.foes = p.foes.filter(f => !f.dead); if (!p.foes.length) p.gone += dt; }
@@ -228,15 +260,27 @@
         if ((field.down -= dt) > 0) return;
         field.phase = 'play'; field.hp = HERO.hp; field.hurtRest = 1.5; field.shots.length = 0; field.calm = 9;
         for (const p of field.packs) for (const f of p.foes) { f.x = f.hx; f.z = f.hz; f.hp = f.max; f.burn = f.wet = f.blind = f.daze = 0; f.rage = false; turn(f, 'idle'); }
-        fill(run); say('wake'); return;
+        sense.calm(); fill(run); say('wake'); return;
       }
       const home = Math.hypot(me.x - VILLAGE.x, me.z - VILLAGE.z) < VILLAGE.r;
       if (home !== field.inVillage) { field.inVillage = home; say(home ? 'home' : 'out'); }
       if (home) fill(run, 25);
       const fight = field.packs.some(p => p.foes.some(awake)); field.calm = fight ? 0 : field.calm + dt;
       if (home) field.hp = Math.min(HERO.hp, field.hp + HERO.home * dt); else if (field.calm > HERO.calm) field.hp = Math.min(HERO.hp, field.hp + HERO.heal * dt);
-      stepShots(dt); stepDrops(dt);
+      stepShots(dt); warnShots(); stepDrops(dt);
+      field.hidden = me.y < 0.6 && grassIn(me.x, me.z) > 0; listen();
+      sense.update(dt, { x: me.x, y: me.y, z: me.z, gait: field.dash > 0 ? 'run' : me.gait, grass: field.hidden, away: field.phase !== 'play' || field.inVillage }, me.eye); listen();
     }
+    // 눈과 귀의 소식을 움직임으로 옮긴다. 알아챈 적은 놀라는 동작부터 하고, 놓쳤다가 다시 찾은 적은 바로 쫓는다
+    function listen() {
+      for (const e of sense.events.splice(0)) {
+        const { type, ...more } = e, f = more.foe as any; if (type === 'warn') { const w = more.key as any; if (w.warned) continue; w.warned = true; } // 휘어 오는 포자는 지나쳤다가 다시 다가온다. 소리는 한 번만 낸다
+        if (type !== 'alert') { say(type === 'lose' ? 'miss' : type, more); continue; }
+        if (f.act !== 'idle' && f.act !== 'back') continue; if ((sense.of(f) as Mind).hunt) { turn(f, 'chase'); say('refind', more); } else { turn(f, 'notice'); say('notice', more); }
+      }
+    }
+    // 소리가 났다. kind: 'walk' | 'run' | 'crash' 또는 들리는 거리(m)
+    function noiseAt(x: number, z: number, kind) { sense.noise(x, z, kind); }
     // 주인공의 시간: 세계가 느려져도 그대로 흐른다. 맞지 않는 시간(safe)만은 적과 함께 느려진다
     function tick(dt) { for (const k of ['dash', 'dodgeRest', 'slow', 'slowRest']) field[k] = Math.max(0, field[k] - dt); }
     function manaRate() { return field.inVillage ? MANA.home : field.calm > 1.5 ? MANA.calm : MANA.fight; }
@@ -250,10 +294,8 @@
     }
     // 주문에 밀려날 때 본편 규칙이 부른다
     function move(f, dx, dy, dz) { f.y += dy; shift(f, dx, dz); }
-    function knocked(f) { if (awake(f) && f.act !== 'stun') turn(f, 'rest'); }
+    function knocked(f) { if (awake(f) && f.act !== 'stun') { turn(f, 'rest'); sense.cancel(f.swing); } }
     const toMe = (f) => Math.hypot(me.x - f.x, me.z - f.z);
-    function notice(f, delay) { if (f.act !== 'idle' && f.act !== 'back') return; turn(f, 'notice'); f.t = -(delay || 0); if (!delay) say('notice', { foe: f }); f.late = !!delay; }
-    function alarm(f) { for (const o of field.packs[f.pack].foes) if (!o.dead && o.act === 'idle') notice(o, o === f ? 0 : 0.15 + 0.2 * (o.id % 3)); }
     function face(f, x, z, rate, dt) { const a = Math.atan2(x - f.x, z - f.z); let d = a - f.face; d = Math.atan2(Math.sin(d), Math.cos(d)); f.face += clamp(d, -rate * dt, rate * dt); return Math.abs(d); }
     function walk(f, x, z, speed, dt) { const dx = x - f.x, dz = z - f.z, l = Math.hypot(dx, dz) || 1; let s = speed * slow(f); const vx = dx / l * s, vz = dz / l * s; let ox = 0, oz = 0; for (const p of field.packs[f.pack].foes) { if (p === f) continue; const ex = f.x - p.x, ez = f.z - p.z, e = Math.hypot(ex, ez), m = KINDS[f.kind].radius + KINDS[p.kind].radius + 0.25; if (e < m && e > 0.01) { ox += ex / e * (m - e) * 4; oz += ez / e * (m - e) * 4; } } f.vx = vx; f.vz = vz; return shift(f, (vx + ox) * dt, (vz + oz) * dt); }
     function slow(f) { let s = f.wet > 0 ? WET : 1; for (const z of run ? run.zones : []) if (Math.hypot(f.x - z.x, f.z - z.z) < z.r + KINDS[f.kind].radius) s = Math.min(s, z.slow); return s; }
@@ -264,30 +306,47 @@
 
     /* --- 판단. 본편 규칙이 적마다 매 프레임 부른다 --- */
     function mind(f, dt) {
-      const k = KINDS[f.kind], d = toMe(f), away = Math.hypot(f.x - f.hx, f.z - f.hz); f.vx = f.vz = 0;
+      const k = KINDS[f.kind], m = sense.of(f) as Mind, d = toMe(f), away = Math.hypot(f.x - f.hx, f.z - f.hz); f.vx = f.vz = 0;
       if (f.burn > 0) { f.burn -= dt; f.tick = (f.tick || 0) + dt; if (f.tick > 0.5) { f.tick = 0; run.wound(f, BURN * 0.5, 'burn', 0, 0, 0); if (f.dead) return; } }
       f.wet = Math.max(0, f.wet - dt); f.blind = Math.max(0, f.blind - dt);
       if (f.daze > 0 && f.act !== 'stun') { f.daze -= dt; f.t -= dt; return; }
-      if (field.phase !== 'play' && awake(f)) { turn(f, 'back'); say('lose', { foe: f }); }
+      if (field.phase !== 'play' && awake(f)) { turn(f, 'back'); sense.giveUp(f); say('lose', { foe: f }); }
       if (f.act === 'idle') {
-        if (d < k.sight && field.phase === 'play' && !field.inVillage) { alarm(f); return; }
-        if (k === KINDS.giant) return;
+        if (f.hp < f.max && (m.state === 'calm' || m.state === 'back')) f.hp = Math.min(f.max, f.hp + f.max * 0.25 * dt); // 다 잊고 나면 아문다
+        if (m.go) { face(f, m.go.x, m.go.z, 5, dt); walk(f, m.go.x, m.go.z, k.speed * (m.state === 'back' ? 1.25 : m.hunt ? 0.9 : 0.6), dt); return; } // 찾아 나섰거나 돌아간다
+        if (m.look) { face(f, m.look.x, m.look.z, 5, dt); return; } // 돌아보거나 의심한다
+        if (k === KINDS.giant) { face(f, f.hx, f.hz - 9, 1, dt); return; }
         if ((f.wander -= dt) <= 0) { f.wander = 2.5 + R() * 3.5; const a = R() * TAU, l = R() * 4.5; f.tx = f.hx + Math.sin(a) * l; f.tz = f.hz + Math.cos(a) * l; }
         if (Math.hypot(f.tx - f.x, f.tz - f.z) > 0.5) { face(f, f.tx, f.tz, 3, dt); if (walk(f, f.tx, f.tz, k.speed * 0.28, dt)) f.tx = f.x, f.tz = f.z; }
         return;
       }
-      if (f.act === 'notice') { face(f, me.x, me.z, 9, dt); if (f.late && f.t >= 0) { f.late = false; say('notice', { foe: f }); } if (f.t >= k.notice) { turn(f, 'chase'); say('engage', { foe: f }); } return; }
+      if (f.act === 'notice') { face(f, m.spot.x, m.spot.z, 9, dt); if (f.t >= k.notice) { turn(f, 'chase'); say('engage', { foe: f }); } return; }
       if (f.act === 'back') {
         f.hp = Math.min(f.max, f.hp + f.max * 0.25 * dt); face(f, f.hx, f.hz, 6, dt);
         if (away < 1.2 || f.t > 14) { f.x = f.hx; f.z = f.hz; f.hp = f.max; f.rage = false; turn(f, 'idle'); } else walk(f, f.hx, f.hz, k.speed * 1.25, dt);
         return;
       }
-      if ((away > LEASH || Math.hypot(me.x - f.hx, me.z - f.hz) > LOSE || field.inVillage) && (f.act === 'chase' || f.act === 'rest')) { for (const o of field.packs[f.pack].foes) if (awake(o) && (o.act === 'chase' || o.act === 'rest' || o.act === 'notice')) { turn(o, 'back'); say('lose', { foe: o }); } return; }
+      if ((away > LEASH || Math.hypot(me.x - f.hx, me.z - f.hz) > LOSE || field.inVillage) && (f.act === 'chase' || f.act === 'rest')) { for (const o of field.packs[f.pack].foes) if (awake(o) && (o.act === 'chase' || o.act === 'rest' || o.act === 'notice')) { turn(o, 'back'); sense.giveUp(o); say('lose', { foe: o }); } return; }
+      if (m.state !== 'alert' && (f.act === 'chase' || f.act === 'rest')) { turn(f, 'idle'); return; } // 놓쳤다. 마지막으로 본 자리를 찾아간다
+      // 거인은 싸우는 동안 놓치지 않는다. 선돌 뒤에 숨어 돌진을 끌어들이는 싸움이기 때문이다. 다른 적은 못 보면 마지막으로 본 자리로 간다
+      if (k === KINDS.giant) sense.hit(f, me); else if (!m.sees && f.act === 'chase') { face(f, m.spot.x, m.spot.z, 5, dt); walk(f, m.spot.x, m.spot.z, k.speed, dt); return; }
       if (f.act === 'stun') { if (f.t >= f.stun) turn(f, 'chase'); return; }
-      MIND[f.kind](f, k, d, dt); if (f.act !== 'dash' && f.act !== 'leap' && f.act !== 'stun') apart(f);
+      MIND[f.kind](f, k, d, dt); aimed(f); if (f.act !== 'dash' && f.act !== 'leap' && f.act !== 'stun') apart(f);
     }
     // swing: 준비 동작 하나에서 나온 공격. 몸, 던진 것, 퍼지는 물결이 함께 가리킨다
-    const wind = (f, more) => { turn(f, 'windup'); f.swing = { missed: false }; Object.assign(f, more); say('windup', { foe: f }); };
+    /* 이 공격이 빨라야 언제 닿는가(초). 준비가 남은 시간 + 닿는 거리까지 달려드는 시간. 주인공이 마주 달려와도 늦지 않게 조금 이르게 잡는다.
+       준비하는 동안과 달려드는 동안 매 프레임 다시 센다. 처음 한 번만 세면 그 사이 움직인 만큼 화살표가 늦는다 */
+    const MEET = 6, EARLY = 0.04, SOON = 0.12; // SOON보다 작게 적으면 닿기 전에 잊히고, 다음 프레임에 새 공격으로 두 번 알린다
+    function due(f) {
+      const k = KINDS[f.kind], d = toMe(f), rush = (gap, v) => Math.max(0, d - gap) / (v + MEET), quick = f.rage ? 0.78 : 1, left = f.act === 'windup' ? Math.max(0, k.windup * quick * (f.move === 'throw' ? 1.1 : 1) - f.t) : 0;
+      return Math.max(SOON, left - EARLY + (f.kind === 'fox' ? rush(k.reach, k.leap / k.air) : f.kind === 'horn' ? rush(k.reach + BODY.r, k.dash) : f.kind === 'spore' ? rush(0.55 + BODY.r, k.shot) : f.move === 'slam' ? 0 : f.move === 'throw' ? 0.95 : rush(k.radius + BODY.r + 0.7, k.dash)));
+    }
+    const wind = (f, more?) => { turn(f, 'windup'); f.swing = { missed: false }; f.move = undefined; Object.assign(f, more); f.t = -sense.attack({ key: f.swing, foe: f, in: due(f) }); say('windup', { foe: f }); };
+    // 매 프레임: 준비하는 동안 화면 밖이면 0.5초를 채울 만큼 늦춘다. 달려들기 시작하면 늦추지 못하고 알리기만 한다. 물었거나 지나쳤으면 그친다
+    function aimed(f) {
+      if (f.act === 'windup') { f.t -= sense.attack({ key: f.swing, foe: f, in: due(f) }); return; } if (f.act !== 'dash' && f.act !== 'leap') return;
+      if (f.bit || missed(f) || (me.x - f.x) * Math.sin(f.face) + (me.z - f.z) * Math.cos(f.face) < 0) sense.cancel(f.swing); else sense.attack({ key: f.swing, foe: f, in: due(f), sent: true });
+    }
     const stun = (f, s, by) => { turn(f, 'stun'); f.stun = s; f.daze = 0; say('stun', { foe: f, by }); };
     const missed = (o) => !!(o && o.swing && o.swing.missed); // 딱 맞춰 피한 공격이다: 맞지 않고, 더 따라오지도 않는다
     // 딱 맞춰 피한 돌진은 주인공을 뚫지 않고 피한 쪽의 반대편으로 스쳐 지나간다. 이미 비켜 있으면 곧게 간다
@@ -328,14 +387,14 @@
           if (missed(f)) brush(f, dt); else face(f, me.x, me.z, 0.55, dt); const v = k.dash * slow(f) * Math.min(1, 0.5 + f.t * 4), bump = shift(f, Math.sin(f.face) * v * dt, Math.cos(f.face) * v * dt); f.vx = Math.sin(f.face) * v; f.vz = Math.cos(f.face) * v;
           if (!f.bit && toMe(f) < k.reach + BODY.r && me.y - f.y < 1.3) { f.bit = true; hurt(k.damage, k.name, f); }
           if (bump && f.t > 0.12) { if (field.io.smash) field.io.smash(f.x + Math.sin(f.face) * 0.9, 0.8, f.z + Math.cos(f.face) * 0.9, 1.1, 60, 7); say('ram', { foe: f, x: f.x, z: f.z }); stun(f, k.stun, bump); } else if (f.t >= k.run) turn(f, 'rest');
-        } else if (f.t >= k.rest) turn(f, 'chase');
+        } else { const m = sense.of(f) as Mind; face(f, m.spot.x, m.spot.z, 4, dt); if (f.t >= k.rest) turn(f, 'chase'); }
       },
       // 떠돌이 홀씨: 거리를 두고 떠다니며 느린 포자를 쏜다. 다가가면 뒤로 물러난다
       spore(f, k, d, dt) {
         face(f, me.x, me.z, 5, dt);
         if (f.act === 'chase') {
           const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side * 0.35, want = d < k.near ? k.far : d > k.far ? k.near + 2 : d; if (walk(f, me.x + Math.sin(a) * want, me.z + Math.cos(a) * want, d < k.near ? k.speed * 1.5 : k.speed, dt)) f.side = -f.side;
-          if (d < k.far + 4 && f.t > 0.9 + 0.5 * (f.id % 3) && !lost(f)) wind(f);
+          if (d < k.far + 4 && f.t > 0.9 + 0.5 * (f.id % 3) && !lost(f) && sense.mayShoot(f)) wind(f);
         } else if (f.act === 'windup') { if (f.t >= k.windup) { const y = 1.5, l = d || 1, v = k.shot, t = l / v; field.shots.push({ kind: 'spore', x: f.x, y, z: f.z, vx: (me.x - f.x) / t, vy: (me.y + 1.1 - y) / t, vz: (me.z - f.z) / t, r: 0.55, damage: k.damage, life: 3.2, who: k.name, turn: 0.9, swing: f.swing }); say('shoot', { foe: f }); turn(f, 'rest'); } }
         else { const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side; walk(f, me.x + Math.sin(a) * 11, me.z + Math.cos(a) * 11, k.speed * 0.6, dt); if (f.t >= k.rest) { f.side = R() < 0.5 ? 1 : -1; turn(f, 'chase'); } }
       },
@@ -346,7 +405,7 @@
         if (f.act === 'chase') {
           const off = face(f, me.x, me.z, 2.4, dt); if (d > 5) walk(f, me.x, me.z, k.speed * (f.rage ? 1.35 : 1), dt);
           if (f.t < 0.5 || off > 0.5 || lost(f)) return; f.n++;
-          if (f.n % 3 === 0 && d > 5) wind(f, { move: 'charge', len: k.dash * k.run }); else if (d < 7.5) wind(f, { move: 'slam', ax: f.x + Math.sin(f.face) * 2.6, az: f.z + Math.cos(f.face) * 2.6 }); else if (d < 26) wind(f, { move: 'throw', ax: me.x, az: me.z }); else f.n--;
+          if ((f.n % 3 === 0 || d >= 7.5 && !sense.onScreen(f.x, 4, f.z)) && d > 5) wind(f, { move: 'charge', len: k.dash * k.run }); else if (d < 7.5) wind(f, { move: 'slam', ax: f.x + Math.sin(f.face) * 2.6, az: f.z + Math.cos(f.face) * 2.6 }); else if (d < 26) wind(f, { move: 'throw', ax: me.x, az: me.z }); else f.n--;
         } else if (f.act === 'windup') {
           const full = k.windup * quick * (f.move === 'throw' ? 1.1 : 1);
           if (f.move === 'charge' && f.t < full * 0.7) face(f, me.x, me.z, 1.9, dt); if (f.move === 'throw' && f.t < full * 0.8) { face(f, me.x, me.z, 3, dt); f.ax = me.x; f.az = me.z; }
@@ -362,12 +421,22 @@
             const a = ram && Math.hypot(ram.x - f.x, ram.z - f.z) < 3.4 ? Math.atan2(ram.x - f.x, ram.z - f.z) : f.face, stone = field.io.topple ? field.io.topple(f.x + Math.sin(a) * 1.6, f.z + Math.cos(a) * 1.6, Math.sin(a), Math.cos(a)) : false; say('ram', { foe: f, x: f.x + Math.sin(f.face) * 1.8, z: f.z + Math.cos(f.face) * 1.8, big: true });
             stun(f, stone ? k.stun : k.stun * 0.5, stone ? 'stone' : bump); if (stone) run.wound(f, 70, 'crush', 0, 0, 0);
           } else if (f.t >= k.run) turn(f, 'rest');
-        } else if (f.t >= k.rest * quick) turn(f, 'chase');
+        } else { const m = sense.of(f) as Mind; face(f, m.spot.x, m.spot.z, 2.4, dt); if (f.t >= k.rest * quick) turn(f, 'chase'); }
       },
     };
     function blow(x, z, r, damage, who, f) { if (Math.hypot(me.x - x, me.z - z) < r + BODY.r && me.y < 1.2) hurt(damage, who, f); }
 
     /* --- 날아오는 것 --- */
+    // 날아오는 것도 화면 밖이면 알린다. 한 공격(swing)에서 나온 것은 가장 먼저 닿을 하나로 묶는다
+    function warnShots() {
+      const first = new Map<any, any>();
+      for (const s of field.shots) {
+        const dx = me.x - s.x, dz = me.z - s.z, d = Math.hypot(dx, dz), v = Math.hypot(s.vx || 0, s.vz || 0), key = s.kind === 'ring' ? s : s.swing || s; let left = -1;
+        if (s.kind === 'ring') left = s.hit || d < s.r - 0.3 || d > s.end + 1 ? -1 : Math.max(0, d - s.r) / (s.grow + 6); else if (s.kind === 'rock') left = Math.hypot(me.x - s.tx, me.z - s.tz) < s.boom + 2 ? s.life : -1; else if (dx * s.vx + dz * s.vz > 0) left = Math.max(0, d - s.r - BODY.r) / (v + 3);
+        if (missed(s)) left = -1; const o = first.get(key); if (!o || left >= 0 && (o.left < 0 || left < o.left)) first.set(key, { s, left });
+      }
+      for (const [key, { s, left }] of first) if (left < 0) sense.cancel(key); else sense.attack({ key, foe: undefined, x: s.x, y: s.y || 1, z: s.z, in: Math.max(SOON, left), sent: true });
+    }
     function stepShots(dt) {
       field.shots = field.shots.filter(s => {
         s.life -= dt;
@@ -397,10 +466,10 @@
     /* --- 맞고 맞히기 --- */
     // 적이 맞았다. prop: 마법의 성질 (깔림·불길이면 없음)
     function struck(f, prop) {
-      if (f.act === 'idle' || f.act === 'back' && Math.hypot(f.x - f.hx, f.z - f.hz) < 8) { if (f.act === 'back') turn(f, 'idle'); alarm(f); f.t = Math.max(f.t, KINDS[f.kind].notice * 0.5); }
+      const calm = !awake(f); sense.hit(f, me); listen(); if (calm && f.act === 'notice') f.t = KINDS[f.kind].notice * 0.5;
       const r = REACT[prop]; if (!r) return;
       if (r.burn) { f.burn = Math.max(f.burn, r.burn); f.wet = 0; } if (r.wet) { f.wet = r.wet; f.burn = 0; } if (r.blind) f.blind = r.blind;
-      if (r.daze && KINDS[f.kind].firm !== 0) { f.daze = Math.max(f.daze, r.daze); if (f.act === 'windup' && r.daze > 0.5) turn(f, 'rest'); }
+      if (r.daze && KINDS[f.kind].firm !== 0) { f.daze = Math.max(f.daze, r.daze); if (f.act === 'windup' && r.daze > 0.5) { turn(f, 'rest'); sense.cancel(f.swing); } }
     }
     // 쓰러뜨렸다: 재료를 흘리고 마력을 돌려준다
     function killed(f, cause) {
@@ -408,14 +477,14 @@
       if (f.kind === 'giant') { field.stats.boss++; field.shots.length = 0; say('victory', { foe: f }); }
       return MANA.kill;
     }
-    function hurt(damage, who, from) {
+    function hurt(damage, who, from?) {
       if (field.phase !== 'play' || field.hurtRest > 0 || field.safe > 0 || missed(from)) return false;
       field.hp = Math.max(0, field.hp - damage); field.hurtRest = HERO.hurtRest; field.stats.hits++; field.calm = 0;
       if (field.hp > 0) { say('hurt', { damage, who, from }); return true; }
       field.phase = 'down'; field.down = HERO.down; field.falls++; field.killer = who; field.dash = field.slow = 0; say('down', { who }); return true;
     }
     // 피하기. rich: 블링크를 쓸 마력이 있는가, to(ux, uz): 건너갈 곳을 찾는 함수
-    function dodge(dx, dz, rich, to) {
+    function dodge(dx, dz, rich, to?) {
       const l = Math.hypot(dx, dz); if (!l || field.dodgeRest > 0 || field.phase !== 'play') return null;
       const ux = dx / l, uz = dz / l, K = rich ? BLINK : STEP, all = field.slowRest > 0 ? [] : threats(SLOW.within), by = all[0] || null, out = { kind: rich ? 'blink' : 'step', ux, uz, perfect: !!by, by, to: rich ? to(ux, uz) : null };
       field.safe = K.safe; field.dodgeRest = field.dodgeFull = K.rest; field.stats[rich ? 'blinks' : 'steps']++; if (!rich) { field.dash = STEP.time; field.dashX = ux; field.dashZ = uz; }
@@ -450,6 +519,7 @@
     return field;
   }
 
-  return { CELL, BOUNDS, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
+  return { CELL, BOUNDS, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
     rng, noise, edge, lakeAt, groundY, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
-});
+})();
+export default FieldRules;

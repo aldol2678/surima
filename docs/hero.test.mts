@@ -1,7 +1,12 @@
-'use strict';
-/* 주인공의 규칙(hero-rules.js)과 가져온 움직임(hero-motion.js)을 화면 없이 확인한다: node docs/hero.test.js */
-const assert = require('node:assert'), fs = require('fs'), path = require('path'), H = require('../hero-rules.js');
-const M = (() => { const box = {}; new Function('globalThis', 'window', fs.readFileSync(path.join(__dirname, '../hero-motion.js'), 'utf8')).call(box, box, box); return box.HeroMotion || require('../hero-motion.js').HeroMotion || globalThis.HeroMotion; })();
+/* 주인공의 규칙(hero-rules.js)과 가져온 움직임(hero-motion.js)을 화면 없이 확인한다: node docs/hero.test.mts */
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import H from '../hero-rules.js';
+import F from '../src/field-rules.ts';
+const require = createRequire(import.meta.url);
+const M = (() => { const box: any = {}; new Function('globalThis', 'window', fs.readFileSync(path.join(import.meta.dirname, '../hero-motion.js'), 'utf8')).call(box, box, box); return box.HeroMotion || require('../hero-motion.js').HeroMotion || globalThis.HeroMotion; })();
 let n = 0; const test = (name, f) => { f(); n++; console.log('확인  ' + name); };
 const PORT = [[320, 568], [390, 844], [412, 915]];
 
@@ -20,7 +25,7 @@ test('떨어지는 탄이 겨눈 곳을 지난다: 5~40 m, 위아래 6 m, 60·30
   console.log('      가장 큰 차이 ' + worst.toFixed(4) + ' m');
 });
 test('탄의 빠르기와 떨어지는 정도가 본편과 같다', () => {
-  const s = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), m = s.match(/multiplyScalar\(heavy \? (\d+) : (\d+)\), grav = hop \? 14 : heavy \? (\d+) : ([\d.]+);\s*if \(heavy && !hop\) vel\.y \+= ([\d.]+);/); assert.ok(m, 'FORM.bolt를 찾지 못함');
+  const s = fs.readFileSync(path.join(import.meta.dirname, '../index.html'), 'utf8'), m = s.match(/multiplyScalar\(heavy \? (\d+) : (\d+)\), grav = hop \? 14 : heavy \? (\d+) : ([\d.]+);\s*if \(heavy && !hop\) vel\.y \+= ([\d.]+);/); assert.ok(m, 'FORM.bolt를 찾지 못함');
   assert.deepEqual(m.slice(1).map(Number), [H.FLY.heavy.speed, H.FLY.light.speed, H.FLY.heavy.grav, H.FLY.light.grav, H.FLY.heavy.up]);
 });
 test('닿을 수 없는 곳을 겨눠도 값이 깨지지 않는다', () => { for (const [x, y, z] of [[0, 0, 0], [500, 0, 0], [0, 80, 0], [3, 300, 1], [1e-7, -5, 0]]) for (const k in H.FLY) { const d = H.loft(x, y, z, H.FLY[k]); assert.ok([d.x, d.y, d.z].every(Number.isFinite) && Math.abs(Math.hypot(d.x, d.y, d.z) - 1) < 1e-6, [x, y, z, k].join()); } });
@@ -34,9 +39,9 @@ test('옷 색 여섯. 모르는 이름은 남색으로 돌아간다', () => { as
 test('가져온 움직임과 소리: 빠진 것이 없고 값이 성하다', () => {
   const need = ['idle', 'walk', 'run', 'left', 'right', 'back', 'jump', 'air', 'land', 'gather', 'shoot', 'hit', 'down', 'dodgeF', 'dodgeB', 'dodgeL', 'dodgeR'], b = Buffer.from(M.motion, 'base64'), v = new Int16Array(b.buffer, b.byteOffset, b.length / 2), row = 3 + 4 * Object.keys(M.rig).length;
   for (const k of need) assert.ok(M.clips[k], k); let bad = 0, all = 0; for (const k in M.clips) { const c = M.clips[k]; assert.ok(c.s > 0 && c.n > 1, k); for (let f = 0; f < c.n; f++) for (let i = 0; i < row - 3; i += 4) { const o = (c.at + f) * row + 3 + i, l = Math.hypot(v[o], v[o + 1], v[o + 2], v[o + 3]) / 32767; all++; if (Math.abs(l - 1) > 0.002) bad++; } } assert.equal(bad, 0, bad + ' / ' + all);
-  for (const k of ['step0', 'step1', 'step2', 'step3', 'step4', 'jump', 'dash', 'roll', 'land']) assert.ok(M.sounds[k][1] > 400, k); const size = fs.statSync(path.join(__dirname, '../hero-motion.js')).size; console.log('      hero-motion.js ' + size.toLocaleString('en') + ' B'); assert.ok(size < 100000);
+  for (const k of ['step0', 'step1', 'step2', 'step3', 'step4', 'jump', 'dash', 'roll', 'land']) assert.ok(M.sounds[k][1] > 400, k); const size = fs.statSync(path.join(import.meta.dirname, '../hero-motion.js')).size; console.log('      hero-motion.js ' + size.toLocaleString('en') + ' B'); assert.ok(size < 100000);
 });
 test('가릴 것을 고르는 셈: 막힌 벽은 카메라를 당기고, 가는 나무는 당기지 않는다', () => {
-  const F = require('../field-rules.js'), T = F.TOWER; assert.equal(F.sight(T.x + 20, 2, T.z, T.x + 12, 2, T.z, 0.26), 1); const k = F.sight(T.x + 8, 2, T.z, T.x, 2, T.z, 0.26); assert.ok(k > 0.5 && k < 0.65, '망루 앞 ' + k);
+  const T = F.TOWER; assert.equal(F.sight(T.x + 20, 2, T.z, T.x + 12, 2, T.z, 0.26), 1); const k = F.sight(T.x + 8, 2, T.z, T.x, 2, T.z, 0.26); assert.ok(k > 0.5 && k < 0.65, '망루 앞 ' + k);
 });
 console.log('모두 확인 ' + n + '가지');

@@ -1,7 +1,12 @@
-/* 들판의 단추와 표시: 자리와 테두리의 셈만 한다 (화면이 필요 없다. 시험은 docs/hud.test.js)
+/* 들판의 단추와 표시: 자리와 테두리의 셈만 한다 (화면이 필요 없다. 시험은 docs/hud.test.mts)
    테두리의 모양이 마법의 형태이고, 안의 그림과 색이 속성이다. 알돌이 고른 "테두리로 구분하기" 시안을 따른다 */
-(function (root) {
-  'use strict';
+type Disc = { x: number; y: number; d: number };
+type Box = { x: number; y: number; w: number; h: number };
+export type Layout = {
+  w: number; h: number; left: boolean; wide: boolean; tiny: boolean; cast: Disc; blink: Disc; jump: Disc; slots: Disc[]; joy: Disc; zone: Box; map: Box; boss: Box; under: number;
+  top: { stat: Box; goods: Box; pause: Box; name: Box; tight: boolean }; act: { x: number; y: number; at: string }; tag: { x: number; y: number; up: number; at: string }; say: { x: number; y: number; w: number };
+};
+const HudRules = (() => {
   const DOT = 1.5, PAD = 5; // 도트 하나의 크기(px), 단추 둘레에 남기는 도트 수 (그림자와 고른 테의 빛)
   const SIZE = { cast: 76, blink: 56, jump: 52, slot: 48, pause: 44, row: 44 };
   /* ---------------- 테두리 모양. 단추의 반지름을 1로 본 자리(x 오른쪽, y 아래)가 안쪽인가 ---------------- */
@@ -61,14 +66,14 @@
   // 시전 단추 둘레의 자리: [도, 반지름]. 각은 오른쪽이 0, 위가 90
   const polar = (c, deg, r) => ({ x: Math.round(c.x + Math.cos(deg * Math.PI / 180) * r), y: Math.round(c.y - Math.sin(deg * Math.PI / 180) * r) });
   const ARC = [184.5, 160, 134.5, 110, 86]; // 마법 1~4, 가르기
-  function layout(w, h, safe, o) {
+  function layout(w: number, h: number, safe?: { t?: number; r?: number; b?: number; l?: number }, o?: { left?: boolean }): Layout {
     const S = { t: 0, r: 0, b: 0, l: 0, ...(safe || {}) }, left = !!(o && o.left), wide = w > h, tiny = w <= 339 || h <= 340, gap = tiny ? 9 : 11, sl = left ? S.r : S.l, sr = left ? S.l : S.r;
     const lift = wide ? 12 : tiny ? 10 : h < 760 ? 14 : 20, side = wide ? 14 : 12, C = { x: w - sr - side - SIZE.cast / 2, y: h - S.b - lift - SIZE.cast / 2 }, R = tiny ? 136 : 140, disc = (p, d) => ({ x: p.x, y: p.y, d });
-    const L = { w, h, left, wide, tiny, cast: disc(C, SIZE.cast), blink: disc(polar(C, 190, SIZE.cast / 2 + SIZE.blink / 2 + gap), SIZE.blink), jump: disc(polar(C, 90, SIZE.cast / 2 + SIZE.jump / 2 + gap), SIZE.jump), slots: ARC.map(a => disc(polar(C, a, R), SIZE.slot)) };
+    const L = { w, h, left, wide, tiny, cast: disc(C, SIZE.cast), blink: disc(polar(C, 190, SIZE.cast / 2 + SIZE.blink / 2 + gap), SIZE.blink), jump: disc(polar(C, 90, SIZE.cast / 2 + SIZE.jump / 2 + gap), SIZE.jump), slots: ARC.map(a => disc(polar(C, a, R), SIZE.slot)) } as Layout;
     const arcLeft = L.slots[0].x - SIZE.slot / 2, arcTop = L.slots[4].y - SIZE.slot / 2, want = wide ? (h <= 340 ? 96 : 108) : 120, room = arcLeft - 10 - sl, m = Math.max(4, Math.min(14, room - 96)), joy = Math.max(96, Math.min(want, room - m));
     L.joy = disc({ x: sl + m + joy / 2, y: h - S.b - (wide ? 16 : lift + 8) - joy / 2 }, joy);
-    /* 윗줄: 한 줄 44px. 왼쪽 위 그 아래는 다음 단계의 미니맵 자리로 비워 둔다 */
-    const top = S.t + 8, H = SIZE.row, pause = { x: w - S.r - 8 - SIZE.pause, y: top, w: SIZE.pause, h: H }, tight = !wide || w < 640, goods = { w: tight ? 76 : 172, h: H, y: top }; goods.x = pause.x - 6 - goods.w; const stat = { x: S.l + 8, y: top, w: wide ? Math.min(210, w * 0.28 | 0) : w <= 339 ? 112 : w <= 375 ? 126 : 146, h: H };
+    /* 윗줄: 한 줄 44px. 왼쪽 위 그 아래가 미니맵 자리다 (minimap-view.ts) */
+    const top = S.t + 8, H = SIZE.row, pause = { x: w - S.r - 8 - SIZE.pause, y: top, w: SIZE.pause, h: H }, tight = !wide || w < 640, goods = { w: tight ? 76 : 172, h: H, y: top } as Box; goods.x = pause.x - 6 - goods.w; const stat = { x: S.l + 8, y: top, w: wide ? Math.min(210, w * 0.28 | 0) : w <= 339 ? 112 : w <= 375 ? 126 : 146, h: H };
     const gapL = stat.x + stat.w + 6, gapR = goods.x - 6, nameW = Math.min(wide ? 132 : 116, gapR - gapL); L.top = { stat, goods, pause, tight, name: { x: gapR - nameW, y: top, w: nameW, h: H } };
     const map = wide ? 104 : 88, under = top + H + 8; L.map = { x: S.l + 8, y: under, w: map, h: map };
     /* 엄지가 닿은 곳이 조이스틱의 가운데가 되는 자리 */
@@ -87,6 +92,6 @@
     } else L.boss = { x: seat, w: w - S.r - 8 - seat, y: under, h: 44 }; if (!wide && L.map.x > w / 2) { L.boss.x = S.l + 8; L.boss.w = L.map.x - 16 - S.l; }
     L.under = top + H; L.say = wide ? { x: Math.round(L.boss.x + L.boss.w / 2), y: under, w: L.boss.w } : { x: Math.round(w / 2), y: under + map + 10, w: w - 24 }; return L; // 가로에서 알림은 우두머리 체력 자리를 잠깐 덮는다. 더 내려오면 조준점을 가린다
   }
-  const api = { DOT, PAD, SIZE, SHAPE, GLYPH, DIGIT, ART, ARC, dots, plate, turn, layout };
-  root.HudRules = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+  return { DOT, PAD, SIZE, SHAPE, GLYPH, DIGIT, ART, ARC, dots, plate, turn, layout };
+})();
+export default HudRules;

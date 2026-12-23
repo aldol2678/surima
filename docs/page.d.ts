@@ -1,0 +1,7 @@
+/* 실제 페이지를 여는 시험(docs/*.e2e.mts)이 페이지 안에서 쓰는 이름. 본체의 것은 src/globals.d.ts에 있고, 여기에는 그 밖의 본체 이름과 시험 도구를 적는다.
+   __로 시작하는 것은 docs/invasion.bot.js가, 나머지 짧은 이름은 시험마다 처음에 window에 놓는다 */
+declare const FieldRules: any, canvas: any, enterField: any, enterDungeon: any, startInvasion: any, closeShop: any, startOverlay: HTMLElement, pauseOverlay: HTMLElement, pressReset: any, release: any, stepPlayer: any, HUD: any;
+declare let locked: boolean, touchJump: boolean;
+declare const __T: any, __seed: any, __frame: any, __draw: any;
+declare const F: any, V: any, at: any, only: any, aim: any, shoot: any, tank: any, onlyFoe: any, stuck: any, ways: any, ready: any, front: any;
+interface Window { [key: string]: any }

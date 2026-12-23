@@ -90,8 +90,8 @@ PLAN_ACTION.md와 다른 것 하나: 땅에 놓는 마법을 겨눌 때 카메�
 | `hero-rules.js` | 화면별 카메라 자리, 떨어지는 탄의 각도, 걸음 섞기, 옷 색. 화면 없이 돈다 |
 | `hero-view.js` | 모형, 자세 섞기, 팔과 옷자락, 카메라, 가져온 소리 풀기 |
 | `hero-motion.js` | 가져온 움직임과 소리. `docs/hero/import.js`가 만든다 |
-| `field-view.js` | 겨눈 곳 찾기, 쏘기, 가린 것 비치기, 들판에 이어 붙이기 |
-| `field-land.js` | 주인공의 셰이더와 그림자, 비쳐 보이는 셰이더 |
+| `src/field-view.ts` | 겨눈 곳 찾기, 쏘기, 가린 것 비치기, 들판에 이어 붙이기 |
+| `src/field-land.ts` | 주인공의 셰이더와 그림자, 비쳐 보이는 셰이더 |
 
 - 물리 코어(Rust)는 바꾸지 않았다. `house.wasm`은 `field-hunt`와 같다.
 - 들판에 들어가기 전에는 주인공을 만들지 않는다.

@@ -1070,7 +1070,7 @@
     scene.background.copy(out.bg); scene.fog.color.copy(out.fog[0]); scene.fog.near = out.fog[1]; scene.fog.far = out.fog[2]; hemi.intensity = out.hemi; sun.intensity = out.sun; for (const o of out.shaft) o.visible = true; wand.remove(set.staff); crystal.remove(set.gem); crystalMat.visible = true; wand.visible = true;
     view.on = false; room = null; out = null; fovNow = 0; applyViewport(); shadowDirty = true; preStartDirty = true;
   };
-  // 필드가 함께 쓰는 도구 (field-view.js)
+  // 필드가 함께 쓰는 도구 (field-view.ts)
   view.kit = { Geo, C, U, jit, blend, batch, inst, gemMesh, staffShape, fxReady, stand, meshes: () => [sh.m, dec.m, glo.m], effects, staffLight, holdStaff, zoom, shard, now, mark, put, glow, puff, light, some, fr, RND, rgbOf, pal, around, dust, chips,
     hiss, tone, bell, step, growl, buzz, snd, bus: () => bus, ui: () => { if (!ui) makeUi(); return ui; }, titleText, width, fade, say, stepSay(dt) { if (sayT > 0 && (sayT -= dt) <= 0) ui.say.classList.remove('on'); }, store, seed(n) { sd = n; }, rnd, rr, mix, clamp, ease, updateCap: updatePointSizeCapHere, hushHum() { if (hum) { try { hum.o.stop(); } catch (e) {} hum = null; } }, resetFov() { fovNow = 0; } };
   for (const k of ['hold', 'dim', 'kick', 'quake', 'gather']) Object.defineProperty(view.kit, k, { get: () => ({ hold, dim, kick, quake, gather })[k], set: (v) => { if (k === 'hold') hold = v; else if (k === 'dim') dim = v; else if (k === 'kick') kick = v; else if (k === 'quake') quake = v; else gather = v; } });
