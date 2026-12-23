@@ -57,3 +57,12 @@ node docs/<이름>.e2e.js    또는  node docs/<이름>.e2e.mts     # index.html
 ```
 
 `unsupported.e2e.js`는 다른 e2e와 함께 돌리지 않고 따로 돌린다.
+
+### 저절로 도는 시험 (GitHub Actions)
+
+| 파일 | 언제 | 무엇 |
+| --- | --- | --- |
+| `.github/workflows/quick.yml` | PR에 올릴 때마다 | 타입 검사, Rust 시험, 원본과 `index.html`이 같은지, 단위 시험 |
+| `.github/workflows/full.yml` | 하루 한 번(한국 시각 새벽 3시 43분), 손으로 실행할 때, PR에 `full-test` 라벨을 붙일 때 | 화면 시험(`docs/*.e2e.*`) 전부. 시험 파일마다 따로 돈다 |
+
+하루 한 번과 손으로 실행하기는 `full.yml`이 기본 브랜치(`main`)에 있어야 된다. 그 전에는 라벨을 쓴다. 다시 돌리려면 라벨을 뗐다 붙인다.
