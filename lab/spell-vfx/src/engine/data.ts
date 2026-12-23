@@ -29,7 +29,7 @@ export const RAMPS = {
   leaf: { c: ['#24481a', '#457a24', '#86b034', '#c6c848', '#efdc72'], a: [1, 1, 1, 1, 1], lit: 0.9, hot: 2 },
   dust: { c: ['#3a291a', '#62472c', '#8f6a42', '#b58c5a', '#dcbb88'], a: [0.84, 0.84, 0.82, 0.8, 0.78], lit: 0.95, hot: 2 },
   spark: { c: ['#a81c04', '#ff5a10', '#ff9a2a', '#ffcb5c', '#fff0b8'], a: [0.6, 0.5, 0.4, 0.35, 0.3], lit: 0, hot: 0 },
-  volt: { c: ['#8a3206', '#ff9a22', '#ffd257', '#fff0a4', '#fffbe0'], a: [0.4, 0.4, 0.35, 0.3, 0.3], lit: 0, hot: 0 },
+  volt: { c: ['#0f5a4a', '#2fae86', '#8df0b4', '#e2ffe0', '#ffffff'], a: [0.9, 0.85, 0.8, 0.8, 0.8], lit: 0, hot: 0 },
   cut: { c: ['#241a3e', '#5c449c', '#a68be6', '#dccffc', '#fbf7ff'], a: [0.5, 0.5, 0.5, 0.55, 0.6], lit: 0, hot: 0 },
   ash: { c: ['#4a1408', '#8e2a0a', '#5a4a44', '#7d6d66', '#a09088'], a: [0.8, 0.8, 0.8, 0.8, 0.8], lit: 0.7, hot: 2 },
 } satisfies Record<string, Ramp>;
@@ -133,17 +133,17 @@ export const ELEMENTS: Record<Prop, Element> = {
     skin: { row: 'earth', row2: 'dust', two: 0.35, cut: 0.34, streak: 0.4, crust: 0, soft: 0.2, flow: 1, heat: 0.8 },
     gather: { art: 'cube', row: 'stone', art2: 'rock', row2: 'earth', rise: true },
     shed: [
-      { at: 'body', art: 'smoke', row: 'dust', n: 16, v: [0, 0.3], size: [0.25, 0.42], grow: 1.9, life: [0.3, 0.65], drag: 2, alpha: 0.6, heat: [0.8, 0.5] },
-      { at: 'body', art: 'cube', row: 'earth', n: 18, v: [0.2, 0.8], size: [0.09, 0.22], life: [0.5, 0.9], g: -14, heat: [0.7, 0.4] },
+      { at: 'body', art: 'smoke', row: 'dust', n: 13, v: [0, 0.3], size: [0.25, 0.42], grow: 1.8, life: [0.25, 0.55], drag: 2, alpha: 0.7, heat: [0.5, 0.15] },
+      { at: 'body', art: 'cube', row: 'stone', n: 18, v: [0.2, 0.8], size: [0.12, 0.27], life: [0.5, 0.9], g: -14, heat: [0.7, 0.4] },
     ],
     hit: [
       { at: 'low', art: 'smoke', row: 'dust', n: 14, v: [0.8, 1.3], size: [0.65, 1.1], grow: 1.9, life: [0.6, 1.3], drag: 4.2, alpha: 0.72, heat: [0.85, 0.45] },
       { at: 'core', art: 'smoke', row: 'dust', n: 9, v: [0.4, 0.9], size: [0.55, 0.9], grow: 1.5, life: [0.22, 0.4], drag: 4, alpha: 0.95, heat: [1.05, 0.7] },
       { at: 'body', art: 'smoke', row: 'dust', n: 9, v: [0.4, 0.9], size: [0.8, 1.25], grow: 1.6, life: [0.6, 1.2], g: -0.6, drag: 4, alpha: 0.78, heat: [0.75, 0.4], lift: 0.4 },
-      { at: 'up', art: 'cube', row: 'stone', n: 24, v: [0.7, 1.5], size: [0.2, 0.62], life: [1.3, 2.2], g: -17, heat: [0.75, 0.55] },
+      { at: 'up', art: 'cube', row: 'stone', n: 24, v: [0.7, 1.5], size: [0.2, 0.62], life: [1.3, 2.2], g: -17, heat: [0.95, 0.7] },
       { at: 'up', art: 'cube', row: 'earth', n: 24, v: [0.5, 1.6], size: [0.1, 0.32], life: [1, 1.8], g: -17, heat: [0.7, 0.4] },
       { at: 'body', art: 'rock', row: 'stone', n: 12, v: [0.7, 1.4], size: [0.16, 0.34], life: [0.6, 1.1], g: -16, heat: [0.9, 0.7], lift: 0.6 },
-      { at: 'root', art: 'cube', row: 'stone', n: 9, size: [0.34, 0.62], life: [6, 7.5], heat: [0.72, 0.6], tall: 2.3, wait: [0, 0.09] },
+      { at: 'root', art: 'cube', row: 'stone', n: 9, size: [0.34, 0.62], life: [6, 7.5], heat: [0.95, 0.75], tall: 2.3, wait: [0, 0.09] },
     ],
     linger: [
       { at: 'low', art: 'smoke', row: 'dust', n: 1, rate: 4, for: 1.6, v: [0, 0.12], size: [0.5, 0.8], grow: 1.8, life: [0.9, 1.6], g: 0.2, drag: 1.4, alpha: 0.32, heat: [0.8, 0.6] },
@@ -171,24 +171,26 @@ export const ELEMENTS: Record<Prop, Element> = {
     linger: [{ at: 'low', art: 'smoke', row: 'steam', n: 1, rate: 9, for: 3.2, v: [0.03, 0.22], size: [0.7, 1.05], grow: 1.6, life: [1.2, 2], g: 0.1, drag: 0.8, alpha: 0.34, heat: [0.6, 0.45] }],
     mark: { kind: 2, row: 'steam', life: 8, grass: { flat: 0.35, char: 0, wet: 0.8 } },
   },
-  /* 불폭풍: 불의 불티와 바람의 빛줄기가 함께 돈다. 번개가 섞인다 */
+  /* 불폭풍: 갈라지는 번개가 먼저 뻗고, 불과 바람의 빛줄기가 함께 돈다. 번개는 바람의 색이라 불 속에서도 보인다. 불과 달리 검은 연기를 거의 남기지 않는다 */
   storm: {
     name: '불폭풍', color: '#ffb03a', light: [1, 0.64, 0.2], glow: 0.9, lightK: 0.95, crown: 0,
-    skin: { row: 'storm', row2: 'wind', two: 0.34, cut: 0.72, streak: 0.95, crust: 0, soft: 0.1, flow: 2.3, heat: 1 },
-    gather: { art: 'spark', row: 'spark', art2: 'ring', row2: 'wind', rise: true },
+    skin: { row: 'storm', row2: 'wind', two: 0.46, cut: 0.72, streak: 0.95, crust: 0, soft: 0.1, flow: 2.3, heat: 1 },
+    gather: { art: 'bolt', row: 'volt', art2: 'ring', row2: 'wind', rise: true },
     shed: [
-      { at: 'body', art: 'flame', row: 'storm', n: 16, size: [0.16, 0.34], life: [0.16, 0.32], g: 2, heat: [1, 0.25], swirl: 11, upright: true },
+      { at: 'body', art: 'flame', row: 'storm', n: 11, size: [0.16, 0.34], life: [0.16, 0.32], g: 2, heat: [1, 0.25], swirl: 11, upright: true },
       { at: 'body', art: 'ring', row: 'wind', n: 7, v: [0, 0.2], size: [0.32, 0.6], grow: 1.4, life: [0.15, 0.28], alpha: 0.75, heat: [0.72, 0.35], frame: 2, swirl: 12 },
       { at: 'body', art: 'spark', row: 'spark', n: 24, v: [0.4, 1.2], size: [0.05, 0.09], life: [0.3, 0.8], stretch: 2, heat: [1, 0.3], swirl: 9 },
+      { at: 'body', art: 'bolt', row: 'volt', n: 8, v: [0.7, 1.4], size: [0.8, 1.3], life: [0.1, 0.18], drag: 6, stretch: 0.2, heat: [1, 0.85] },
     ],
     hit: [
-      { at: 'mote', art: 'smoke', row: 'soot', n: 7, v: [0.3, 0.6], size: [0.7, 1.1], grow: 1.7, life: [0.9, 1.7], g: 1.8, drag: 2.2, alpha: 0.5, heat: [0.7, 0.3], swirl: 3.5, wait: [0.12, 0.36] },
-      { at: 'body', art: 'flame', row: 'storm', n: 20, v: [0.5, 1.25], size: [0.35, 1.15], life: [0.32, 0.72], g: 4, drag: 3.4, heat: [1.15, 0.2], swirl: 8, lift: 0.35, upright: true },
-      { at: 'body', art: 'ring', row: 'wind', n: 9, v: [0.4, 1], size: [1, 1.8], grow: 1.4, life: [0.22, 0.42], drag: 2.4, alpha: 0.8, heat: [0.72, 0.3], frame: 2, swirl: 11, wait: [0, 0.2] },
+      { at: 'mote', art: 'smoke', row: 'soot', n: 3, v: [0.3, 0.6], size: [0.5, 0.8], grow: 1.6, life: [0.7, 1.2], g: 1.8, drag: 2.2, alpha: 0.32, heat: [0.7, 0.3], swirl: 3.5, wait: [0.3, 0.5] },
+      { at: 'body', art: 'flame', row: 'storm', n: 13, v: [0.5, 1.25], size: [0.35, 1.15], life: [0.32, 0.72], wait: [0.05, 0.13], g: 4, drag: 3.4, heat: [1.15, 0.2], swirl: 8, lift: 0.35, upright: true },
+      { at: 'body', art: 'ring', row: 'wind', n: 12, v: [0.4, 1], size: [1, 1.8], grow: 1.4, life: [0.22, 0.42], drag: 2.4, alpha: 0.8, heat: [0.72, 0.3], frame: 2, swirl: 11, wait: [0, 0.2] },
       { at: 'mote', art: 'bolt', row: 'volt', n: 5, v: [0, 0.1], size: [1.1, 1.9], life: [0.08, 0.16], heat: [1, 0.7], wait: [0, 0.42], lift: 0.5 },
       { at: 'body', art: 'spark', row: 'spark', n: 34, v: [0.9, 2.1], size: [0.05, 0.11], life: [0.5, 1.3], g: 0.5, drag: 1.4, stretch: 2.6, heat: [1, 0.2], swirl: 7, lift: 0.4 },
       { at: 'up', art: 'cube', row: 'fire', n: 14, v: [0.6, 1.4], size: [0.07, 0.18], life: [0.8, 1.4], g: -11, heat: [0.9, 0] },
       { at: 'body', art: 'leaf', row: 'ash', n: 12, v: [0.5, 1.3], size: [0.11, 0.2], life: [0.8, 1.6], g: -1, drag: 1.8, heat: [0.1, 0.8], swirl: 6, lift: 0.6 },
+      { at: 'core', art: 'bolt', row: 'volt', n: 8, v: [2, 3.6], size: [1.5, 2.3], life: [0.2, 0.38], drag: 16, stretch: 0.2, heat: [1, 0.9] }, // 맨 나중에 적어 불 위에 그린다
     ],
     linger: [
       { at: 'low', art: 'spark', row: 'spark', n: 1, rate: 14, for: 2.6, v: [0.1, 0.3], size: [0.04, 0.07], life: [0.7, 1.4], g: 0.9, drag: 0.6, stretch: 1.2, heat: [0.9, 0.2], swirl: 3.4 },

@@ -5,7 +5,7 @@ attribute vec4 iC; // 색띠, 둘째 색띠, 씨앗, 짙음
 attribute vec4 iD; // 뚫림, 결, 딱지, 부드러움
 attribute vec4 iE; // 자라남 0~1, 흩어짐 0~1, 길이, 뜨거움
 attribute vec4 iF; // 둘째 색의 몫, 흐름, 옆 방향 x, z (얇은 면) 또는 겹(깔때기·기둥)
-varying vec2 vUv; varying vec4 vA, vB, vD; varying vec3 vL; varying float vEdge, vRim;
+varying vec2 vUv; varying vec4 vA, vB, vD; varying vec3 vL, vW; varying float vEdge, vRim;
 uniform sampler2D uFlow;
 void main() {
   vec3 p = iA.xyz, f = iB.xyz, w = p, n = vec3(0.0, 1.0, 0.0); float R = iA.w, age = iB.w, u = position.x, v = position.y, grow = iE.x, seed = iC.z; vEdge = 1.0; vRim = 1.0; vec2 flow = vec2(u, v);
@@ -27,7 +27,7 @@ void main() {
 #else
   vec3 s = vec3(iF.z, sqrt(max(0.0, 1.0 - iF.z * iF.z - iF.w * iF.w)), iF.w); w = p + f * (v - 0.5) * iE.z + s * u * R; flow = vec2(u, v); vEdge = (1.0 - abs(u)) * smoothstep(0.0, 0.12, v) * smoothstep(1.0, 0.8, v); n = s;
 #endif
-  vUv = flow; vA = vec4((iC.x + 0.5) / float(ROWS), (iC.y + 0.5) / float(ROWS), iF.x, iC.w * clearView(w, R * 0.3)); vB = iD; vD = vec4(iE.y, iE.w, iF.y, seed + iF.z * 0.37);
+  vUv = flow; vW = w; vA = vec4((iC.x + 0.5) / float(ROWS), (iC.y + 0.5) / float(ROWS), iF.x, iC.w * clearView(w, R * 0.3)); vB = iD; vD = vec4(iE.y, iE.w, iF.y, seed + iF.z * 0.37);
   vec2 rk = uRowK[int(iC.x + 0.5)]; vL = mix(vec3(1.0), uAmb + uSunC * (0.25 + 0.4 * max(0.0, dot(normalize(n), uSun))) + spellLight(w, normalize(n), 0.7) * 0.5, rk.x);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }

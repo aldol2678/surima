@@ -25,7 +25,7 @@ void main() {
     size *= smoothstep(0.0, 0.05, age + 0.02) * (1.0 - smoothstep(0.78, 1.0, t));
   }
   mat3 R = turn(a); vec3 n = R * normal, w = R * (position * box * size) + p; float heat = iD.w > 1.5 ? iD.y : mix(iD.y, iD.z, clamp(t * 1.5 + (fract(s * 17.0) - 0.5) * 0.3, 0.0, 1.0));
-  float fade = clearView(p, size); if (fade < 0.35) w = mix(p, w, fade / 0.35); // 단단한 조각은 비치지 않으니 줄여서 비킨다
+  float fade = clearView(p, size) * (1.0 - 0.85 * seeWarn(p + vec3(0.0, size * iC.y * 0.4, 0.0))); if (fade < 0.4) w = mix(p, w, fade / 0.4); // 단단한 조각은 비치지 않으니 줄여서 비킨다
   vN = normal; vP = position; vK = vec4(heat, (iD.x + 0.5) / float(ROWS), s, uRowK[int(iD.x + 0.5)].y);
   vC = mix(vec3(1.0), uAmb * (1.02 + 0.3 * n.y) + uSunC * max(0.0, dot(n, uSun)) * 1.35 + spellLight(p, n, 0.25) * 0.7, uRowK[int(iD.x + 0.5)].x);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);

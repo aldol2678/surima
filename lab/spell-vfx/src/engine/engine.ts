@@ -42,6 +42,7 @@ export class SpellFx {
   grassA: Float32Array = new Float32Array(BENT * 4); grassB: Float32Array = new Float32Array(BENT * 4);
   onCue: ((e: CueEvent) => void) | null = null;
   flashes: number[] = []; hits: number[] = []; floor = 0; ms = 0; stats = { impacts: 0, flashes: 0, softened: 0 };
+  covers: { x: number; z: number; r: number; t: number }[] = []; keepK = [0, 0, 0, 0]; // covers: 방금 터진 자리, keepK: 적의 예고마다 테두리의 짙음
   full = false; gathering: GatherInfo | null = null; gatherT = 0; aiming: CleaveInfo | null = null; drainTo = 0; kick = 0; quake = 0; held = -9; room = 1; // room: 입자 예산이 얼마나 남았나 (1 넉넉, 0에 가까우면 새로 태어나는 것을 줄인다)
 
   constructor(o: Options = {}) {
@@ -54,8 +55,8 @@ export class SpellFx {
   setLight(amb: V3, sunDir: V3, sun: V3): void { this.u.uAmb!.value.copy(amb); this.u.uSun!.value.copy(sunDir); this.u.uSunC!.value.copy(sun); }
   hero(x: number, y: number, z: number, r = 0.55): void { this.u.uHero!.value.set(x, y, z, r); }
   /* 적의 예고가 놓인 자리 (많아야 넷, 줄이면 두 끝을 준다). 그 위에 온 바닥 그림과 연기는 비켜 준다. 다음에 다시 부를 때까지 이어진다 */
-  warnings(list: { x0: number; z0: number; x1?: number; z1?: number; r: number }[]): void { for (let i = 0; i < 4; i++) { const q = list[i]; this.u.uKeepR!.value[i] = q ? q.r : 0; if (q) this.u.uKeep!.value[i].set(q.x0, q.z0, q.x1 ?? q.x0, q.z1 ?? q.z0); } }
-  reset(): void { for (const l of this.layers.all) l.reset(); this.lamps.length = this.crafts.length = this.acts.length = this.trails.length = this.bents.length = this.later.length = this.flashes.length = this.hits.length = 0; this.feel = { hold: 0, shake: 0, fov: 0, drain: 0 }; this.kick = this.quake = this.drainTo = 0; this.held = -9; this.gathering = this.aiming = null; }
+  warnings(list: { x0: number; z0: number; x1?: number; z1?: number; r: number }[]): void { for (let i = 0; i < 4; i++) { const q = list[i]; this.u.uKeepR!.value[i] = q ? q.r : 0; if (q) this.u.uKeep!.value[i].set(q.x0, q.z0, q.x1 ?? q.x0, q.z1 ?? q.z0); else this.keepK[i] = 0; } this.u.uKeepOn!.value.x = list.length ? 1 : 0; }
+  reset(): void { for (const l of this.layers.all) l.reset(); this.lamps.length = this.crafts.length = this.acts.length = this.trails.length = this.bents.length = this.later.length = this.flashes.length = this.hits.length = this.covers.length = 0; this.keepK.fill(0); this.feel = { hold: 0, shake: 0, fov: 0, drain: 0 }; this.kick = this.quake = this.drainTo = 0; this.held = -9; this.gathering = this.aiming = null; }
   private cue(stage: Stage, name: string, prop: Prop | null, form: Form | null, c: number, p: V3): void { if (this.onCue) this.onCue({ t: this.time, stage, name, prop, form, c, x: p.x, y: p.y, z: p.z }); }
   private cues(stage: Stage, prop: Prop, form: Form, c: number, p: V3): void { const at = { x: p.x, y: p.y, z: p.z }; for (const q of cuesOf(stage, prop, form)) if (q.at === 0) this.cue(stage, q.name, prop, form, c, at); else if (q.at > 0) this.later.push({ t: q.at, f: () => this.cue(stage, q.name, prop, form, c, at) }); }
 
@@ -138,7 +139,7 @@ export class SpellFx {
   launch(o: { prop: Prop; form: Form; c: number; tip: V3; dir: V3 }): void {
     const { prop, form, c, tip, dir } = o, E = ELEMENTS[prop], r = this.rng, S = this.layers.sprites; this.cues('cast', prop, form, c, tip); if (this.gathering) this.gathering = null;
     const ring = (size: number, wait: number, frame: number, row: Row, a: number): void => { const at = S.spawn(this.time + wait + 0.26); this.sprite(at, tip.x + dir.x * 0.25, tip.y + dir.y * 0.25, tip.z + dir.z * 0.25, wait, dir.x * 5, dir.y * 5, dir.z * 5, 0.26, size, 3.2, 0, 6, ART.ring + 16 * frame, ROW[row], 0, 0, 0.95, 0.35, r.next() * TAU, a, 3, 0, 0); };
-    if (form === 'bolt' || form === 'blade') { ring(0.16 + 0.12 * c, 0, form === 'blade' ? 2 : 1, E.skin.row, 0.9); if (c > 0.6) ring(0.1 + 0.08 * c, 0.05, 0, E.skin.row2, 0.7); } // 형태마다 다른 고리
+    if (form === 'bolt' || form === 'blade') { const half = E.skin.two > 0.4; ring(0.16 + 0.12 * c, 0, form === 'blade' ? 2 : 1, half ? E.skin.row2 : E.skin.row, 0.9); if (c > 0.6) ring(0.1 + 0.08 * c, 0.05, 0, half ? E.skin.row : E.skin.row2, 0.7); } // 형태마다 다른 고리
     for (const p of E.shed) { const n = p.n * (0.2 + 0.32 * c) * (p.art === 'smoke' ? this.tier.smoke * 0.7 : this.tier.count); for (let i = 0; i < n; i++) this.shed(p, tip.x, tip.y, tip.z, 0.07 + 0.06 * c, 0.42 + 0.2 * c, dir.x * r.in(1, 6) + r.in(-1.3, 1.3), dir.y * r.in(1, 6) + r.in(-0.8, 1.4), dir.z * r.in(1, 6) + r.in(-1.3, 1.3), false); }
     if (E.glow > 0.05) { const at = S.spawn(this.time + 0.2); this.sprite(at, tip.x, tip.y, tip.z, 0, dir.x * 2, dir.y * 2, dir.z * 2, 0.2, 0.55 + 0.45 * c, 1.3, 0, 3, ART.glow, ROW[E.skin.row], 0, 0, 0.7, 0.5, 0, E.glow * 0.6 * (this.opts.flash ? 1 : 0.5), 0, 0, 0); }
     if (E.lightK > 0) this.lamp(tip, 0, 7, E.light, E.lightK * (1 + 1.2 * c), 0.26, 0.03);
@@ -174,7 +175,7 @@ export class SpellFx {
     } else if (o.form === 'blade') {
       const s = R * smooth(0, 0.08, t) * 1.12; fat = 0.62; rate = 1.5;
       this.body(SHAPE.blade, p.x, p.y, p.z, s, d, t, { ...K, cut: K.cut * 0.72, soft: K.soft * 0.7 }, c.seed, 1, 1, 0, 1, 0); if (S.body2) this.body(SHAPE.blade, p.x + d.x * R * 0.06, p.y + 0.02, p.z + d.z * R * 0.06, s * 0.93, d, t, { ...K, cut: K.cut * 0.4 + 0.25, heat: K.heat * 1.25, two: 0, crust: 0 }, c.seed + 0.5, 0.95, 1, 0, 1, 0.4);
-      if (o.prop === 'earth') for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.4, f = (Math.cos(a) - 0.42) * R, q = Math.sin(a) * R * 1.15; this.liveCube(i % 2 ? 'earth' : 'stone', p.x + d.x * f + d.z * q, p.y + a * 0.1 + Math.sin(T * 9 + i * 2) * 0.05, p.z + d.z * f - d.x * q, R * (0.3 - 0.05 * Math.abs(a)), 0.68, i * 0.13 + c.seed); }
+      if (o.prop === 'earth') for (let i = 0; i < 13; i++) { const a = (i / 12 - 0.5) * 2.7, f = (Math.cos(a) - 0.42) * R, q = Math.sin(a) * R * 1.2; this.liveCube(i % 2 ? 'earth' : 'stone', p.x + d.x * f + d.z * q, p.y + 0.22 + a * 0.1 + Math.sin(T * 9 + i * 2) * 0.05, p.z + d.z * f - d.x * q, R * (0.46 - 0.15 * Math.abs(a)), i % 2 ? 0.2 : 0.95, i * 0.13 + c.seed, 1.25); } // 밝은 돌과 짙은 흙이 번갈아 초승달을 이룬다: 밝은 풀에서도 그늘에서도 한쪽은 도드라진다
       if (E.glow > 0) this.live('glow', 0, K.row, p.x, p.y, p.z, R * 1.9, 0.55, 0.32 * E.glow, 0);
     } else if (o.form === 'whirl') {
       const g = o.grow ? o.grow() : 1, H = 4.9; fat = 0.95; rate = 1.7 * g;
@@ -230,6 +231,7 @@ export class SpellFx {
     if (ground && F.wave && E.lightK + E.crown + (prop === 'wind' ? 1 : 0) > 0) this.mark(MARK.ring, E.skin.row === 'storm' ? 'spark' : E.skin.row, at.x, at.z, R * F.wave, R * F.wave, 0, 0.42, 0.85 * size); else if (ground && prop === 'earth' && F.wave) this.mark(MARK.ring, 'dust', at.x, at.z, R * F.wave, R * F.wave, 0, 0.42, 0.6);
     /* 남는 흔적 */
     if (ground) {
+      this.covers.push({ x: at.x, z: at.z, r: R * (form === 'blade' ? 1.5 : 1.1), t: (up ? 1.5 : 1.1) * (whole ? 1 : 0.6) });
       const [w, len] = F.mark(R * (whole ? 1 : 0.55)), rot = Math.atan2(way.x, way.z), M = E.mark; this.mark(M.kind, M.row, at.x, at.z, w, len, form === 'blade' ? rot : this.rng.next() * TAU, M.life * (whole ? 1 : 0.6), 1, up ? 0.06 : 0);
       if (surface === 'grass') this.bend(at.x - way.x * (len - w), at.z - way.z * (len - w), at.x + way.x * (len - w), at.z + way.z * (len - w), w * 1.06, M.grass, M.life);
       if (whole) { for (const p of E.linger) this.trails.push({ p, x: at.x, z: at.z, w: w * 0.7, l: len * 0.8, rot: form === 'blade' ? rot : 0, t: up ? -0.45 : -0.15, due: 0, k: (0.5 + 0.5 * c) * crowd, r: R, swirlAt: form !== 'blade' }); this.cues('trace', prop, form, c, at); }
@@ -237,7 +239,16 @@ export class SpellFx {
     if (whole && c >= 0.95) { if (this.opts.freeze && this.time - this.held > 0.5) { this.feel.hold = 0.06; this.held = this.time; } this.quake = Math.max(this.quake, form === 'blade' ? 0.5 : 1); this.kick = 0.4; }
   }
   /* 이번 프레임만 풀을 누른다: 솟기를 기다리는 땅, 회오리의 발밑 */
-  private pressed: number[][] = []; private press(x: number, z: number, r: number, flat: number): void { if (this.pressed.length < 3) this.pressed.push([x, z, r, flat]); }
+  private pressed: number[][] = []; private press(x: number, z: number, r: number, flat: number): void { if (this.pressed.length < 4) this.pressed.push([x, z, r, flat]); }
+  /* 우리 효과가 적의 예고를 덮는 동안: 그 둘레에 짙은 테두리를 두르고 풀을 눕혀 경계가 읽히게 한다. 덮지 않으면 게임의 예고 그대로다 */
+  private guard(dt: number): void {
+    this.u.uKeepOn!.value.y = this.floor; for (let i = this.covers.length - 1; i >= 0; i--) if ((this.covers[i]!.t -= dt) <= 0) this.covers.splice(i, 1);
+    for (let i = 0; i < 4; i++) {
+      const r = this.u.uKeepR!.value[i] as number; if (r <= 0) continue; const q = this.u.uKeep!.value[i], dx = q.z - q.x, dz = q.w - q.y, dd = Math.max(dx * dx + dz * dz, 1e-4), near = (x: number, z: number, R: number): boolean => { const t = clamp(((x - q.x) * dx + (z - q.y) * dz) / dd, 0, 1); return Math.hypot(x - q.x - dx * t, z - q.y - dz * t) < R + (dd > 0.1 ? 0 : r); }; // 길게 뻗은 예고는 줄 위에 닿을 때만
+      const on = this.covers.some(c => near(c.x, c.z, c.r)) || this.crafts.some(c => !c.done && (c.info.form === 'whirl' || c.info.form === 'erupt') && near(c.info.pos.x, c.info.pos.z, c.info.size)), k = this.keepK[i] = mix(this.keepK[i]!, on ? 1 : 0, 1 - Math.exp(-dt * (on ? 28 : 5))); if (k < 0.02) continue;
+      const at = this.layers.edges.flash(); if (at >= 0) { const d = this.layers.edges.data; d[at] = q.x; d[at + 1] = this.floor + 0.08; d[at + 2] = q.y; d[at + 3] = this.time; d[at + 4] = q.z; d[at + 5] = q.w; d[at + 6] = r; d[at + 7] = k; } if (dd < 0.1) this.press(q.x, q.y, r + 0.25, 0.9 * k); // 길게 뻗은 예고의 풀은 두고 테두리만 두른다: 넓은 띠가 갑자기 드러나지 않게
+    }
+  }
   private bend(x0: number, z0: number, x1: number, z1: number, r: number, g: { flat: number; char: number; wet: number }, life: number): void { if (this.bents.length >= BENT) this.bents.shift(); this.bents.push({ x0, z0, x1, z1, r, ...g, t: 0, life }); }
 
   /* ============================================================ 가르기: 정적 뒤의 한 번 ============================================================
@@ -278,7 +289,7 @@ export class SpellFx {
       const q = this.trails[i]!; q.t += dt; if (q.t < 0) continue; if (q.t > q.p.for) { this.trails.splice(i, 1); continue; } q.due += dt * q.p.rate * q.k * this.room * (1 - 0.7 * q.t / q.p.for) * (q.p.art === 'smoke' ? this.tier.smoke : this.tier.count);
       while (q.due > 1) { q.due -= 1; const r = this.rng, a = r.next() * TAU, s = Math.sqrt(r.next()), u = Math.sin(a) * s * q.w, v = q.l > q.w ? r.in(-1, 1) * q.l : Math.cos(a) * s * q.w, x = u * Math.cos(q.rot) + v * Math.sin(q.rot), z = -u * Math.sin(q.rot) + v * Math.cos(q.rot); this.one(q.p, q.x + x, q.z + z, q.r, q.swirlAt ? q : null, x, z); }
     }
-    this.drawGather(dt);
+    this.drawGather(dt); this.guard(dt);
     if (this.aiming) { const { d, f } = this.cutLine(this.aiming), H = this.aiming.half, c = this.aiming.c; this.seam(this.aiming, d, f, 0, H * 2.7 * (0.35 + 0.65 * c), 0.05 + 0.03 * c, 0.7 + 0.3 * c, 0, this.time); for (let i = 0; i < 8 * this.tier.orbit; i++) { const q = (this.time * 0.9 + i * 0.618) % 1, s = i % 2 ? 1 : -1, u = s * H * 1.3 * (1 - q) * (0.35 + 0.65 * c); this.live('spark', 1, 'cut', this.aiming.at.x + d.x * u, this.aiming.at.y + d.y * u, this.aiming.at.z + d.z * u, 0.05, 0.95, q, 0, 1, d.x * -s * 6, d.y * -s * 6, d.z * -s * 6, 3); } }
     this.stepLamps(dt); this.stepBents(dt); this.stepFeel(wall); this.layers.veil.visible = this.feel.drain > 0; this.layers.veil.material.uniforms.uK.value = this.feel.drain * (this.opts.flash ? 0.52 : 0.3); this.layers.flush(this.time); this.ms = performance.now() - t0;
   }

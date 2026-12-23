@@ -31,7 +31,7 @@ export const FORMS: Record<Form, FormShape> = {
   },
   /* 칼날: 옆으로 긴 줄에서 앞으로 스쳐 나간다 */
   blade: {
-    speed: 44, wave: 0, count: { core: 0.9, body: 1, low: 0.75, up: 0.8, mote: 0.8, root: 0.8 }, mark: (R) => [R * 0.38, R * 1.9],
+    speed: 44, wave: 0, count: { core: 0.9, body: 1, low: 0.75, up: 0.8, mote: 0.8, root: 1.5 }, mark: (R) => [R * 0.38, R * 1.9],
     place(at, r, R, way, o) {
       const u = r.in(-1, 1), side = u * R * 1.45, x = way.z * side, z = -way.x * side, push = 9.5 * (1 - 0.45 * Math.abs(u)), wide = u * 2.6;
       const vx = way.x * push + way.z * wide, vz = way.z * push - way.x * wide, w = 0.05 + 0.04 * Math.abs(u);
@@ -40,7 +40,7 @@ export const FORMS: Record<Form, FormShape> = {
       else if (at === 'low') set(o, x * 0.8, -9, z * 0.8, vx * 0.75, 0.2, vz * 0.75, r.next() * w, 1.2);
       else if (at === 'up') set(o, x * 0.7, 0, z * 0.7, vx * 0.4 + r.in(-1.4, 1.4), 3 + 3.6 * r.next(), vz * 0.4 + r.in(-1.4, 1.4), r.next() * 0.04, 1.3);
       else if (at === 'mote') set(o, x + way.x * r.in(-0.5, 1.6), r.in(0, 0.6), z + way.z * r.in(-0.5, 1.6), vx * 0.25, 1, vz * 0.25, r.next() * 0.1, 1.15);
-      else { const l = r.in(-1, 1), k = l * R * 1.75, b = r.in(-0.16, 0.16) * R; set(o, way.x * k + way.z * b, 0, way.z * k - way.x * b, 0, 0, 0, (l + 1) * 0.05, 1.1 - 0.5 * Math.abs(l)); o.tx = way.z * 0.5; o.tz = -way.x * 0.5; } // 지나간 줄을 따라 앞으로 기운 돌
+      else { const l = r.in(-1, 1), k = l * R * 1.6, b = (0.35 - 0.75 * l * l + r.in(-0.08, 0.08)) * R; set(o, way.x * b + way.z * k, 0, way.z * b - way.x * k, 0, 0, 0, Math.abs(l) * 0.07, 2.9 - 1.5 * Math.abs(l)); o.tx = way.z * 0.35; o.tz = -way.x * 0.35; } // 칼날의 모양대로 옆으로 휘어 늘어선 돌: 가운데가 높고 앞으로 기운다
     },
   },
   /* 회오리: 돌던 것이 풀리며 옆으로 흩어진다 */

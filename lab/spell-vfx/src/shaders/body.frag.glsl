@@ -1,6 +1,6 @@
 /* 성질의 결: 구름과 능선을 섞고(결), 거북등 딱지를 얹고(딱지), 둘째 색을 얼룩으로 나눈다 */
 uniform sampler2D uRamp, uFlow;
-varying vec2 vUv; varying vec4 vA, vB, vD; varying vec3 vL; varying float vEdge, vRim;
+varying vec2 vUv; varying vec4 vA, vB, vD; varying vec3 vL, vW; varying float vEdge, vRim;
 void main() {
   if (vA.w < 0.01) discard;
   float sp = uTime * vD.z, sd = vD.w; vec2 q = vUv;
@@ -27,5 +27,5 @@ void main() {
   heat += (1.0 - vRim) * 0.12 * (1.0 - vB.z);
 #endif
   float two = step(1.0 - vA.z, texture2D(uFlow, q * vec2(0.8, 0.9) + go * 1.25 + sd * 5.0).r * 0.7 + b.g * 0.3); vec4 c = texture2D(uRamp, vec2(clamp(heat, 0.01, 0.99), mix(vA.x, vA.y, two)));
-  vec3 lit = mix(vL, vec3(1.0), smoothstep(0.38, 0.6, heat) * step(0.5, vB.z)); al *= vA.w; gl_FragColor = vec4(min(c.rgb * lit, vec3(1.0)) * al, al * c.a);
+  vec3 lit = mix(vL, vec3(1.0), smoothstep(0.38, 0.6, heat) * step(0.5, vB.z)); al *= vA.w * (1.0 - 0.8 * seeWarn(vW)); gl_FragColor = vec4(min(c.rgb * lit, vec3(1.0)) * al, al * c.a);
 }
