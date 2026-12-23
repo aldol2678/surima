@@ -745,6 +745,16 @@
     }
     // 마지막으로 저장한 값의 사본. 남기지 못해도 설정 저장은 된 것이다
     function copyGfx(raw) { try { if (window.localStorage.getItem(GFX_STORE_KEY + ':last') !== raw) window.localStorage.setItem(GFX_STORE_KEY + ':last', raw); } catch (e) { /* 자리가 없다 */ } }
+    // 읽지 못한 저장을 옆(…:broken, …:broken2 …)에 남긴다. 먼저 남긴 것은 덮어쓰지 않고, 같은 것은 한 번만 남긴다
+    function setAside(key, raw) {
+      try {
+        for (let i = 1; i <= 99; i++) {
+          const k = key + ':broken' + (i > 1 ? i : ''), was = window.localStorage.getItem(k);
+          if (was === null) window.localStorage.setItem(k, raw);
+          if (was === null || was === raw) return;
+        }
+      } catch (e) { /* 자리가 없다 */ }
+    }
     // 저장값 하나를 gfx에 옮긴다. 읽을 수 없는 값이면 false
     function takeGfx(raw) {
       let d = null;
@@ -769,7 +779,7 @@
         gfxStoreOk = true; // 읽기가 예외 없이 끝났으면 저장소는 쓸 수 있다
         if (raw && takeGfx(raw)) { copyGfx(raw); return; }
         [GFX_STORE_KEY + ':last', GFX_OLD_KEY].map((k) => box.getItem(k)).find((v) => v && v !== raw && takeGfx(v));
-        if (raw && box.getItem(GFX_STORE_KEY + ':broken') === null) box.setItem(GFX_STORE_KEY + ':broken', raw);
+        if (raw) setAside(GFX_STORE_KEY, raw);
       } catch (e) { gfxStoreOk = false; }
     }
     loadGfx();
@@ -4937,7 +4947,7 @@ const px = (_mark.x + 1) / 2 * window.innerWidth; let py = (1 - _mark.y) / 2 * w
       let raw = null;
       try { raw = window.localStorage.getItem(SHOP_KEY); } catch (e) { shopStoreOk = false; }
       shopData = raw ? CR.load(raw) : null;
-      if (raw && !shopData) try { window.localStorage.setItem(SHOP_KEY + ':broken', raw); } catch (e) { /* 읽지 못한 저장본은 지우지 않고 옆에 남긴다 */ }
+      if (raw && !shopData) setAside(SHOP_KEY, raw); // 읽지 못한 저장본은 지우지 않고 옆에 남긴다
       if (!shopData) shopData = CR.fresh();
       return shopData;
     }
