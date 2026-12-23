@@ -100,7 +100,7 @@ SQL로 옮길 때는 id가 그대로 표의 열쇠가 된다.
 | forms `forms` | `id`, `name`, `workshop`(공방에서 고를 수 있나), `built`(지금 코드에 있나), `does` |
 | forms `controls` | `id`, `name` |
 | materials `materials` | `id`, `name`, `built`, `path`(가는 길에 넣으면), `end`(끝에 넣으면), `cost`(대신 치르는 것. 새 재료 둘은 아직 정하지 않아 `null`) |
-| circles `circles` | `id`(서클), `xp`(쌓인 경험치), `statPoints`, `maxElements`(섞는 수), `forgeStage`(벼리기 단계), `unlocks`, `test`(승급 시험) |
+| circles `circles` | `id`(서클), `xp`(쌓인 경험치), `statPoints`, `maxElements`(섞는 수), `forgeStage`(벼리기 단계), `unlocks`, `test`(승급 시험), `retest`(시험을 다시 깨면 되는 일. 지금은 6서클의 갈래 바꾸기 하나, 나머지는 `null`) |
 | classes `classes` | `id`, `name`, `hidden`, `element`(첫 직업 속성), `circle`(전직하는 서클). 숨은 전직은 `master`도 |
 | classes `branches` | `id`, `name`, `class`, `element`(둘째 직업 속성), `circle`, `master`(9서클의 이름) |
 

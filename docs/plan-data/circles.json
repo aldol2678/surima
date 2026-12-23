@@ -2,14 +2,14 @@
  "dataVersion": 1,
  "note": "기획용 제안 데이터. 게임이 읽는 파일이 아니다. 필드 정의는 docs/PLAN_DATA.md",
  "circles": [
-  {"id": 1, "xp": 0, "statPoints": 0, "maxElements": 1, "forgeStage": 1, "unlocks": "기본 속성 하나", "test": null},
-  {"id": 2, "xp": 120, "statPoints": 2, "maxElements": 2, "forgeStage": 1, "unlocks": "기본 여섯 속성, 둘 섞기, 비 맛보기", "test": "금 간 기둥 하나를 넘겨 허수아비 셋을 깐다"},
-  {"id": 3, "xp": 450, "statPoints": 2, "maxElements": 2, "forgeStage": 2, "unlocks": "1차 전직, 첫 직업 속성", "test": "다섯 직업의 마법을 하나씩 빌려 써 보고 고른다"},
-  {"id": 4, "xp": 1000, "statPoints": 2, "maxElements": 2, "forgeStage": 2, "unlocks": "속성이 깃든 장비", "test": "직접 때리지 않고 적 다섯을 잡는다"},
-  {"id": 5, "xp": 1900, "statPoints": 2, "maxElements": 3, "forgeStage": 3, "unlocks": "셋 섞기, 정수", "test": "정해진 재료 셋의 순서를 바꿔 문 두 개를 연다"},
-  {"id": 6, "xp": 3300, "statPoints": 2, "maxElements": 3, "forgeStage": 3, "unlocks": "2차 전직, 두 갈래와 둘째 직업 속성", "test": "두 갈래의 마법으로 같은 방을 두 번 푼다"},
-  {"id": 7, "xp": 5300, "statPoints": 2, "maxElements": 3, "forgeStage": 3, "unlocks": "날씨 바꾸기", "test": "네 날씨가 번갈아 오는 들판에서 90초를 버틴다"},
-  {"id": 8, "xp": 8000, "statPoints": 2, "maxElements": 3, "forgeStage": 3, "unlocks": "직업 속성 둘을 한 마법에", "test": "우두머리를 지형으로만 쓰러뜨린다"},
-  {"id": 9, "xp": 11500, "statPoints": 2, "maxElements": 3, "forgeStage": 3, "unlocks": "3차 전직, 대마법", "test": "자기 갈래의 스승과 겨룬다"}
+  {"id": 1, "xp": 0, "statPoints": 0, "maxElements": 1, "forgeStage": 1, "unlocks": "기본 속성 하나", "test": null, "retest": null},
+  {"id": 2, "xp": 120, "statPoints": 2, "maxElements": 2, "forgeStage": 1, "unlocks": "기본 여섯 속성, 둘 섞기, 비 맛보기", "test": "금 간 기둥 하나를 넘겨 허수아비 셋을 깐다", "retest": null},
+  {"id": 3, "xp": 450, "statPoints": 2, "maxElements": 2, "forgeStage": 2, "unlocks": "1차 전직, 첫 직업 속성", "test": "다섯 직업의 마법을 하나씩 빌려 써 보고 고른다", "retest": null},
+  {"id": 4, "xp": 1000, "statPoints": 2, "maxElements": 2, "forgeStage": 2, "unlocks": "속성이 깃든 장비", "test": "직접 때리지 않고 적 다섯을 잡는다", "retest": null},
+  {"id": 5, "xp": 1900, "statPoints": 2, "maxElements": 3, "forgeStage": 3, "unlocks": "셋 섞기, 정수", "test": "정해진 재료 셋의 순서를 바꿔 문 두 개를 연다", "retest": null},
+  {"id": 6, "xp": 3300, "statPoints": 2, "maxElements": 3, "forgeStage": 3, "unlocks": "2차 전직, 두 갈래와 둘째 직업 속성", "test": "두 갈래의 마법으로 같은 방을 두 번 푼다", "retest": "시험을 다시 깨면 다른 갈래로 바꾼다"},
+  {"id": 7, "xp": 5300, "statPoints": 2, "maxElements": 3, "forgeStage": 3, "unlocks": "날씨 바꾸기", "test": "네 날씨가 번갈아 오는 들판에서 90초를 버틴다", "retest": null},
+  {"id": 8, "xp": 8000, "statPoints": 2, "maxElements": 3, "forgeStage": 3, "unlocks": "직업 속성 둘을 한 마법에", "test": "우두머리를 지형으로만 쓰러뜨린다", "retest": null},
+  {"id": 9, "xp": 11500, "statPoints": 2, "maxElements": 3, "forgeStage": 3, "unlocks": "3차 전직, 대마법", "test": "자기 갈래의 스승과 겨룬다", "retest": null}
  ]
 }
