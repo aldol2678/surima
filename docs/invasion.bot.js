@@ -28,7 +28,7 @@ async function open(browser, url, o = {}) {
     Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     window.__seed = (x) => { s = x; };
     window.__draw = () => { vt += 1000 / 60; const c = q; q = []; lastRenderTs = 0; shadowDirty = true; lastShadowT = -1e9; c.forEach(f => f(vt)); };
-    window.__frame = () => { vt += 1000 / 60; const c = q; q = []; lastRenderTs = 1e15; c.forEach(f => f(vt)); };
+    window.__frame = (ms) => { vt += ms > 0 ? ms : 1000 / 60; const c = q; q = []; lastRenderTs = 1e15; c.forEach(f => f(vt)); };
   }, o.gfx || { v: 1, preset: 'low' });
   await p.goto(url);
   await wait(p, () => typeof physReady !== 'undefined' && physReady);
