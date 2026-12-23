@@ -6,6 +6,6 @@
     "erasableSyntaxOnly": true, "verbatimModuleSyntax": true, "allowImportingTsExtensions": true, // Node가 그대로 읽는 문법만 쓴다
     "allowJs": true, "checkJs": false, "skipLibCheck": true, "types": ["node"], "noEmit": true
   },
-  "include": ["src/*.ts", "docs/*.mts", "rust-core/*.mts"],
-  "exclude": ["docs/*.e2e.mts"]
+  "include": ["src/*.ts", "rust-core/*.mts", "lab/*/tools/*.mts"]
+
 }

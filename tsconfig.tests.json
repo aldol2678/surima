@@ -1,0 +1,6 @@
+{
+  // 시험: 이름과 인자는 보되, 타입을 적지 않은 곳은 넘어간다. Node가 원본을 바로 읽으므로 바꾸어 두지 않는다
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strict": false },
+  "include": ["docs/*.mts"]
+}

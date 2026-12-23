@@ -1,4 +1,4 @@
-/* 시험 페이지: 그리기와 조작. 규칙은 enemy-sense.js, 움직임은 arena.js, 시범은 bot.js */
+/* 시험 페이지: 그리기와 조작. 규칙은 enemy-sense.ts, 움직임은 arena.js, 시범은 bot.js */
 (function () {
   'use strict';
   const E = EnemySense, A = SenseArena, S = E.SENSE, $ = (id) => document.getElementById(id), TAU = Math.PI * 2, STEP = 1 / 60;

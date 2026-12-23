@@ -1,7 +1,7 @@
-/* 시험장: enemy-sense.js를 움직여 보는 작은 판. 시험 페이지와 Node 시험이 함께 쓴다. 게임의 싸움이 아니라 감각을 보려고 줄인 흉내다.
+/* 시험장: enemy-sense.ts를 움직여 보는 작은 판. 시험 페이지와 Node 시험이 함께 쓴다. 게임의 싸움이 아니라 감각을 보려고 줄인 흉내다.
  * 적은 감각이 준 look·go만 따른다. 빠르기와 배회는 field-rules.js, 주인공의 빠르기는 index.html의 값과 같다 (docs/enemy-sense.test.js가 견준다). */
 (function (root, factory) {
-  const node = typeof module !== 'undefined' && module.exports, api = factory(node ? require('../../../enemy-sense.js') : root.EnemySense);
+  const node = typeof module !== 'undefined' && module.exports, api = factory(node ? require('../../../src/enemy-sense.ts').default : root.EnemySense);
   if (node) module.exports = api;
   root.SenseArena = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (E) {

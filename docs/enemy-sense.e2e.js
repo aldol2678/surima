@@ -72,7 +72,7 @@ for (const [name, size, touch] of [['PC', PC, false], ['폰', PHONE, true], ['�
 });
 
 (async () => {
-  let ok = 0; const fails = []; if (!only) { execFileSync(process.execPath, [path.join(__dirname, '../lab/enemy-sense/tools/build.js'), '--check'], { stdio: 'pipe' }); ok++; console.log('확인  시험 페이지가 지금 소스로 만든 것과 같다'); }
+  let ok = 0; const fails = []; if (!only) { execFileSync(process.execPath, [path.join(__dirname, '../lab/enemy-sense/tools/build.mts'), '--check'], { stdio: 'pipe' }); ok++; console.log('확인  시험 페이지가 지금 소스로 만든 것과 같다'); }
   const b = await B.launch();
   for (const [name, viewport, touch, f, quiet] of tests.filter(t => t[0].includes(only))) {
     const c = await b.newContext({ viewport, hasTouch: touch, isMobile: touch }), p = await c.newPage(), logs = [], net = []; p.on('pageerror', e => logs.push(e.message)); p.on('console', m => /error|warning/.test(m.type()) && logs.push(m.text())); p.on('request', r => net.push(r.url()));

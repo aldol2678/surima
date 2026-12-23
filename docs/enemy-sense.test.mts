@@ -1,25 +1,31 @@
-'use strict';
-/* 적의 눈과 귀(enemy-sense.js) 단위 시험. 브라우저 없이:
-     node docs/enemy-sense.test.js            전부
-     node docs/enemy-sense.test.js bot [판 수]  꾀어내기 성공률 표만 (기본 200판) */
-const assert = require('node:assert'), crypto = require('node:crypto'), fs = require('node:fs'), path = require('node:path');
-const E = require('../enemy-sense.js'), F = require('../field-rules.js'), D = require('../dungeon-rules.js'), I = require('../invasion-rules.js');
-const A = require('../lab/enemy-sense/src/arena.js'), B = require('../lab/enemy-sense/src/bot.js');
+/* 적의 눈과 귀(src/enemy-sense.ts) 단위 시험. 브라우저 없이:
+     node docs/enemy-sense.test.mts            전부
+     node docs/enemy-sense.test.mts bot [판 수]  꾀어내기 성공률 표만 (기본 200판) */
+import assert from 'node:assert';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import E, { type Foe, type Player } from '../src/enemy-sense.ts';
+import F from '../field-rules.js';
+import D from '../dungeon-rules.js';
+import I from '../invasion-rules.js';
+import A from '../lab/enemy-sense/src/arena.js';
+import B from '../lab/enemy-sense/src/bot.js';
 const S = E.SENSE, DEG = Math.PI / 180, DT = 1 / 60;
 let n = 0; const test = (name, f) => { f(); n++; console.log('확인  ' + name); };
 
 // 원점에서 남쪽(+z)을 보는 적 하나. at(거리, 각도)는 적이 보는 쪽에서 잰 자리
-const foe = (kind, o) => ({ kind, x: 0, y: 0, z: 0, face: 0, ...o });
-const at = (d, deg, o) => ({ x: Math.sin(deg * DEG) * d, y: 0, z: Math.cos(deg * DEG) * d, gait: 'still', ...o });
-function stage(kind, o) {
+const foe = (kind: string, o?: Partial<Foe>) => ({ kind, x: 0, y: 0, z: 0, face: 0, ...o });
+const at = (d: number, deg: number, o?: Partial<Player>): Player => ({ x: Math.sin(deg * DEG) * d, y: 0, z: Math.cos(deg * DEG) * d, gait: 'still', ...o });
+function stage(kind: string | null, o?: any) {
   const { foes = [foe(kind)], ...more } = o || {}, sense = E.createSense({ seed: 3, ...more }), minds = foes.map(f => sense.add(f, { pack: 0 })), log = []; let time = 0;
   return { sense, minds, foes, m: minds[0], f: foes[0], log, get time() { return time; },
-    go(sec, me, each, view, dt = DT) { for (let i = Math.round(sec / dt); i > 0; i--) { time += dt; sense.update(dt, typeof me === 'function' ? me(time) : me, view); for (const e of sense.events.splice(0)) log.push({ at: time, ...e }); if (each && each(time)) return true; } return false; },
+    go(sec: number, me: Player | ((t: number) => Player), each?: ((t: number) => unknown) | null, view?: any, dt = DT) { for (let i = Math.round(sec / dt); i > 0; i--) { time += dt; sense.update(dt, typeof me === 'function' ? me(time) : me, view); for (const e of sense.events.splice(0)) log.push({ at: time, ...e }); if (each && each(time)) return true; } return false; },
     count: (type) => log.filter(e => e.type === type).length };
 }
-const seen = (kind, me, o) => { const s = stage(kind, o); s.go(0.25, me); return s.m.sees; };
+const seen = (kind: string, me: Player, o?: any) => { const s = stage(kind, o); s.go(0.25, me); return s.m.sees; };
 
-function tables(N) {
+function tables(N: number) {
   const rules = { '시킨 값 그대로 (나머지는 1.5초 뒤 모두 깬다, 돌아보기만 한다)': { pack: { reach: 1e9, scouts: 0 } }, '6 m 안의 나머지만 깬다': { pack: { scouts: 0 } }, '한 마리가 보러 간다': { pack: { reach: 1e9 } }, '둘 다 (지금 값)': {} }, out = {};
   for (const [name, r] of Object.entries(rules)) for (const show of [false, true]) for (const fps of [30, 60]) {
     const c = { lured: 0, many: 0, late: 0, close: 0, norock: 0 }; for (let s = 1; s <= N; s++) c[B.lure(A.createArena({ ...A.seven(s), rules: r }), fps, { show }).result]++;
@@ -29,7 +35,7 @@ function tables(N) {
 }
 if (process.argv[2] === 'bot') {
   const N = +process.argv[3] || 200; console.log(`무리 일곱 가운데 하나만 꾀어내기, 시드 1~${N}\n규칙 | 부르는 법 | fps | 성공 | 둘 넘게 깸 | 60초 넘김 | 못 떼어 냄`);
-  for (const [k, c] of Object.entries(tables(N))) console.log(`${k.split('|').join(' | ')} | ${c.lured} (${(c.lured / N * 100).toFixed(1)}%) | ${c.many} | ${c.late} | ${c.close}`);
+  for (const [k, c] of Object.entries<any>(tables(N))) console.log(`${k.split('|').join(' | ')} | ${c.lured} (${(c.lured / N * 100).toFixed(1)}%) | ${c.many} | ${c.late} | ${c.close}`);
   process.exit(0);
 }
 
@@ -40,13 +46,13 @@ test('보는 거리와 종류가 지금 게임의 값과 같다', () => {
 });
 test('시험장의 빠르기가 지금 게임과 같다', () => {
   for (const k of Object.keys(A.FOES)) for (const [a, b] of [['speed', 'speed'], ['radius', 'radius'], ['notice', 'notice'], ['wind', 'windup'], ['rest', 'rest']]) assert.equal(A.FOES[k][a], F.KINDS[k][b], k + ' ' + a);
-  assert.ok(fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').includes(`? ${A.HERO.run} : ${A.HERO.walk};`));
+  assert.ok(fs.readFileSync(path.join(import.meta.dirname, '../index.html'), 'utf8').includes(`? ${A.HERO.run} : ${A.HERO.walk};`));
 });
 test('표를 일부만 바꿔도 나머지와 원래 표는 그대로다', () => { const t = E.tune({ pack: { reach: 3 }, grass: 0.3 }); assert.equal(t.pack.reach, 3); assert.equal(t.pack.rest, S.pack.rest); assert.equal(t.grass, 0.3); assert.equal(S.pack.reach, 6); });
 test('적 종류의 값 하나만 바꿔도 그 적의 나머지 값과 시야가 그대로다', () => {
   const t = E.tune({ kinds: { fox: { sight: 10 } } }); assert.deepEqual(t.kinds.fox, { ...S.kinds.fox, sight: 10 }); assert.deepEqual(t.kinds.horn, S.kinds.horn); assert.equal(S.kinds.fox.sight, 15);
   t.kinds.horn.sight = 1; assert.equal(S.kinds.horn.sight, 14, '바꾼 표를 고쳐도 원래 표는 그대로다');
-  const rules = { kinds: { fox: { sight: 10 } } }; for (const [d, deg, want] of [[9.99, 0, true], [10.01, 0, false], [5, 54.9, true], [5, 55.1, false], [5, 180, false]]) assert.equal(seen('fox', at(d, deg), { rules }), want, `${d} m ${deg}도`);
+  const rules = { kinds: { fox: { sight: 10 } } }; for (const [d, deg, want] of [[9.99, 0, true], [10.01, 0, false], [5, 54.9, true], [5, 55.1, false], [5, 180, false]] as const) assert.equal(seen('fox', at(d, deg), { rules }), want, `${d} m ${deg}도`);
   assert.equal(seen('fox', at(5, 0), { rules, cover: E.createCover({ rounds: [[0, 2, 1, 2]] }) }), false, '바위 뒤');
   const wolf = { sight: 12, view: 90, eye: 1 }; assert.equal(seen('wolf', at(11, 0), { rules: { kinds: { wolf } } }), true); assert.equal(seen('wolf', at(5, 46), { rules: { kinds: { wolf } } }), false);
   // 값이 빠진 적은 엉뚱하게 보지 말고 바로 알린다
@@ -103,7 +109,7 @@ test('바위 뒤에 완전히 숨으면 어떤 적도 어느 쪽에서도 보지
 test('칸으로 나눈 셈이 물건을 모두 견준 것과 같다', () => {
   const R = A.rng(4), rounds = Array.from({ length: 160 }, () => [R() * 80 - 40, R() * 80 - 40, 0.2 + R() * 2.5, 0.5 + R() * 5]), boxes = Array.from({ length: 60 }, () => { const x = R() * 80 - 40, y = R() * 2, z = R() * 80 - 40; return [x, y, z, x + R() * 12, y + R() * 4, z + R() * 3]; });
   const one = E.createCover({ rounds, boxes }), each = [...rounds.map(c => E.createCover({ rounds: [c], cell: 200 })), ...boxes.map(c => E.createCover({ boxes: [c], cell: 200 }))]; let hit = 0;
-  for (let i = 0; i < 6000; i++) { const p = [R() * 80 - 40, R() * 4, R() * 80 - 40, R() * 80 - 40, R() * 4, R() * 80 - 40]; if (i % 9 === 0) p[3] = p[0]; if (i % 10 === 0) p[5] = p[2]; if (i % 11 === 0) p[4] = p[1]; if (i % 13 === 0) p[0] = Math.round(p[0] / 8) * 8; const want = Math.min(...each.map(c => c.reach(...p))), got = one.reach(...p); assert.ok(Math.abs(want - got) < 1e-9, JSON.stringify([p, want, got])); assert.equal(one.blocked(...p), want < 1); if (want < 1) hit++; }
+  for (let i = 0; i < 6000; i++) { const p: [number, number, number, number, number, number] = [R() * 80 - 40, R() * 4, R() * 80 - 40, R() * 80 - 40, R() * 4, R() * 80 - 40]; if (i % 9 === 0) p[3] = p[0]; if (i % 10 === 0) p[5] = p[2]; if (i % 11 === 0) p[4] = p[1]; if (i % 13 === 0) p[0] = Math.round(p[0] / 8) * 8; const want = Math.min(...each.map(c => c.reach(...p))), got = one.reach(...p); assert.ok(Math.abs(want - got) < 1e-9, JSON.stringify([p, want, got])); assert.equal(one.blocked(...p), want < 1); if (want < 1) hit++; }
   assert.ok(hit > 1000 && hit < 6000, String(hit));
 });
 test('무너진 것은 빼고, 물리 코어에 묻는 벽도 가린다', () => {
@@ -118,7 +124,7 @@ test('게임의 들판과 던전 목록을 그대로 쓴다', () => {
 
 /* ---------------- 소리 ---------------- */
 test('뒤에서 걸어가면 4 m까지, 달리면 8 m까지 들키지 않는다. 가만히 있으면 모른다', () => {
-  for (const [gait, r] of [['walk', 4], ['run', 8]]) for (const kind of Object.keys(S.kinds)) {
+  for (const [gait, r] of [['walk', 4], ['run', 8]] as const) for (const kind of Object.keys(S.kinds)) {
     const v = A.HERO[gait], s = stage(kind); let d = 20, first = null; s.go(4, () => at(Math.max(r + 0.01, d -= v * DT), 180, { gait })); assert.equal(s.log.length, 0, kind + ' ' + gait); // 경계 바로 밖까지 와서 계속 걷는다
     s.go(0.25, at(r - 0.01, 180, { gait }), () => (first = s.log[0])); assert.equal(first && first.type, 'look', kind); assert.equal(s.m.state, 'look');
   }
@@ -131,7 +137,7 @@ test('무너지는 소리는 벽을 지나 25 m까지 들린다', () => {
 test('앞에 서 있어도 바위 뒤에서 난 발소리는 듣고, 멀면 못 듣는다', () => { const cover = E.createCover({ rounds: [[0, 2, 0.8, 3]] }); for (const [d, k] of [[3.5, 1], [4.5, 0]]) { const s = stage('fox', { cover }); s.go(0.3, at(d, 0, { gait: 'walk' })); assert.equal(s.count('look'), k); assert.equal(s.count('suspect'), 0); } });
 
 /* ---------------- 의심과 알아챔 ---------------- */
-const delay = (kind, d, o) => { const s = stage(kind); s.go(3, at(d, 0, o), () => s.count('alert')); return s.log.find(e => e.type === 'alert').at - s.log.find(e => e.type === 'suspect').at; };
+const delay = (kind: string, d: number, o?: Partial<Player>) => { const s = stage(kind); s.go(3, at(d, 0, o), () => s.count('alert')); return s.log.find(e => e.type === 'alert').at - s.log.find(e => e.type === 'suspect').at; };
 test('의심 0.8초 뒤 알아채고, 가까울수록 짧다', () => {
   for (const kind of Object.keys(S.kinds)) { const r = S.kinds[kind].sight, t = [r - 0.02, r * 0.7, r * 0.45, 1.5].map(d => delay(kind, d)); assert.ok(Math.abs(t[0] - 0.8) < 0.02, kind + t); assert.ok(Math.abs(delay(kind, r / 2 - 0.02, { grass: true }) - 0.8) < 0.02, '풀숲 끝'); for (let i = 1; i < 4; i++) assert.ok(t[i] <= t[i - 1] + 1e-9, kind + t); assert.ok(t[3] < 0.45 && t[3] > 0.2, kind + t); }
 });
@@ -141,7 +147,7 @@ test('죽은 적은 빠지고 나머지는 계속 셈한다', () => { const s = 
 
 /* ---------------- 무리 ---------------- */
 // 첫 적이 맞아서 깬다. 동료는 (0, d)에 서 있고 첫 적 쪽(180도)이나 반대쪽(0도)을 본다. 주인공은 아무도 못 보는 곳에 있다
-const pair = (d, face, o) => { const s = stage(null, { foes: [foe('fox'), foe('fox', { z: d, face })], ...o }); s.go(0.3, at(60, 90)); s.sense.hit(s.foes[0]); return s; };
+const pair = (d: number, face: number, o?: any) => { const s = stage(null, { foes: [foe('fox'), foe('fox', { z: d, face })], ...o }); s.go(0.3, at(60, 90)); s.sense.hit(s.foes[0]); return s; };
 test('6 m 안에서 본 동료는 함께 깬다', () => { assert.equal(pair(5.99, Math.PI).minds[1].state, 'alert'); assert.equal(pair(6.01, Math.PI).minds[1].state, 'calm'); });
 test('6 m 안이지만 못 본 동료는 1.5초 뒤에 깬다', () => {
   for (const s of [pair(5, 0), pair(5, Math.PI, { cover: E.createCover({ boxes: [[-1, 0, 2, 1, 3, 3]] }) })]) { const t = s.time; assert.equal(s.minds[1].state, 'calm'); s.go(1.45, at(60, 90)); assert.notEqual(s.minds[1].state, 'alert'); s.go(0.1, at(60, 90)); assert.equal(s.minds[1].state, 'alert'); const e = s.log.find(x => x.cause === 'stir'); assert.ok(Math.abs(e.at - t - 1.5) < 0.02, String(e.at - t)); }
@@ -182,12 +188,12 @@ test('쫓기를 그만두게 하면 돌아갈 때까지 보지도 듣지도 않�
 /* ---------------- 화면 밖 ---------------- */
 const eye = (deg) => ({ x: 0, z: 0, face: deg * DEG, half: 40 * DEG });
 test('화면 밖의 적은 멀리서 쏘기 시작하지 않는다', () => {
-  const f = foe('spore', { z: 10, face: Math.PI }), me = { x: 0, y: 0, z: 0, gait: 'still' };
-  for (const [deg, ok] of [[0, true], [39.9, true], [40.1, false], [-40.1, false], [180, false]]) { const s = stage(null, { foes: [f] }); s.go(3, me, null, eye(deg)); assert.equal(s.m.state, 'alert'); assert.equal(s.sense.mayShoot(f), ok, String(deg)); }
+  const f = foe('spore', { z: 10, face: Math.PI }), me: Player = { x: 0, y: 0, z: 0, gait: 'still' };
+  for (const [deg, ok] of [[0, true], [39.9, true], [40.1, false], [-40.1, false], [180, false]] as const) { const s = stage(null, { foes: [f] }); s.go(3, me, null, eye(deg)); assert.equal(s.m.state, 'alert'); assert.equal(s.sense.mayShoot(f), ok, String(deg)); }
   const s = stage(null, { foes: [f] }); s.go(3, me, null, { ...eye(180), has: () => true }); assert.ok(s.sense.mayShoot(f), '화면에 있는지를 게임이 알려 줄 때'); s.go(0.3, { ...me, x: 60 }, null, eye(0)); assert.ok(!s.sense.mayShoot(f), '안 보이면 쏘지 않는다');
 });
 test('화면 밖 공격은 닿기 0.5초 전에 알린다. 30fps와 60fps', () => {
-  for (const dt of [1 / 30, 1 / 60, 1 / 144]) for (const need of [0.5, 0.55, 0.8, 1.0, 1.7]) { const f = foe('horn', { x: 8 }), s = stage(null, { foes: [f] }), me = { x: 0, y: 0, z: 0, gait: 'still' }; s.go(0.5, me, null, eye(0), dt); const t = s.time; assert.equal(s.sense.attack({ foe: f, in: need }), 0); s.log.push(...s.sense.events.splice(0).map(e => ({ at: t, ...e }))); s.go(need + 0.1, me, null, eye(0), dt); const e = s.log.filter(x => x.type === 'warn'); assert.equal(e.length, 1); assert.ok(t + need - e[0].at >= 0.5 - 1e-6 && t + need - e[0].at < 0.6, `${dt} ${need} ${t + need - e[0].at}`); assert.equal(e[0].late, false); assert.equal(s.sense.threats().length, 0); }
+  for (const dt of [1 / 30, 1 / 60, 1 / 144]) for (const need of [0.5, 0.55, 0.8, 1.0, 1.7]) { const f = foe('horn', { x: 8 }), s = stage(null, { foes: [f] }), me: Player = { x: 0, y: 0, z: 0, gait: 'still' }; s.go(0.5, me, null, eye(0), dt); const t = s.time; assert.equal(s.sense.attack({ foe: f, in: need }), 0); s.log.push(...s.sense.events.splice(0).map(e => ({ at: t, ...e }))); s.go(need + 0.1, me, null, eye(0), dt); const e = s.log.filter(x => x.type === 'warn'); assert.equal(e.length, 1); assert.ok(t + need - e[0].at >= 0.5 - 1e-6 && t + need - e[0].at < 0.6, `${dt} ${need} ${t + need - e[0].at}`); assert.equal(e[0].late, false); assert.equal(s.sense.threats().length, 0); }
 });
 test('예고가 0.5초보다 짧은 공격은 늦춰야 할 시간을 돌려준다', () => { const f = foe('den', { x: 8 }), s = stage(null, { foes: [f] }); s.go(0.1, { x: 0, y: 0, z: 0 }, null, eye(0)); assert.ok(Math.abs(s.sense.attack({ foe: f, in: 0.45 }) - 0.05) < 1e-9); const e = s.sense.events[0]; assert.equal(e.type, 'warn'); assert.ok(!e.late && Math.abs(e.left - 0.5) < 1e-9); s.go(0.1, { x: 0, y: 0, z: 0 }, null, eye(90)); assert.equal(s.sense.attack({ foe: f, in: 0.3, key: 'b' }), 0, '화면 안이면 늦추지 않는다'); });
 test('알림의 방향은 보는 쪽에서 오른쪽이 +다. 끊긴 공격과 화면 안 공격은 알리지 않고, 고개를 돌려 놓치면 늦게라도 알린다', () => {
@@ -197,7 +203,7 @@ test('알림의 방향은 보는 쪽에서 오른쪽이 +다. 끊긴 공격과 �
 });
 test('미니맵: 모르는 적은 나오지 않고, 보는 쪽이 위다', () => {
   const a = foe('fox', { x: 10, face: -Math.PI / 2 }), b = foe('fox', { z: -20, face: Math.PI }), c = foe('fox', { x: -39.9 }), d = foe('fox', { x: -40.1 }), s = stage(null, { foes: [a, b, c, d] }), me = { x: 0, y: 0, z: 0 }, view = { x: 0, z: 0, face: Math.PI, half: 0.7 };
-  s.go(0.25, me, null, view); assert.deepEqual(s.sense.marks().map(m => [m.foe, m.mark]), [[a, '?']]); s.go(1, me, null, view); for (const f of [b, c, d]) { s.sense.of(f).pack = f; s.sense.hit(f); } const m = s.sense.marks(); assert.deepEqual(m.map(q => q.foe), [a, b, c]); assert.ok(m.every(q => q.mark === '!')); assert.ok(Math.abs(m[0].right - 0.25) < 1e-9 && Math.abs(m[0].up) < 1e-9); assert.ok(Math.abs(m[1].up - 0.5) < 1e-9 && Math.abs(m[1].right) < 1e-9);
+  s.go(0.25, me, null, view); assert.deepEqual(s.sense.marks().map(m => [m.foe, m.mark]), [[a, '?']]); s.go(1, me, null, view); for (const f of [b, c, d]) { s.sense.of(f).pack = f as any; s.sense.hit(f); } const m = s.sense.marks(); assert.deepEqual(m.map(q => q.foe), [a, b, c]); assert.ok(m.every(q => q.mark === '!')); assert.ok(Math.abs(m[0].right - 0.25) < 1e-9 && Math.abs(m[0].up) < 1e-9); assert.ok(Math.abs(m[1].up - 0.5) < 1e-9 && Math.abs(m[1].right) < 1e-9);
 });
 
 /* ---------------- 셈을 나누기, 되풀이 ---------------- */

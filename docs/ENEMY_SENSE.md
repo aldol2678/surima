@@ -1,14 +1,14 @@
 # 적의 눈과 귀
 
-지금 적은 벽도 방향도 따지지 않고 거리만으로 알아채며, 하나가 알아채면 무리가 모두 깬다. `enemy-sense.js`는 이것을 바꿀 규칙 모듈이다. 앞쪽만 보고, 뒤는 소리로 알고, 한 마리만 꾀어낼 수 있다.
+지금 적은 벽도 방향도 따지지 않고 거리만으로 알아채며, 하나가 알아채면 무리가 모두 깬다. `src/enemy-sense.ts`는 이것을 바꿀 규칙 모듈이다. 앞쪽만 보고, 뒤는 소리로 알고, 한 마리만 꾀어낼 수 있다.
 브랜치 `enemy-sense` (`field-hunt`의 c86a697 위). **게임에는 아직 붙이지 않았다.** 기존 파일은 한 줄도 바뀌지 않았다.
 
 | 파일 | 하는 일 |
 |---|---|
-| `enemy-sense.js` | 규칙. 화면, three.js, 물리 코어를 모른다 |
+| `src/enemy-sense.ts` | 규칙. 화면, three.js, 물리 코어를 모른다 |
 | `lab/enemy-sense/enemy-sense-lab.html` | 시험 페이지. 이 파일 하나만 열면 된다 |
-| `lab/enemy-sense/src`, `tools/build.js` | 시험 페이지의 소스와 묶는 도구 |
-| `docs/enemy-sense.test.js`, `.e2e.js`, `.measure.js` | 규칙 시험, 페이지 시험, 시간 재기 |
+| `lab/enemy-sense/src`, `tools/build.mts` | 시험 페이지의 소스와 묶는 도구 |
+| `docs/enemy-sense.test.mts`, `.e2e.js`, `.measure.js` | 규칙 시험, 페이지 시험, 시간 재기 |
 | `docs/enemy-sense.attach.diff` | 게임에 붙여 본 사본의 차이. 참고용이고 적용하지 않았다 |
 
 ![무리에서 한 마리가 보러 나온다](img/enemy-sense-scout-pc.jpg)
@@ -17,7 +17,7 @@
 
 ## 규칙
 
-값은 모두 `enemy-sense.js` 맨 위의 `SENSE` 표에 있다.
+값은 모두 `src/enemy-sense.ts` 맨 위의 `SENSE` 표에 있다.
 
 - **보기**: 앞쪽 110도, 홀씨만 150도. 거리는 여우 15, 뿔멧 14, 홀씨 18, 거인 23 m. 주인공이 풀숲에 있으면 절반. 적의 눈에서 주인공의 가슴(1.1 m)까지 선 하나를 그어 벽이나 바위에 걸리면 못 본다.
 - **듣기**: 걸으면 4 m, 달리면 8 m, 무너지는 소리는 25 m. 벽을 지나 들린다. 가만히 있으면 소리가 없다. 들은 적은 덤비지 않고 그쪽을 돌아본다.
@@ -179,7 +179,7 @@ const m = sense.of(foe);
 
 | 확인 | 결과 |
 |---|---|
-| `node docs/enemy-sense.test.js` | 42가지. 각도 ±0.1도, 거리 ±1 cm, 벽 모서리와 바위 가장자리 ±1 cm, 높낮이, 뒤에서 4 m·8 m |
+| `node docs/enemy-sense.test.mts` | 42가지. 각도 ±0.1도, 거리 ±1 cm, 벽 모서리와 바위 가장자리 ±1 cm, 높낮이, 뒤에서 4 m·8 m |
 | `node docs/enemy-sense.e2e.js` | 15가지. Chromium. PC 키, 폰 끌기, 움직이면서 다른 손가락으로 단추 누르기, 봇 시범, 단추 크기와 겹침 |
 | 되풀이 | 시드 20개를 세 번씩, 해시가 같다. 시드 1은 30fps `7e4656540dc54a71`, 60fps `624f3c357aa9a08a` |
 
@@ -225,4 +225,4 @@ const m = sense.of(foe);
 - **장면**: 뒤에서, 무리 일곱, 들판 18.
 - **봇 시범**은 꾀어내는 방법을 보여 준다. **쿵 소리**(C)와 **치기**(F)도 있다.
 - 적의 움직임은 감각을 보려고 줄인 흉내다. 게임의 싸움이 아니다.
-- 소스를 고치면 `node lab/enemy-sense/tools/build.js`. `--check`는 묶은 파일이 소스와 같은지만 본다.
+- 소스를 고치면 `node lab/enemy-sense/tools/build.mts`. `--check`는 묶은 파일이 소스와 같은지만 본다.

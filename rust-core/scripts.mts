@@ -14,6 +14,7 @@ export const SCRIPTS: Script[] = [
   { file: 'workshop-rules.js', global: 'WorkshopRules' },
   { file: 'dungeon-rules.js', global: 'DungeonRules' },
   { file: 'dungeon-view.js', global: 'DungeonView' },
+  { file: 'src/enemy-sense.ts', global: 'EnemySense' },
   { file: 'field-rules.js', global: 'FieldRules' },
   { file: 'field-land.js', global: 'FieldLand' },
   { file: 'hero-rules.js', global: 'HeroRules' },
@@ -37,7 +38,7 @@ export function buildScripts(): { file: string; js: Buffer }[] {
   if (!SCRIPTS.some(s => s.file.endsWith('.ts'))) return SCRIPTS.map(s => ({ file: s.file, js: fs.readFileSync(at(s.file)) }));
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'wizard-ts-'));
   try {
-    tsc('-p', 'tsconfig.json'); tsc('-p', 'tsconfig.views.json', '--rootDir', '.', '--outDir', out);
+    tsc('-p', 'tsconfig.json'); tsc('-p', 'tsconfig.tests.json'); tsc('-p', 'tsconfig.views.json', '--rootDir', '.', '--outDir', out);
     return SCRIPTS.map((s, i) => ({ file: s.file, js: s.file.endsWith('.ts') ? Buffer.from(wrap(s, i, read(path.join(out, s.file.replace(/\.ts$/, '.js'))))) : fs.readFileSync(at(s.file)) }));
   } finally { fs.rmSync(out, { recursive: true, force: true }); }
 }
