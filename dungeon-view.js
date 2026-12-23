@@ -47,7 +47,7 @@
      마법의 빛 넷은 둘 다에 더한다. 그림자 지도·법선 지도·후처리는 쓰지 않는다. ============================================================ */
   const U = {
     uTex: { value: null }, uFire: { value: null }, uFireAt: { value: [] }, uMoon: { value: 1 }, uAmb: { value: null }, uL: { value: [] }, uLc: { value: [] },
-    uRune: { value: 1 }, uTime: { value: 0 }, uFog: { value: null }, uCap: { value: 0 },
+    uRune: { value: 1 }, uTime: { value: 0 }, uFog: { value: null }, uCap: { value: 0 }, uDay: { value: 0 },
   };
   const SPREAD = 0.1; // 달빛이 1 m 내려올 때마다 넓어지는 폭
   const LIGHT = `
@@ -364,15 +364,20 @@
     return { m, g, a, cap, n: 0, flush() { g.instanceCount = this.n; m.visible = this.n > 0; for (const [k, w] of attrs) { const b = g.attributes[k]; b.clearUpdateRanges(); b.addUpdateRange(0, this.n * w); b.needsUpdate = true; } this.n = 0; } };
   }
   const quadGeo = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
+  // 효과는 던전과 필드가 한 벌을 나눠 쓴다. here: 지금 있는 곳의 바닥 높이, 파편이 튕기는 벽, 조준 원을 보일 때, 울림
+  const denFloor = (x, z) => { let y = 0; for (const [h, top] of AL.tiers) if (Math.abs(x - AL.x) < h && Math.abs(z - AL.z) < h) y = top; return y; };
+  const HERE = { floorAt: denFloor, wall: R3.x, wet: 0.5, canAim: () => !intro && (room.phase === 'fight' || room.phase === 'clear') }; let here = HERE;
+  function fxReady() { if (sh) return; for (let i = 0; i < 4; i++) { U.uL.value.push(new THREE.Vector4(0, -9, 0, 1)); U.uLc.value.push(new THREE.Vector3()); } makeFx(); }
+  function stand(o) { here = o || HERE; U.uDay.value = here.day || 0; if (bus) bus.wet.gain.value = here.wet; lights.length = 0; dec.list.length = 0; glo.list.length = 0; lowSteam.length = 0; sh.live = 0; hold = kick = quake = dim = gather = 0; }
   function makeFx() {
     const cap = CAP();
     sh = inst(new THREE.BoxGeometry(1, 1, 1), cap, [['iA', 4], ['iC', 4]], new THREE.ShaderMaterial({
-      uniforms: { uTime: U.uTime, uL: U.uL, uLc: U.uLc },
-      vertexShader: `attribute vec4 iA, iC; varying vec3 vC, vN; varying vec4 vL; uniform float uTime; uniform vec4 uL[4]; uniform vec3 uLc[4];
+      uniforms: { uTime: U.uTime, uL: U.uL, uLc: U.uLc, uDay: U.uDay },
+      vertexShader: `attribute vec4 iA, iC; varying vec3 vC, vN; varying vec4 vL; uniform float uTime, uDay; uniform vec4 uL[4]; uniform vec3 uLc[4];
         void main() { float s = iC.a, a = s * 6.283 + uTime * (2.0 + s * 6.0), b = s * 40.0 + uTime * (1.5 + fract(s * 7.0) * 5.0); mat3 r = mat3(cos(a), 0.0, -sin(a), 0.0, 1.0, 0.0, sin(a), 0.0, cos(a)) * mat3(1.0, 0.0, 0.0, 0.0, cos(b), sin(b), 0.0, -sin(b), cos(b));
           float far = distance(iA.xyz, cameraPosition), size = iA.w * (iA.w > 0.05 ? smoothstep(0.7, 3.4, far) : 1.0); // 눈앞을 지나는 조각이 화면을 덮지 않게
           vec3 n = r * normal, p = r * position * size + iA.xyz; float hot = smoothstep(1.35, 2.2, iC.r + iC.g + iC.b * 0.4) * smoothstep(0.12, 0.4, iC.r - iC.b);
-          vec3 lit = vec3(0.5 + 0.2 * n.y + 0.08 * n.x); for (int i = 1; i < 3; i++) { vec3 d = uL[i].xyz - p; float l = length(d) + 0.01, k = max(0.0, 1.0 - l / uL[i].w); lit += uLc[i] * k * k * (0.12 + 0.55 * max(0.0, dot(n, d / l))); }
+          vec3 lit = vec3(0.5 + 0.2 * n.y + 0.08 * n.x) + uDay * vec3(0.44, 0.36, 0.28); for (int i = 1; i < 3; i++) { vec3 d = uL[i].xyz - p; float l = length(d) + 0.01, k = max(0.0, 1.0 - l / uL[i].w); lit += uLc[i] * k * k * (0.12 + 0.55 * max(0.0, dot(n, d / l))); }
           vC = iC.rgb * mix(min(lit, vec3(1.5)), vec3(0.98 + 0.1 * n.y), hot); vN = normal; vL = vec4(position + 0.5, s); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: `varying vec3 vC, vN; varying vec4 vL; float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
         void main() { vec3 a = abs(vN); vec2 q = a.x > 0.5 ? vL.yz : a.y > 0.5 ? vL.xz : vL.xy; vec2 g = floor(q * 4.999); float e = g.x < 0.5 || g.y < 0.5 ? 0.86 : 1.0; gl_FragColor = vec4(vC * e * (0.82 + 0.34 * h(g + floor(vL.w * 97.0) + a.xy * 7.0)), 1.0); }`,
@@ -381,14 +386,15 @@
     const PRE = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation };
     const flatQuad = quadGeo(); { const p = flatQuad.attributes.position; for (let i = 0; i < 4; i++) p.setXYZ(i, p.getX(i), 0, -p.getY(i)); }
     dec = inst(flatQuad, 72, [['iA', 4], ['iC', 4], ['iK', 3]], new THREE.ShaderMaterial({
-      ...PRE, uniforms: { uTime: U.uTime }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+      ...PRE, uniforms: { uTime: U.uTime, uDay: U.uDay }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
       vertexShader: `attribute vec4 iA, iC; attribute vec3 iK; varying vec2 vP; varying vec4 vC; varying vec3 vK; varying float vR; void main() { vR = iA.w; vP = position.xz; vC = iC; vK = iK; float s = sin(iK.y), c = cos(iK.y); vec3 p = vec3(position.x * c + position.z * s, 0.0, -position.x * s + position.z * c) * iA.w + iA.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       // 종류: 0 그림자 1 그을음(p = 남은 열) 2 땅이 갈라지는 예고(p = 0→1) 3 퍼지는 고리 4 빛 웅덩이 5 조준 원 6 용암
-      fragmentShader: `uniform float uTime; varying vec2 vP; varying vec4 vC; varying vec3 vK; varying float vR;
+      fragmentShader: `uniform float uTime, uDay; varying vec2 vP; varying vec4 vC; varying vec3 vK; varying float vR;
         float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
         float crack(vec2 p, float n) { float a = atan(p.y, p.x) / 6.2832 * n, d = length(p), c = floor(a), u = d * vR * 2.6, w = mix(h(vec2(floor(u), c)), h(vec2(floor(u) + 1.0, c)), fract(u)) - 0.5; return step(abs(fract(a) - 0.5 + w * 0.75) * d * vR * 6.2832 / n, 0.045 + 0.03 * h(vec2(c, 3.0))) * step(d, 0.55 + 0.45 * h(vec2(c, 9.0))); }
         void main() { float k = vK.x + 0.5, p = vK.z; float px = max(8.0, vR * 16.0); vec2 q = (floor(vP * px) + 0.5) / px; float d = length(q), a = 0.0; vec3 c = vec3(0.0);
           if (k < 1.0) { a = smoothstep(1.0, 0.1, length(vP)) * vC.a; }
+          else if (k < 2.0 && uDay > 0.5) { float t = atan(vP.y, vP.x), l = length(vP) + 0.09 * sin(t * 5.0 + vR * 3.0) + 0.06 * sin(t * 11.0 + 1.7), e = smoothstep(1.0, 0.25, l); a = e * 0.62 * vC.a; c = vC.rgb * smoothstep(0.75, 0.1, l) * p * 0.45; } // 흙과 풀 위에서는 돌바닥의 금 대신 번진 그을음
           else if (k < 2.0) { float e = smoothstep(1.0, 0.35, d + (h(floor(vP * vR * 4.0)) - 0.5) * 0.3 + (h(q) - 0.5) * 0.08); a = e * 0.68 * vC.a; c = vC.rgb * crack(q, 11.0) * p * 1.1 + vC.rgb * e * p * 0.1; }
           else if (k < 3.0) { float g = step(d, 0.15 + p * 0.85), r = step(abs(d - 0.95) * vR, 0.09) * step(0.12, fract(atan(q.y, q.x) * 2.5 + uTime * 0.6)); c = vC.rgb * (r * 0.8 + crack(q, 13.0) * g * (0.55 + 0.6 * p) + smoothstep(1.0, 0.0, d) * p * 0.3) * step(d, 1.0) * vC.a; a = step(d, 0.97) * 0.35 * p; }
           else if (k < 4.0) { float r = smoothstep(0.34, 0.0, abs(d - p * 0.92) * vR); c = vC.rgb * r * vC.a; }
@@ -426,7 +432,7 @@
       else { s[k + 3] *= dr; s[k + 5] *= dr; s[k] += s[k + 3] * dt; s[k + 2] += s[k + 5] * dt; }
       s[k + 4] = s[k + 4] * (s[k + 19] ? 1 : dr) + s[k + 9] * dt; s[k + 1] += s[k + 4] * dt;
       if (s[k + 1] < s[k + 8] * 0.5 && s[k + 4] < 0) { s[k + 1] = s[k + 8] * 0.5; s[k + 4] *= -0.35; if (!s[k + 19]) { s[k + 3] *= 0.6; s[k + 5] *= 0.6; } }
-      if (Math.abs(s[k]) > R3.x) { s[k] = Math.sign(s[k]) * R3.x; if (!s[k + 19]) s[k + 3] *= -0.4; }
+      if (here.wall && Math.abs(s[k]) > here.wall) { s[k] = Math.sign(s[k]) * here.wall; if (!s[k + 19]) s[k + 3] *= -0.4; }
     }
     const A = sh.a.iA, B = sh.a.iC;
     for (let i = 0; i < sh.live && sh.n < sh.cap; i++) {
@@ -440,7 +446,7 @@
   }
   let shown = 0;
   const some = (n) => Math.max(1, Math.round(n * (gfx.particles < 0.5 ? 0.45 : gfx.particles < 0.99 ? 0.7 : 1) * (IS_TOUCH ? 0.75 : 1)));
-  const floorAt = (x, z) => { let y = 0; for (const [h, top] of AL.tiers) if (Math.abs(x - AL.x) < h && Math.abs(z - AL.z) < h) y = top; return y; };
+  const floorAt = (x, z) => here.floorAt(x, z);
   // 바닥 무늬 { kind, x, z, r, c, life, at(t) → { a, p, r } }
   function mark(kind, x, z, r, c, life, at) { const m = { kind, x, z, r, c, life, t: 0, at, rot: RND() * 6.28, y: floorAt(x, z) + 0.05 }; dec.list.push(m); if (dec.list.length > 34) dec.list.shift(); return m; }
   function put(kind, x, y, z, r, c, a, p, rot) { if (dec.n >= dec.cap) return; const i = dec.n++, A = dec.a.iA, B = dec.a.iC, K = dec.a.iK; A[i * 4] = x; A[i * 4 + 1] = y; A[i * 4 + 2] = z; A[i * 4 + 3] = r; B[i * 4] = c[0]; B[i * 4 + 1] = c[1]; B[i * 4 + 2] = c[2]; B[i * 4 + 3] = a; K[i * 3] = kind; K[i * 3 + 1] = rot || 0; K[i * 3 + 2] = p || 0; }
@@ -496,7 +502,7 @@
     const out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.connect(ac.destination);
     const dry = ac.createGain(), wet = ac.createGain(), conv = ac.createConvolver(), n = ac.sampleRate * 2.1 | 0, ir = ac.createBuffer(2, n, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n; lp += (Math.random() * 2 - 1 - lp) * (0.7 - 0.55 * t); d[i] = lp * Math.pow(1 - t, 3.2) * (i < 900 ? i / 900 : 1); } }
-    conv.buffer = ir; dry.connect(out); conv.connect(wet); wet.connect(out); wet.gain.value = 0.5; dry.connect(conv);
+    conv.buffer = ir; dry.connect(out); conv.connect(wet); wet.connect(out); wet.gain.value = here.wet; dry.connect(conv);
     bus = { ac, out, dry, wet, conv, loops: [] };
   }
   // 소리 하나를 어디에 놓을지: 방 안의 자리 → 좌우와 크기
@@ -817,6 +823,7 @@
     hurtT = Math.max(0, hurtT - dt * 2.2); fade(ui.hurt, Math.min(1, hurtT + (room.hp <= 30 && room.phase === 'fight' ? 0.22 + 0.1 * Math.sin(U.uTime.value * 5) : 0)));
   }
   let hurtT = 0;
+  const titleText = (small, big) => { ui.title.children[0].textContent = small; ui.title.children[1].textContent = big; };
   function hideEnd() { if (ui) ui.end.classList.remove('on'); }
   function showEnd() {
     const won = room.phase === 'done', s = run.stats;
@@ -888,17 +895,32 @@
   }
   let fovNow = 0;
   const baseFov = () => { const a = camera.aspect; return a >= 1 ? 70 : clamp(2 * Math.atan(Math.tan(27 * Math.PI / 180) / a) * 180 / Math.PI, 70, 84); };
+  const zoom = (dt, more) => { kick = Math.max(0, kick - dt); const f = baseFov() + (kick > 0 ? 4 * Math.sin(Math.PI * (1 - kick / 0.4)) : 0) - 2 * gather + (more || 0); if (Math.abs(f - fovNow) > 0.01 || Math.abs(camera.fov - f) > 0.01) { fovNow = camera.fov = f; camera.updateProjectionMatrix(); } };
+  const holdStaff = () => { const tall = camera.aspect < 1; wand.scale.setScalar(tall ? 0.52 : 0.74); wand.position.x += tall ? 0.012 : IS_TOUCH ? -0.1 : 0.07; wand.position.y += tall ? 0.045 : 0.035; wand.rotation.z -= 0.08; };
+  // 지팡이 끝의 빛: 고른 마법의 색
+  function staffLight(base, gem) { const tip = wandTipWorld(), pl = curPlan(), sc = pal[pl ? pl.prop : 'fire'][1], st = U.uLc.value[0], sk = (0.42 + 1.3 * gather + 0.8 * wandFlash) * base; U.uL.value[0].set(tip.x, tip.y, tip.z, 7.5); st.set((sc[0] * 0.5 + 0.5) * sk, (sc[1] * 0.5 + 0.28) * sk, (sc[2] * 0.5 + 0.12) * sk); gem.material.uniforms.uC.value.set(...sc); glow(tip.x, tip.y, tip.z, 0.2 * wandBase.s, sc, 0.42); glow(tip.x, tip.y, tip.z, 0.42 * wandBase.s, sc, 0.2); }
   // 본체가 카메라를 잡은 다음에 부른다
   view.camera = (dt) => {
     if (!room) return;
     eyeY *= Math.max(0, 1 - dt * 11); camera.position.y -= eyeY;
     if (room.rolling > 0) { const k = Math.sin(Math.PI * (1 - room.rolling / D.ROLL.time)); camera.position.y -= 0.72 * k; camera.rotation.z += 0.16 * k * rollT; camera.rotation.x -= 0.1 * k; }
     if (room.phase === 'down' || room.phase === 'out') { const k = ease((room.phase === 'down' ? 1.6 - room.down : 2 - endT) / 0.6); camera.position.y -= 1.15 * k; camera.rotation.z += 0.42 * k; camera.rotation.x = mix(camera.rotation.x, -0.12, k); fade(ui.dark, room.phase === 'down' ? ease((1 - room.down) / 0.8) : 0); }
-    kick = Math.max(0, kick - dt); const f = baseFov() + (kick > 0 ? 4 * Math.sin(Math.PI * (1 - kick / 0.4)) : 0) - 2 * gather; if (Math.abs(f - fovNow) > 0.01 || Math.abs(camera.fov - f) > 0.01) { fovNow = camera.fov = f; camera.updateProjectionMatrix(); }
-    introCam(); { const tall = camera.aspect < 1; wand.scale.setScalar(tall ? 0.52 : 0.74); wand.position.x += tall ? 0.012 : IS_TOUCH ? -0.1 : 0.07; wand.position.y += tall ? 0.045 : 0.035; wand.rotation.z -= 0.08; } wand.visible = !intro || intro.t > 0.8; if (intro && !intro.short) { const k = ease((intro.t - 2.8) / 1.2); wand.position.y -= 0.42 * (1 - k); }
+    zoom(dt);
+    introCam(); holdStaff(); wand.visible = !intro || intro.t > 0.8; if (intro && !intro.short) { const k = ease((intro.t - 2.8) / 1.2); wand.position.y -= 0.42 * (1 - k); }
   };
   // 짧은 멈춤: 그동안 세계의 시간만 선다
   view.time = (wdt, dt) => { if (hold > 0) { hold -= dt; if (hold <= 0 || dt > 0.03) { hold = 0; } return 0; } return wdt; };
+
+  // 이번 프레임의 마법·파편·바닥 무늬·빛무리를 모아 그릴 준비를 한다
+  function effects(dt, wdt) {
+    for (const u of crafts) if (u.den) drawCraft(u, wdt); if (wdt > 0 || !playing) stepGather(dt);
+    for (let i = lowSteam.length - 1; i >= 0; i--) { const s = lowSteam[i]; s.t += wdt; if (s.t > 3.2) { lowSteam.splice(i, 1); continue; } if (RND() < wdt * 14) { const [x, z] = around(s.r); shard(s.x + x, 0.12, s.z + z, fr(-0.4, 0.4), fr(0.1, 0.5), fr(-0.4, 0.4), 1.4, fr(0.12, 0.3), pal.steam[3], [0.4, 0.45, 0.55], { g: 0, d: 0.6 }); } }
+    stepShards(wdt > 0 ? wdt : playing && hold <= 0 && !cleave.on ? 0 : 0);
+    for (let i = dec.list.length - 1; i >= 0; i--) { const m = dec.list[i]; m.t += wdt; if (m.t >= m.life) { dec.list.splice(i, 1); continue; } const v = m.at(m.t / m.life); put(m.kind, m.x, m.y, m.z, m.r, m.c, v.a, v.p, m.rot); }
+    for (const p of pieces) if (p.chunk && p.pos.y > 0.8) put(0, p.pos.x, 0.05, p.pos.z, 1.1, [0, 0, 0], Math.max(0, 0.6 - p.pos.y * 0.05));
+    aimMark(); for (let i = glo.list.length - 1; i >= 0; i--) { const g = glo.list[i]; g.t += wdt || (hold > 0 ? 0 : dt); if (g.t >= g.life) { glo.list.splice(i, 1); continue; } const k = 1 - g.t / g.life; glow(g.x, g.y, g.z, g.r * (1 + g.grow * (1 - k)), g.c, g.a * k * k); }
+    dec.flush(); glo.flush(); stepLights(wdt);
+  }
 
   /* ============================================================ 매 프레임 ============================================================ */
   view.frame = (dt, wdt) => {
@@ -918,24 +940,18 @@
     for (let i = 0; i < 4; i++) { if (lit[i] > 0 && lit[i] < 1) lit[i] = Math.min(1, lit[i] + dt * 2.6); const v = lit[i] <= 0 ? 0 : (lit[i] + (lit[i] < 1 ? 0.7 * Math.sin(lit[i] * Math.PI) : 0)) * (0.92 + 0.07 * Math.sin(T * 9.1 + i * 2.1) + 0.05 * Math.sin(T * 23.7 + i * 5)); F4.setComponent(i, v * low); const b = D.BRAZIERS[i]; glow(b.x, 1.65, b.z, 1.7, [1, 0.42, 0.12], 0.5 * v * low); glow(b.x, 1.5, b.z, 0.7, [1, 0.72, 0.3], 0.55 * v); }
     U.uAmb.value.copy(AMB).multiplyScalar(low); const calm = room.phase === 'clear' || room.phase === 'done'; U.uRune.value += ((calm ? 1.5 : 0.62 + 0.16 * Math.sin(T * 1.3)) * (intro ? U.uMoon.value : 1) - U.uRune.value) * Math.min(1, dt * 3);
     glow(0, 3.45, R3.z0 + 0.6, 3.2, [0.12, 0.42, 1], 0.2 * U.uRune.value); for (let i = 0; i < candles.length; i++) glow(candles[i][0], candles[i][1], candles[i][2], 0.3 + 0.03 * Math.sin(T * 11 + i * 3), [1, 0.62, 0.24], 0.6 * Math.max(0.15, U.uMoon.value));
-    const tip = wandTipWorld(), pl = curPlan(), sc = pal[pl ? pl.prop : 'fire'][1], st = U.uLc.value[0], sk = (0.42 + 1.3 * gather + 0.8 * wandFlash) * (intro ? ease((intro.t - 0.8) / 0.4) : 1); U.uL.value[0].set(tip.x, tip.y, tip.z, 7.5); st.set((sc[0] * 0.5 + 0.5) * sk, (sc[1] * 0.5 + 0.28) * sk, (sc[2] * 0.5 + 0.12) * sk); set.gem.material.uniforms.uC.value.set(...sc); glow(tip.x, tip.y, tip.z, 0.2 * wandBase.s, sc, 0.42); glow(tip.x, tip.y, tip.z, 0.42 * wandBase.s, sc, 0.2);
+    staffLight(intro ? ease((intro.t - 0.8) / 0.4) : 1, set.gem);
     /* 떠 있는 촉매 */
     if (!relicGone) { const y = 2.42 + Math.sin(T * 1.4) * 0.08, up = calm ? 1.5 : 1; _m.compose(_a.set(AL.x, y, AL.z), _q.setFromEuler(_e.set(0.62, T * 0.8, 0.6, 'XYZ')), _s.setScalar(1.35)); kit.batch.setMatrixAt(kit.relic, _m); glow(AL.x, y, AL.z, 1.5 * up, [0.3, 0.62, 1], 0.62 * Math.max(0.2, U.uMoon.value)); for (let i = 0; i < 12; i++) { const a = i * 0.5236 + T * 0.55; now(AL.x + Math.sin(a) * 0.72, y + Math.sin(a * 2 + T) * 0.09, AL.z + Math.cos(a) * 0.72, i % 3 ? 0.035 : 0.065, i % 3 ? [1, 0.82, 0.42] : [0.62, 0.88, 1], 0); } }
     /* 마법과 효과 */
-    drawFoes(dt); for (const u of crafts) if (u.den) drawCraft(u, wdt); if (wdt > 0 || !playing) stepGather(dt);
-    for (let i = lowSteam.length - 1; i >= 0; i--) { const s = lowSteam[i]; s.t += wdt; if (s.t > 3.2) { lowSteam.splice(i, 1); continue; } if (RND() < wdt * 14) { const [x, z] = around(s.r); shard(s.x + x, 0.12, s.z + z, fr(-0.4, 0.4), fr(0.1, 0.5), fr(-0.4, 0.4), 1.4, fr(0.12, 0.3), pal.steam[3], [0.4, 0.45, 0.55], { g: 0, d: 0.6 }); } }
-    stepShards(wdt > 0 ? wdt : playing && hold <= 0 && !cleave.on ? 0 : 0);
-    for (let i = dec.list.length - 1; i >= 0; i--) { const m = dec.list[i]; m.t += wdt; if (m.t >= m.life) { dec.list.splice(i, 1); continue; } const v = m.at(m.t / m.life); put(m.kind, m.x, m.y, m.z, m.r, m.c, v.a, v.p, m.rot); }
-    for (const p of pieces) if (p.chunk && p.pos.y > 0.8) put(0, p.pos.x, 0.05, p.pos.z, 1.1, [0, 0, 0], Math.max(0, 0.6 - p.pos.y * 0.05));
-    aimMark(); for (let i = glo.list.length - 1; i >= 0; i--) { const g = glo.list[i]; g.t += wdt || (hold > 0 ? 0 : dt); if (g.t >= g.life) { glo.list.splice(i, 1); continue; } const k = 1 - g.t / g.life; glow(g.x, g.y, g.z, g.r * (1 + g.grow * (1 - k)), g.c, g.a * k * k); }
-    dec.flush(); glo.flush(); stepLights(wdt); stepAmbience(dt); hud(dt);
+    drawFoes(dt); effects(dt, wdt); stepAmbience(dt); hud(dt);
     if (room.phase === 'fight' && Math.hypot(player.vel.x, player.vel.z) > 2 && player.onGround) { stride += dt * Math.hypot(player.vel.x, player.vel.z); if (stride > 2.3) { stride = 0; step(0, 0.35); } }
     if (calm && room.phase === 'clear' && Math.hypot(player.pos.x - AL.x, player.pos.z - AL.z) < 2) { const got = room.take(); if (got) { gain(got); relicGone = true; kit.batch.setVisibleAt(kit.relic, false); puff(AL.x, 2.4, AL.z, 2.4, [0.4, 0.75, 1], 1, 0.7, 1); for (let i = some(50); i > 0; i--) { const a = RND() * 6.283; shard(AL.x, 2.4, AL.z, Math.sin(a) * fr(0.4, 3), fr(0.5, 4), Math.cos(a) * fr(0.4, 3), fr(0.8, 1.8), fr(0.04, 0.13), [0.85, 0.96, 1], [0.25, 0.55, 1], { g: -2, d: 1 }); } [784, 987.8, 1174.7, 1568].forEach((f, i) => bell(f, 0.1, i * 0.12)); say('촉매를 얻었다 · ' + WorkshopRules.listMats(got), 2.4); endT = 2.2; } }
     if (endT > 0 && !resultShown && playing && (endT -= dt) <= 0) showEnd();
   };
   let stride = 0, relicGone = false;
   function aimMark() { // 솟음·회오리를 놓을 자리
-    if (!playing || intro || room.phase !== 'fight' && room.phase !== 'clear') return; const p = curPlan(); if (!p || (p.form !== 'erupt' && p.form !== 'whirl')) return;
+    if (!playing || !here.canAim()) return; const p = curPlan(); if (!p || (p.form !== 'erupt' && p.form !== 'whirl')) return;
     const s = craftSpot(p, player.pos, aimDir()); put(5, s.x, floorAt(s.x, s.z) + 0.055, s.z, WorkshopRules.radiusAt(p.radius, Math.max(0.12, charge)), pal[p.prop][1], charging ? 0.85 : 0.4);
   }
   function onRoom(e) {
@@ -993,12 +1009,13 @@
   };
 
   /* ============================================================ 들어가고 나오기: 마을을 통째로 치워 두고 방을 놓는다 ============================================================ */
+  function gemMesh() { const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Vector3(1, 0.6, 0.2) } }, vertexShader: 'varying vec3 vN; varying float vY; void main() { vN = normalize(normalMatrix * normal); vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; varying vec3 vN; varying float vY; void main() { float k = 0.5 + 0.5 * dot(vN, normalize(vec3(-0.5, 0.7, 0.6))); vec3 c = mix(uC * 0.62, mix(uC, vec3(1.0, 0.97, 0.86), 0.72), k * k); gl_FragColor = vec4(c + uC * smoothstep(0.0, 0.05, vY) * 0.12, 1.0); }' })); gem.scale.set(1, 1.35, 1); return gem; }
   let set = null, out = null; const AMB = new THREE.Color(0.092, 0.098, 0.15);
   function build() {
     sd = 20261; U.uTex.value = makeTextures(); U.uFire.value = new THREE.Vector4(); U.uAmb.value = AMB.clone(); U.uFog.value = new THREE.Vector3(0.0085, 0.0135, 0.034);
-    U.uFireAt.value = D.BRAZIERS.map(b => new THREE.Vector3(b.x, 1.75, b.z)); for (let i = 0; i < 4; i++) { U.uL.value.push(new THREE.Vector4(0, -9, 0, 1)); U.uLc.value.push(new THREE.Vector3()); }
+    U.uFireAt.value = D.BRAZIERS.map(b => new THREE.Vector3(b.x, 1.75, b.z));
     const mat = makeMat({ BAKED: 1 }), moving = makeMat(), group = new THREE.Group(); const hall = new THREE.Mesh(buildRoom(), mat); hall.frustumCulled = false; hall.matrixAutoUpdate = false; group.add(hall);
-    makeFx(); group.add(sh.m, dec.m, glo.m, makeAir());
+    fxReady(); group.add(sh.m, dec.m, glo.m, makeAir());
     const S = pieceShapes(), order = Object.keys(S), flat = order.flatMap(k => S[k]), at = {}; let n = 0; for (const k of order) { at[k] = [n, S[k].length]; n += S[k].length; }
     const list = D.pieces(), st = batch(flat, list.length, moving); group.add(st.b);
     const P = foeParts(), names = Object.keys(P), fb = batch([...names.map(k => P[k]), relicShape()], D.FOE_COUNT * PARTS.length + 1, moving), foes = []; group.add(fb.b);
@@ -1006,7 +1023,7 @@
     const relic = fb.b.addInstance(fb.ids[names.length]); fb.b.setColorAt(relic, _c.setRGB(0, 0, 1));
     const staff = new THREE.Mesh(staffShape().build(), moving); staff.frustumCulled = false; staff.scale.setScalar(1 / 8);
     // 수정: 깎은 면마다 밝기가 다르고, 지금 고른 마법의 색을 띤다
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Vector3(1, 0.6, 0.2) } }, vertexShader: 'varying vec3 vN; varying float vY; void main() { vN = normalize(normalMatrix * normal); vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; varying vec3 vN; varying float vY; void main() { float k = 0.5 + 0.5 * dot(vN, normalize(vec3(-0.5, 0.7, 0.6))); vec3 c = mix(uC * 0.62, mix(uC, vec3(1.0, 0.97, 0.86), 0.72), k * k); gl_FragColor = vec4(c + uC * smoothstep(0.0, 0.05, vY) * 0.12, 1.0); }' })); gem.scale.set(1, 1.35, 1);
+    const gem = gemMesh();
     const cut = (tint, layer) => { const m = makeMat({ CUT: 1 }, { uTint: { value: new THREE.Vector3(...tint) }, uLayer: { value: layer } }); m.userData.shared = true; return m; };
     const skins = { stone: cut(C.trim, 0), wood: cut(C.wood, 2), clay: cut([0.4, 0.17, 0.08], 3) }; capMats.set(skins.stone, cut([0.55, 0.47, 0.4], 0)); capMats.set(skins.wood, cut([0.6, 0.38, 0.2], 2)); capMats.set(skins.clay, cut([0.6, 0.3, 0.16], 3));
     set = { group, list, skins, staff, gem, at, stones: st, rubble: cut([0.3, 0.26, 0.25], 0) }; kit = { batch: fb.b, foes, relic, stones: st.b, free: [] };
@@ -1024,7 +1041,7 @@
     for (const p of den) { p.homeSupporters = p.supporters.slice(); if (p.den.kind === 'crate') p.den.size = p.half.x; kit.stones.setVisibleAt(p.bid, true); p.shown = true; _c.setRGB(0, 0, 1); kit.stones.setColorAt(p.bid, _c); p.mesh.updateMatrix(); kit.stones.setMatrixAt(p.bid, p.mesh.matrix); }
   }
   function enter() {
-    if (!physReady) return false; leaveRange(); shopHide(); if (run) leaveInvasion(); resetInstant(); if (!ui) makeUi(); prepareKits(); if (!set) build();
+    if (!physReady) return false; leaveRange(); shopHide(); if (run) leaveInvasion(); resetInstant(); if (!ui) makeUi(); prepareKits(); if (!set) build(); set.group.add(sh.m, dec.m, glo.m); stand(); titleText(R3.floor, R3.name); ui.lives.parentNode.style.display = '';
     /* 마을 치우기 */
     const keep = new Set([camera, projGroup, craftKit.mark, cleavePreview]), rest = scene.children.filter(o => !(keep.has(o) || o.isLight || o.isPoints));
     out = { children: scene.children.slice(), rest: new Set(rest), pieces: pieces.slice(), bg: scene.background.clone(), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], hemi: hemi.intensity, sun: sun.intensity, shaft: wand.children.filter(o => o !== crystal && !o.isLight) };
@@ -1053,6 +1070,10 @@
     scene.background.copy(out.bg); scene.fog.color.copy(out.fog[0]); scene.fog.near = out.fog[1]; scene.fog.far = out.fog[2]; hemi.intensity = out.hemi; sun.intensity = out.sun; for (const o of out.shaft) o.visible = true; wand.remove(set.staff); crystal.remove(set.gem); crystalMat.visible = true; wand.visible = true;
     view.on = false; room = null; out = null; fovNow = 0; applyViewport(); shadowDirty = true; preStartDirty = true;
   };
+  // 필드가 함께 쓰는 도구 (field-view.js)
+  view.kit = { Geo, C, U, jit, blend, batch, inst, gemMesh, staffShape, fxReady, stand, meshes: () => [sh.m, dec.m, glo.m], effects, staffLight, holdStaff, zoom, shard, now, mark, put, glow, puff, light, some, fr, RND, rgbOf, pal, around, dust, chips,
+    hiss, tone, bell, step, growl, buzz, snd, bus: () => bus, ui: () => { if (!ui) makeUi(); return ui; }, titleText, width, fade, say, stepSay(dt) { if (sayT > 0 && (sayT -= dt) <= 0) ui.say.classList.remove('on'); }, store, seed(n) { sd = n; }, rnd, rr, mix, clamp, ease, updateCap: updatePointSizeCapHere, hushHum() { if (hum) { try { hum.o.stop(); } catch (e) {} hum = null; } }, resetFov() { fovNow = 0; } };
+  for (const k of ['hold', 'dim', 'kick', 'quake', 'gather']) Object.defineProperty(view.kit, k, { get: () => ({ hold, dim, kick, quake, gather })[k], set: (v) => { if (k === 'hold') hold = v; else if (k === 'dim') dim = v; else if (k === 'kick') kick = v; else if (k === 'quake') quake = v; else gather = v; } });
   view.lights = () => [...lit, U.uMoon.value]; // 시험이 연출의 순서를 볼 때 쓴다
   Object.assign(view, { init, enter, skip, splash, dress, bolt, pool, castFlash, particle, landed, dropFoe, mark: (at, c, r) => mark(3, at.x, at.z, r * 1.1, rgbOf(c), 0.45, (t) => ({ a: (1 - t) * 0.7, p: Math.sqrt(t) })), bus: () => (bus && view.on ? bus.dry : null), film(t) { intro && (intro.film = 1, intro.t = t); } });
   for (const [k, f] of Object.entries({ room: () => room, intro: () => intro, feel: () => feel, shards: () => shown, den: () => den })) Object.defineProperty(view, k, { get: f });
