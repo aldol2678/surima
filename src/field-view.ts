@@ -107,8 +107,8 @@ const FieldView = (() => {
   }
   // 우두머리가 들이받은 자리의 선돌
   const upright = () => { const by = new Map(); if (awake === 'ring') for (const p of pieces) if (p.struct >= 1000 && !p.disturbed && !p.chunk) { if (!by.has(p.struct)) by.set(p.struct, []); by.get(p.struct).push(p); } return by; }; // 아직 서 있는 선돌
-  // 이대로 곧게 len만큼 가면 들이받을 선돌이 있는가
-  function stone(x, z, dx, dz, len) { for (const up of upright().values()) { const a = up[0].home.x - x, b = up[0].home.z - z, on = a * dx + b * dz; if (up.length > 1 && on > 0 && on < len && Math.abs(a * dz - b * dx) < 2.6) return true; } return false; }
+  // 이대로 곧게 len만큼 가면 들이받을 선돌의 자리
+  function stone(x, z, dx, dz, len) { for (const up of upright().values()) { const a = up[0].home.x - x, b = up[0].home.z - z, on = a * dx + b * dz; if (up.length > 1 && on > 0 && on < len && Math.abs(a * dz - b * dx) < 2.6) return { x: up[0].home.x, z: up[0].home.z }; } return null; }
   function topple(x, z, dx, dz) {
     let best = null, bd = 3.4;
     for (const up of upright().values()) { const d = Math.hypot(up[0].home.x - x, up[0].home.z - z); if (up.length > 1 && d < bd) { bd = d; best = up; } } if (!best) return false;
@@ -349,7 +349,8 @@ const FieldView = (() => {
       for (let i = some(18); i > 0; i--) { const q = RND() * TAU, v = fr(1.2, 3.4); shard(b.x + Math.sin(q) * 0.2, b.y + fr(0.1, 1.2), b.z + Math.cos(q) * 0.2, Math.sin(q) * v, fr(0, 1.4), Math.cos(q) * v, fr(0.2, 0.45), fr(0.05, 0.11), PALE, DEEP, O); }
       puff(a.x, a.y + 1, a.z, 0.9, PALE, 0.5, 0.16, 0.6); puff(b.x, b.y + 1, b.z, 1.1, PALE, 0.55, 0.22, 1); if (b.y < 0.2) mark(3, b.x, b.z, 1.5, PALE, 0.34, (t) => ({ a: 1 - t, p: Math.sqrt(t) }));
     }
-    if (e.perfect) { bell(1318, 0.09, 0.02); bell(1976, 0.07, 0.1); if (ctl.slow) hiss(1400, 180, 0.42, 0.2, { a: 0.02, type: 'lowpass' }); tell('딱 맞춰 피했다', 0.9); buzz(40); }
+    // 딱 맞춘 순간도 둘이 다르다. 블링크: 맑은 종 둘과 푸른 가장자리, 짧은 회피: 낮은 종 하나와 호박빛 가장자리
+    if (e.perfect) { const low = e.kind === 'step'; if (low) bell(659, 0.1, 0.02); else { bell(1318, 0.09, 0.02); bell(1976, 0.07, 0.1); } ui.slow.classList.toggle('step', low); if (ctl.slow) hiss(1400, 180, 0.42, 0.2, { a: 0.02, type: 'lowpass' }); tell(low ? '아슬아슬하게 피했다' : '딱 맞춰 피했다', 0.9); buzz(40); }
   }
   let dying = null;
   view.event = (e) => {
@@ -454,7 +455,9 @@ const FieldView = (() => {
   function seeThrough(c) {
     const P = player.pos, e = L.U.uSee.value, y = heroY() + 1.1; e.set(P.x, y, P.z, 0.95); const dx = c.x - P.x, dz = c.z - P.z, l = Math.hypot(dx, dz) || 1, by = (x, z, r) => { const t = clamp(((x - P.x) * dx + (z - P.z) * dz) / (l * l), 0, 1); return t > 0.02 && Math.hypot(x - P.x - dx * t, z - P.z - dz * t) < r; };
     let foe = false; for (const f of run.foes) if (!f.dead && by(f.x, f.z, KIND[f.kind].radius + 1.1)) { foe = true; break; } L.see(set.beasts, foe); const near = LOW.some(q => by(q[0], q[1], q[2])); if (near !== set.lowSeen) { set.lowSeen = near; for (const m of set.land.statics) L.see(m, near); }
-    let small = false; for (const p of pieces) if (p.state === 'active' && p.half.length() < 1.1 && by(p.pos.x, p.pos.z, 1.4)) { small = true; break; } L.see(set.props, small); L.see(set.town, small);
+    // 큰 조각도 본다: 카메라는 어깨 옆에서 보므로, 카메라 길이 트여 있어도 기우는 선돌이 주인공만 가릴 수 있다
+    const between = (p) => { const x = p.pos.x - P.x, z = p.pos.z - P.z, t = (x * dx + z * dz) / (l * l); return t > 0.02 && t < 0.97 && p.pos.y + p.half.length() > y - 1 && Math.hypot(x - dx * t, z - dz * t) < Math.hypot(p.half.x, p.half.z) + 0.3; };
+    let hid = false; for (const p of pieces) if (p.state === 'active' && p.half.length() < 1.1 && by(p.pos.x, p.pos.z, 1.4) || between(p)) { hid = true; break; } L.see(set.props, hid); L.see(set.town, hid);
   }
   // 땅에 놓는 마법의 자리: 풀과 햇빛 위에서도 보이게 흰 줄에 어두운 테를 두르고 안을 옅게 채운다. 본편의 고리에 붙어 함께 움직인다
   function ringOn() {
@@ -544,6 +547,7 @@ const FieldView = (() => {
   #field-act { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); display: none; pointer-events: auto; padding: 11px 20px; font: 900 16px inherit; font-family: inherit; color: #3a1e0a; background: linear-gradient(180deg, #ffd98a, #d8953a); border: 2px solid #5a3616; border-radius: 11px; box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 4px 0 #2b170c; cursor: pointer; } #field-act.on { display: block; }
   body.field #den-loot { display: none; } body.touch.den.field #btn-jump { display: flex !important; } body.shopping #field-act, body.shopping .fp, body.shopping .fsign, body.shopping #field-boss { display: none !important; } body.field.shopping #den { display: none; }
   #field-slow { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 74% 72% at 50% 50%, transparent 52%, rgba(96,176,255,.34) 86%, rgba(120,200,255,.6) 100%); }
+  #field-slow.step { background: radial-gradient(ellipse 74% 72% at 50% 50%, transparent 52%, rgba(232,160,72,.32) 86%, rgba(255,200,120,.56) 100%); }
   .start-btn.hunt { background: linear-gradient(180deg, #ffe08a, #7fb24a); color: #20300c; box-shadow: 0 10px 30px rgba(140,180,60,.35); }
   #field-act { white-space: nowrap; min-height: 44px; } body.field.touch #den-fps { font-size: 9px; } @media (orientation: portrait) { body.field.touch #den-fps { top: calc(160px + env(safe-area-inset-top)); left: 8px; max-width: 58vw; overflow: hidden; } } @media (orientation: landscape) { body.field.touch #den-fps { top: auto; bottom: 4px; } }
   #field-lock { --r: 30px; position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; } #field-lock.on { opacity: 1; } #field-lock i { position: absolute; width: 10px; height: 10px; border: 3px solid #ffcf4a; border-right: 0; border-bottom: 0; filter: drop-shadow(0 0 1px #150a05) drop-shadow(0 0 1px #150a05); } #field-lock i:nth-child(1) { transform: translate(calc(0px - var(--r)), calc(0px - var(--r))); } #field-lock i:nth-child(2) { transform: translate(calc(var(--r) - 13px), calc(0px - var(--r))) rotate(90deg); } #field-lock i:nth-child(3) { transform: translate(calc(var(--r) - 13px), calc(var(--r) - 13px)) rotate(180deg); } #field-lock i:nth-child(4) { transform: translate(calc(0px - var(--r)), calc(var(--r) - 13px)) rotate(270deg); }

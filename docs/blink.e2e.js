@@ -77,18 +77,35 @@ for (const fps of [60, 30]) test(`딱 맞춰 피한 돌진에는 맞지 않는�
       const f = run.foes.find(q => q.kind === kind && !q.dead); run.foes = run.foes.filter(q => q === f || q.kind === 'giant' || (V.dropFoe(q.id), false)); // 거인은 멀리 제자리에 있다
       at(x, z, Math.PI, 0); f.hx = f.x = x; f.hz = f.z = z - d; f.act = 'chase'; f.t = 0; f.n = 2; f.y = 0; f.daze = 0; V.field.shots.length = 0; ready(); mana = 0; V.field.hp = 100; V.field.hurtRest = 0; joyVec.x = joyVec.y = joyVec.mag = 0; let since = -1, t = 0;
       for (; t < 12; t += ms / 1000) { const by = V.field.threat(0.2); if (by && f.act === 'dash' && since < 0) since = 0; if (since >= wait) break; if (since >= 0) since += ms / 1000; player.yaw = Math.atan2(player.pos.x - f.x, player.pos.z - f.z); mana = 0; __frame(ms); }
-      const hits = V.field.stats.hits, from = player.pos.clone(), e = V.roll(); let said = false, gap = 9; const act = f.act; for (let i = 0; i < 1.2 * fps; i++) { mana = 0; __frame(ms); if (f.act === 'dash') gap = Math.min(gap, Math.hypot(f.x - player.pos.x, f.z - player.pos.z) - F.KINDS[kind].radius - F.BODY.r); if (i < 4) said = said || document.body.innerText.includes('딱 맞춰 피했다'); } out.push({ kind, wait, act, gap: +gap.toFixed(2), step: e && e.kind, perfect: e && e.perfect, said, hits: V.field.stats.hits - hits, back: +player.pos.distanceTo(from).toFixed(2) });
+      const hits = V.field.stats.hits, from = player.pos.clone(), e = V.roll(); let said = false, gap = 9; const act = f.act; for (let i = 0; i < 1.2 * fps; i++) { mana = 0; __frame(ms); if (f.act === 'dash') gap = Math.min(gap, Math.hypot(f.x - player.pos.x, f.z - player.pos.z) - F.KINDS[kind].radius - F.BODY.r); if (i < 4) said = said || document.body.innerText.includes('아슬아슬하게 피했다'); } out.push({ kind, wait, act, gap: +gap.toFixed(2), step: e && e.kind, perfect: e && e.perfect, said, hits: V.field.stats.hits - hits, back: +player.pos.distanceTo(from).toFixed(2) });
     } return out; }, fps);
   for (const q of r) assert.ok(q.step === 'step' && q.perfect && q.said && q.hits === 0 && q.back > 1.8 && q.act === 'dash' && q.gap > 0.3, JSON.stringify(q));
 });
 
-test('선돌 앞에서 딱 맞춰 피하면 거인은 비켜 가지 않고 선돌을 들이받는다. 주인공은 맞지 않는다', { vp: { width: 390, height: 844 }, touch: true, gfx: PHONE }, async (p) => {
+test('선돌 앞에서 딱 맞춰 피하면 거인은 주인공을 돌아 선돌에 부딪힌다. 몸을 지나가지 않고, 주인공은 맞지 않는다', { vp: { width: 390, height: 844 }, touch: true, gfx: PHONE }, async (p) => {
+  for (const [stone, back, turn] of [[2, 2.6, 0], [0, 1.6, 0], [3, 4, 1], [2, 1.6, -1]]) { // 선돌, 선돌에서 떨어진 거리, 피하는 쪽 (0 뒤, 1·-1 옆)
+    await enter(p); const r = await p.evaluate(([stone, back, turn]) => {
+      const f = run.foes.find(q => q.kind === 'giant'), S = F.STONES[stone], m = F.MARKS.ring, l = Math.hypot(m.x - S.x, m.z - S.z), ux = (m.x - S.x) / l, uz = (m.z - S.z) / l; run.foes = run.foes.filter(q => q === f || (V.dropFoe(q.id), false)); let fell = 0; const old = V.field.io.topple; V.field.io.topple = (...a) => { const o = old(...a); if (o) fell++; return o; };
+      at(m.x, m.z + 3); __T.frames(20); f.x = S.x + ux * (13 + back); f.z = S.z + uz * (13 + back); f.act = 'chase'; f.t = 0; f.n = 2;
+      for (let i = 0; i < 600; i++) { at(S.x + ux * back, S.z + uz * back, Math.atan2(S.x + ux * back - f.x, S.z + uz * back - f.z)); V.field.hp = 100; V.field.hurtRest = 0; ready(); mana = 0; if (f.act === 'dash' && V.field.threat(0.15)) break; __frame(); }
+      const hits = V.field.stats.hits; joyVec.x = turn; joyVec.y = 0; joyVec.mag = Math.abs(turn); const e = V.roll(); joyVec.x = joyVec.mag = 0; let gap = 9; for (let i = 0; i < 110 && f.act !== 'stun'; i++) { mana = 0; __frame(); if (f.act === 'dash') gap = Math.min(gap, Math.hypot(f.x - player.pos.x, f.z - player.pos.z) - F.KINDS.giant.radius - F.BODY.r); }
+      V.field.io.topple = old; return { perfect: e && e.perfect, act: f.act, fell, hits: V.field.stats.hits - hits, apart: gap > 0.05 || gap }; }, [stone, back, turn]);
+    assert.deepEqual(r, { perfect: true, act: 'stun', fell: 1, hits: 0, apart: true }, `선돌 ${stone}, ${back} m, ${turn}`);
+  }
+});
+test('기우는 선돌이 주인공을 가리면 성글게 비친다. 가리지 않으면 비치는 재질을 쓰지 않는다', { vp: { width: 390, height: 844 }, touch: true, gfx: PHONE }, async (p) => {
   await enter(p); const r = await p.evaluate(() => {
-    const f = run.foes.find(q => q.kind === 'giant'), S = F.STONES[2], m = F.MARKS.ring, l = Math.hypot(m.x - S.x, m.z - S.z), ux = (m.x - S.x) / l, uz = (m.z - S.z) / l; run.foes = run.foes.filter(q => q === f || (V.dropFoe(q.id), false)); let fell = 0; const old = V.field.io.topple; V.field.io.topple = (...a) => { const o = old(...a); if (o) fell++; return o; };
-    at(m.x, m.z + 3); __T.frames(20); f.x = S.x + ux * 15.6; f.z = S.z + uz * 15.6; f.act = 'chase'; f.t = 0; f.n = 2;
-    for (let i = 0; i < 600; i++) { at(S.x + ux * 2.6, S.z + uz * 2.6, Math.atan2(S.x + ux * 2.6 - f.x, S.z + uz * 2.6 - f.z)); V.field.hp = 100; V.field.hurtRest = 0; ready(); mana = 0; if (f.act === 'dash' && V.field.threat(0.15)) break; __frame(); }
-    const hits = V.field.stats.hits, e = V.roll(); for (let i = 0; i < 110 && f.act !== 'stun'; i++) __frame(); return { perfect: e && e.perfect, act: f.act, fell, hits: V.field.stats.hits - hits }; });
-  assert.deepEqual(r, { perfect: true, act: 'stun', fell: 1, hits: 0 });
+    const S = F.STONES[2], m = F.MARKS.ring, l = Math.hypot(m.x - S.x, m.z - S.z), ux = (m.x - S.x) / l, uz = (m.z - S.z) / l, thin = () => { let n = 0; scene.traverseVisible(o => { if (o.isMesh && o.material.defines && 'SEE' in o.material.defines) n++; }); return n; };
+    onlyFoe(); at(m.x, m.z + 3, Math.PI, 0); __T.frames(60); const open = thin(); at(S.x + ux * 3, S.z + uz * 3, Math.atan2(-ux, -uz), -0.1); __T.frames(60); const wall = thin(); V.field.io.topple(S.x, S.z, uz, -ux); let most = 0, hid = 0;
+    for (let i = 0; i < 90; i++) { __frame(); const P = player.pos, c = camera.position, d = Math.hypot(c.x - P.x, c.z - P.z), cut = pieces.some(q => { const t = ((q.pos.x - P.x) * (c.x - P.x) + (q.pos.z - P.z) * (c.z - P.z)) / d / d; return t > 0.1 && t < 0.9 && q.half.length() > 1 && Math.abs(q.pos.y - 1) < 0.8 && Math.hypot(q.pos.x - P.x - (c.x - P.x) * t, q.pos.z - P.z - (c.z - P.z) * t) < 0.5; }); if (cut) { hid++; if (thin()) most++; } }
+    return { open, wall, hid, most }; });
+  console.log('      ' + JSON.stringify(r)); assert.ok(r.open === 0 && r.wall === 0 && r.hid > 10 && r.most === r.hid, JSON.stringify(r));
+});
+test('딱 맞춘 순간에도 블링크와 짧은 회피가 다르게 보인다: 문구와 화면 가장자리 색', { gfx: PHONE }, async (p) => {
+  await enter(p); const r = await p.evaluate(() => { const out = []; onlyFoe(); at(1.2, 60, Math.PI, 0); __T.frames(400); // 장소 이름이 사라진 뒤에 본다
+    for (const m of [100, 0, 100]) { at(1.2, 60, Math.PI, 0); __T.frames(120); ready(); mana = m; V.field.hurtRest = 0; const P = player.pos; V.field.shots.push({ kind: 'rock', x: P.x, y: 3, z: P.z, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 1, life: 0.12, full: 1, tx: P.x, tz: P.z, boom: 3, who: '시험' }); const e = V.roll(); __T.frames(3); const t = document.body.innerText; out.push([e.kind, e.perfect, t.includes('딱 맞춰 피했다'), t.includes('아슬아슬하게 피했다'), getComputedStyle(document.getElementById('field-slow')).backgroundImage]); }
+    return out; });
+  assert.deepEqual(r.map(q => q.slice(0, 4)), [['blink', true, true, false], ['step', true, false, true], ['blink', true, true, false]]); assert.notEqual(r[0][4], r[1][4]); assert.equal(r[0][4], r[2][4]);
 });
 
 for (const [name, vp, touch] of [['세로 390×844', { width: 390, height: 844 }, true], ['PC 1280×720', { width: 1280, height: 720 }, false]]) test(`블링크할 때 카메라가 튀지 않고 0.3초 안에 따라붙는다: ${name}`, { vp, touch, gfx: touch ? PHONE : null }, async (p) => {
