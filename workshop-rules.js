@@ -129,9 +129,10 @@
   const MATS = Object.keys(CATS);
   const MAKE = 6, FORGE_COST = 10, SWAP = 2, KEEP = 12, SLOTS = 4, NAME_MAX = 10;
   const START = { stone: 6, wood: 6, tile: 6, tooth: 6 };
-  const DROP = { swarm: ['tooth', 1], rammer: ['tile', 3], den: ['tooth', 1] }; // den: 던전의 떼
+  const DROP = { swarm: ['tooth', 1], rammer: ['tile', 3], den: ['tooth', 1], // den: 던전의 떼
+    fox: ['tooth', 2], horn: ['tile', 3], spore: ['wood', 2], giant: { stone: 5, wood: 5, tile: 5, tooth: 5 } }; // 필드의 사냥감. 우두머리는 무엇으로 잡아도 네 가지를 모두 준다
   // 쓰러뜨린 적이 주는 것. by: 'stone'(석탑·바위에 깔림) | 'wood'(나무에 깔림) | null(주문, 또는 우리 집 조각) → 종류만 바뀌고 개수는 그대로다
-  const drop = (kind, by) => { const d = DROP[kind]; return d ? { [by === 'stone' || by === 'wood' ? by : d[0]]: d[1] } : {}; };
+  const drop = (kind, by) => { const d = DROP[kind]; if (d && !Array.isArray(d)) return { ...d }; return d ? { [by === 'stone' || by === 'wood' ? by : d[0]]: d[1] } : {}; };
   // 판이 끝났을 때 무너져 있는 석탑과 나무에서 6개까지. 집은 묻지도 않는다. tower: 무너진 비율, trees: 넘어간 그루 수
   const salvage = (tower, trees) => ({ stone: Math.min(6, Math.round(6 * tower)), wood: Math.min(6, trees * 2) });
   function add(mats, more) { for (const k of MATS) if (more[k]) mats[k] += more[k]; return mats; }

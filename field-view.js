@@ -1,0 +1,446 @@
+/* 필드 사냥의 화면: 들어가고 나오기, 걷기와 맞히기, 부서지는 물건 재우고 깨우기, 사냥감의 자세, 싸움 신호, 소리, 화면 표시.
+ * 규칙은 field-rules.js, 풍경과 모양은 field-land.js, 마법의 파편·빛·소리 도구는 dungeon-view.js의 kit을 함께 쓴다. 본체(index.html)의 변수와 함수를 그대로 쓴다.
+ * 본체는 rule.field일 때 DungeonView 대신 이 화면에 묻는다 (index.html의 Stage). 이름과 뜻이 같은 함수는 던전과 같은 때에 불린다.
+ */
+(function (root) {
+  'use strict';
+  const F = root.FieldRules, L = root.FieldLand, DV = root.DungeonView, K = DV.kit, { BODY } = F;
+  const view = { on: false, RANGE: { x: 0, z: 24 } }; root.FieldView = view; // RANGE: 마을 공방의 시험 사격 자리
+  const { clamp, mix, ease, fr, RND, some, rgbOf, pal, shard, now, put, mark, glow, puff, light, hiss, tone, bell, growl, buzz, fade, width, say, around, dust, chips } = K;
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _r = new THREE.Matrix4(), _c = new THREE.Color();
+  const TAU = Math.PI * 2, SUNROT = Math.atan2(L.CAST[0], L.CAST[1]), KIND = F.KINDS;
+  const PLACE = { small: '첫 번째 들판', name: '해 지는 들녘' }; // 임시 이름
+  let field = null, set = null, out = null, ui = null, clock = 0, eyeY = 0, rollT = 0, hurtT = 0, titleT = 0, stride = 0, found = new Set(), swell = 0;
+  let later = null; const tell = (t, s) => { if (titleT > 0) later = [t, s]; else say(t, s); }; // 큰 글자가 떠 있는 동안에는 안내를 미룬다
+  let big = false; const banner = (small, name, t, stay) => { big = !!stay; K.titleText(small, name); ui.title.classList.add('on'); titleT = t; ui.say.classList.remove('on'); };
+  const feel = () => DV.feel, feet = () => player.pos.y - BODY.eye;
+
+  /* ============================================================ 부서지는 물건: 마을과 물건 무리 가운데 가장 가까운 한 무리만 물리에 싣는다 ============================================================ */
+  const cells = {}; let awake = null, waitMove = 0;
+  const reach = (id) => id === 'village' ? Math.hypot(player.pos.x, player.pos.z + 6) - 30 : (() => { const s = F.SPOTS.find(o => o.id === id); return Math.hypot(player.pos.x - s.x, player.pos.z - s.z) - s.r; })();
+  const own = (p) => { const c = cells[p.cell]; return !!c && (awake === p.cell ? pieces : c.list)[p.idx] === p; };
+  const moving = () => { let n = 0; for (const p of pieces) if (p.chunk || p.state === 'active') n++; return n; };
+  // 지금 무리를 있던 모습 그대로 재우고 id를 깨운다 (null이면 아무것도 깨우지 않는다)
+  function swap(id) {
+    if (awake === id) return;
+    cleaveCancel(); while (chunks.length) releaseChunk(chunks[0], 0);
+    if (awake) {
+      const c = cells[awake]; syncPieces();
+      for (const p of pieces) { if (p.state === 'active') p.state = 'sleep'; p.vel.set(0, 0, 0); p.burning = 0; }
+      drawPieces(true); c.list = pieces.slice(); c.cuts = [...cleaveOriginals]; c.tough = c.list.map(p => physEngine.toughLeft(p.idx));
+    }
+    awake = id; pieces.length = 0; cleaveOriginals.clear(); fallen.length = 0;
+    if (id) { const c = cells[id]; for (const p of c.list) pieces.push(p); for (const [i, p] of c.cuts) cleaveOriginals.set(i, p); }
+    loadPieces(); for (const p of pieces) if (p.frag) physEngine.setHull(p.idx, p.hull);
+    if (id && cells[id].tough) cells[id].list.forEach((p, i) => { const full = physEngine.toughLeft(i), was = cells[id].tough[i]; if (was < full - 0.5 && !p.disturbed) physEngine.wear(i, full - was); });
+  }
+  function stepCells(dt) {
+    let best = null, bd = 1e9; for (const id in cells) { const d = reach(id) - (id === awake ? F.REST - F.WAKE : 0); if (d < F.WAKE && d < bd) { bd = d; best = id; } }
+    if (best === awake) { waitMove = 0; return; }
+    if (moving() && (waitMove += dt) < 6) return; // 무너지는 중이면 끝날 때까지 조금 기다린다
+    waitMove = 0; swap(best);
+  }
+  // 필드의 물건 무리를 처음 상태로 새로 놓는다
+  function layCell(id, k) {
+    const c = cells[id], SK = set.skins, keep = pieces.slice(); pieces.length = 0;
+    c.list = c.defs.map(d => {
+      const mesh = new THREE.Mesh(boxGeo(d.half[0] * 2, d.half[1] * 2, d.half[2] * 2), d.kind === 'crate' || d.kind === 'log' ? SK.wood : SK.stone); mesh.position.set(d.x, d.y, d.z); mesh.rotation.y = d.ry;
+      buildTag = d.tag ? 1000 + k * 20 + d.tag : 900; const p = new Piece(mesh, { half: new THREE.Vector3(...d.half), radius: Math.max(...d.half) * 1.05, mass: d.mass });
+      p.den = { ...d }; p.tough = d.tough; p.bid = d.bid; p.cell = id; p.size = d.kind === 'log' ? [1, 1, d.half[2]] : d.kind === 'gem' ? [1, 1, 1] : d.half; return p;
+    }); buildTag = 0;
+    for (const p of c.list) if (!p.den.tag && p.den.floor > 0) for (const q of c.list) if (q !== p && !q.den.tag && Math.abs(p.home.y - p.half.y - q.home.y - q.half.y) < 0.12 && Math.abs(p.home.x - q.home.x) < p.half.x + q.half.x && Math.abs(p.home.z - q.home.z) < p.half.z + q.half.z) p.supporters.push(q);
+    for (const p of c.list) p.homeSupporters = p.supporters.slice();
+    pieces.length = 0; for (const p of keep) pieces.push(p); c.cuts = []; c.tough = null; c.shades = shadesOf(c.list);
+  }
+  /* 높이 선 것마다 긴 그림자 하나. 무너지면 짧아진다 */
+  function shadesOf(list) { const by = new Map(); for (const p of list) { const k = p.struct >= 1000 || p.cell === 'village' ? p.struct : p.den.kind === 'brick' ? 'b' + (p.half.x > p.half.z ? 1 : 0) : null; if (k === null || p.baseMat === MAT.rock) continue; if (!by.has(k)) by.set(k, []); by.get(k).push(p); } return [...by.values()].map(ps => { const x0 = Math.min(...ps.map(p => p.home.x)), x1 = Math.max(...ps.map(p => p.home.x)), z0 = Math.min(...ps.map(p => p.home.z)), z1 = Math.max(...ps.map(p => p.home.z)); return { ps, x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: Math.min(4.6, 0.8 + (Math.abs((x1 - x0) * L.CAST[1]) + Math.abs((z1 - z0) * L.CAST[0])) / 2), h: 0 }; }).filter(s => Math.max(...s.ps.map(p => p.home.y)) > 1.4); }
+  function drawPieces(all) {
+    const T = clock, tick = set.tick = (set.tick + 1) % 8;
+    for (const id in cells) {
+      const c = cells[id], live = id === awake; if (!live && c.drawn === c.stamp && !all) continue; c.drawn = c.stamp;
+      for (const p of c.all) {
+        if (!p.bid && p.bid !== 0) continue; const on = own(p) && !(p.den && p.den.hide), b = id === 'village' ? set.town : set.props; if (on !== p.shown) { p.shown = on; b.setVisibleAt(p.bid, on); p.last = null; } if (!on) continue;
+        if (live && p.den && p.disturbed && !p.burst && (p.den.kind === 'crate' || p.den.kind === 'gem')) { p.burst = 1; shatter(p); continue; }
+        const a = p.mesh.position, q = p.mesh.quaternion, s = p.mesh.scale, l = p.last; let dark = p.charred ? 1 : 0;
+        if (live && tick === (p.idx & 7) && !p.disturbed) { const h = physEngine.toughLeft(p.idx) / toughOf(p); p.worn = h > 0.98 ? 0 : clamp(0.62 - h * 0.5, 0, 0.6); }
+        dark = Math.max(dark, p.worn || 0); const hot = p.burning > 0 ? 0.85 : 0, key = dark + hot * 9;
+        if (key !== p.tint) { if (p.tint !== undefined && dark > (p.dark || 0) && !p.charred) chips(a.x, a.y, a.z, 5, 3); p.tint = key; p.dark = dark; b.setColorAt(p.bid, _c.setRGB(0, hot, dark)); }
+        if (l && l[0] === a.x && l[1] === a.y && l[2] === a.z && l[3] === q.x && l[4] === q.y && l[5] === q.z && l[6] === s.x) continue;
+        p.last = [a.x, a.y, a.z, q.x, q.y, q.z, s.x]; if (p.size) _s.set(s.x * p.size[0], s.y * p.size[1], s.z * p.size[2]); else _s.copy(s); b.setMatrixAt(p.bid, _m.compose(a, q, _s));
+      }
+    }
+    for (const id in cells) if (reach(id) < 90) for (const s of cells[id].shades) { if (!tick || !s.h) { s.h = 0.01; for (const p of s.ps) if (own(p) && !p.disturbed) s.h = Math.max(s.h, p.pos.y + p.half.y); } if (s.h > 0.6) quad(s.x, s.z, s.h * 1.85, s.w, SUNROT, 0, 0, 0, SHADE, 0.5); }
+  }
+  const SHADE = [0.03, 0.035, 0.07];
+  function shatter(p) {
+    const gem = p.den.kind === 'gem', c = gem ? [[0.85, 0.96, 1], [0.35, 0.75, 1], [0.15, 0.45, 1]] : [rgbOf('#b07a44'), rgbOf('#7a4c28'), rgbOf('#d09a5e')], s = p.half.x, { x, y, z } = p.pos;
+    for (let i = some(gem ? 34 : 24); i > 0; i--) { const a = RND() * TAU, v = fr(1, 4.5); shard(x + fr(-s, s), y + fr(-p.half.y, p.half.y), z + fr(-s, s), Math.sin(a) * v, fr(1, 5.5), Math.cos(a) * v, fr(0.7, 1.5), s * fr(0.18, 0.46), c[i % 3], c[gem ? 2 : 1], { g: gem ? -8 : -15 }); }
+    p.den.hide = 1; p.pos.set(x, -40, z); p.vel.set(0, 0, 0); p.state = 'static'; sendPiece(p); p.shown = false; set.props.setVisibleAt(p.bid, false); // 조각은 땅 밑에 치워 두고 파편만 남긴다
+    if (!gem) { hiss(1600, 300, 0.16, 0.34, { at: p.pos }); tone(180, 70, 0.12, 0.3, { at: p.pos }); return; }
+    puff(x, y, z, 2.6, [0.35, 0.75, 1], 0.9, 0.5, 0.8); light(x, 1.2, z, 8, [0.35, 0.72, 1], 2, 0.5); for (let i = 0; i < 5; i++) bell(1180 + i * 260, 0.05, i * 0.05, p.pos);
+    if (Math.hypot(player.pos.x - x, player.pos.z - z) < 30) { mana = Math.min(WorkshopRules.MANA.max, mana + F.MANA.gem); say('마력 수정 · 마력 +' + F.MANA.gem, 1.4); }
+  }
+  /* 기둥과 선돌: 아래가 부서지면 위가 통째로 넘어간다 */
+  const fallen = [];
+  function stepPillars(dt) {
+    if (!awake || awake === 'village') return; const by = new Map();
+    for (const p of pieces) if (p.struct >= 1000 && p.den) { let g = by.get(p.struct); if (!g) by.set(p.struct, g = { up: [], broke: 1e9 }); if (p.disturbed || p.chunk) g.broke = Math.min(g.broke, p.home.y); else g.up.push(p); }
+    for (const [tag, g] of by) {
+      if (g.broke > 1e8) continue; const up = g.up.filter(p => p.home.y > g.broke); if (!up.length) continue;
+      let w = fallen.find(o => o.tag === tag); if (!w) { fallen.push(w = { tag, t: 0.15 }); chips(up[0].home.x, g.broke, up[0].home.z, 12, 5); for (let i = 0; i < 3; i++) hiss(2400, 700, 0.05, 0.3, { at: up[0].home, w: i * 0.05, type: 'bandpass', q: 4 }); }
+      if ((w.t -= dt) > 0 || moving() + up.length > 60) continue; fallen.splice(fallen.indexOf(w), 1);
+      const x = up[0].home.x - player.pos.x, z = up[0].home.z - player.pos.z, l = Math.hypot(x, z) || 1; tip(up, x / l, z / l);
+    }
+  }
+  function tip(up, dx, dz) {
+    let bottom = 1e9, top = 0; const { x, z } = up[0].home; for (const p of up) { bottom = Math.min(bottom, p.home.y - p.half.y); top = Math.max(top, p.home.y + p.half.y); }
+    const w = 0.75, h = (top - bottom) / 2, R = Math.min(up[0].half.x, up[0].half.z) * 0.8, ring = [[-R, -R], [R, -R], [R, R], [-R, R]].map(([p, q]) => [x + p, bottom, z + q]); for (const p of up) piecePolys(p);
+    makeChunk(up, pieceWorldVerts, { n: [0, 1, 0], o: [x, bottom, z], lower: ring, upper: ring }, [dx * w * h, 0, dz * w * h], [dz * w, 0, -dx * w]); dust(x, bottom + 0.2, z, 14, 0.9, 2.6); tone(52, 26, 1.3, 0.6, { at: { x, z }, a: 0.2 }); hiss(300, 90, 1.1, 0.4, { at: { x, z }, a: 0.2 });
+  }
+  // 우두머리가 들이받은 자리의 선돌
+  function topple(x, z, dx, dz) {
+    if (awake !== 'ring') return false; let best = null, bd = 3.4; const by = new Map(); for (const p of pieces) if (p.struct >= 1000 && !p.disturbed && !p.chunk) { if (!by.has(p.struct)) by.set(p.struct, []); by.get(p.struct).push(p); }
+    for (const up of by.values()) { const d = Math.hypot(up[0].home.x - x, up[0].home.z - z); if (up.length > 1 && d < bd) { bd = d; best = up; } } if (!best) return false;
+    const side = RND() < 0.5 ? 0.5 : -0.5, c = Math.cos(side), s = Math.sin(side); tip(best, dx * c + dz * s, -dx * s + dz * c); return true;
+  }
+
+  /* ============================================================ 바닥에 눕는 그림자와 돌진 예고 ============================================================ */
+  function quad(x, z, len, w, rot, kind, p, y, c, a) { const q = set.quads; if (q.n >= q.cap) return; const i = q.n++ * 4; q.a.iA.set([x, z, len, w], i); q.a.iB.set([rot, kind, p, y], i); q.a.iC.set([c[0], c[1], c[2], a], i); }
+
+  /* ============================================================ 사냥감 ============================================================ */
+  // 부위: 이름, 자리 x·y·z
+  const RIG = {
+    fox: [['foxBody', 0, 0.56, 0], ['foxHead', 0, 0.74, 0.42], ['foxLeg', -0.13, 0.45, 0.27], ['foxLeg', 0.13, 0.45, 0.27], ['foxLeg', -0.13, 0.45, -0.27], ['foxLeg', 0.13, 0.45, -0.27], ['foxTail', 0, 0.62, -0.4]],
+    horn: [['hornBody', 0, 0.98, 0], ['hornHead', 0, 1.0, 0.78], ['hornLeg', -0.32, 0.83, 0.48], ['hornLeg', 0.32, 0.83, 0.48], ['hornLeg', -0.32, 0.83, -0.48], ['hornLeg', 0.32, 0.83, -0.48]],
+    spore: [['sporeCore', 0, 1.2, 0], ['sporeCap', 0, 1.42, 0], ['sporeRoot', 0, 1.2, 0]],
+    giant: [['giantBody', 0, 2.95, 0], ['giantHead', 0, 4.5, 0.55], ['giantArm', -1.75, 3.85, 0], ['giantFist', 1.75, 3.85, 0], ['giantLeg', -0.68, 1.62, 0], ['giantLeg', 0.68, 1.62, 0]],
+  }, BIG = { fox: 1.12, horn: 1.12, spore: 1.32, giant: 1 };
+  const views = new Map();
+  function viewOf(f) { let v = views.get(f.id); if (!v) { const slot = set.free[f.kind].pop(); if (!slot) return null; views.set(f.id, v = { f, slot, run: RND() * 6, land: 0, hurt: 0, seen: 0, alert: 0, dead: false }); } return v; }
+  function dropFoe(id) { const v = views.get(id); if (!v) return; views.delete(id); for (const i of v.slot) set.beasts.setVisibleAt(i, false); set.free[v.f.kind].push(v.slot); if (v.plate) freePlate(v); }
+  function drawFoes(dt) {
+    const T = clock;
+    for (const [id, v] of views) if (v.f.dead || !run.foes.includes(v.f)) dropFoe(id);
+    for (const f of run.foes) {
+      const v = viewOf(f); if (!v) continue; const k = KIND[f.kind], dist = Math.hypot(f.x - player.pos.x, f.z - player.pos.z), near = dist < (IS_TOUCH ? 95 : 130); if (near !== v.near) { v.near = near; for (const i of v.slot) set.beasts.setVisibleAt(i, near); } if (!near) continue;
+      const g = f.floor || 0, sp = Math.hypot(f.vx || 0, f.vz || 0), act = f.act, wind = act === 'windup' ? clamp(f.t / k.windup, 0, 1) : 0, stun = act === 'stun' || f.daze > 0, air = f.y > g + 0.06; v.y = v.y === undefined || air || f.y < v.y ? f.y : Math.min(f.y, v.y + dt * 6);
+      v.run += dt * sp * (f.kind === 'fox' ? 2.7 : f.kind === 'horn' ? 2.0 : 0.85); v.hurt *= Math.max(0, 1 - dt * 8); if (f.flash > 0.1 && v.hurt < 0.3) v.hurt = 0.85; v.pace = mix(v.pace || 0, clamp(sp / 2.5, 0, 1), Math.min(1, dt * 9)); v.alert = Math.max(0, v.alert - dt);
+      const s1 = Math.sin(v.run), w = v.pace, noticing = act === 'notice' && f.t >= 0 ? Math.min(1, f.t * 6) : 0; let dy = 0, rx = 0, rz = 0, sy = 1, lean = 0, R;
+      if (stun) rz = Math.sin(T * 7) * 0.12; const breath = Math.sin(T * 2.2 + f.id) * 0.012;
+      if (f.kind === 'fox') {
+        const leap = act === 'leap', rest = act === 'rest' ? Math.max(0, 1 - f.t * 3) : 0; dy = Math.abs(s1) * 0.07 * w - 0.17 * wind - 0.08 * rest + (noticing ? Math.sin(Math.min(1, f.t * 3.4) * Math.PI) * 0.18 : 0); rx = leap ? mix(-0.5, 0.55, clamp(f.t / k.air, 0, 1)) : 0.16 * wind + Math.cos(v.run) * 0.06 * w; lean = wind ? -0.16 * wind : 0;
+        const a = leap ? 1.05 : 0; R = [[0, 0, 0], [-0.1 - 0.25 * noticing + 0.42 * wind - rx * 0.6 + (act === 'idle' ? Math.sin(T * 0.7 + f.id * 3) * 0.3 + 0.25 : 0), act === 'idle' ? Math.sin(T * 0.5 + f.id) * 0.7 : 0, stun ? Math.sin(T * 9) * 0.4 : 0], [s1 * 0.85 * w - a - 0.55 * wind, 0, 0], [-s1 * 0.85 * w - a - 0.55 * wind, 0, 0], [-s1 * 0.85 * w + a + 0.45 * wind, 0, 0], [s1 * 0.85 * w + a + 0.45 * wind, 0, 0], [0.35 * wind - 0.4 * noticing + 0.15, Math.sin(T * (wind ? 22 : 4) + f.id) * (wind ? 0.25 : 0.4), 0]];
+      } else if (f.kind === 'horn') {
+        const dash = act === 'dash', paw = wind ? Math.sin(f.t * 15) : 0; dy = Math.abs(s1) * 0.06 * w; rx = 0.1 * wind + (dash ? 0.13 : 0) + Math.cos(v.run * 2) * 0.03 * w - 0.12 * noticing; lean = -0.25 * wind; if (wind) rz = Math.sin(T * 50) * 0.012 * wind;
+        R = [[breath * 2, 0, 0], [(dash ? 0.5 : 0.55 * wind) - 0.35 * noticing + (act === 'idle' ? 0.45 + Math.sin(T * 0.8 + f.id) * 0.18 : 0) + (stun ? 0.4 : 0), act === 'idle' ? Math.sin(T * 0.4 + f.id) * 0.4 : 0, stun ? Math.sin(T * 6) * 0.35 : 0], [s1 * 0.75 * w + Math.max(0, paw) * -0.8, 0, 0], [-s1 * 0.75 * w, 0, 0], [-s1 * 0.75 * w, 0, 0], [s1 * 0.75 * w, 0, 0]];
+      } else if (f.kind === 'spore') {
+        dy = Math.sin(T * 1.7 + f.id) * 0.14 + 0.1; sy = 1 + (wind ? 0.22 * wind + Math.sin(T * 40) * 0.02 * wind : breath * 2) - (act === 'rest' ? Math.max(0, 0.3 - f.t) : 0); rx = 0.18 * w; rz += Math.sin(T * 1.1 + f.id) * 0.08;
+        R = [[0, 0, 0], [0, T * (0.35 + 2 * wind), 0], [Math.sin(T * 2 + f.id) * 0.12 - 0.35 * w, 0, 0]];
+      } else {
+        const mv = f.move, slam = act === 'windup' && mv === 'slam' ? ease(wind) : 0, hit = act === 'rest' && mv === 'slam' ? Math.max(0, 1 - f.t * 1.6) : 0, th = act === 'windup' && mv === 'throw' ? ease(wind) : 0, tossed = act === 'rest' && mv === 'throw' ? Math.max(0, 1 - f.t * 2.2) : 0, ch = act === 'windup' && mv === 'charge' ? wind : act === 'dash' ? 1 : 0;
+        const sit = act === 'idle' ? 1 : act === 'notice' ? 1 - ease(f.t / 1.5) : 0, roar = act === 'notice' ? Math.max(0, Math.sin(clamp((f.t - 1.1) / 1.2, 0, 1) * Math.PI)) : 0, down = act === 'stun' ? Math.min(1, f.t * 3, (f.stun - f.t) * 2) : 0;
+        dy = Math.abs(s1) * 0.16 * w - 1.1 * sit - 0.75 * down + breath * 3; rx = 0.42 * hit + 0.28 * ch + 0.35 * sit + 0.34 * down - 0.22 * slam - 0.18 * roar; rz += s1 * 0.05 * w; if (act === 'dash') dy += Math.abs(Math.sin(v.run * 1.4)) * 0.2;
+        R = [[0, 0, 0], [0.35 * sit + 0.3 * down - 0.4 * roar - rx * 0.6, act === 'idle' ? Math.sin(T * 0.3) * 0.2 : 0, stun ? Math.sin(T * 4) * 0.22 : 0], [-2.7 * slam - 1.35 * hit - s1 * 0.55 * w - 0.5 * ch - 0.5 * sit - 0.6 * down - 0.3 * roar, 0, -0.12 - 0.7 * roar - 0.1 * slam], [-2.7 * slam - 1.35 * hit - 2.9 * th - 1.0 * tossed + s1 * 0.55 * w - 0.5 * ch - 0.5 * sit - 0.6 * down - 0.3 * roar, 0, 0.12 + 0.7 * roar + 0.1 * slam], [s1 * 0.6 * w - 1.1 * sit - 0.7 * down - 0.28 * ch, 0, 0], [-s1 * 0.6 * w - 1.1 * sit - 0.7 * down, 0, 0]];
+        if (act === 'dash' && Math.floor(v.run / Math.PI) !== v.foot) { v.foot = Math.floor(v.run / Math.PI); thud(f, 0.5); dust(f.x, 0, f.z, 10, 1.4, 3); K.quake = Math.max(K.quake, 0.14 / (1 + dist * 0.06)); } else if (w > 0.4 && act === 'chase' && Math.floor(v.run / Math.PI) !== v.foot) { v.foot = Math.floor(v.run / Math.PI); thud(f, 0.28); dust(f.x, 0, f.z, 5, 1, 2); }
+      }
+      const B = BIG[f.kind]; _e.set(rx, f.face, rz, 'YXZ'); _m.compose(_a.set(f.x + Math.sin(f.face) * lean, v.y + dy, f.z + Math.cos(f.face) * lean), _q.setFromEuler(_e), _s.set(B, B * sy, B));
+      const burn = f.burn > 0 ? 0.62 + 0.16 * Math.sin(T * 15 + f.id) : f.wet > 0 ? 0.42 : 0; _c.setRGB(v.hurt > 0.06 ? 0.5 + 0.5 * v.hurt * (feel().flash ? 1 : 0.5) : wind * (0.11 + 0.1 * Math.sin(T * 24)), burn, 0); // 준비는 붉게 달아오르고, 맞으면 짧게 희게 번쩍인다
+      RIG[f.kind].forEach(([, x, y, z], i) => { _e.set(...R[i], 'XYZ'); _r.makeRotationFromEuler(_e).setPosition(x, y, z); _m2.multiplyMatrices(_m, _r); set.beasts.setMatrixAt(v.slot[i], _m2); set.beasts.setColorAt(v.slot[i], _c); if (f.kind === 'giant' && i === 3) v.hand = _b.set(0, -1.6, 0.3).applyMatrix4(_m2).toArray(); });
+      quad(f.x, f.z, (k.height + 0.2) * 1.75, k.radius * 0.95, SUNROT, 0, 0, 0, SHADE, 0.55 / (1 + f.y * 0.5)); put(0, f.x, 0.04, f.z, k.radius * 1.5, [0, 0, 0], 0.42);
+      foeFx(f, v, k, dt, wind, stun);
+    }
+  }
+  const thud = (at, k) => { tone(70, 30, 0.22, k, { at }); hiss(420, 90, 0.16, k * 0.6, { at }); };
+  // 몸에 걸린 원소: 불은 타오르고, 물은 뚝뚝 흐르고, 증기는 눈앞을 가리고, 흙과 어질어질함은 별이 돈다
+  function foeFx(f, v, k, dt, wind, stun) {
+    const T = clock, h = k.height, r = k.radius, act = f.act;
+    if (f.burn > 0) { for (let i = some(dt * (24 + h * 14)); i > 0; i--) shard(f.x + fr(-r, r) * 0.8, f.y + fr(0.2, h * 0.9), f.z + fr(-r, r) * 0.8, fr(-0.3, 0.3), fr(1.2, 3), fr(-0.3, 0.3), fr(0.25, 0.5), fr(0.08, 0.2), pal.fire[0 + (RND() * 2 | 0)], pal.fire[2], { g: 2 }); glow(f.x, f.y + h * 0.5, f.z, h * 0.8, [1, 0.5, 0.14], 0.5); }
+    if (f.wet > 0 && RND() < dt * 26) shard(f.x + fr(-r, r), f.y + fr(0.3, h), f.z + fr(-r, r), 0, 0, 0, 0.5, fr(0.03, 0.08), pal.water[0], pal.water[1], { g: -12 });
+    if (f.blind > 0) for (let i = some(dt * 40); i > 0; i--) { const a = RND() * TAU; shard(f.x + Math.sin(a) * r * 0.7, f.y + h * fr(0.65, 1), f.z + Math.cos(a) * r * 0.7, fr(-0.4, 0.4), fr(0.1, 0.8), fr(-0.4, 0.4), 0.8, fr(0.14, 0.34), pal.steam[2], pal.steam[3], { g: 0.4, d: 1.5 }); }
+    if (stun) for (let i = 0; i < 5; i++) { const a = T * 4 + i * TAU / 5; now(f.x + Math.sin(a) * (r + 0.2), f.y + h + 0.25 + Math.sin(a * 2) * 0.06, f.z + Math.cos(a) * (r + 0.2), 0.08 + h * 0.02, [1, 0.86, 0.3], i * 0.2); }
+    if (f.kind === 'spore') { const q = 0.35 + 0.6 * wind; glow(f.x, f.y + 1.45, f.z, 0.9 + wind * 0.7, [0.85, 1, 0.4], q); if (RND() < dt * 7) shard(f.x + fr(-0.6, 0.6), f.y + fr(1, 2.1), f.z + fr(-0.6, 0.6), 0.3, -0.15, 0.2, 1.6, 0.035, [1, 0.98, 0.7], [0.8, 0.9, 0.4], { g: -0.05, d: 0.3 }); }
+    if (f.kind === 'giant' && act !== 'idle') glow(f.x + Math.sin(f.face) * 1.2, f.y + 3.05, f.z + Math.cos(f.face) * 1.2, 1.5, f.rage ? [1, 0.35, 0.15] : [0.25, 0.65, 1], 0.45 + 0.2 * Math.sin(T * 4));
+    if (act === 'stun' && f.kind === 'giant') glow(f.x + Math.sin(f.face) * 1.3, f.y + 2.4, f.z + Math.cos(f.face) * 1.3, 2.6, [0.4, 0.8, 1], 0.7 + 0.3 * Math.sin(T * 12));
+    if (act === 'dash') { if (RND() < dt * 40) dust(f.x, 0, f.z, 1, r, 1.6); }
+    /* 공격 예고: 어디가 위험한지 땅에 먼저 보인다 */
+    const RED = [1, 0.27, 0.08]; if (!wind) return; const p = wind;
+    if (f.kind === 'fox') circle(f.ax || f.x, f.az || f.z, 1.15, p, 0.4 + 0.5 * p);
+    else if (f.kind === 'horn') quad(f.x, f.z, f.len || 14, r + 0.45, f.face, 1, p, 0.03, RED, 0.9);
+    else if (f.kind === 'spore') { for (let i = 0; i < 4; i++) { const a = T * 9 + i * 1.57, q = (1 - p) * 1.1 + 0.3; now(f.x + Math.sin(a) * q, f.y + 1.3 + Math.cos(a * 1.3) * 0.25, f.z + Math.cos(a) * q, 0.09, [0.95, 1, 0.5], i * 0.2); } }
+    else if (f.move === 'slam') circle(f.ax, f.az, k.slam, p, 0.9); else if (f.move === 'charge') quad(f.x, f.z, f.len || 20, r + 0.6, f.face, 1, p, 0.03, RED, 1); else if (v.hand) { boulder(v.hand[0], v.hand[1], v.hand[2], 0.75 * ease(p * 1.6), T); circle(f.ax, f.az, k.boulder, p * 0.25, 0.4 + 0.3 * p); }
+  }
+  const HOT = [1, 0.2, 0.05], circle = (x, z, r, p, a) => quad(x, z, r, r, 0, 2, p, 0.03, HOT, a);
+  let rockN = 0;
+  function boulder(x, y, z, s, spin) { if (rockN >= set.rocks.length) return; const id = set.rocks[rockN++]; _e.set(spin * 2.2, spin, 0); set.beasts.setMatrixAt(id, _m.compose(_a.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(Math.max(0.01, s)))); set.beasts.setVisibleAt(id, true); }
+  const FUR = { fox: ['#8a4a22', '#c07a34', '#3a2018'], horn: ['#5c4a3c', '#8a7a58', '#2e2622'], spore: ['#fff4c8', '#c8d86a', '#7c6a34'], giant: ['#7b7268', '#5a5450', '#6c7a34'] };
+  function killFx(f, cause) {
+    const c = FUR[f.kind].map(rgbOf), k = KIND[f.kind], big = f.kind === 'giant', kx = clamp(f.kx || 0, -7, 7), kz = clamp(f.kz || 0, -7, 7), h = k.height, r = k.radius;
+    for (let i = some(big ? 220 : 26 + h * 14); i > 0; i--) { const a = RND() * TAU, v = fr(0.6, big ? 7 : 3.8); shard(f.x + Math.sin(a) * r * RND(), f.y + fr(0.1, h), f.z + Math.cos(a) * r * RND(), Math.sin(a) * v + kx * 0.5, fr(1.5, big ? 9 : 6), Math.cos(a) * v + kz * 0.5, fr(0.6, big ? 2.4 : 1.2), big ? fr(0.15, 0.7) : fr(0.07, 0.22), c[i % 3], c[(i + 1) % 3], { g: f.kind === 'spore' ? -1.4 : -14, d: f.kind === 'spore' ? 1.6 : 0 }); }
+    for (let i = some(big ? 60 : 18); i > 0; i--) shard(f.x + fr(-r, r), f.y + fr(0.2, h), f.z + fr(-r, r), fr(-0.5, 0.5), fr(1, 3.4), fr(-0.5, 0.5), fr(0.9, 2), fr(0.03, 0.08), [1, 0.92, 0.6], [1, 0.7, 0.2], { g: 1, d: 0.9 });
+    puff(f.x, f.y + h * 0.5, f.z, 0.8 + h * 0.6, [1, 0.8, 0.4], 0.7, 0.35, 0.7); mark(3, f.x, f.z, 1.6 + r, [1, 0.85, 0.45], 0.45, (t) => ({ a: (1 - t) * 0.9, p: Math.sqrt(t) })); light(f.x, 1, f.z, 6, [1, 0.8, 0.4], 1.3, 0.35);
+    // 처치 소리: 낮은 울림 하나와 맑은 두 음. 명중의 짧은 딱 소리와 헷갈리지 않는다
+    tone(180, 48, 0.3, 0.4, { at: f }); hiss(1400, 160, 0.22, 0.28, { at: f }); bell(880, 0.075, 0.03); bell(1318, 0.07, 0.11); if (cause === 'crush') { chips(f.x, 0.3, f.z, 8, 4); tone(70, 32, 0.4, 0.5, { at: f }); }
+  }
+  /* ---------------- 이름표: 싸우는 적 위의 체력, 알아챈 순간의 느낌표 ---------------- */
+  function freePlate(v) { v.plate.el.className = 'fp'; v.plate.v = null; v.plate = null; }
+  function plates(aimed) {
+    const list = [...views.values()].filter(v => { const f = v.f, d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); v.d = d; return f.kind !== 'giant' && !f.dead && d < 34 && (f.act !== 'idle' || f === aimed || f.hp < f.max); }).sort((a, b) => a.d - b.d).slice(0, set.plates.length), W = innerWidth, H = innerHeight;
+    for (const p of set.plates) if (p.v && !list.includes(p.v)) freePlate(p.v);
+    for (const v of list) {
+      if (!v.plate) { const p = set.plates.find(o => !o.v); p.v = v; v.plate = p; setText(p.name, KIND[v.f.kind].name); } const f = v.f, p = v.plate; _a.set(f.x, f.y + KIND[f.kind].height * BIG[f.kind] + 0.45, f.z).project(camera);
+      const off = _a.z > 1 || Math.abs(_a.x) > 1.05, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : ''); if (off) continue;
+      width(p.bar, clamp(f.hp / f.max, 0, 1) * 100); p.el.style.transform = 'translate(' + ((_a.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - _a.y) / 2 * H).toFixed(1) + 'px) translate(-50%,-100%) scale(' + k.toFixed(2) + ')';
+    }
+    const b = field.boss, on = !!b && !b.dead && b.act !== 'idle' && b.act !== 'back'; ui.boss.classList.toggle('on', on); if (on) { width(ui.bossBar, b.hp / b.max * 100); width(ui.bossLag, b.hp / b.max * 100); ui.boss.classList.toggle('weak', b.act === 'stun'); setText(ui.bossNote, b.act === 'stun' ? '비틀거린다! 피해 ×' + F.WEAK : b.rage ? '성났다' : ''); }
+    for (const m of set.signs) { const d = Math.hypot(m.x - player.pos.x, m.z - player.pos.z), show = d > 42 && playing && field.calm > 1 && titleT <= 0; _a.set(m.x, m.y, m.z).project(camera); const see = show && _a.z < 1 && Math.abs(_a.x) < 0.94 && Math.abs(_a.y) < 0.9; if (see !== m.see) { m.see = see; m.el.classList.toggle('on', see); } if (see) { setText(m.far, Math.round(d) + 'm'); m.el.style.transform = 'translate(' + ((_a.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - _a.y) / 2 * H).toFixed(1) + 'px) translate(-50%,-100%)'; } }
+  }
+
+  /* ============================================================ 싸움 신호: 명중 · 빗나감 · 처치 ============================================================ */
+  let casts = [], cross = 0, crossKind = '';
+  function flick(kind) { const el = ui.crossMark; el.className = ''; void el.offsetWidth; el.className = kind; crossKind = kind; cross = kind === 'kill' ? 0.5 : 0.28; }
+  let lastTick = 0;
+  // 본체의 맞히기를 감싸 누가 얼마나 다쳤는지 본다
+  view.watch = (cast, go) => {
+    if (!run) return; const list = run.foes.slice(), was = list.map(f => f.hp); go(); let sum = 0;
+    list.forEach((f, i) => { const d = was[i] - f.hp; if (d <= 0) return; sum += d; if (!f.dead) field.struck(f, cast.plan.prop); if (d > 4) reactFx(f, cast.plan.prop); });
+    if (sum > 0) { cast.hit = (cast.hit || 0) + sum; if (clock - lastTick > 0.09) { lastTick = clock; if (crossKind !== 'kill' || cross <= 0) flick('hit'); tone(2100, 1500, 0.045, 0.13, { type: 'triangle' }); hiss(5200, 2600, 0.03, 0.12, { type: 'bandpass', q: 2 }); if (sum > 30) tone(150, 70, 0.1, 0.24); } }
+  };
+  view.weak = (f) => f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1;
+  // 원소마다 맞은 자리에서 튀는 것이 다르다
+  function reactFx(f, prop) {
+    const k = KIND[f.kind], x = f.x, y = f.y + k.height * 0.55, z = f.z, c = pal[prop], n = some(12);
+    if (prop === 'earth') { chips(x, y, z, 9, 4); for (let i = 0; i < n; i++) shard(x, y, z, fr(-2, 2), fr(2, 5), fr(-2, 2), 0.6, fr(0.08, 0.18), [1, 0.88, 0.4], c[1], { g: -12 }); }
+    else if (prop === 'wind') for (let i = 0; i < n; i++) { const a = i / n * TAU; shard(x + Math.sin(a) * k.radius, y + fr(-0.4, 0.4), z + Math.cos(a) * k.radius, 0, fr(0.4, 1.8), 0, 0.5, fr(0.05, 0.12), c[0], c[2], { g: 0, sw: 13, d: 2.4, cx: x, cz: z }); }
+    else if (prop === 'water') for (let i = 0; i < n * 1.5; i++) { const a = RND() * TAU, v = fr(2, 5); shard(x, y, z, Math.sin(a) * v, fr(1, 4.5), Math.cos(a) * v, 0.6, fr(0.05, 0.14), c[0], c[1], { g: -15 }); }
+    else for (let i = 0; i < n; i++) shard(x + fr(-0.4, 0.4), y, z + fr(-0.4, 0.4), fr(-1, 1), fr(1.5, 4), fr(-1, 1), 0.6, fr(0.07, 0.18), c[0], c[2], { g: 1.5, d: 1 });
+  }
+  function stepCasts(dt) {
+    for (let i = casts.length - 1; i >= 0; i--) {
+      const o = casts[i]; o.t += dt; if (crafts.some(u => u.den && u.den.cast === o.cast)) continue; casts.splice(i, 1); if (o.cast.hit || o.t < 0.02) continue;
+      let broke = 0; for (const p of pieces) if (p.disturbed) broke++; if (broke > o.broke) continue; // 물건을 부쉈으면 빗나간 것이 아니다
+      const at = o.cast.at || player.pos, foe = run.foes.some(f => f.act !== 'idle' && f.act !== 'back' && Math.hypot(f.x - player.pos.x, f.z - player.pos.z) < 30) || o.aimed; if (!foe) continue;
+      field.stats.miss = (field.stats.miss || 0) + 1; flick('miss'); const el = document.createElement('div'); el.className = 'miss'; el.textContent = '빗나감'; popBox.appendChild(el); pops.push({ id: 'miss' + clock, el, t: 0, sum: 0, x: at.x, y: Math.max(1.1, at.y + 0.6), z: at.z });
+      hiss(420, 160, 0.16, 0.2, { a: 0.02 }); tone(230, 150, 0.14, 0.1, { type: 'triangle' }); // 둔하고 낮은 소리
+    }
+  }
+  function aimedFoe() { const d = aimDir(), e = camera.position; let best = null, bt = 60; for (const f of run.foes) { if (f.dead) continue; const k = KIND[f.kind], x = f.x - e.x, y = f.y + k.height / 2 - e.y, z = f.z - e.z, t = x * d.x + y * d.y + z * d.z; if (t < 0.5 || t > bt) continue; const q = Math.hypot(x - d.x * t, y - d.y * t, z - d.z * t); if (q < Math.max(k.radius, k.height / 2) + 0.12) { best = f; bt = t; } } return best && F.trace(e.x, e.y, e.z, best.x, best.y + 1, best.z, 0.05) < 0 ? best : null; }
+
+  /* ============================================================ 날아오는 것과 주울 것 ============================================================ */
+  const GOODS = {}; for (const c of Object.keys(WorkshopRules.CATS)) GOODS[c] = rgbOf(WorkshopRules.CATS[c].css);
+  function drawShots() {
+    const T = clock;
+    for (const s of field.shots) {
+      if (s.kind === 'spore') { now(s.x, s.y, s.z, 0.34, [0.98, 1, 0.6], 0.1); for (let i = 0; i < 6; i++) { const a = T * 6 + i * 1.05; now(s.x + Math.sin(a) * 0.4, s.y + Math.sin(a * 1.7) * 0.3, s.z + Math.cos(a) * 0.4, 0.12, i % 2 ? [0.7, 0.9, 0.25] : [1, 1, 0.8], i * 0.15); } glow(s.x, s.y, s.z, 1.5, [0.8, 1, 0.3], 0.8); put(0, s.x, 0.05, s.z, 0.6, [0, 0, 0], 0.4); }
+      else if (s.kind === 'ring') { put(3, s.x, 0.06, s.z, s.r / 0.92, [1, 0.5, 0.15], 1, 1); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + s.r; now(s.x + Math.sin(a) * s.r, 0.22 + 0.14 * Math.sin(i * 5), s.z + Math.cos(a) * s.r, 0.3, i % 2 ? [0.75, 0.55, 0.38] : [1, 0.6, 0.25], i * 0.07); } }
+      else { boulder(s.x, s.y, s.z, 0.85, T * 2); const p = 1 - s.life / s.full; circle(s.tx, s.tz, s.boom, 0.25 + 0.75 * p, 0.9); quad(s.x, s.z, 1.4, 0.9, SUNROT, 0, 0, 0, SHADE, 0.4); }
+    }
+    for (const d of field.drops) { const c = GOODS[d.cat], y = d.y + (d.vy === 0 ? 0.14 + Math.sin(T * 3 + d.id) * 0.08 : 0); now(d.x, y, d.z, 0.24, c, (d.id * 0.37) % 1); now(d.x, y, d.z, 0.15, [1, 1, 0.9], (d.id * 0.71) % 1); glow(d.x, y, d.z, 0.75, c, 0.6); if (d.t > 1) glow(d.x, y + 0.7, d.z, 0.35, c, 0.3); }
+  }
+
+  /* ============================================================ 살아 있는 풍경: 빛가루, 낙엽, 새, 반짝임, 굴뚝 연기 ============================================================ */
+  const MOTES = Array.from({ length: 26 }, (_, i) => [(i * 0.618) % 1, (i * 0.377) % 1, (i * 0.791) % 1]);
+  function drawLife(dt) {
+    const T = clock, e = camera.position, n = IS_TOUCH ? 14 : 26, W = 15;
+    for (let i = 0; i < n; i++) { const m = MOTES[i], x = e.x + ((m[0] * W + T * 0.35 - e.x) % W + W) % W - W / 2, z = e.z + ((m[1] * W + T * 0.22 - e.z) % W + W) % W - W / 2, y = 0.35 + m[2] * 2.6 + Math.sin(T * 0.7 + i) * 0.3, a = 0.4 + 0.6 * Math.sin(T * 1.6 + i * 2.1); if (a > 0 && Math.hypot(x - e.x, z - e.z) > 1.6) now(x, y, z, 0.022 * (0.6 + a), [1, 0.86, 0.5], m[0]); }
+    const td = Math.hypot(player.pos.x - F.TREE.x, player.pos.z - F.TREE.z); if (td < 70 && RND() < dt * (IS_TOUCH ? 7 : 13)) { const [x, z] = around(10); shard(F.TREE.x + x, fr(9, 15), F.TREE.z + z, fr(0.4, 1.3), fr(-0.6, -0.2), fr(-0.8, -0.2), fr(6, 9), fr(0.09, 0.17), [1, 0.72, 0.16], [0.75, 0.36, 0.05], { g: -0.12, d: 0.05 }); }
+    if (awake === 'village' && RND() < dt * 5) { const q = cells.village.chimney; if (q && !q.disturbed) shard(q.home.x + fr(-0.2, 0.2), q.home.y + 0.5, q.home.z + fr(-0.2, 0.2), 0.35, fr(0.6, 1.1), -0.3, 4, fr(0.18, 0.4), [0.78, 0.72, 0.7], [0.6, 0.58, 0.62], { g: 0.05, d: 0.1 }); }
+    for (const id in cells) if (id !== 'village' && reach(id) < 40) for (const p of cells[id].all) if (p.den.kind === 'gem' && p.shown) glow(p.pos.x, p.pos.y + 0.1, p.pos.z, 1.3, [0.25, 0.65, 1], 0.42 + 0.16 * Math.sin(T * 2.3 + p.idx));
+    glow(F.TOWER.x, 13, F.TOWER.z, 5, [0.2, 0.6, 1], 0.5 + 0.12 * Math.sin(T * 1.2)); glow(F.STALL.x, 1.3, F.STALL.z - 0.35, 1.6, [0.3, 0.75, 1], 0.5); for (const s of [-1, 1]) glow(F.GATE.x + s * (F.GATE.half - 0.75), 3.1, F.GATE.z, 1.3, [1, 0.6, 0.2], 0.6 + 0.08 * Math.sin(T * 9 + s));
+    if (Math.hypot(player.pos.x - F.STALL.x, player.pos.z - F.STALL.z) < 30 && RND() < dt * 8) shard(F.STALL.x + fr(-0.4, 0.4), 1.25, F.STALL.z - 0.35 + fr(-0.4, 0.4), 0, fr(0.5, 1.2), 0, 1.2, fr(0.04, 0.1), [0.6, 0.92, 1], [0.2, 0.5, 1], { g: 0.4, d: 0.5 });
+    set.birds.forEach((id, i) => { const g = i < 8 ? 0 : 1, a = T * (g ? 0.11 : 0.085) + g * 2.4 - (i % 8) * 0.055, R = (g ? 42 : 60) + (i % 3) * 3.5, x = (g ? 44 : -62) + Math.sin(a) * R, z = (g ? 160 : 150) + Math.cos(a) * R, y = (g ? 34 : 25) + Math.sin(a * 3 + i) * 2 + (i % 4), f = Math.sin(T * 7 + i * 1.3) * (Math.sin(T * 0.6 + i) > -0.2 ? 0.55 : 0.08); _e.set(0, a + Math.PI / 2, f * 0.4, 'YXZ'); set.beasts.setMatrixAt(id, _m.compose(_a.set(x, y, z), _q.setFromEuler(_e), _s.set(1.7 * Math.cos(f), 1, 1.5))); });
+  }
+
+  /* ============================================================ 소리: 바람과 풀벌레, 새소리, 낮은 배경 가락. 모두 그 자리에서 만든다 ============================================================ */
+  let loops = [], nextBird = 3, nextNote = 2, fightGain = null;
+  function ambience(on) {
+    for (const l of loops.splice(0)) { try { l.stop(); } catch (e) {} } fightGain = null; if (!on || !K.snd()) return; const bus = K.bus(), ac = bus.ac;
+    const loop = (f, q, type, gain, rate) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), d = ac.createGain(); s.buffer = bus.noise || (bus.noise = noiseBuffer(ac, 2)); s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = gain; l.frequency.value = rate; d.gain.value = gain * 0.7; l.connect(d); d.connect(g.gain); s.connect(b); b.connect(g); g.connect(bus.out); s.start(); l.start(); loops.push(s, l); return g; };
+    loop(260, 0.8, 'lowpass', 0.05, 0.07); loop(1900, 0.7, 'bandpass', 0.012, 0.13); loop(5200, 9, 'bandpass', 0.006, 5.5); set.brook = loop(900, 0.9, 'bandpass', 0.0001, 0.8);
+    const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = 55; f.type = 'lowpass'; f.frequency.value = 170; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(bus.out); o.start(); loops.push(o); fightGain = g;
+  }
+  const TUNE = [220, 261.6, 293.7, 329.6, 392, 440, 523.3];
+  function stepSound(dt) {
+    const bus = K.bus(); if (!bus || !loops.length) return; const fight = field.calm < 1.5; swell = mix(swell, fight ? 1 : 0, Math.min(1, dt * 1.2)); if (fightGain) fightGain.gain.value = 0.05 * swell * (0.75 + 0.25 * Math.sin(clock * 5.2));
+    if (set.brook) { const d = F.toLine(F.STREAM, player.pos.x, player.pos.z); set.brook.gain.value = 0.05 / (1 + d * d * 0.02); }
+    if ((nextBird -= dt) <= 0) { nextBird = fr(2.5, 8); if (!fight) { const at = { x: player.pos.x + fr(-26, 26), z: player.pos.z + fr(-26, 26) }, f = fr(2100, 3600); for (let i = 0, n = 2 + RND() * 4 | 0; i < n; i++) tone(f * fr(0.9, 1.1), f * fr(1.05, 1.35), 0.07, 0.035, { at, w: i * 0.13 }); } }
+    if ((nextNote -= dt) <= 0) { nextNote = fight ? 0.58 : fr(1.6, 3.4); if (fight) { tone(62, 40, 0.2, 0.16); if (RND() < 0.4) hiss(300, 120, 0.09, 0.1); } else { const f = TUNE[RND() * TUNE.length | 0]; tone(f, f, 2.6, 0.022, { a: 0.35, type: 'triangle' }); if (RND() < 0.4) tone(f * 1.5, f * 1.5, 2.2, 0.012, { a: 0.5, w: 0.3 }); } }
+  }
+
+  /* ============================================================ 규칙의 사건 ============================================================ */
+  const CRY = {
+    fox: (f) => { tone(620, 940, 0.09, 0.12, { at: f, type: 'sawtooth', lp: 1800 }); tone(900, 480, 0.16, 0.12, { at: f, w: 0.1, type: 'sawtooth', lp: 1600 }); },
+    horn: (f) => { tone(150, 96, 0.55, 0.26, { at: f, type: 'sawtooth', lp: 520, a: 0.05 }); hiss(700, 260, 0.4, 0.14, { at: f, w: 0.1 }); },
+    spore: (f) => { for (let i = 0; i < 4; i++) tone(700 + i * 170, 900 + i * 170, 0.12, 0.06, { at: f, w: i * 0.07 }); },
+    giant: (f) => { tone(70, 34, 2, 0.8, { at: f, type: 'sawtooth', lp: 240, a: 0.3 }); hiss(420, 80, 1.7, 0.5, { at: f, a: 0.25 }); },
+  };
+  function onField(e) {
+    const f = e.foe, P = player.pos;
+    if (e.type === 'notice') { const v = viewOf(f); if (v) v.alert = 1; CRY[f.kind](f); if (f.kind === 'giant') { tell('땅이 울린다. 이끼 덮인 바위가 일어선다', 3); K.quake = 0.3; dust(f.x, 0.2, f.z, 40, 2.4, 4); buzz(80); } else { bell(1568, 0.05, 0, f); } }
+    else if (e.type === 'engage') { if (f.kind === 'giant') { banner('선돌 터의 주인', KIND.giant.name, 2.2, true); } }
+    else if (e.type === 'lose') { const v = viewOf(f); if (v) v.alert = 0; tone(420, 260, 0.2, 0.06, { at: f, type: 'triangle' }); }
+    else if (e.type === 'windup') { if (f.kind === 'fox') growl(f, 0); else if (f.kind === 'horn') { hiss(900, 300, 0.3, 0.24, { at: f, a: 0.05 }); hiss(900, 300, 0.3, 0.2, { at: f, w: 0.42, a: 0.05 }); } else if (f.kind === 'spore') tone(380, 1150, 0.85, 0.09, { at: f, a: 0.2 }); else { tone(60, f.move === 'throw' ? 90 : 120, 0.9, 0.5, { at: f, a: 0.4, type: 'sawtooth', lp: 300 }); hiss(200, 700, 0.9, 0.24, { at: f, a: 0.5 }); } }
+    else if (e.type === 'leap') { hiss(500, 1600, 0.2, 0.2, { at: f, a: 0.04, type: 'bandpass' }); dust(f.x, 0, f.z, 4, 0.3, 1.6); }
+    else if (e.type === 'land') { dust(f.x, 0, f.z, 6, 0.4, 2); hiss(700, 200, 0.12, 0.16, { at: f }); }
+    else if (e.type === 'dash') { hiss(300, 900, 0.6, 0.32, { at: f, a: 0.1 }); if (f.kind === 'giant') CRY.giant(f); }
+    else if (e.type === 'ram') { const big = !!e.big; chips(e.x, 1, e.z, big ? 26 : 10, big ? 7 : 4); dust(e.x, 0.3, e.z, big ? 30 : 12, 1.2, 4); thud(e, big ? 1 : 0.6); K.quake = Math.max(K.quake, big ? 0.4 : 0.16); if (big) buzz(70); }
+    else if (e.type === 'stun') { bell(660, 0.06, 0.1, f); bell(554, 0.06, 0.28, f); if (f.kind === 'giant') say(e.by === 'stone' ? '선돌에 부딪혀 비틀거린다. 지금이다!' : '부딪혀 잠깐 비틀거린다', 2.6); }
+    else if (e.type === 'shoot') { tone(900, 320, 0.16, 0.14, { at: f }); puff(f.x, 1.5, f.z, 1, [0.85, 1, 0.4], 0.7, 0.25, 0.8); }
+    else if (e.type === 'pop') { const s = e.shot; for (let i = some(16); i > 0; i--) { const a = RND() * TAU, v = fr(0.6, 3); shard(s.x, s.y, s.z, Math.sin(a) * v, fr(-0.4, 2), Math.cos(a) * v, fr(0.4, 0.9), fr(0.05, 0.13), [1, 1, 0.75], [0.6, 0.8, 0.25], { g: -1.5, d: 2 }); } hiss(1700, 500, 0.12, 0.14, { at: s }); }
+    else if (e.type === 'slam' || e.type === 'boom') { const big = e.type === 'slam'; dust(e.x, 0.2, e.z, big ? 44 : 22, e.r * 0.6, 5); chips(e.x, 0.4, e.z, big ? 28 : 16, 7); mark(3, e.x, e.z, e.r * 1.25, [1, 0.75, 0.45], 0.45, (t) => ({ a: 1 - t, p: Math.sqrt(t) })); mark(1, e.x, e.z, e.r * 0.8, [0.4, 0.28, 0.16], 7, (t) => ({ a: Math.min(1, (1 - t) * 3) * 0.7, p: 0 })); thud(e, big ? 1.1 : 0.8); hiss(1200, 70, 0.7, 0.6, { at: e }); K.quake = Math.max(K.quake, (big ? 0.42 : 0.22) / (1 + Math.hypot(P.x - e.x, P.z - e.z) * 0.03)); buzz(big ? 60 : 30); }
+    else if (e.type === 'throw') { hiss(400, 1200, 0.3, 0.4, { at: f, a: 0.05 }); }
+    else if (e.type === 'rage') { CRY.giant(f); tell('이끼거인이 성났다', 2); K.quake = 0.34; puff(f.x, 3, f.z, 5, [1, 0.35, 0.12], 0.8, 0.8, 0.6); }
+    else if (e.type === 'victory') { banner('우두머리를 쓰러뜨렸다', KIND.giant.name, 3.6, true); [392, 523.3, 659.3, 784, 1046.5].forEach((q, i) => bell(q, 0.1, 0.35 + i * 0.17)); K.quake = 0.45; K.hold = feel().freeze ? 0.09 : 0; tell('재료를 챙겨 마을 공방으로 돌아가자', 5); buzz(120); }
+    else if (e.type === 'hurt') { hurtT = 0.85; if (feel().shake) shake = Math.max(shake, 0.24); buzz(35); tone(150, 60, 0.18, 0.45); hiss(900, 200, 0.14, 0.32); }
+    else if (e.type === 'down') { hurtT = 1; charging = false; charge = 0; cleaveCancel(); say(e.who + '에게 쓰러졌다 · 주운 것은 남는다', 2.2); tone(110, 36, 1.3, 0.55); }
+    else if (e.type === 'wake') { toStart(); fade(ui.dark, 0.6); tell('마을에서 다시 일어났다', 2.6); bell(523, 0.09, 0); bell(784, 0.09, 0.14); }
+    else if (e.type === 'home') { if (field.time > 2) { banner('돌아왔다', '마을', 1.5); bell(392, 0.06, 0); bell(587, 0.06, 0.16); } }
+    else if (e.type === 'out') { if (field.time > 30) banner('다시 들판으로', PLACE.name, 1.8); bell(440, 0.05, 0); bell(659, 0.05, 0.2); bell(880, 0.04, 0.42); }
+    else if (e.type === 'take') { gain({ [e.cat]: 1 }); const n = 1 + (clock - (set.took || 0) < 0.6 ? set.run = (set.run || 0) + 1 : set.run = 0); set.took = clock; tone(880 * Math.pow(1.122, Math.min(9, n)), 1400 * Math.pow(1.122, Math.min(9, n)), 0.09, 0.11, { type: 'triangle' }); puff(P.x + Math.sin(player.yaw) * -0.8, P.y - 0.4, P.z + Math.cos(player.yaw) * -0.8, 0.5, GOODS[e.cat], 0.5, 0.2); set.lootGlow = 1; }
+    else if (e.type === 'roll') { hiss(700, 240, 0.28, 0.26, { a: 0.03 }); dust(P.x, 0, P.z, 7, 0.35, 1.5); }
+  }
+  let dying = null;
+  view.event = (e) => {
+    const f = e.foe;
+    if (e.type === 'hurt') { popDamage(f, e.damage); field.struck(f, null); }
+    else if (e.type === 'die') { popDamage(f, e.damage); dying = f; mana = Math.min(WorkshopRules.MANA.max, mana + field.killed(f, e.cause)); dying = null; flick('kill'); killFx(f, e.cause); set.manaGlow = 1; dropFoe(f.id); if (feel().freeze) K.hold = Math.max(K.hold, 0.05); buzz(25); }
+    else if (e.type === 'gauge') { tell('가르기가 준비됐다', 1.6); bell(1046, 0.08, 0); }
+    return true;
+  };
+  view.world = { goal: () => null, integrity: () => 1, strike() {}, crush: (t) => pieces.length ? physEngine.takeCrush(t) : t.map(() => 0), mind: (f, dt) => field.mind(f, dt), knocked: (f) => field.knocked(f), move: (f, dx, dy, dz) => field.move(f, dx, dy, dz) };
+  const IO = {
+    walk(x, y, z, dx, dz, r, h) { if (!pieces.length || !awake || Math.hypot(x - set.mid[awake][0], z - set.mid[awake][1]) > set.mid[awake][2] + 4) return null; const o = physEngine.walk(x, y, z, dx, 0, dz, r, h, 0.45); return { x: o[0], z: o[2], floor: o[3], bump: !!o[4] }; },
+    smash(x, y, z, r, damage, power) { if (pieces.length) physEngine.damageSphere(x, y, z, r, damage, power, false); }, topple,
+    wall: (ax, ay, az, bx, by, bz) => pieces.length > 0 && physEngine.ray(ax, ay, az, bx, by, bz, 0.1)[0] >= 0, drop: (kind, cause) => WorkshopRules.drop(kind, cause === 'crush' && dying ? crusherOf(dying) : null),
+  };
+
+  /* ============================================================ 본체가 묻는 것 ============================================================ */
+  view.busy = () => !field || field.phase === 'down';
+  view.manaRate = () => field.manaRate();
+  view.atHome = () => !!field && field.inVillage;
+  view.move = (dt) => {
+    const push = field.pushOf(), wade = F.toLine(F.STREAM, player.pos.x, player.pos.z) < F.STREAM_HALF && feet() < 0.1 ? 0.62 : 1, vx = (push ? push[0] : player.vel.x) * wade, vz = (push ? push[1] : player.vel.z) * wade, was = feet();
+    const o = physEngine.walk(player.pos.x, was, player.pos.z, vx * dt, player.vel.y * dt, vz * dt, BODY.r, BODY.h, BODY.step);
+    if (player.onGround && Math.abs(o[1] - was) > 0.02 && Math.abs(o[1] - was) < 0.5) eyeY += o[1] - was;
+    if (player.onGround && player.vel.y <= 0 && o[1] - o[3] < 0.36) { if (o[1] > o[3]) eyeY -= o[1] - o[3]; o[1] = o[3]; }
+    const s = F.slide(o[0], o[2], BODY.r, o[1]); player.pos.set(s.x, Math.max(0, o[1]) + BODY.eye, s.z); if (o[1] <= o[3] + 1e-6 && player.vel.y <= 0) { player.vel.y = 0; player.onGround = true; } else player.onGround = false;
+  };
+  view.hit = (p, radius, vel, dt) => {
+    const k = vel ? dt : 0, ax = p.x - (vel ? vel.x * k : 0), ay = p.y - (vel ? vel.y * k : 0), az = p.z - (vel ? vel.z * k : 0); let t = pieces.length ? physEngine.ray(ax, ay, az, p.x, p.y, p.z, radius)[0] : -1; const q = F.trace(ax, ay, az, p.x, p.y, p.z, radius * 0.5); if (q >= 0 && (t < 0 || q < t)) t = q;
+    if (t >= 0) return new THREE.Vector3(mix(ax, p.x, t), Math.max(0.05, mix(ay, p.y, t)), mix(az, p.z, t)); if (p.y <= radius + 0.02) { const h = p.clone(); h.y = 0.05; return h; } return null;
+  };
+  view.clampSpot = (eye, s) => { const dx = s.x - eye.x, dz = s.z - eye.z, l = Math.hypot(dx, dz); if (l < 0.01) return s; let d = 0; while (d < l) { const n = Math.min(l, d + 1.2); if (F.edge(eye.x + dx / l * n, eye.z + dz / l * n) > -0.4) break; d = n; } return s.set(eye.x + dx / l * d, 0, eye.z + dz / l * d); };
+  view.roll = () => {
+    if (!field || !playing || cleave.on) return; let mx = joyVec.x, mz = joyVec.y; if (!joyVec.mag) { mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0); } if (!mx && !mz) mz = 1;
+    const s = Math.sin(player.yaw), c = Math.cos(player.yaw); if (field.roll(mx * c + mz * s, -mx * s + mz * c)) rollT = mx > 0.3 ? -1 : mx < -0.3 ? 1 : 0.4;
+  };
+  view.time = (wdt, dt) => { if (K.hold > 0) { K.hold -= dt; if (K.hold <= 0 || dt > 0.03) K.hold = 0; return 0; } return wdt; };
+  view.dress = (u, kind, cast, o) => { DV.dress(u, kind, cast, o); u.den.cast = cast; return u; };
+  view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; DV.splash(cast, at, r, size, dir); };
+  view.cast = (cast) => { let broke = 0; for (const p of pieces) if (p.disturbed) broke++; const a = aimedFoe(); casts.push({ cast, t: 0, broke, aimed: !!a }); };
+  for (const k of ['bolt', 'pool', 'castFlash', 'particle', 'mark', 'landed', 'drawn']) view[k] = (...a) => DV[k](...a);
+  view.skip = () => {}; view.intro = null; view.bus = () => (view.on && K.bus() ? K.bus().dry : null); view.dropFoe = dropFoe;
+  view.camera = (dt) => {
+    eyeY *= Math.max(0, 1 - dt * 11); camera.position.y -= eyeY; const g = Math.min(0, F.groundY(player.pos.x, player.pos.z)) * 0.62 * clamp(1 - feet() * 3, 0, 1); set.dip = mix(set.dip || 0, g, Math.min(1, dt * 7)); camera.position.y += set.dip;
+    if (field.rolling > 0) { const k = Math.sin(Math.PI * (1 - field.rolling / F.ROLL.time)); camera.position.y -= 0.72 * k; camera.rotation.z += 0.16 * k * rollT; camera.rotation.x -= 0.1 * k; }
+    if (field.phase === 'down') { const k = ease((F.HERO.down - field.down) / 0.6); camera.position.y -= 1.15 * k; camera.rotation.z += 0.42 * k; camera.rotation.x = mix(camera.rotation.x, -0.12, k); fade(ui.dark, ease((1 - field.down) / 0.8)); } else { const o = +ui.dark.dataset.o || 0; if (o > 0) fade(ui.dark, Math.max(0, o - dt * 1.6)); }
+    const sp = Math.hypot(player.vel.x, player.vel.z); K.zoom(dt, clamp((sp - 6.5) * 1.1, 0, 4)); K.holdStaff(); { const tall = camera.aspect < 1; wand.scale.multiplyScalar(tall ? 0.8 : 0.74); wand.position.x += tall ? 0.03 : 0.07; wand.position.y -= tall ? 0.0 : 0.02; } wand.visible = !shop.open;
+  };
+  function toStart() { placeAt(F.START); mana = WorkshopRules.MANA.max; eyeY = 0; stepCells(9); }
+  // 일시정지 화면의 '마을로 돌아가기'
+  view.goHome = () => { clearSpells(); field.shots.length = 0; toStart(); tell('마을로 돌아왔다', 2); };
+
+  /* ---------------- 매 프레임 ---------------- */
+  view.frame = (dt, wdt) => {
+    if (!view.on || !run) return; clock += dt; K.U.uTime.value += dt; wandFlash = Math.max(0, wandFlash - dt * 3.2); rockN = 0;
+    if (titleT > 0.3 && field.calm < 1 && !big) titleT = 0.3; // 싸움이 시작되면 큰 글자는 비켜난다
+    if (titleT > 0 && (titleT -= dt) <= 0) { ui.title.classList.remove('on'); if (later) { say(...later); later = null; } } if (K.quake > 0 && K.hold <= 0) { if (feel().shake) shake = Math.max(shake, K.quake); K.quake = 0; }
+    if (wdt > 0) { field.step(wdt, run, { x: player.pos.x, y: feet(), z: player.pos.z }); if (!physSuspended) { stepPillars(wdt); if (!cleave.on) stepCells(wdt); } stepCasts(wdt); }
+    for (const e of field.events.splice(0)) onField(e);
+    set.land.grass(gfx.particles < 0.5 ? 0 : gfx.particles < 0.99 ? 1 : 2); set.land.step(dt, camera.position, camera.rotation.y, camera.fov, camera.aspect * (shop.open ? 2 : 1));
+    drawFoes(wdt > 0 ? dt : 0); drawShots(); for (let i = rockN; i < set.rocks.length; i++) set.beasts.setVisibleAt(set.rocks[i], false); drawLife(wdt > 0 ? dt : 0); drawPieces(); set.quads.flush(); set.town.visible = visible(0, -6, 34);
+    K.staffLight(1, set.gem); K.effects(dt, wdt); stepSound(dt); hud(dt);
+    const sp = Math.hypot(player.vel.x, player.vel.z); if (playing && sp > 2 && player.onGround && wdt > 0) { stride += dt * sp; if (stride > 2.5) { stride = 0; const wet = F.toLine(F.STREAM, player.pos.x, player.pos.z) < F.STREAM_HALF; if (wet) { hiss(1500, 500, 0.16, 0.12); for (let i = some(7); i > 0; i--) shard(player.pos.x + fr(-0.3, 0.3), 0, player.pos.z + fr(-0.3, 0.3), fr(-1.2, 1.2), fr(1.4, 3), fr(-1.2, 1.2), 0.5, fr(0.04, 0.1), pal.water[0], pal.water[3], { g: -12 }); } else { hiss(1900, 600, 0.09, 0.075); tone(88, 50, 0.07, 0.09); } } }
+  };
+  function visible(x, z, r) { const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz); if (d > 215) return false; return d < r + 6 || -(dx * Math.sin(camera.rotation.y) + dz * Math.cos(camera.rotation.y)) > -r - d * 0.05; }
+  function where() { const p = player.pos; if (field.inVillage) return '마을'; for (const m of Object.values(F.MARKS)) if (Math.hypot(p.x - m.x, p.z - m.z) < 26) return m.name; return PLACE.name; }
+  function hud(dt) {
+    const p = curPlan(), max = WorkshopRules.MANA.max, hp = field.hp; width(ui.hpBar, hp); width(ui.hpLag, hp); setText(ui.hpText, Math.ceil(hp) + ' / ' + F.HERO.hp); ui.hp.classList.toggle('low', hp <= 30); width(ui.mpBar, mana / max * 100); setText(ui.mpText, Math.floor(mana) + ' / ' + max); ui.mp.classList.toggle('low', !!p && mana < p.mana);
+    set.manaGlow = Math.max(0, (set.manaGlow || 0) - dt * 1.6); ui.mp.classList.toggle('gain', set.manaGlow > 0); setText(ui.room, where()); for (const c in ui.goods) setText(ui.goods[c], String(shopSave().mats[c])); set.lootGlow = Math.max(0, (set.lootGlow || 0) - dt * 2); ui.goodsBox.classList.toggle('gain', set.lootGlow > 0);
+    for (const [id, m] of Object.entries(F.MARKS)) if (!found.has(id) && Math.hypot(player.pos.x - m.x, player.pos.z - m.z) < 24 && titleT <= 0 && field.phase === 'play' && playing) { found.add(id); if (id === 'ring') continue; banner('찾아냈다', m.name, 2); bell(523, 0.07, 0); bell(784, 0.07, 0.15); bell(1046, 0.06, 0.32); }
+    ui.key.classList.toggle('off', field.time > 14); K.stepSay(dt); hurtT = Math.max(0, hurtT - dt * 2.2); fade(ui.hurt, Math.min(1, hurtT + (hp <= 30 && field.phase === 'play' ? 0.24 + 0.1 * Math.sin(clock * 5) : 0)));
+    const near = playing && Math.hypot(player.pos.x - F.STALL.x, player.pos.z - F.STALL.z) < F.STALL.r; if (near !== set.near) { set.near = near; ui.act.classList.toggle('on', near); }
+    const a = playing ? aimedFoe() : null; crossEl.classList.toggle('foe', !!a); if (cross > 0 && (cross -= dt) <= 0) ui.crossMark.className = ''; plates(a);
+  }
+  /* ---------------- 화면 표시. 상자와 색은 던전의 것을 함께 쓴다 ---------------- */
+  const CSS = `
+  body.field #den-vig { background: radial-gradient(ellipse 86% 80% at 50% 48%, transparent 58%, rgba(30,14,10,.34) 100%); }
+  body.field #crosshair { z-index: 9; } body.field #crosshair .dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: #fff; box-shadow: 0 0 0 2px rgba(20,10,6,.85), 0 0 7px 2px rgba(0,0,0,.5); }
+  body.field #crosshair::before { content: ''; position: absolute; left: calc(50% - 13px); top: calc(50% - 13px); width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(255,250,235,.92); box-shadow: 0 0 0 1.5px rgba(20,10,6,.65), inset 0 0 0 1.5px rgba(20,10,6,.55); transition: transform .1s; }
+  body.field #crosshair.foe .dot { background: #ff5a3c; } body.field #crosshair.foe::before { border-color: #ff6a48; transform: scale(1.14); }
+  #field-mark { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; } #field-mark i { position: absolute; width: 4px; height: 15px; margin: -7.5px 0 0 -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px rgba(20,10,6,.8); } #field-mark i:nth-child(1) { transform: rotate(-45deg) translateY(-21px); } #field-mark i:nth-child(2) { transform: rotate(45deg) translateY(-21px); } #field-mark i:nth-child(3) { transform: rotate(135deg) translateY(-21px); } #field-mark i:nth-child(4) { transform: rotate(225deg) translateY(-21px); }
+  #field-mark.hit { animation: fhit .26s ease-out; } #field-mark.kill { animation: fkill .5s ease-out; } #field-mark.kill i { background: #ffcf4a; width: 5px; height: 20px; } #field-mark.miss { animation: fmiss .28s; } #field-mark.miss i { background: #aeb4bd; height: 4px; }
+  @keyframes fhit { 0% { opacity: 1; transform: scale(1.35); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } } @keyframes fkill { 0% { opacity: 1; transform: scale(1.9) rotate(20deg); } 45% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.2); } } @keyframes fmiss { 0% { opacity: .9; } 100% { opacity: 0; transform: scale(1.35); } }
+  body.field #pops .miss { font-size: 18px; color: #eef2f8; font-weight: 800; -webkit-text-stroke: 0; text-shadow: 0 1px 2px #10141c, 0 0 5px #10141c, 0 0 9px rgba(16,20,28,.8); }
+  .fp { position: absolute; left: 0; top: 0; width: 92px; text-align: center; opacity: 0; transition: opacity .15s; } .fp.on { opacity: 1; } .fp b { display: block; font-size: 12.5px; font-weight: 800; color: #fff3da; text-shadow: 0 1px 2px #000, 0 0 5px #000; } .fp span { display: block; height: 7px; margin: 2px 8px 0; border-radius: 4px; background: rgba(18,9,6,.85); border: 1px solid #000; overflow: hidden; } .fp span i { display: block; height: 100%; background: linear-gradient(180deg, #ff8a5c, #cf3424); } .fp u { display: none; font: 900 40px/0.9 inherit; font-family: inherit; text-decoration: none; color: #ffd23c; text-shadow: 0 0 0 #000, 2px 2px 0 #5a1c08, -2px 2px 0 #5a1c08, 2px -2px 0 #5a1c08, -2px -2px 0 #5a1c08; } .fp.bang u { display: block; animation: fbang .3s ease-out; } .fp.away { opacity: .45; } @keyframes fbang { 0% { transform: scale(.2) translateY(14px); } 60% { transform: scale(1.35); } 100% { transform: none; } }
+  #field-boss { position: absolute; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(420px, 44vw); text-align: center; opacity: 0; transition: opacity .4s; } #field-boss.on { opacity: 1; } #field-boss b { font-size: 16px; font-weight: 900; color: #fff3da; text-shadow: 0 2px 3px #000, 0 0 8px #000; } #field-boss em { margin-left: 8px; font-style: normal; font-size: 13px; font-weight: 800; color: #ffb06a; text-shadow: 0 1px 3px #000; } #field-boss.weak em { color: #7fd4ff; } #field-boss > span { position: relative; display: block; height: 15px; margin-top: 4px; border-radius: 6px; background: #170c09; border: 2px solid #b98a42; overflow: hidden; } #field-boss u, #field-boss i { position: absolute; left: 0; top: 0; bottom: 0; } #field-boss u { background: #ffd9a0; transition: width .6s ease .25s; } #field-boss i { background: linear-gradient(180deg, #ff9a5c, #c93a22 55%, #8f1f16); } #field-boss.weak i { background: linear-gradient(180deg, #a8e2ff, #3b8fe0 55%, #2459a8); }
+  .fsign { position: absolute; left: 0; top: 0; font-size: 12.5px; font-weight: 800; color: #fff3da; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0,0,0,.9); white-space: nowrap; text-align: center; opacity: 0; transition: opacity .35s; } .fsign.on { opacity: .92; } .fsign small { display: block; font-size: 11px; color: #ffd98a; font-weight: 700; } .fsign::after { content: ''; display: block; width: 7px; height: 7px; margin: 3px auto 0; background: #ffd98a; transform: rotate(45deg); box-shadow: 0 0 0 1.5px #3a1e0a; }
+  #field-goods { position: absolute; right: calc(12px + env(safe-area-inset-right)); top: calc(58px + env(safe-area-inset-top)); padding: 5px 11px; display: flex; gap: 11px; font-size: 13px; font-weight: 800; transition: box-shadow .2s; } #field-goods span { display: flex; align-items: center; gap: 5px; color: #fff3da; font-variant-numeric: tabular-nums; } #field-goods span::before { content: ''; width: 9px; height: 9px; background: var(--c); transform: rotate(45deg); box-shadow: 0 0 0 1.5px #1b0f0a; } #field-goods.gain { box-shadow: inset 0 0 0 2px #1b0f0a, 0 0 16px 2px #ffd98a; } .den-bar.mp.gain > span { box-shadow: 0 0 12px 2px #7fc4ff; }
+  #field-act { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); display: none; pointer-events: auto; padding: 11px 20px; font: 900 16px inherit; font-family: inherit; color: #3a1e0a; background: linear-gradient(180deg, #ffd98a, #d8953a); border: 2px solid #5a3616; border-radius: 11px; box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 4px 0 #2b170c; cursor: pointer; } #field-act.on { display: block; }
+  body.field #den-loot { display: none; } body.touch.den.field #btn-jump { display: flex !important; } @media (max-width: 400px) and (orientation: portrait) { body.touch.den.field #btn-jump { left: calc(112px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); } } body.shopping #field-act, body.shopping .fp, body.shopping .fsign, body.shopping #field-boss { display: none !important; } body.field.shopping #den { display: none; }
+  .start-btn.hunt { background: linear-gradient(180deg, #ffe08a, #7fb24a); color: #20300c; box-shadow: 0 10px 30px rgba(140,180,60,.35); }
+  body.field.touch .cslot { overflow: hidden; } body.field.touch .cslot .nm { max-width: 100%; overflow-wrap: anywhere; max-height: 2.3em; }
+  @media (orientation: portrait) { body.field #den-say { top: calc(246px + env(safe-area-inset-top)); } #field-goods { top: calc(110px + env(safe-area-inset-top)); flex-direction: column; gap: 4px; padding: 7px 9px; } #field-boss { top: calc(190px + env(safe-area-inset-top)); width: 66vw; } #field-act { bottom: calc(276px + env(safe-area-inset-bottom)); white-space: nowrap; } body.field.touch #den-fps { top: calc(88px + env(safe-area-inset-top)); max-width: 58vw; overflow: hidden; font-size: 9px; } }
+  @media (max-height: 480px) { #field-goods { top: calc(52px + env(safe-area-inset-top)); right: calc(212px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); padding: 4px 8px; gap: 8px; font-size: 12px; } #field-boss { top: calc(44px + env(safe-area-inset-top)); width: 34vw; } #field-act { bottom: 92px; } body.field.touch #den-fps { top: auto; bottom: 4px; } }
+  `;
+  function makeUi() {
+    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); const box = K.ui().box, el = (tag, id, html, at) => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html || ''; (at || box).appendChild(e); return e; };
+    const boss = el('div', 'field-boss', '<b>' + KIND.giant.name + '</b><em></em><span><u></u><i></i></span>'), goods = el('div', 'field-goods', WorkshopRules.MATS.map(c => '<span style="--c:' + WorkshopRules.CATS[c].css + '" title="' + WorkshopRules.CATS[c].name + '"></span>').join('')); goods.className = 'den-wood'; const act = el('button', 'field-act', IS_TOUCH ? '⚗ 공방 열기' : '⚗ 공방 열기 (E)'); act.type = 'button'; act.addEventListener('click', openStall);
+    ui = { ...K.ui(), boss, bossBar: boss.querySelector('i'), bossLag: boss.querySelector('u'), bossNote: boss.querySelector('em'), goodsBox: goods, goods: {}, act, crossMark: el('div', 'field-mark', '<i></i><i></i><i></i><i></i>', crossEl) }; WorkshopRules.MATS.forEach((c, i) => { ui.goods[c] = goods.children[i]; });
+    set.plates = Array.from({ length: 6 }, () => { const e = el('div', '', '<u>!</u><b></b><span><i></i></span>'); e.className = 'fp'; return { el: e, name: e.querySelector('b'), bar: e.querySelector('i'), v: null }; });
+    set.signs = [[F.TOWER.x, 19, F.TOWER.z, F.MARKS.ruin.name], [F.TREE.x, 28, F.TREE.z, F.MARKS.tree.name], [4, 33, 300, F.MARKS.ring.name], [0, 13, -12, '마을']].map(([x, y, z, name]) => { const e = el('div', '', name + '<small></small>'); e.className = 'fsign'; return { x, y, z, el: e, far: e.querySelector('small'), see: false }; });
+  }
+  function openStall() { if (view.on && set.near && !shop.open) openShop('field'); }
+  root.addEventListener('keydown', (e) => { if (view.on && e.code === 'KeyE' && playing) openStall(); });
+  root.addEventListener('resize', () => { if (view.on) K.updateCap(); });
+
+  /* ============================================================ 들어가고 나오기 ============================================================ */
+  function build() {
+    K.fxReady(); const phone = IS_TOUCH, world = L.build(K, phone), group = world.group; set = { land: world, group, tick: 0, mid: {}, free: {}, skins: { wood: MAT.wood, stone: MAT.stoneDark } };
+    set.quads = L.makeQuads(K); group.add(set.quads.m); const all = (shapes) => { const flat = [], at = {}; for (const k in shapes) { const l = Array.isArray(shapes[k]) ? shapes[k] : [shapes[k]]; at[k] = [flat.length, l.length]; flat.push(...l); } return [flat, at]; };
+    /* 필드의 물건 */
+    const [pf, pat] = all(L.pieceShapes()), defs = F.SPOTS.map(s => F.pieces(s.id)), props = L.batch(K, pf, defs.reduce((n, d) => n + d.length, 0)); set.props = props.b; group.add(props.b);
+    F.SPOTS.forEach((s, k) => { defs[k].forEach((d, i) => { const [first, n] = pat[d.kind]; d.bid = props.b.addInstance(props.ids[first + (d.kind === 'slab' ? (d.floor === 1 ? 1 : 0) : (i * 7 + d.floor) % n)]); props.b.setColorAt(d.bid, _c.setRGB(0, 0, 0)); }); cells[s.id] = { defs: defs[k], k, list: [], cuts: [], all: [] }; set.mid[s.id] = [s.x, s.z, s.r]; });
+    /* 마을의 조각: 본체가 만든 모양을 그대로 묶는다 */
+    const shapes = [], key = new Map(), town = pieces.filter(p => !p.mesh.userData.flag); L.seed(7); for (const p of town) { const k = p.mesh.geometry.uuid + p.baseMat.uuid; if (!key.has(k)) { key.set(k, shapes.length); shapes.push(L.fromMesh(p.mesh.geometry, p.baseMat.color)); } } const tb = L.batch(K, shapes, town.length); set.town = tb.b; group.add(tb.b);
+    for (const p of town) { p.bid = tb.b.addInstance(tb.ids[key.get(p.mesh.geometry.uuid + p.baseMat.uuid)]); tb.b.setColorAt(p.bid, _c.setRGB(0, 0, 0)); } for (const p of pieces) p.cell = 'village'; cells.village = { list: pieces.slice(), cuts: [], all: town, chimney: pieces.filter(p => p.struct === 1 && p.baseMat === MAT.stoneDark).sort((a, b) => b.home.y - a.home.y)[0] }; cells.village.shades = shadesOf(cells.village.list); set.mid.village = [0, -6, 34];
+    /* 사냥감 */
+    const S = L.foeShapes(), names = Object.keys(S), many = {}; for (const p of F.PACKS) for (const k of p.kinds) many[k] = (many[k] || 0) + 1; let total = 4 + 14; for (const k in many) total += many[k] * RIG[k].length;
+    const bb = L.batch(K, names.map(n => S[n]), total), add = (n) => { const id = bb.b.addInstance(bb.ids[names.indexOf(n)]); bb.b.setColorAt(id, _c.setRGB(0, 0, 0)); return id; }; set.beasts = bb.b; group.add(bb.b); for (const k in many) set.free[k] = Array.from({ length: many[k] }, () => RIG[k].map(([n]) => { const id = add(n); bb.b.setVisibleAt(id, false); return id; })); set.rocks = Array.from({ length: 4 }, () => { const id = add('boulder'); bb.b.setVisibleAt(id, false); return id; }); set.birds = Array.from({ length: 14 }, () => add('bird'));
+    set.staff = L.held(K); set.gem = K.gemMesh(); set.rubble = L.plain([0.3, 0.27, 0.24]);
+  }
+  function enter() {
+    if (!physReady) return false; leaveRange(); shopHide(); if (run) leaveInvasion(); resetInstant(); prepareKits(); if (!set) { build(); makeUi(); } view.rubble = set.rubble;
+    set.group.add(...K.meshes()); K.stand({ floorAt: () => 0, wet: 0.12, day: 1, canAim: () => !!field && field.phase === 'play' }); ui.lives.parentNode.style.display = 'none';
+    const pole = pieces.find(p => p.mesh.userData.flag), keep = new Set([camera, projGroup, craftKit.mark, cleavePreview, pole && pole.mesh]), rest = scene.children.filter(o => !(keep.has(o) || o.isLight || o.isPoints));
+    out = { children: scene.children.slice(), rest: new Set(rest), bg: scene.background.clone(), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], hemi: hemi.intensity, sun: sun.intensity, sunAt: sun.position.clone(), sunC: sun.color.clone(), shaft: wand.children.filter(o => o !== crystal && !o.isLight) };
+    scene.children = scene.children.filter(o => !out.rest.has(o)); scene.add(set.group); scene.background.setRGB(0.5, 0.42, 0.4); scene.fog.color.setRGB(0.55, 0.45, 0.4); scene.fog.near = 60; scene.fog.far = 330; hemi.intensity = 0.8; sun.intensity = 2.6; sun.position.set(L.SUN[0] * 60, L.SUN[1] * 60, L.SUN[2] * 60); sun.color.setRGB(1, 0.72, 0.42);
+    for (const o of out.shaft) o.visible = false; wand.add(set.staff); crystal.add(set.gem); crystalMat.visible = false; craftKit.mark.visible = false;
+    view.on = true; setRule('field'); document.body.classList.add('den', 'field'); awake = 'village'; loadPieces(); physEngine.setWalls([]);
+    for (const s of F.SPOTS) { layCell(s.id, cells[s.id].k); cells[s.id].all = cells[s.id].list.slice(); } for (const id in cells) { cells[id].stamp = (cells[id].stamp || 0) + 1; for (const p of cells[id].all) { p.shown = undefined; p.last = null; p.tint = undefined; p.worn = 0; } }
+    for (const id of [...views.keys()]) dropFoe(id); clearFoes(); run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); field = F.createField(); field.io = IO; field.fill(run); run.events.length = 0; runEnd = 0; hideResult();
+    casts = []; found = new Set(); hurtT = titleT = eyeY = cross = 0; clock = 0; lastTick = 0; mana = WorkshopRules.MANA.max; towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); K.updateCap(); K.resetFov(); set.near = false; ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(Boolean)));
+    ambience(true); banner(PLACE.small, PLACE.name, 3); fade(ui.dark, 1); tell('문을 나서면 들판이다. 멀리 보이는 곳부터 골라 가 보자', 5); view.camera(0); drawPieces(true); try { renderer.compile(scene, camera); } catch (e) {} preStartDirty = true; return true;
+  }
+  // leaveInvasion이 부른다: 마을을 되돌리고 본체의 장면을 다시 놓는다
+  view.exit = () => {
+    if (!view.on) return; swap('village'); ambience(false); K.hushHum(); document.body.classList.remove('den', 'field'); ui.title.classList.remove('on'); ui.boss.classList.remove('on'); crossEl.classList.remove('foe'); ui.crossMark.className = ''; for (const m of set.signs) { m.see = false; m.el.classList.remove('on'); } fade(ui.dark, 0); fade(ui.hurt, 0); ui.lives.parentNode.style.display = '';
+    cleaveCancel(); cleave.fire = false; cleave.slow = 0; cleave.plan = null; cleaveFade = 0; cleavePreview.visible = false; cleaveHud.className = ''; clearSpells(); chunks.length = 0; for (const id of [...views.keys()]) dropFoe(id);
+    for (const id in cells) if (id !== 'village') { for (const p of cells[id].list) if (p.frag) { scene.remove(p.mesh); p.mesh.geometry.dispose(); } cells[id].list = []; cells[id].cuts = []; }
+    scene.remove(set.group); const lamps = scene.children.filter(o => o.isLight), frags = pieces.filter(p => p.frag).map(p => p.mesh), was = new Set(out.children); scene.children = out.children.filter(o => !o.isLight || lamps.includes(o)).concat(lamps.filter(o => !was.has(o)), frags);
+    scene.background.copy(out.bg); scene.fog.color.copy(out.fog[0]); scene.fog.near = out.fog[1]; scene.fog.far = out.fog[2]; hemi.intensity = out.hemi; sun.intensity = out.sun; sun.position.copy(out.sunAt); sun.color.copy(out.sunC); for (const o of out.shaft) o.visible = true; wand.remove(set.staff); crystal.remove(set.gem); crystalMat.visible = true; wand.visible = true;
+    awake = null; view.on = false; field = null; out = null; K.resetFov(); applyViewport(); resetInstant(); physSuspended = false; shadowDirty = true; preStartDirty = true;
+  };
+  Object.assign(view, { enter });
+  for (const [k, f] of Object.entries({ field: () => field, awake: () => awake, cells: () => cells, views: () => views, set: () => set, crossKind: () => crossKind })) Object.defineProperty(view, k, { get: f });
+  view.wakeCell = swap; view.clock = () => clock;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
