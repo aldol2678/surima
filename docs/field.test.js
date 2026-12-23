@@ -8,7 +8,7 @@ function stage(at) {
   const run = I.createRun(1, { range: true }), field = F.createField(), me = { x: 0, y: 0, z: 0, ...at }, log = [];
   const world = { goal: () => null, strike() {}, integrity: () => 1, crush: () => [], mind: field.mind, move: field.move, knocked: field.knocked };
   field.io.drop = (kind, cause) => W.drop(kind, cause); field.fill(run);
-  const g = { run, field, me, log, foes: (kind) => run.foes.filter(f => !f.dead && (!kind || f.kind === kind)),
+  const g = { run, field, me, log, world, foes: (kind) => run.foes.filter(f => !f.dead && (!kind || f.kind === kind)),
     go(sec, each) { for (let t = 0; t < sec; t += DT) { if (each) each(t); field.step(DT, run, me); run.step(DT, world); for (const e of run.events.splice(0)) if (e.type === 'die') field.killed(e.foe, e.cause); for (const e of field.events.splice(0)) log.push(e); } },
     // 한 무리만 남긴다
     only(i) { for (const p of field.packs) if (p.i !== i) { for (const f of p.foes) f.dead = true; p.foes = []; p.gone = 0; } run.foes = run.foes.filter(f => !f.dead); return field.packs[i] ? field.packs[i].foes : []; },
@@ -106,6 +106,24 @@ test('딱 맞춘 회피는 0.4초 느려지고, 5초에 한 번만 일어난다.
   const g = stage({ x: 0, z: 90 }), f = g.field; g.only(-1); const rock = (life) => f.shots.push({ kind: 'rock', x: 0, y: 3, z: 90, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 1, life, full: 1, tx: g.me.x, tz: g.me.z, boom: 3, who: '시험' });
   g.go(DT); rock(0.5); assert.equal(f.dodge(1, 0, true, () => 0).perfect, false); assert.equal(f.slow, 0); f.shots.length = 0; f.tick(3); rock(0.15); assert.ok(f.dodge(1, 0, true, () => 0).perfect); assert.equal(f.slow, F.SLOW.time); f.tick(0.39); assert.ok(f.slow > 0); f.tick(0.02); assert.equal(f.slow, 0);
   f.shots.length = 0; f.tick(3); rock(0.15); assert.equal(f.dodge(1, 0, true, () => 0).perfect, false, '5초 안에 두 번'); f.shots.length = 0; f.tick(3); rock(0.15); assert.ok(f.dodge(1, 0, false).perfect, '짧은 회피도 된다');
+});
+test('딱 맞춰 피한 공격에는 맞지 않는다. 어느 쪽으로 피하든, 멈춰 있든 달리든, 거기서 나온 물결과 바위까지', () => {
+  // [무리, 거리, 무엇, 성났나]. 세계 시간으로 1초 동안 지켜본다. 같은 적의 다음 공격은 그 안에 오지 않는다
+  const tried = {}, name = (o) => o.pack === undefined ? o.kind : o.act === 'windup' && o.move === 'charge' ? 'dash' : o.move === 'slam' && o.act === 'windup' ? 'slam' : o.act === 'windup' ? 'leap' : o.act;
+  for (const [pack, d, want, rage] of [[0, 5, 'leap'], [1, 9, 'dash'], [2, 9, 'spore'], [7, 4, 'slam'], [7, 12, 'dash'], [7, 18, 'rock'], [7, 4, 'slam', true], [7, 18, 'rock', true]]) for (const rich of [false, true]) for (const turn of [1, 0.75, 0.5, 0]) for (const run of [0, 6]) for (const dt of [1 / 60, 1 / 30]) for (const late of [0, 0.06, 0.12]) {
+    Math.random = F.rng(40 + late * 100); const g = stage(), f = g.only(pack)[0], P = g.me, L = g.field; for (const o of L.packs[pack].foes) if (o !== f) o.dead = true; g.run.foes = [f]; if (rage) f.hp = f.max * 0.4;
+    let t = 0, since = -1, by = null; const step = (w) => { L.step(w, g.run, P); g.run.step(w, g.world); g.run.events.length = 0; g.log.push(...L.events.splice(0)); };
+    for (; t < 40; t += dt) { if (since < 0) { const a = t * 0.13; P.x = f.hx + Math.sin(a) * d; P.z = f.hz + Math.cos(a) * d; L.hp = 100; L.hurtRest = 0; } by = L.threat(F.SLOW.within); if (since < 0 && by && (by.pack === undefined ? by.kind === want : name(by) === want)) since = 0; if (since >= late - 1e-9 && since >= 0) break; if (since >= 0) since += dt; step(dt); }
+    if (!by) continue; const a = Math.atan2(by.x - P.x, by.z - P.z) + Math.PI * turn, ux = Math.sin(a), uz = Math.cos(a), key = want + (rage ? '+' : ''); g.log.length = 0; const o = L.dodge(ux, uz, rich, () => ({})); assert.ok(o.perfect); if (rich) { P.x += ux * F.BLINK.dist; P.z += uz * F.BLINK.dist; }
+    for (let w = 0; w < 1;) { const v = L.pushOf(dt) || [ux * run, uz * run], k = L.slow > 0 ? dt * F.SLOW.rate : dt; P.x += v[0] * dt; P.z += v[1] * dt; L.tick(dt); step(k); w += k; }
+    assert.ok(!g.log.some(e => e.type === 'hurt' || e.type === 'down'), `${key} ${rich ? '블링크' : '짧은 회피'} 방향 ${turn} 달리기 ${run} ${late}초 뒤: 피했다고 하고 맞았다`); tried[key] = (tried[key] || 0) + 1;
+  }
+  assert.equal(Object.keys(tried).length, 7); for (const k in tried) assert.ok(tried[k] >= 60, k + tried[k]); console.log('      피한 공격 ' + JSON.stringify(tried));
+});
+test('딱 맞춰 피한 것은 그 공격뿐이다. 함께 닿으려던 것은 모두 빗나가고, 다음 공격과 딱 맞추지 못한 회피는 그대로 맞는다', () => {
+  const g = stage({ x: 0, z: 90 }), f = g.field; g.only(-1); const rock = (life) => { const s = { kind: 'rock', x: 0, y: 3, z: 90, vx: 0, vy: 0, vz: 0, r: 0.8, damage: 10, life, full: 1, tx: 0, tz: 90, boom: 3, who: '시험' }; f.shots.push(s); return s; };
+  g.go(DT); rock(0.19); rock(0.17); rock(0.9); assert.ok(f.dodge(1, 0, false).perfect); g.go(0.5); assert.equal(f.hp, 100, '함께 닿으려던 둘은 빗나간다'); g.go(0.5); assert.equal(f.hp, 90, '나중 것은 맞는다');
+  f.tick(2); f.hurtRest = 0; f.hp = 100; assert.ok(f.slowRest > 0); rock(0.19); assert.equal(f.dodge(1, 0, false).perfect, false); g.go(0.3); assert.equal(f.hp, 90, '5초 안의 두 번째는 다치지 않는 0.15초뿐이다');
 });
 test('블링크: 벽·나무·구역 끝을 뚫지 않고, 닿은 자리는 늘 비어 있다 (무작위 10,000번)', () => {
   const R = F.rng(77), S = F.solids(), r = F.BODY.r; let full = 0, zero = 0, n = 0, turned = 0;

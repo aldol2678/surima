@@ -102,9 +102,12 @@
     makeChunk(up, pieceWorldVerts, { n: [0, 1, 0], o: [x, bottom, z], lower: ring, upper: ring }, [dx * w * h, 0, dz * w * h], [dz * w, 0, -dx * w]); dust(x, bottom + 0.2, z, 14, 0.9, 2.6); tone(52, 26, 1.3, 0.6, { at: { x, z }, a: 0.2 }); hiss(300, 90, 1.1, 0.4, { at: { x, z }, a: 0.2 });
   }
   // 우두머리가 들이받은 자리의 선돌
+  const upright = () => { const by = new Map(); if (awake === 'ring') for (const p of pieces) if (p.struct >= 1000 && !p.disturbed && !p.chunk) { if (!by.has(p.struct)) by.set(p.struct, []); by.get(p.struct).push(p); } return by; }; // 아직 서 있는 선돌
+  // 이대로 곧게 len만큼 가면 들이받을 선돌이 있는가
+  function stone(x, z, dx, dz, len) { for (const up of upright().values()) { const a = up[0].home.x - x, b = up[0].home.z - z, on = a * dx + b * dz; if (up.length > 1 && on > 0 && on < len && Math.abs(a * dz - b * dx) < 2.6) return true; } return false; }
   function topple(x, z, dx, dz) {
-    if (awake !== 'ring') return false; let best = null, bd = 3.4; const by = new Map(); for (const p of pieces) if (p.struct >= 1000 && !p.disturbed && !p.chunk) { if (!by.has(p.struct)) by.set(p.struct, []); by.get(p.struct).push(p); }
-    for (const up of by.values()) { const d = Math.hypot(up[0].home.x - x, up[0].home.z - z); if (up.length > 1 && d < bd) { bd = d; best = up; } } if (!best) return false;
+    let best = null, bd = 3.4;
+    for (const up of upright().values()) { const d = Math.hypot(up[0].home.x - x, up[0].home.z - z); if (up.length > 1 && d < bd) { bd = d; best = up; } } if (!best) return false;
     const side = RND() < 0.5 ? 0.5 : -0.5, c = Math.cos(side), s = Math.sin(side); tip(best, dx * c + dz * s, -dx * s + dz * c); return true;
   }
 
@@ -355,7 +358,7 @@
   view.world = { goal: () => null, integrity: () => 1, strike() {}, crush: (t) => pieces.length ? physEngine.takeCrush(t) : t.map(() => 0), mind: (f, dt) => field.mind(f, dt), knocked: (f) => field.knocked(f), move: (f, dx, dy, dz) => field.move(f, dx, dy, dz) };
   const IO = {
     walk(x, y, z, dx, dz, r, h) { if (!pieces.length || !awake || Math.hypot(x - set.mid[awake][0], z - set.mid[awake][1]) > set.mid[awake][2] + 4) return null; const o = physEngine.walk(x, y, z, dx, 0, dz, r, h, 0.45); return { x: o[0], z: o[2], floor: o[3], bump: !!o[4] }; },
-    smash(x, y, z, r, damage, power) { if (pieces.length) physEngine.damageSphere(x, y, z, r, damage, power, false); }, topple,
+    smash(x, y, z, r, damage, power) { if (pieces.length) physEngine.damageSphere(x, y, z, r, damage, power, false); }, topple, stone,
     wall: (ax, ay, az, bx, by, bz) => pieces.length > 0 && physEngine.ray(ax, ay, az, bx, by, bz, 0.1)[0] >= 0, drop: (kind, cause) => WorkshopRules.drop(kind, cause === 'crush' && dying ? crusherOf(dying) : null),
   };
 

@@ -71,6 +71,26 @@ for (const fps of [60, 30]) test(`딱 맞춘 회피: 0.4초 동안 세계만 0.4
   const s = 1 / fps; assert.ok(r.on.perfect && r.off.perfect); assert.ok(Math.abs(r.on.real - 0.4) <= s * 1.5, JSON.stringify(r)); assert.ok(Math.abs(r.on.world / r.on.real - 0.4) < 0.06, '세계의 빠르기 ' + JSON.stringify(r)); assert.ok(r.on.blue > 0.9 && r.off.blue === 0); assert.ok(Math.abs(r.off.world / r.off.real - 1) < 0.06, '껐는데 느려짐'); assert.ok(Math.abs(r.on.during / r.on.after - 2) < 0.15, '모으는 빠르기 ' + JSON.stringify(r)); assert.equal(r.on.hurt, 0);
 });
 
+for (const fps of [60, 30]) test(`딱 맞춰 피한 돌진에는 맞지 않는다: 마력 없이 가만히 선 채로 눌러 뒤로 물러날 때 (${fps}fps)`, { vp: { width: 390, height: 844 }, touch: true, gfx: PHONE }, async (p) => {
+  await enter(p); const r = await p.evaluate((fps) => {
+    const ms = 1000 / fps, out = []; for (const [kind, x, z, d] of [['horn', 1.2, 60, 8], ['giant', 1.2, 75, 15]]) for (const wait of [0, 0.07, 0.13]) {
+      const f = run.foes.find(q => q.kind === kind && !q.dead); run.foes = run.foes.filter(q => q === f || q.kind === 'giant' || (V.dropFoe(q.id), false)); // 거인은 멀리 제자리에 있다
+      at(x, z, Math.PI, 0); f.hx = f.x = x; f.hz = f.z = z - d; f.act = 'chase'; f.t = 0; f.n = 2; f.y = 0; f.daze = 0; V.field.shots.length = 0; ready(); mana = 0; V.field.hp = 100; V.field.hurtRest = 0; joyVec.x = joyVec.y = joyVec.mag = 0; let since = -1, t = 0;
+      for (; t < 12; t += ms / 1000) { const by = V.field.threat(0.2); if (by && f.act === 'dash' && since < 0) since = 0; if (since >= wait) break; if (since >= 0) since += ms / 1000; player.yaw = Math.atan2(player.pos.x - f.x, player.pos.z - f.z); mana = 0; __frame(ms); }
+      const hits = V.field.stats.hits, from = player.pos.clone(), e = V.roll(); let said = false, gap = 9; const act = f.act; for (let i = 0; i < 1.2 * fps; i++) { mana = 0; __frame(ms); if (f.act === 'dash') gap = Math.min(gap, Math.hypot(f.x - player.pos.x, f.z - player.pos.z) - F.KINDS[kind].radius - F.BODY.r); if (i < 4) said = said || document.body.innerText.includes('딱 맞춰 피했다'); } out.push({ kind, wait, act, gap: +gap.toFixed(2), step: e && e.kind, perfect: e && e.perfect, said, hits: V.field.stats.hits - hits, back: +player.pos.distanceTo(from).toFixed(2) });
+    } return out; }, fps);
+  for (const q of r) assert.ok(q.step === 'step' && q.perfect && q.said && q.hits === 0 && q.back > 1.8 && q.act === 'dash' && q.gap > 0.3, JSON.stringify(q));
+});
+
+test('선돌 앞에서 딱 맞춰 피하면 거인은 비켜 가지 않고 선돌을 들이받는다. 주인공은 맞지 않는다', { vp: { width: 390, height: 844 }, touch: true, gfx: PHONE }, async (p) => {
+  await enter(p); const r = await p.evaluate(() => {
+    const f = run.foes.find(q => q.kind === 'giant'), S = F.STONES[2], m = F.MARKS.ring, l = Math.hypot(m.x - S.x, m.z - S.z), ux = (m.x - S.x) / l, uz = (m.z - S.z) / l; run.foes = run.foes.filter(q => q === f || (V.dropFoe(q.id), false)); let fell = 0; const old = V.field.io.topple; V.field.io.topple = (...a) => { const o = old(...a); if (o) fell++; return o; };
+    at(m.x, m.z + 3); __T.frames(20); f.x = S.x + ux * 15.6; f.z = S.z + uz * 15.6; f.act = 'chase'; f.t = 0; f.n = 2;
+    for (let i = 0; i < 600; i++) { at(S.x + ux * 2.6, S.z + uz * 2.6, Math.atan2(S.x + ux * 2.6 - f.x, S.z + uz * 2.6 - f.z)); V.field.hp = 100; V.field.hurtRest = 0; ready(); mana = 0; if (f.act === 'dash' && V.field.threat(0.15)) break; __frame(); }
+    const hits = V.field.stats.hits, e = V.roll(); for (let i = 0; i < 110 && f.act !== 'stun'; i++) __frame(); return { perfect: e && e.perfect, act: f.act, fell, hits: V.field.stats.hits - hits }; });
+  assert.deepEqual(r, { perfect: true, act: 'stun', fell: 1, hits: 0 });
+});
+
 for (const [name, vp, touch] of [['세로 390×844', { width: 390, height: 844 }, true], ['PC 1280×720', { width: 1280, height: 720 }, false]]) test(`블링크할 때 카메라가 튀지 않고 0.3초 안에 따라붙는다: ${name}`, { vp, touch, gfx: touch ? PHONE : null }, async (p) => {
   await enter(p); const r = await p.evaluate(() => { onlyFoe(); const out = []; for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) { at(1.2, 60, Math.PI, -0.1); __T.frames(60); ready(); const c = camera.position.clone(), rel = c.clone().sub(player.pos), last = c.clone(); keys[key] = true; V.roll(); keys[key] = false; player.vel.set(0, 0, 0); let most = 0; for (let i = 0; i < 18; i++) { __frame(); most = Math.max(most, camera.position.distanceTo(last)); last.copy(camera.position); } out.push([key, +most.toFixed(2), +camera.position.clone().sub(player.pos).distanceTo(rel).toFixed(2)]); } return out; });
   for (const [k, most, off] of r) { assert.ok(most < 1.4, k + ' 한 프레임에 ' + most + ' m'); assert.ok(off < 0.7, k + ' 0.3초 뒤에도 ' + off + ' m 떨어짐'); } console.log(`      ${name}: ` + r.map(q => q[0].slice(3) + ' 최대 ' + q[1] + ' m').join(', '));
