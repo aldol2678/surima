@@ -141,6 +141,12 @@
     }
     return { x, z, bump };
   }
+  // 카메라가 a에서 b까지 물러날 수 있는 만큼 (0~1). 가는 줄기(반지름 thin 미만)는 막지 않고 비쳐 보인다
+  function sight(ax, ay, az, bx, by, bz, r, thin) {
+    const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(l / 0.3)), shut = (t) => { const x = mix(ax, bx, t), y = mix(ay, by, t), z = mix(az, bz, t); for (const c of solids().near(x, z)) if (c[2] >= (thin || 0) && y < c[3] && Math.hypot(x - c[0], z - c[1]) < c[2] + r) return true; return edge(x, z) > 0 && y - r < groundY(x, z); };
+    for (let i = 1; i <= n; i++) if (shut(i / n)) { let a = (i - 1) / n, b = i / n; for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (shut(m)) b = m; else a = m; } return a; }
+    return 1;
+  }
   // 날아가는 것이 a→b에서 처음 닿는 나무·바위·비탈: 0~1 또는 -1
   function trace(ax, ay, az, bx, by, bz, r) {
     const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(l / 0.3));
@@ -384,5 +390,5 @@
   }
 
   return { CELL, BOUNDS, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, ROLL, HERO, START, MANA,
-    rng, noise, edge, lakeAt, groundY, toLine, pathD, pieces, scenery, solids, slide, trace, createField };
+    rng, noise, edge, lakeAt, groundY, toLine, pathD, pieces, scenery, solids, slide, trace, sight, createField };
 });

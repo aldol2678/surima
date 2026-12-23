@@ -16,6 +16,7 @@ const WASM = /(data:application\/octet-stream;base64,)([A-Za-z0-9+/=]+)/g, JS = 
 // 원본 파일로 관리하고 index.html에 넣어 두는 스크립트: 파일 이름 → 그 파일임을 알아보는 문구
 const SCRIPTS = { 'wasm-core.js': 'root.HouseWasmCore = api', 'invasion-rules.js': 'root.InvasionRules = api', 'workshop-rules.js': 'root.WorkshopRules = api',
   'dungeon-rules.js': 'root.DungeonRules = api', 'dungeon-view.js': 'root.DungeonView = view',
+  'hero-rules.js': 'root.HeroRules = api', 'hero-motion.js': 'root.HeroMotion = {', 'hero-view.js': 'root.HeroView = view',
   'field-rules.js': 'root.FieldRules = api', 'field-land.js': 'root.FieldLand = land', 'field-view.js': 'root.FieldView = view' };
 const nameOf = (b64) => { const b = Buffer.from(b64, 'base64'); return Object.keys(SCRIPTS).find(f => b.includes(SCRIPTS[f])); };
 let html = fs.readFileSync(at('index.html'), 'utf8');
