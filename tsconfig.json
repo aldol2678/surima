@@ -4,7 +4,7 @@
     "target": "es2020", "lib": ["es2022", "dom", "dom.iterable"], "module": "esnext", "moduleResolution": "bundler", "moduleDetection": "force",
     "strict": true, "noFallthroughCasesInSwitch": true, "noImplicitOverride": true,
     "erasableSyntaxOnly": true, "verbatimModuleSyntax": true, "allowImportingTsExtensions": true, // Node가 그대로 읽는 문법만 쓴다
-    "allowJs": true, "checkJs": false, "skipLibCheck": true, "types": ["node"], "noEmit": true
+    "allowJs": true, "checkJs": false, "skipLibCheck": true, "resolveJsonModule": true, "types": ["node"], "noEmit": true
   },
   "include": ["src/*.ts", "rust-core/*.mts", "lab/*/tools/*.mts"],
   "exclude": ["src/field-rules.ts", "src/field-land.ts", "src/field-view.ts", "src/hud-rules.ts", "src/hud-view.ts"] // 자바스크립트에서 옮겨 온 것. 엄격하게 바꾸면 여기서 뺀다

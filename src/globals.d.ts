@@ -4,15 +4,15 @@ declare module '*.glsl' { const text: string; export default text; }
 
 declare const THREE: any;
 // 먼저 담긴 자바스크립트 스크립트
-declare const InvasionRules: any, WorkshopRules: any, DungeonView: any, HeroView: any;
+declare const InvasionRules: any, WorkshopRules: any, DungeonView: any, HeroView: any, FieldRules: any, HudRules: any, HUD: any;
 // 뒤에 담기는 것. 부를 때에는 이미 있다
 declare const FieldView: any;
 // 화면과 세계
-declare const renderer: any, scene: any, camera: any, sun: any, hemi: any, gfx: any, wandBase: any, wand: any, crystal: any, crystalMat: any, projGroup: any, MAT: any, IS_TOUCH: boolean, boxGeo: any, applyViewport: any, noiseBuffer: any;
+declare const renderer: any, scene: any, camera: any, sun: any, hemi: any, gfx: any, wandBase: any, wand: any, crystal: any, crystalMat: any, projGroup: any, MAT: any, IS_TOUCH: boolean, boxGeo: any, applyViewport: any, noiseBuffer: any, pauseOverlay: HTMLElement, SFX: any;
 declare let shadowDirty: boolean, shake: number, wandFlash: number, preStartDirty: boolean;
 // 주인공과 조작
-declare const player: any, keys: any, joyVec: any, joyEl: HTMLElement, joyKnob: HTMLElement, castBtn: HTMLElement, crossEl: HTMLElement, joyUpdate: any, joyReset: any, aimDir: any, wallAim: any, placeAt: any;
-declare let playing: boolean, started: boolean, charging: boolean, charge: number, joyId: any, lookId: any;
+declare const player: any, keys: any, joyVec: any, joyEl: HTMLElement, joyKnob: HTMLElement, castBtn: HTMLElement, crossEl: HTMLElement, joyUpdate: any, joyReset: any, aimDir: any, wallAim: any, placeAt: any, beginPlay: any;
+declare let touchJump: boolean, playing: boolean, started: boolean, charging: boolean, charge: number, joyId: any, lookId: any;
 // 부서지는 물건과 물리 코어
 declare class Piece { constructor(...args: any[]); [key: string]: any }
 declare const pieces: any[], chunks: any[], cleaveOriginals: Map<any, any>, loadPieces: any, sendPiece: any, syncPieces: any, makeChunk: any, releaseChunk: any, piecePolys: any, pieceWorldVerts: any, toughOf: any, crusherOf: any;

@@ -22,6 +22,8 @@ export const SCRIPTS: Script[] = [
   { file: 'hero-view.js', global: 'HeroView' },
   { file: 'src/hud-rules.ts', global: 'HudRules' },
   { file: 'src/hud-view.ts', global: 'HUD' },
+  { file: 'src/journey-rules.ts', global: 'JourneyRules' },
+  { file: 'src/journey-view.ts', global: 'Journey' },
   { file: 'src/field-view.ts', global: 'FieldView' },
 ];
 
@@ -46,6 +48,7 @@ function wrap(s: Script, i: number, js: string): string {
   const body = js.replace(/require\("([^"]+)"\)/g, (_, name: string) => {
     const file = path.posix.join(path.posix.dirname(s.file), name);
     if (file.endsWith('.glsl')) return `{ default: ${JSON.stringify(read(at(file)))} }`;
+    if (file.endsWith('.json')) return JSON.stringify(JSON.parse(read(at(file)))); // 정해진 데이터 (의뢰, 문구)
     const from = SCRIPTS.findIndex(o => o.file.replace(/\.ts$/, '.js') === file);
     if (from < 0 || from >= i) throw Error(`${s.file}: ${name}은(는) 앞서 담긴 스크립트가 아니다`);
     return 'globalThis.' + SCRIPTS[from].global;
