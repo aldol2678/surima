@@ -65,7 +65,7 @@ const HUD = (() => {
   // 화면 크기, 안전영역, 왼손잡이가 바뀔 때마다 부른다. 시험은 안전영역을 직접 넣는다
   view.place = (safe) => {
     if (safe !== undefined) fixed = safe; if (!view.on) return; const w = innerWidth, h = innerHeight, S = fixed || safeArea(), ctl = FieldView.ctl, L = view.L = U.layout(w, h, S, { left: IS_TOUCH && ctl.left }), T = L.top; document.body.classList.toggle('hud-tight', T.tight); document.body.classList.toggle('hud-left', L.left);
-    rect(el('field-boss'), L.boss); view.under = L.under; set(el('den-say'), { left: L.say.x, top: L.say.y, 'max-width': L.say.w }); rect(el('den-stat'), T.stat); rect(el('field-goods'), T.goods); rect(el('den-room'), T.name);
+    if (!IS_TOUCH) L.map = { x: 12, y: 70, w: 148, h: 148 }; if (FieldView.map) FieldView.map.place(L.map, S); rect(el('field-boss'), L.boss); view.under = L.under; set(el('den-say'), { left: L.say.x, top: L.say.y, 'max-width': L.say.w }); rect(el('den-stat'), T.stat); rect(el('field-goods'), T.goods); rect(el('den-room'), T.name);
     if (IS_TOUCH) {
       disc(B.cast.e, L.cast); disc(B.blink.e, L.blink); disc(B.jump.e, L.jump); B.slots.forEach((b, i) => disc(b.e, L.slots[i])); rect(B.pause.e, T.pause); disc(joyEl, L.joy); set(joyKnob, { width: Math.round(L.joy.d * 0.44), height: Math.round(L.joy.d * 0.44), margin: -Math.round(L.joy.d * 0.22) + 'px 0 0 ' + -Math.round(L.joy.d * 0.22) + 'px' }); joyArt(L.joy.d); zoneAt();
       const anchor = (e, q, y) => { set(e, { left: q.x, top: y, right: 'auto', bottom: 'auto', transform: q.at === 'mid' ? 'translateX(-50%)' : q.at === 'end' ? 'translateX(-100%)' : 'none' }); }; anchor(el('field-act'), L.act, L.act.y); anchor(tag, L.tag, L.tag.y);
@@ -97,7 +97,7 @@ const HUD = (() => {
     joyBg = null; cutting = null; was = ''; tagT = 0; view.place();
   };
   view.exit = () => {
-    if (!view.on) return; view.on = false; lift(); for (const b of all()) b.c.remove(); if (joyBg) joyBg.c.remove(); joyBg = null; if (B.dash) { B.dash.remove(); craftBar.children[4].firstChild.textContent = '5'; } if (zone) zone.remove(); tag.classList.remove('on'); for (const [e, s] of kept) if (s === null) e.removeAttribute('style'); else e.setAttribute('style', s); for (const id of ['btn-reset', 'btn-pause']) el(id).removeAttribute('aria-label'); kept = []; B = null; document.body.classList.remove('hud-tight', 'hud-left'); craftHud(true);
+    if (!view.on) return; view.on = false; if (FieldView.map) FieldView.map.place(null); lift(); for (const b of all()) b.c.remove(); if (joyBg) joyBg.c.remove(); joyBg = null; if (B.dash) { B.dash.remove(); craftBar.children[4].firstChild.textContent = '5'; } if (zone) zone.remove(); tag.classList.remove('on'); for (const [e, s] of kept) if (s === null) e.removeAttribute('style'); else e.setAttribute('style', s); for (const id of ['btn-reset', 'btn-pause']) el(id).removeAttribute('aria-label'); kept = []; B = null; document.body.classList.remove('hud-tight', 'hud-left'); craftHud(true);
   };
   window.addEventListener('resize', () => { if (view.on) view.place(); }); window.addEventListener('orientationchange', () => setTimeout(() => { if (view.on) view.place(); }, 250));
 
@@ -119,12 +119,12 @@ const HUD = (() => {
     if (IS_TOUCH && view.L.tag.up) { const y = el('field-act').classList.contains('on') ? view.L.tag.y - view.L.tag.up : view.L.tag.y; if (view.tagY !== y) { view.tagY = y; set(tag, { top: y }); } }
     const cost = cut ? 0 : loadout[craftSel] ? loadout[craftSel].mana : 0, M = CR.MANA.max, c0 = clamp((mana - cost) / M * 100, 0, 100), c1 = cost <= mana ? cost / M * 100 : 0, k = c0.toFixed(1) + c1.toFixed(1); if (view.cost !== k) { view.cost = k; const e = el('hud-cost'); if (e) { e.style.left = c0 + '%'; e.style.width = c1 + '%'; } }
   };
-  view.tagged = () => tag && tag.classList.contains('on') ? tag.textContent : '';
+  view.board = () => board(); view.tagged = () => tag && tag.classList.contains('on') ? tag.textContent : '';
 
   /* ---------------- 나무판과 글꼴 ---------------- */
   // 모서리가 계단인 나무판. 아홉 조각으로 늘여 쓴다
-  function board() { const n = 24, c = make('canvas'); c.width = c.height = n; const x = c.getContext('2d'), cut = (i, j) => { const a = Math.min(i, n - 1 - i), b = Math.min(j, n - 1 - j); return a + b < 3; }, near = (i, j, d) => { for (let v = -d; v <= d; v++) for (let u = -d; u <= d; u++) if (Math.abs(u) + Math.abs(v) <= d) { const a = i + u, b = j + v; if (a < 0 || b < 0 || a >= n || b >= n || cut(a, b)) return true; } return false; };
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (cut(i, j)) continue; const g = ((i * 5 + j * 11) % 7) / 7; x.fillStyle = near(i, j, 1) ? '#150a05' : near(i, j, 2) ? (j < n / 2 ? '#d3a052' : '#8a5a26') : near(i, j, 3) ? '#1d0f08' : g > 0.8 ? 'rgba(58,36,23,.93)' : 'rgba(46,28,18,.93)'; x.fillRect(i, j, 1, 1); } const b = make('canvas'); b.width = b.height = n * 6; const y = b.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(c, 0, 0, n * 6, n * 6); return 'url(' + b.toDataURL() + ')'; }
+  let wood = ''; function board() { if (wood) return wood; const n = 24, c = make('canvas'); c.width = c.height = n; const x = c.getContext('2d'), cut = (i, j) => { const a = Math.min(i, n - 1 - i), b = Math.min(j, n - 1 - j); return a + b < 3; }, near = (i, j, d) => { for (let v = -d; v <= d; v++) for (let u = -d; u <= d; u++) if (Math.abs(u) + Math.abs(v) <= d) { const a = i + u, b = j + v; if (a < 0 || b < 0 || a >= n || b >= n || cut(a, b)) return true; } return false; };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (cut(i, j)) continue; const g = ((i * 5 + j * 11) % 7) / 7; x.fillStyle = near(i, j, 1) ? '#150a05' : near(i, j, 2) ? (j < n / 2 ? '#d3a052' : '#8a5a26') : near(i, j, 3) ? '#1d0f08' : g > 0.8 ? 'rgba(58,36,23,.93)' : 'rgba(46,28,18,.93)'; x.fillRect(i, j, 1, 1); } const b = make('canvas'); b.width = b.height = n * 6; const y = b.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(c, 0, 0, n * 6, n * 6); return wood = 'url(' + b.toDataURL() + ')'; }
   const mini = (k, col?) => { const r = U.ART[k]; let s = ''; r.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') s += `<rect x="${i}" y="${j}" width="1.05" height="1.05" fill="rgb(${INK[l[i]].join()})"/>`; }); return `url('data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 6">' + s + '</svg>')}')`; };
   const CSS = `
   #hud-safe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }

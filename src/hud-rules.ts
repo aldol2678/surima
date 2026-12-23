@@ -72,7 +72,7 @@ const HudRules = (() => {
     const L = { w, h, left, wide, tiny, cast: disc(C, SIZE.cast), blink: disc(polar(C, 190, SIZE.cast / 2 + SIZE.blink / 2 + gap), SIZE.blink), jump: disc(polar(C, 90, SIZE.cast / 2 + SIZE.jump / 2 + gap), SIZE.jump), slots: ARC.map(a => disc(polar(C, a, R), SIZE.slot)) } as Layout;
     const arcLeft = L.slots[0].x - SIZE.slot / 2, arcTop = L.slots[4].y - SIZE.slot / 2, want = wide ? (h <= 340 ? 96 : 108) : 120, room = arcLeft - 10 - sl, m = Math.max(4, Math.min(14, room - 96)), joy = Math.max(96, Math.min(want, room - m));
     L.joy = disc({ x: sl + m + joy / 2, y: h - S.b - (wide ? 16 : lift + 8) - joy / 2 }, joy);
-    /* 윗줄: 한 줄 44px. 왼쪽 위 그 아래는 다음 단계의 미니맵 자리로 비워 둔다 */
+    /* 윗줄: 한 줄 44px. 왼쪽 위 그 아래가 미니맵 자리다 (minimap-view.ts) */
     const top = S.t + 8, H = SIZE.row, pause = { x: w - S.r - 8 - SIZE.pause, y: top, w: SIZE.pause, h: H }, tight = !wide || w < 640, goods = { w: tight ? 76 : 172, h: H, y: top } as Box; goods.x = pause.x - 6 - goods.w; const stat = { x: S.l + 8, y: top, w: wide ? Math.min(210, w * 0.28 | 0) : w <= 339 ? 112 : w <= 375 ? 126 : 146, h: H };
     const gapL = stat.x + stat.w + 6, gapR = goods.x - 6, nameW = Math.min(wide ? 132 : 116, gapR - gapL); L.top = { stat, goods, pause, tight, name: { x: gapR - nameW, y: top, w: nameW, h: H } };
     const map = wide ? 104 : 88, under = top + H + 8; L.map = { x: S.l + 8, y: under, w: map, h: map };

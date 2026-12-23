@@ -15,9 +15,9 @@ const Journey = (() => {
   const fill = (t: string) => t.replace(/\{(\w+)\}/g, (_, k) => names[k] || k);
   type Tale = { title: string; text: string; goals: string[]; where: string }; type Tip = { touch: string; pc: string; at?: string; shop?: string };
   const tale = (id: string) => (STORY.quests as Record<string, Tale>)[id], tip = (id: string) => (STORY.guide as unknown as Record<string, Tip>)[id], questOf = (id: string) => data.quests.find(q => q.id === id);
-  const save = (): Save => book.save, keep = () => { J.keep(book, store); dirty = true; }, home = () => FieldView.on && FieldView.atHome();
+  const save = (): Save => book.save, keep = () => { J.keep(book, store); }, home = () => FieldView.on && FieldView.atHome();
   const state = { open: false, tab: 'bag', from: 'play', sel: 0, note: '', book, data, save };
-  let dirty = true, ui: Record<string, HTMLElement> | null = null, endT = 0, flashT = 0, walked = 0, last: number[] | null = null, base = -1, cell: unknown = 0, tick = 0, seat = '';
+  let ui: Record<string, HTMLElement> | null = null, endT = 0, flashT = 0, walked = 0, last: number[] | null = null, base = -1, cell: unknown = 0, tick = 0, seat = '';
 
   /* ---------------- 일어난 일을 듣는다 ---------------- */
   function tell(type: string, of?: string | number, n?: number) { const news = J.tell(save(), data, type, of, n); if (!news.length) return; keep(); for (const e of news) hear(e); }
@@ -80,8 +80,8 @@ const Journey = (() => {
   const PLACES: Record<string, number[]> = { stall: [F.STALL.x, 3.4, F.STALL.z], camp: [F.SPOTS[0].x, 2.4, F.SPOTS[0].z] }, _p = new THREE.Vector3();
   function point() {
     const u = ui!, step = J.stepOf(save(), data), to = step && step.at ? PLACES[step.at] : null, far = to ? Math.hypot(player.pos.x - to[0], player.pos.z - to[2]) : 0, on = !!to && far > 5; u.mark.classList.toggle('on', on); if (!on || !to || !step) return;
-    const W = innerWidth, H = innerHeight, L = HUD.L; _p.set(to[0], to[1], to[2]).applyMatrix4(camera.matrixWorldInverse); const back = _p.z > 0, side = _p.x < 0 ? -1 : 1; _p.applyMatrix4(camera.projectionMatrix);
-    const lo = IS_TOUCH && L.wide ? L.boss.x + 40 : 48, hi = IS_TOUCH && L.wide ? L.boss.x + L.boss.w - 40 : W - 48, top = IS_TOUCH ? (L.wide ? L.boss.y + 98 : L.map.y + L.map.h + 62) : 150, low = H * (L.wide ? 0.46 : 0.52);
+    const W = innerWidth, H = innerHeight, L = HUD.L, map = FieldView.map && FieldView.map.box, under = map ? map.y + map.h + 62 : 150; _p.set(to[0], to[1], to[2]).applyMatrix4(camera.matrixWorldInverse); const back = _p.z > 0, side = _p.x < 0 ? -1 : 1; _p.applyMatrix4(camera.projectionMatrix);
+    let lo = IS_TOUCH && L.wide ? L.boss.x + 40 : 48, hi = IS_TOUCH && L.wide ? L.boss.x + L.boss.w - 40 : W - 48; const top = IS_TOUCH ? (L.wide ? L.boss.y + 98 : L.map.y + L.map.h + 62) : under, low = H * (L.wide ? 0.46 : 0.52); if (IS_TOUCH) for (const d of L.slots) if (d.y - d.d / 2 < Math.max(top, low)) { if (d.x > W / 2) hi = Math.min(hi, d.x - d.d / 2 - 34); else lo = Math.max(lo, d.x + d.d / 2 + 34); } // 단추를 덮지 않는다
     let x = (_p.x + 1) / 2 * W, y = (1 - _p.y) / 2 * H; const out = back || x < lo || x > hi; if (out) { x = side < 0 ? lo : hi; y = (top + low) / 2; } u.mark.className = 'on' + (out ? side < 0 ? ' left' : ' right' : '');
     const name = tip(step.id).at || ''; if (u.name.textContent !== name) u.name.textContent = name; const m = Math.round(far) + 'm'; if (u.far.textContent !== m) u.far.textContent = m; u.mark.style.transform = `translate(${x.toFixed(1)}px,${Math.max(top, Math.min(low, y)).toFixed(1)}px) translate(-50%,-100%)`;
   }

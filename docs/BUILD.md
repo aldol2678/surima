@@ -35,6 +35,7 @@ npm run check                        # 타입 검사만
 - 파일 하나가 `<script>` 하나가 된다. 차례는 `rust-core/scripts.mts`의 `SCRIPTS`에 있다. 새 파일을 넣을 때는 이 표와 `index.html`에 자리를 하나씩 더한다.
 - 파일마다 `export default` 하나로 내보낸다. 게임에서는 그것이 표의 전역 이름(`FieldRules` 같은 것)이 된다. `import`는 앞서 담긴 스크립트의 전역 이름으로 바뀐다. 묶어 주는 도구(번들러)는 쓰지 않는다.
 - 셰이더는 `.glsl` 파일로 두고 `import`한다. 빌드가 글자로 넣는다.
+- 정해진 데이터는 `.json` 파일로 두고 화면 파일이 `import`한다. 규칙 파일은 데이터를 인자로 받는다. Node와 빌드가 JSON을 부르는 문법이 달라서다.
 - Node가 바로 읽을 수 있는 문법만 쓴다(`enum`, `namespace`는 안 된다). 그래서 Node 시험은 빌드 없이 원본을 바로 부른다.
 
 설정은 셋이다.
