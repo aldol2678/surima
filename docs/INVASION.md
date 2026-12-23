@@ -30,7 +30,7 @@
 | `index.html` "침략 모드" 절 | 위 둘을 화면에 잇는 부분: 몬스터 모형, 표시, 버튼, 재건 연출 |
 
 자유와 침략의 차이는 규칙 표(`MODES`) 하나에 모았다. 게임 코드는 모드를 묻지 않고 표의 값만 읽는다.
-원본 `invasion-rules.js`를 고치면 `node rust-core/build.js`가 `index.html`에 다시 넣는다.
+원본 `invasion-rules.js`를 고치면 `node rust-core/build.mts`가 `index.html`에 다시 넣는다.
 
 ## 수용 기준별 측정
 

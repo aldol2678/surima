@@ -72,7 +72,7 @@ PLAN_SCENES의 기준은 33.3 ms를 넘긴 프레임 1% 이하, 물리 한 걸�
 | `rust-core/src/walls.rs` | 벽, 걷기, 굵은 선분, 조각이 벽을 넘지 않게 하기 ([ABI v5](CORE.md)) |
 | `index.html` | 던전 모드 연결. 던전에 있는 동안 마을은 장면에서 빼 두었다가 나올 때 그대로 되돌린다 |
 
-파일을 고친 뒤에는 `node rust-core/build.js`로 `index.html`에 다시 넣는다. `--check`는 같은지만 본다.
+파일을 고친 뒤에는 `node rust-core/build.mts`로 `index.html`에 다시 넣는다. `--check`는 같은지만 본다.
 
 ## 소리와 그림의 출처
 

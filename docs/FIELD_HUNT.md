@@ -67,7 +67,7 @@
 | `field-view.js` | 그리기, 소리, 신호, 칸 깨우기, 들어가고 나오기 |
 
 - 물리 코어(Rust)는 바꾸지 않았다. `house.wasm`은 2882024와 같다.
-- `index.html`은 던전과 필드를 같은 자리(`Stage`)로 부른다. 원본을 고치면 `node rust-core/build.js`로 다시 내장한다.
+- `index.html`은 던전과 필드를 같은 자리(`Stage`)로 부른다. 원본을 고치면 `node rust-core/build.mts`로 다시 내장한다.
 - 던전의 파티클, 빛, 소리 도구를 함께 쓴다(`DungeonView.kit`).
 
 ## 성능을 위해 한 것

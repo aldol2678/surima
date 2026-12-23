@@ -151,7 +151,7 @@
 | `index.html` "공방 화면" | 공방 창, 시험 사격장, 저장 |
 
 조합마다 따로 만든 코드는 없다. 부품을 더하려면 `workshop-rules.js`의 표에 한 줄을 적는다.
-규칙 파일을 고친 뒤에는 `node rust-core/build.js`로 `index.html`에 다시 넣는다. Rust 코어는 바꾸지 않았다.
+규칙 파일을 고친 뒤에는 `node rust-core/build.mts`로 `index.html`에 다시 넣는다. Rust 코어는 바꾸지 않았다.
 
 - 저장: `localStorage`의 `wizard-sandbox:workshop:v1`. 읽지 못하는 저장본은 `…:broken`으로 옮겨 두고 새로 시작한다.
 - 그래픽 설정: PC는 `wizard-sandbox:gfx:v1` 그대로, 폰은 `wizard-sandbox:gfx:touch:v1`. 폰에서 예전에 저장한 설정은 이어서 읽는다.
