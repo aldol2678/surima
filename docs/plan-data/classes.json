@@ -1,0 +1,24 @@
+{
+ "dataVersion": 1,
+ "note": "기획용 제안 데이터. 게임이 읽는 파일이 아니다. 필드 정의는 docs/PLAN_DATA.md",
+ "classes": [
+  {"id": "gravity-mage", "name": "중력술사", "hidden": false, "element": "gravity", "circle": 3},
+  {"id": "time-mage", "name": "시간술사", "hidden": false, "element": "time", "circle": 3},
+  {"id": "space-mage", "name": "공간술사", "hidden": false, "element": "space", "circle": 3},
+  {"id": "shadow-mage", "name": "그림자술사", "hidden": false, "element": "shadow", "circle": 3},
+  {"id": "word-mage", "name": "언령술사", "hidden": false, "element": "word", "circle": 3},
+  {"id": "origin", "name": "원소의 길", "hidden": true, "element": null, "circle": 6, "master": "원소의 주인"}
+ ],
+ "branches": [
+  {"id": "meteor", "name": "낙성술사", "class": "gravity-mage", "element": "star", "circle": 6, "master": "유성의 주인"},
+  {"id": "tide", "name": "조수술사", "class": "gravity-mage", "element": "moon", "circle": 6, "master": "만월의 주인"},
+  {"id": "recall", "name": "회귀술사", "class": "time-mage", "element": "memory", "circle": 6, "master": "영원의 주인"},
+  {"id": "fate", "name": "운명술사", "class": "time-mage", "element": "luck", "circle": 6, "master": "운명의 주인"},
+  {"id": "double", "name": "분신술사", "class": "space-mage", "element": "clone", "circle": 6, "master": "만상의 주인"},
+  {"id": "giant", "name": "거인술사", "class": "space-mage", "element": "size", "circle": 6, "master": "거신의 주인"},
+  {"id": "dreamer", "name": "몽환술사", "class": "shadow-mage", "element": "dream", "circle": 6, "master": "몽중의 주인"},
+  {"id": "abyss", "name": "심연술사", "class": "shadow-mage", "element": "dark", "circle": 6, "master": "심연의 주인"},
+  {"id": "genesis", "name": "창생술사", "class": "word-mage", "element": "life", "circle": 6, "master": "태초의 주인"},
+  {"id": "inkwork", "name": "서화술사", "class": "word-mage", "element": "ink", "circle": 6, "master": "천서의 주인"}
+ ]
+}

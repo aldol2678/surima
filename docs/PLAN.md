@@ -70,7 +70,8 @@ flowchart LR
 | [PLAN_DECISIONS.md](PLAN_DECISIONS.md) | **알돌이 정할 것**, 이미 정해진 것 |
 | [PLAN_ROADMAP.md](PLAN_ROADMAP.md) | 단계별 범위·수용 기준·검증·난이도 |
 | [PLAN_ELEMENTS.md](PLAN_ELEMENTS.md) | **날씨와 속성.** 41가지, 섞는 식, 순서, 반응, 폰에서 되는지 |
-| [PLAN_SPELLBOOK.md](PLAN_SPELLBOOK.md) | **마법서.** 읽는 법과 찾아보기. [1~3](PLAN_SPELLBOOK_1-3.md), [4~6](PLAN_SPELLBOOK_4-6.md), [7~9서클](PLAN_SPELLBOOK_7-9.md), [데이터](plan-data/spells.json) |
+| [PLAN_SPELLBOOK.md](PLAN_SPELLBOOK.md) | **마법서.** 읽는 법과 찾아보기. [1~3](PLAN_SPELLBOOK_1-3.md), [4~6](PLAN_SPELLBOOK_4-6.md), [7~9서클](PLAN_SPELLBOOK_7-9.md) |
+| [PLAN_DATA.md](PLAN_DATA.md) | **스킬 데이터(JSON).** 무엇을 JSON에 두고 무엇을 코드에 두나, id, 필드 정의, 예시 |
 | [PLAN_CLASSES.md](PLAN_CLASSES.md) | **서클, 전직, 스탯, 장비** |
 | [PLAN_ACTION.md](PLAN_ACTION.md) | **3인칭 액션.** 카메라, 조작, 적의 눈, 미니맵 |
 | [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) | 연금술 공방. 부품, 벼리기, 재료, 시험판에서 잰 값 |
