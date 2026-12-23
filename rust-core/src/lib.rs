@@ -9,8 +9,11 @@
 //!
 //! ABI version 5: fixed walls, walking bodies and segment tests (nothing happens while there are no walls).
 //! (v4: piece durability and crush damage (off until `tw_durability(1)`), v3: pieces and chunks moved here from index.html, v2: blocks only, v1: the pilot's 12-block tower without rotation.)
+#[cfg(test)]
+mod all_pairs;
 pub mod body;
 pub mod game;
+mod near;
 pub mod physics;
 pub mod walls;
 
