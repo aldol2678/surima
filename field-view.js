@@ -286,7 +286,7 @@
     set.birds.forEach((id, i) => { const g = i < 8 ? 0 : 1, a = T * (g ? 0.11 : 0.085) + g * 2.4 - (i % 8) * 0.055, R = (g ? 42 : 60) + (i % 3) * 3.5, x = (g ? 44 : -62) + Math.sin(a) * R, z = (g ? 160 : 150) + Math.cos(a) * R, y = (g ? 34 : 25) + Math.sin(a * 3 + i) * 2 + (i % 4), f = Math.sin(T * 7 + i * 1.3) * (Math.sin(T * 0.6 + i) > -0.2 ? 0.55 : 0.08); _e.set(0, a + Math.PI / 2, f * 0.4, 'YXZ'); set.beasts.setMatrixAt(id, _m.compose(_a.set(x, y, z), _q.setFromEuler(_e), _s.set(1.7 * Math.cos(f), 1, 1.5))); });
   }
 
-  /* ============================================================ 소리: 바람과 풀벌레, 새소리, 낮은 배경 가락. 모두 그 자리에서 만든다 ============================================================ */
+  /* ============================================================ 소리: 바람과 풀벌레, 새소리, 낮은 배경 가락. 모두 그 자리에서 만든다. 가락은 배경음악(src/music.ts)이 나는 동안 쉰다 ============================================================ */
   let loops = [], nextBird = 3, nextNote = 2, fightGain = null;
   function ambience(on) {
     for (const l of loops.splice(0)) { try { l.stop(); } catch (e) {} } fightGain = null; if (!on || !K.snd()) return; const bus = K.bus(), ac = bus.ac;
@@ -296,10 +296,10 @@
   }
   const TUNE = [220, 261.6, 293.7, 329.6, 392, 440, 523.3];
   function stepSound(dt) {
-    const bus = K.bus(); if (!bus || !loops.length) return; const fight = field.calm < 1.5; swell = mix(swell, fight ? 1 : 0, Math.min(1, dt * 1.2)); if (fightGain) fightGain.gain.value = 0.05 * swell * (0.75 + 0.25 * Math.sin(clock * 5.2));
+    const bus = K.bus(); if (!bus || !loops.length) return; const fight = field.calm < 1.5; swell = mix(swell, fight ? 1 : 0, Math.min(1, dt * 1.2)); if (fightGain) fightGain.gain.value = (Music.playing() ? 0 : 0.05) * swell * (0.75 + 0.25 * Math.sin(clock * 5.2));
     if (set.brook) { const d = F.toLine(F.STREAM, player.pos.x, player.pos.z); set.brook.gain.value = 0.05 / (1 + d * d * 0.02); }
     if ((nextBird -= dt) <= 0) { nextBird = fr(2.5, 8); if (!fight) { const at = { x: player.pos.x + fr(-26, 26), z: player.pos.z + fr(-26, 26) }, f = fr(2100, 3600); for (let i = 0, n = 2 + RND() * 4 | 0; i < n; i++) tone(f * fr(0.9, 1.1), f * fr(1.05, 1.35), 0.07, 0.035, { at, w: i * 0.13 }); } }
-    if ((nextNote -= dt) <= 0) { nextNote = fight ? 0.58 : fr(1.6, 3.4); if (fight) { tone(62, 40, 0.2, 0.16); if (RND() < 0.4) hiss(300, 120, 0.09, 0.1); } else { const f = TUNE[RND() * TUNE.length | 0]; tone(f, f, 2.6, 0.022, { a: 0.35, type: 'triangle' }); if (RND() < 0.4) tone(f * 1.5, f * 1.5, 2.2, 0.012, { a: 0.5, w: 0.3 }); } }
+    if (!Music.playing() && (nextNote -= dt) <= 0) { nextNote = fight ? 0.58 : fr(1.6, 3.4); if (fight) { tone(62, 40, 0.2, 0.16); if (RND() < 0.4) hiss(300, 120, 0.09, 0.1); } else { const f = TUNE[RND() * TUNE.length | 0]; tone(f, f, 2.6, 0.022, { a: 0.35, type: 'triangle' }); if (RND() < 0.4) tone(f * 1.5, f * 1.5, 2.2, 0.012, { a: 0.5, w: 0.3 }); } }
   }
 
   /* ============================================================ 규칙의 사건 ============================================================ */

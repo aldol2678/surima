@@ -14,7 +14,7 @@ const built = fs.readFileSync(path.join(target, 'wasm32-unknown-unknown/release/
 
 const WASM = /(data:application\/octet-stream;base64,)([A-Za-z0-9+/=]+)/g, JS = /(<script src="data:application\/javascript;base64,)([A-Za-z0-9+/=]+)("><\/script>)/g;
 // 원본 파일로 관리하고 index.html에 넣어 두는 스크립트: 파일 이름 → 그 파일임을 알아보는 문구
-const SCRIPTS = { 'wasm-core.js': 'root.HouseWasmCore = api', 'src/spell-sounds.ts': 'globalThis.SpellSounds = ', 'src/spell-sfx.ts': 'globalThis.SpellSfx = ',
+const SCRIPTS = { 'wasm-core.js': 'root.HouseWasmCore = api', 'src/spell-sounds.ts': 'globalThis.SpellSounds = ', 'src/spell-sfx.ts': 'globalThis.SpellSfx = ', 'src/music.ts': 'globalThis.Music = ',
   'invasion-rules.js': 'root.InvasionRules = api', 'workshop-rules.js': 'root.WorkshopRules = api',
   'dungeon-rules.js': 'root.DungeonRules = api', 'dungeon-view.js': 'root.DungeonView = view',
   'hero-rules.js': 'root.HeroRules = api', 'hero-motion.js': 'root.HeroMotion = {', 'hero-view.js': 'root.HeroView = view',
@@ -22,7 +22,7 @@ const SCRIPTS = { 'wasm-core.js': 'root.HouseWasmCore = api', 'src/spell-sounds.
 // 타입스크립트(src/*.ts)는 타입만 지워 담는다 (Node 22.13 이상). `export default`가 전역 이름으로 나가고, `import`는 앞서 담긴 전역 이름을 읽는다
 const globalOf = (f) => SCRIPTS[f].match(/\w+(?= = $)/)[0];
 const source = (f) => !f.endsWith('.ts') ? fs.readFileSync(at(f)) : Buffer.from(`/* 원본은 ${f}. node rust-core/build.js가 만든 것이라 여기서 고치지 않는다 */\n(() => {\n` + stripTypeScriptTypes(fs.readFileSync(at(f), 'utf8'))
-  .replace(/^import (\w+) from '\.\/([\w-]+\.ts)';$/gm, (m, name, from) => `const ${name} = globalThis.${globalOf('src/' + from)};`).replace(/^export default /m, SCRIPTS[f]) + '})();\n');
+  .replace(/^import (\w+) from '\.\/([\w-]+\.ts)';$/gm, (m, name, from) => `const ${name} = globalThis.${globalOf('src/' + from)};`).replace(/^export (?=function|const)/gm, '').replace(/^export default /m, SCRIPTS[f]) + '})();\n');
 const nameOf = (b64) => { const b = Buffer.from(b64, 'base64'); return Object.keys(SCRIPTS).find(f => b.includes(SCRIPTS[f])); };
 let html = fs.readFileSync(at('index.html'), 'utf8');
 if (!CHECK) {

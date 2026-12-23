@@ -43,4 +43,4 @@ node docs/sfx.e2e.mts                        # 부르는 자리, 대신 나는 �
 ```
 
 `index.html`이 약 0.47MB 커졌다. 소리가 그 안에 들어 있어 따로 올릴 파일은 없다.
-빌드는 타입을 지우기만 하고 검사하지 않는다. F2 브랜치의 `build.mts`(타입 검사 포함)와 합칠 때에는 `rust-core/scripts.mts`의 `SCRIPTS`에서 `wasm-core.js`, `invasion-rules.js`, `workshop-rules.js` 다음에 `src/spell-sounds.ts`(`SpellSounds`), `src/spell-sfx.ts`(`SpellSfx`)를 차례로 넣는다.
+빌드는 타입을 지우기만 하고 검사하지 않는다. F2 브랜치의 `build.mts`(타입 검사 포함)와 합칠 때에는 `rust-core/scripts.mts`의 `SCRIPTS`에서 `wasm-core.js`, `invasion-rules.js`, `workshop-rules.js` 다음에 `src/spell-sounds.ts`(`SpellSounds`), `src/spell-sfx.ts`(`SpellSfx`), `src/music.ts`(`Music`)를 차례로 넣는다.
