@@ -202,11 +202,13 @@ const FieldView = (() => {
   const knows = (v, bang, aimed) => bang ? '' : v.mind.mark === '?' ? ' ask' + (v.mind.state === 'search' ? ' seek' : '') : v.mind.mark === '!' ? ' known' : v.f.act === 'back' ? '' : aimed || v.f.hp < v.f.max ? ' calm' : ' calm bare';
   function ring(p, m) { const k = m.mark === '?' ? Math.round(m.meter * 16) / 16 : 0; if (p.fill !== k) { p.fill = k; p.ask.style.setProperty('--k', String(100 - k * 100) + '%'); } }
   function plates(aimed) {
-    const list = [...views.values()].filter(v => { const f = v.f, d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); v.d = d; v.mind = field.sense.of(f); if (f.kind === 'giant' || f.dead || d >= 34) return false; if (f.act !== 'idle' || f === aimed || f.hp < f.max || v.mind.mark) return true; return d < CALM && clearTo(v); }).sort((a, b) => a.d - b.d).slice(0, set.plates.length), W = innerWidth, H = innerHeight;
+    const first = (v) => v.mind.mark ? 2 : v.f === aimed || v.f.hp < v.f.max || v.f.act !== 'idle' ? 1 : 0;
+    const list = [...views.values()].filter(v => { const f = v.f, d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); v.d = d; v.mind = field.sense.of(f); if (f.kind === 'giant' || f.dead || d >= 34) return false; if (f.act !== 'idle' || f === aimed || f.hp < f.max || v.mind.mark) return true; return d < CALM && clearTo(v); }).sort((a, b) => first(b) - first(a) || a.d - b.d).slice(0, set.plates.length), W = innerWidth, H = innerHeight;
     for (const p of set.plates) if (p.v && !list.includes(p.v)) freePlate(p.v);
-    for (const v of list) {
+    const put = []; for (const v of list) {
       if (!v.plate) { const p = set.plates.find(o => !o.v); p.v = v; v.plate = p; setText(p.name, KIND[v.f.kind].name); } const f = v.f, p = v.plate; _a.set(f.x, f.y + KIND[f.kind].height * BIG[f.kind] + 0.45, f.z).project(camera);
-      const off = _a.z > 1 || Math.abs(_a.x) > 1.05, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : '') + knows(v, bang, f === aimed); if (off) continue; ring(p, v.mind);
+      const sx = (_a.x + 1) / 2 * W, sy = (1 - _a.y) / 2 * H, plain = f.act === 'idle' && f !== aimed && f.hp >= f.max && !v.mind.mark, near = plain && put.some(q => Math.abs(q[0] - sx) < 58 && Math.abs(q[1] - sy) < 30); // 감은 눈은 다른 표시와 겹치면 양보한다
+      const off = _a.z > 1 || Math.abs(_a.x) > 1.05 || near, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : '') + knows(v, bang, f === aimed); if (off) continue; put.push([sx, sy]); ring(p, v.mind);
       width(p.bar, clamp(f.hp / f.max, 0, 1) * 100); p.el.style.transform = 'translate(' + ((_a.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - _a.y) / 2 * H).toFixed(1) + 'px) translate(-50%,-100%) scale(' + k.toFixed(2) + ')';
     }
     // 이름이 크게 뜨는 동안에는 체력 띠를 미뤄 둔다. 낮은 가로 화면에서 겹친다
@@ -329,7 +331,7 @@ const FieldView = (() => {
     else if (e.type === 'scout') { if (!set.toldScout) { set.toldScout = true; tell('한 마리가 소리 난 곳을 살피러 온다', 2.6); } }
     else if (e.type === 'refind') { const v = viewOf(f); if (v) v.alert = 1; CRY[f.kind](f); }
     else if (e.type === 'miss') { tone(480, 300, 0.24, 0.06, { at: f, type: 'triangle' }); if (!set.toldMiss) { set.toldMiss = true; tell('적이 나를 놓쳤다. 마지막으로 본 자리를 찾는다', 2.8); } }
-    else if (e.type === 'warn') { hiss(1500, 500, 0.16, 0.16, { at: f, type: 'bandpass', q: 3 }); tone(340, 250, 0.16, 0.12, { type: 'square', at: f }); }
+    else if (e.type === 'warn') { hiss(1500, 500, 0.16, 0.16, { at: f || e, type: 'bandpass', q: 3 }); tone(340, 250, 0.16, 0.12, { type: 'square', at: f || e }); }
     else if (e.type === 'lose') { const v = viewOf(f); if (v) v.alert = 0; tone(420, 260, 0.2, 0.06, { at: f, type: 'triangle' }); }
     else if (e.type === 'windup') { if (f.kind === 'fox') growl(f, 0); else if (f.kind === 'horn') { hiss(900, 300, 0.3, 0.24, { at: f, a: 0.05 }); hiss(900, 300, 0.3, 0.2, { at: f, w: 0.42, a: 0.05 }); } else if (f.kind === 'spore') tone(380, 1150, 0.85, 0.09, { at: f, a: 0.2 }); else { tone(60, f.move === 'throw' ? 90 : 120, 0.9, 0.5, { at: f, a: 0.4, type: 'sawtooth', lp: 300 }); hiss(200, 700, 0.9, 0.24, { at: f, a: 0.5 }); } }
     else if (e.type === 'leap') { hiss(500, 1600, 0.2, 0.2, { at: f, a: 0.04, type: 'bandpass' }); dust(f.x, 0, f.z, 4, 0.3, 1.6); }

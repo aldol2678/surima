@@ -24,9 +24,10 @@ void main() {
   w += away / (l + 0.01) * smoothstep(1.0, 0.1, l) * 0.8;
   q += vec3(w.x, -dot(w, w) * 0.3, w.y) * h * aU * aU * uWind;
 
-  vec3 tone = grassTone(p), straw = vec3(0.62, 0.42, 0.13);
-  vC = mix(tone * 0.42, mix(tone * 1.9, straw, 0.35 + 0.4 * iG.w), aU);
-  vC = mix(vC, vec3(0.86, 0.60, 0.24), aHead) * (0.82 + 0.36 * fract(iG.w * 7.0));
+  // 둘레의 금빛 풀밭과 갈리게 잎은 짙은 초록, 이삭은 흰빛이다. 멀리서도 숨을 곳으로 읽혀야 한다
+  vec3 tone = grassTone(p), leaf = vec3(0.10, 0.27, 0.13);
+  vC = mix(leaf * 0.35, mix(leaf, leaf * 1.7 + tone * 0.25, iG.w), aU);
+  vC = mix(vC, vec3(0.82, 0.76, 0.64), aHead) * (0.82 + 0.36 * fract(iG.w * 7.0));
   vec4 m = texture2D(uMap, mapUv(p));
   vK = vec2(aU, m.g);
   vW = vec3(p.x, -0.04, p.y) + q;

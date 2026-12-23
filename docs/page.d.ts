@@ -3,5 +3,5 @@
 declare const FieldRules: any, canvas: any, enterField: any, enterDungeon: any, startInvasion: any, closeShop: any, startOverlay: HTMLElement, pauseOverlay: HTMLElement, pressReset: any, release: any, stepPlayer: any, HUD: any;
 declare let locked: boolean, touchJump: boolean;
 declare const __T: any, __seed: any, __frame: any, __draw: any;
-declare const F: any, V: any, at: any, only: any, aim: any, shoot: any, tank: any, onlyFoe: any, stuck: any, ways: any, ready: any;
+declare const F: any, V: any, at: any, only: any, aim: any, shoot: any, tank: any, onlyFoe: any, stuck: any, ways: any, ready: any, front: any;
 interface Window { [key: string]: any }

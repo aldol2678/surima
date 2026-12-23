@@ -15,7 +15,7 @@ function tuft(random: () => number) { // 풀 한 포기: 휜 잎 여섯과 이�
     const at = (y: number, wide: number, out: number, u: number, e: number) => { for (const q of wide ? [-1, 1] : [0]) { pos.push(x + s * out + c * wide * q, y, z - c * out + s * wide * q); up.push(u); head.push(e); } };
     at(0, w, 0, 0, 0); at(h * 0.55, w * 0.8, lean * 0.32, 0.55, 0);
     if (!ear) { at(h, 0, lean, 1, 0); idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); }
-    else { at(h * 0.84, w, lean * 0.75, 0.84, 0); at(h * 0.92, 0.032, lean * 0.88, 0.92, 1); at(h * 1.06, 0, lean * 1.15, 1, 1); for (const i of [0, 2, 4]) idx.push(k + i, k + i + 1, k + i + 2, k + i + 2, k + i + 1, k + i + 3); idx.push(k + 6, k + 7, k + 8); }
+    else { at(h * 0.84, w, lean * 0.75, 0.84, 0); at(h * 0.92, 0.04, lean * 0.88, 0.92, 1); at(h * 1.12, 0, lean * 1.15, 1, 1); for (const i of [0, 2, 4]) idx.push(k + i, k + i + 1, k + i + 2, k + i + 2, k + i + 1, k + i + 3); idx.push(k + 6, k + 7, k + 8); }
   }
   return { pos, up, head, idx };
 }

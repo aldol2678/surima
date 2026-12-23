@@ -16,7 +16,7 @@ const AREA = { x0: -92, x1: 92, z0: -58, z1: 312 };           // 지도에 담�
 const STEP = 1;                                               // 땅의 색은 1 m마다 셈한다. 길과 개울은 선으로 긋는다
 const TONE = {                                                // 88px에서도 갈라져 보이게 밝기를 벌려 둔다: 숲 < 물 < 풀밭 < 풀숲 < 길
   wood: [35, 41, 31], rim: [22, 26, 21], meadow: [106, 116, 62], water: [58, 118, 156], town: [150, 132, 92],
-  path: '#e3c78f', pathRim: '#6d5a36', stream: '#4d93bd', streamRim: '#274b5f', grass: '#a9c04a', grassRim: '#4e6420', rock: '#d6cdbd', rockRim: '#37332d',
+  path: '#e3c78f', pathRim: '#6d5a36', stream: '#4d93bd', streamRim: '#274b5f', grass: '#4f8f45', grassRim: '#1f3d1d', grassEar: '#efe6d2', rock: '#d6cdbd', rockRim: '#37332d',
 } as const;
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

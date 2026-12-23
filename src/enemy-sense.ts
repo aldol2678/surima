@@ -25,9 +25,9 @@ export type Mind = {
   t: number; home: Spot; wait: number; fill: number; seen: number; heard: number; scout: boolean; deaf: boolean; calls: Call[]; there: boolean; turn: number; target: Spot;
 };
 export type Threat = { key: unknown; foe: Foe | null; x: number; z: number; left: number; angle: number; turn: number };
-export type SenseEvent = { type: 'look' | 'suspect' | 'alert' | 'scout' | 'lose' | 'back' | 'warn'; foe: Foe | null; cause?: Cause; late?: boolean; left?: number; angle?: number; turn?: number };
+export type SenseEvent = { type: 'look' | 'suspect' | 'alert' | 'scout' | 'lose' | 'back' | 'warn'; foe: Foe | null; cause?: Cause; late?: boolean; left?: number; angle?: number; turn?: number; key?: unknown };
 /** 준비하기 시작한 공격. foe나 x·z 가운데 하나는 있어야 한다 */
-export type Attack = { foe?: Foe; x?: number; y?: number; z?: number; in: number; key?: unknown };
+export type Attack = { foe?: Foe; x?: number; y?: number; z?: number; in: number; key?: unknown; sent?: boolean };
 type Pending = { told: boolean; off?: boolean; foe?: Foe; x?: number; y?: number; z?: number; key: unknown; left: number };
 /** 둥근 기둥 [x, z, 반지름, 높이, 바닥=0] 또는 상자 [x0, y0, z0, x1, y1, z1] */
 export type Shape = readonly number[];
@@ -277,10 +277,11 @@ function createSense(o?: { seed?: number; cover?: Pick<Cover, 'blocked'> | null;
     if (a.off && !a.told && a.left <= S.warn.lead + Math.max(dt, SLACK)) { a.told = true; events.push({ type: 'warn', late: a.left < S.warn.lead - EPS, ...where(a) }); }
   }
   /* 공격을 준비하기 시작했다. a = { foe 또는 x·y·z, in: 닿기까지 남은 시간, key: 구분할 이름(없으면 foe) }. 같은 key로 다시 부르면 고친다.
+     sent: 이미 떠난 공격이라 늦출 수 없다. 알리기만 하고 0을 돌려준다
      돌려주는 값: 알림 0.5초를 지키려면 더 늦춰야 할 시간. 부르는 쪽이 준비 동작을 그만큼 늘린다 */
   function attack(a: Attack): number {
     const key = a.key === undefined ? a.foe : a.key, it = { told: false, ...attacks.get(key), ...a, key, left: a.in }; attacks.set(key, it);
-    const more = !it.told && away(it) ? Math.max(0, S.warn.lead - it.left) : 0; it.left += more; watch(it, 0); return more;
+    const more = !it.told && !a.sent && away(it) ? Math.max(0, S.warn.lead - it.left) : 0; it.left += more; watch(it, 0); return more;
   }
   const cancel = (key: unknown) => attacks.delete(key);
   // 알림을 낸 뒤 아직 닿지 않았고 지금도 화면 밖인 공격. turn: 보는 쪽에서 오른쪽이 +

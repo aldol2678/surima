@@ -266,14 +266,15 @@ const FieldRules = (() => {
       if (home) fill(run, 25);
       const fight = field.packs.some(p => p.foes.some(awake)); field.calm = fight ? 0 : field.calm + dt;
       if (home) field.hp = Math.min(HERO.hp, field.hp + HERO.home * dt); else if (field.calm > HERO.calm) field.hp = Math.min(HERO.hp, field.hp + HERO.heal * dt);
-      stepShots(dt); stepDrops(dt);
+      stepShots(dt); warnShots(); stepDrops(dt);
       field.hidden = me.y < 0.6 && grassIn(me.x, me.z) > 0; listen();
       sense.update(dt, { x: me.x, y: me.y, z: me.z, gait: field.dash > 0 ? 'run' : me.gait, grass: field.hidden, away: field.phase !== 'play' || field.inVillage }, me.eye); listen();
     }
     // 눈과 귀의 소식을 움직임으로 옮긴다. 알아챈 적은 놀라는 동작부터 하고, 놓쳤다가 다시 찾은 적은 바로 쫓는다
     function listen() {
       for (const e of sense.events.splice(0)) {
-        const { type, ...more } = e, f = more.foe as any; if (type !== 'alert') { say(type === 'lose' ? 'miss' : type, more); continue; }
+        const { type, ...more } = e, f = more.foe as any; if (type === 'warn') { const w = more.key as any; if (w.warned) continue; w.warned = true; } // 휘어 오는 포자는 지나쳤다가 다시 다가온다. 소리는 한 번만 낸다
+        if (type !== 'alert') { say(type === 'lose' ? 'miss' : type, more); continue; }
         if (f.act !== 'idle' && f.act !== 'back') continue; if ((sense.of(f) as Mind).hunt) { turn(f, 'chase'); say('refind', more); } else { turn(f, 'notice'); say('notice', more); }
       }
     }
@@ -292,7 +293,7 @@ const FieldRules = (() => {
     }
     // 주문에 밀려날 때 본편 규칙이 부른다
     function move(f, dx, dy, dz) { f.y += dy; shift(f, dx, dz); }
-    function knocked(f) { if (awake(f) && f.act !== 'stun') { turn(f, 'rest'); sense.cancel(f); } }
+    function knocked(f) { if (awake(f) && f.act !== 'stun') { turn(f, 'rest'); sense.cancel(f.swing); } }
     const toMe = (f) => Math.hypot(me.x - f.x, me.z - f.z);
     function face(f, x, z, rate, dt) { const a = Math.atan2(x - f.x, z - f.z); let d = a - f.face; d = Math.atan2(Math.sin(d), Math.cos(d)); f.face += clamp(d, -rate * dt, rate * dt); return Math.abs(d); }
     function walk(f, x, z, speed, dt) { const dx = x - f.x, dz = z - f.z, l = Math.hypot(dx, dz) || 1; let s = speed * slow(f); const vx = dx / l * s, vz = dz / l * s; let ox = 0, oz = 0; for (const p of field.packs[f.pack].foes) { if (p === f) continue; const ex = f.x - p.x, ez = f.z - p.z, e = Math.hypot(ex, ez), m = KINDS[f.kind].radius + KINDS[p.kind].radius + 0.25; if (e < m && e > 0.01) { ox += ex / e * (m - e) * 4; oz += ez / e * (m - e) * 4; } } f.vx = vx; f.vz = vz; return shift(f, (vx + ox) * dt, (vz + oz) * dt); }
@@ -329,12 +330,22 @@ const FieldRules = (() => {
       // 거인은 싸우는 동안 놓치지 않는다. 선돌 뒤에 숨어 돌진을 끌어들이는 싸움이기 때문이다. 다른 적은 못 보면 마지막으로 본 자리로 간다
       if (k === KINDS.giant) sense.hit(f, me); else if (!m.sees && f.act === 'chase') { face(f, m.spot.x, m.spot.z, 5, dt); walk(f, m.spot.x, m.spot.z, k.speed, dt); return; }
       if (f.act === 'stun') { if (f.t >= f.stun) turn(f, 'chase'); return; }
-      MIND[f.kind](f, k, d, dt); if (f.act !== 'dash' && f.act !== 'leap' && f.act !== 'stun') apart(f);
+      MIND[f.kind](f, k, d, dt); aimed(f); if (f.act !== 'dash' && f.act !== 'leap' && f.act !== 'stun') apart(f);
     }
     // swing: 준비 동작 하나에서 나온 공격. 몸, 던진 것, 퍼지는 물결이 함께 가리킨다
-    // 시작한 공격이 닿기까지의 어림(초). 화면 밖에서 시작했는데 이보다 짧게 알리게 되면 준비 동작을 그만큼 늦춘다
-    const REACH = { fox: (f, d) => 0.55 + d / 12.4, horn: (f, d) => 1 + d / 14, spore: (f, d) => 0.9 + d / 9.5, giant: (f, d) => { const q = 1.2 * (f.rage ? 0.78 : 1); return f.move === 'slam' ? q : f.move === 'throw' ? q * 1.1 + 0.95 : q + d / 12.5; } };
-    const wind = (f, more?) => { turn(f, 'windup'); f.swing = { missed: false }; Object.assign(f, more); f.t = -sense.attack({ foe: f, in: REACH[f.kind](f, toMe(f)) }); say('windup', { foe: f }); };
+    /* 이 공격이 빨라야 언제 닿는가(초). 준비가 남은 시간 + 닿는 거리까지 달려드는 시간. 주인공이 마주 달려와도 늦지 않게 조금 이르게 잡는다.
+       준비하는 동안과 달려드는 동안 매 프레임 다시 센다. 처음 한 번만 세면 그 사이 움직인 만큼 화살표가 늦는다 */
+    const MEET = 6, EARLY = 0.04, SOON = 0.12; // SOON보다 작게 적으면 닿기 전에 잊히고, 다음 프레임에 새 공격으로 두 번 알린다
+    function due(f) {
+      const k = KINDS[f.kind], d = toMe(f), rush = (gap, v) => Math.max(0, d - gap) / (v + MEET), quick = f.rage ? 0.78 : 1, left = f.act === 'windup' ? Math.max(0, k.windup * quick * (f.move === 'throw' ? 1.1 : 1) - f.t) : 0;
+      return Math.max(SOON, left - EARLY + (f.kind === 'fox' ? rush(k.reach, k.leap / k.air) : f.kind === 'horn' ? rush(k.reach + BODY.r, k.dash) : f.kind === 'spore' ? rush(0.55 + BODY.r, k.shot) : f.move === 'slam' ? 0 : f.move === 'throw' ? 0.95 : rush(k.radius + BODY.r + 0.7, k.dash)));
+    }
+    const wind = (f, more?) => { turn(f, 'windup'); f.swing = { missed: false }; f.move = undefined; Object.assign(f, more); f.t = -sense.attack({ key: f.swing, foe: f, in: due(f) }); say('windup', { foe: f }); };
+    // 매 프레임: 준비하는 동안 화면 밖이면 0.5초를 채울 만큼 늦춘다. 달려들기 시작하면 늦추지 못하고 알리기만 한다. 물었거나 지나쳤으면 그친다
+    function aimed(f) {
+      if (f.act === 'windup') { f.t -= sense.attack({ key: f.swing, foe: f, in: due(f) }); return; } if (f.act !== 'dash' && f.act !== 'leap') return;
+      if (f.bit || missed(f) || (me.x - f.x) * Math.sin(f.face) + (me.z - f.z) * Math.cos(f.face) < 0) sense.cancel(f.swing); else sense.attack({ key: f.swing, foe: f, in: due(f), sent: true });
+    }
     const stun = (f, s, by) => { turn(f, 'stun'); f.stun = s; f.daze = 0; say('stun', { foe: f, by }); };
     const missed = (o) => !!(o && o.swing && o.swing.missed); // 딱 맞춰 피한 공격이다: 맞지 않고, 더 따라오지도 않는다
     // 딱 맞춰 피한 돌진은 주인공을 뚫지 않고 피한 쪽의 반대편으로 스쳐 지나간다. 이미 비켜 있으면 곧게 간다
@@ -415,6 +426,16 @@ const FieldRules = (() => {
     function blow(x, z, r, damage, who, f) { if (Math.hypot(me.x - x, me.z - z) < r + BODY.r && me.y < 1.2) hurt(damage, who, f); }
 
     /* --- 날아오는 것 --- */
+    // 날아오는 것도 화면 밖이면 알린다. 한 공격(swing)에서 나온 것은 가장 먼저 닿을 하나로 묶는다
+    function warnShots() {
+      const first = new Map<any, any>();
+      for (const s of field.shots) {
+        const dx = me.x - s.x, dz = me.z - s.z, d = Math.hypot(dx, dz), v = Math.hypot(s.vx || 0, s.vz || 0), key = s.kind === 'ring' ? s : s.swing || s; let left = -1;
+        if (s.kind === 'ring') left = s.hit || d < s.r - 0.3 || d > s.end + 1 ? -1 : Math.max(0, d - s.r) / (s.grow + 6); else if (s.kind === 'rock') left = Math.hypot(me.x - s.tx, me.z - s.tz) < s.boom + 2 ? s.life : -1; else if (dx * s.vx + dz * s.vz > 0) left = Math.max(0, d - s.r - BODY.r) / (v + 3);
+        if (missed(s)) left = -1; const o = first.get(key); if (!o || left >= 0 && (o.left < 0 || left < o.left)) first.set(key, { s, left });
+      }
+      for (const [key, { s, left }] of first) if (left < 0) sense.cancel(key); else sense.attack({ key, foe: undefined, x: s.x, y: s.y || 1, z: s.z, in: Math.max(SOON, left), sent: true });
+    }
     function stepShots(dt) {
       field.shots = field.shots.filter(s => {
         s.life -= dt;
@@ -447,7 +468,7 @@ const FieldRules = (() => {
       const calm = !awake(f); sense.hit(f, me); listen(); if (calm && f.act === 'notice') f.t = KINDS[f.kind].notice * 0.5;
       const r = REACT[prop]; if (!r) return;
       if (r.burn) { f.burn = Math.max(f.burn, r.burn); f.wet = 0; } if (r.wet) { f.wet = r.wet; f.burn = 0; } if (r.blind) f.blind = r.blind;
-      if (r.daze && KINDS[f.kind].firm !== 0) { f.daze = Math.max(f.daze, r.daze); if (f.act === 'windup' && r.daze > 0.5) { turn(f, 'rest'); sense.cancel(f); } }
+      if (r.daze && KINDS[f.kind].firm !== 0) { f.daze = Math.max(f.daze, r.daze); if (f.act === 'windup' && r.daze > 0.5) { turn(f, 'rest'); sense.cancel(f.swing); } }
     }
     // 쓰러뜨렸다: 재료를 흘리고 마력을 돌려준다
     function killed(f, cause) {
