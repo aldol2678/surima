@@ -99,7 +99,7 @@ SQL로 옮길 때는 id가 그대로 표의 열쇠가 된다.
 | elements `weathers`, `gear` | `id`, `name`, 장비는 `element`도 |
 | forms `forms` | `id`, `name`, `workshop`(공방에서 고를 수 있나), `built`(지금 코드에 있나), `does` |
 | forms `controls` | `id`, `name` |
-| materials `materials` | `id`, `name`, `built`, `path`(가는 길에 넣으면), `end`(끝에 넣으면), `cost`(대신 치르는 것. 새 재료 둘은 아직 정하지 않아 `null`) |
+| materials `materials` | `id`, `name`, `built`, `path`(가는 길에 넣으면), `end`(끝에 넣으면), `cost`(대신 치르는 것. 새 재료 둘은 아직 정하지 않아 `null`). B3에서 더할 것: `kind`(종류: `herb` 약초, `ore` 광물, `wood` 목재, `beast` 짐승), `from`(얻는 길. 여럿: `hunt`, `crush`, `weather`, `life`), `use`(쓰는 곳. 여럿: `brew` 연금술, `smith` 대장간) |
 | circles `circles` | `id`(서클), `xp`(쌓인 경험치), `statPoints`, `maxElements`(섞는 수), `forgeStage`(벼리기 단계), `unlocks`, `test`(승급 시험), `retest`(전직한 뒤 바꾸는 시험. 3서클의 직업 바꾸기와 6서클의 갈래 바꾸기 둘, 나머지는 `null`) |
 | classes `classes` | `id`, `name`, `hidden`, `element`(첫 직업 속성), `circle`(전직하는 서클). 숨은 전직은 `master`도 |
 | classes `branches` | `id`, `name`, `class`, `element`(둘째 직업 속성), `circle`, `master`(9서클의 이름) |
