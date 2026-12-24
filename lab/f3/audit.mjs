@@ -1,5 +1,5 @@
 // Independent reconstruction of the published ledgers from ID checkpoints.
-// --progress checks the last complete search index without writing anything.
+// --progress [--holdout] checks the latest complete index without writing.
 import { strict as assert } from 'node:assert'
 import { readFileSync, readdirSync } from 'node:fs'
 import { hash, jsonl } from './base.mjs'
@@ -8,9 +8,12 @@ import { file, identity, readDetail, save, schedule, sorted, validate, verifiedL
 import { sum } from './select.mjs'
 
 const progress = process.argv.includes('--progress')
+const partialPhase = process.argv.includes('--holdout') ? 'holdout' : 'search'
 const searchOnly = process.argv.includes('--search')
+assert(progress || partialPhase !== 'holdout', 'use --progress --holdout or omit both for a full audit')
+assert(!(progress && searchOnly), 'use --search to require complete search, --progress to allow partial')
 const stamp = identity()
-const lock = progress || searchOnly ? null : verifiedLock()
+const lock = searchOnly || (progress && partialPhase === 'search') ? null : verifiedLock()
 const why = ['lean', 'push', 'crack', 'ram', 'chain', 'old']
 const stats = () => Object.fromEntries(why.map(k => [k, { count: 0, minSeconds: null, maxDegrees: null }]))
 const layouts = new Map(), search = new Map()
@@ -344,8 +347,8 @@ function audit(phase) {
     first80DuringHeal: report.first80DuringHeal, falls: report.falls }))
   return report
 }
-const phases = { search: audit('search') }
-if (lock) {
+const phases = progress ? { [partialPhase]: audit(partialPhase) } : { search: audit('search') }
+if (!progress && lock) {
   for (const phase of ['holdout', 'control', 'chain']) phases[phase] = audit(phase)
   assert.equal(phases.search.rows + phases.holdout.rows, 10_496)
   assert.equal(phases.search.indexSha256, lock.searchSha256)

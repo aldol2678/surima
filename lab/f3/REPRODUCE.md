@@ -146,7 +146,7 @@ node replay.mjs search/P00/standard6/1005/terrain --events --positions
 
 ### 중단과 재개
 
-진행 중 `node audit.mjs --progress`로 마지막 탐색 색인을 읽을 수 있다. 중단하려면 실행기에 SIGINT 또는 SIGTERM을 보낸다. 현재 판을 마친 뒤 색인과 남은 일정을 쓰고 종료한다. 강제 종료나 정전으로 색인 갱신이 늦어도 완료한 ID별 파일에서 되살릴 수 있다. 같은 버전과 `F3_OUT`으로 중단된 `node run.mjs ...` 명령을 그대로 재실행하면 된다. 실행 중에는 다른 쓰기 프로세스를 열지 않는다.
+진행 중 `node audit.mjs --progress`로 마지막 탐색 색인을 읽거나 `node audit.mjs --progress --holdout`으로 독립 검증의 마지막 색인을 확인한다. 처음 64판이 쌓인 뒤부터 실행할 수 있다. 중단하려면 실행기에 SIGINT 또는 SIGTERM을 보낸다. 현재 판을 마친 뒤 색인과 남은 일정을 쓰고 종료한다. 강제 종료나 정전으로 색인 갱신이 늦어도 완료한 ID별 파일에서 되살릴 수 있다. 같은 버전과 `F3_OUT`으로 중단된 `node run.mjs ...` 명령을 그대로 재실행하면 된다. 실행 중에는 다른 쓰기 프로세스를 열지 않는다.
 
 ```bash
 # 중단된 탐색의 예시. 원래 경로를 다시 지정한다.
