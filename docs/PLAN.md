@@ -43,8 +43,8 @@ flowchart LR
 | **F1** 3인칭과 조작 | **다음 단계.** 내 마법사가 보이고 블링크한다 |
 | F2 | 앞만 보는 적과 미니맵 |
 | **F3** 비 하나와 무너뜨리기 시험 | **여기서 계속할지 정한다.** 재미가 없으면 속성을 늘리지 않는다 |
-| F4 → F5 | 번개 → 날씨 넷과 얼음, 땅 파임 |
-| F6 → F7 | 서클·스탯·중력술사 → 셋 섞기와 깃든 장비 |
+| F4 → F5 | 번개 → 날씨 넷과 얼음, 땅 파임 → **두 번째 들판 구역** |
+| F6 → F7 | 서클·스탯·중력술사와 **탈것** → 셋 섞기와 깃든 장비 |
 | F8 → F10 | 나머지 직업 → 열 갈래 → 7~9서클 |
 | 그 뒤나 사이 | 던전 세 층과 레이드 |
 
@@ -76,7 +76,7 @@ flowchart LR
 | [PLAN_ACTION.md](PLAN_ACTION.md) | **3인칭 액션.** 카메라, 조작, 적의 눈, 미니맵 |
 | [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) | 연금술 공방. 부품, 벼리기, 재료, 시험판에서 잰 값 |
 | [PLAN_SPELLS.md](PLAN_SPELLS.md) | 차지, 구조 피해, 예전 반응과의 관계 |
-| [PLAN_RPG.md](PLAN_RPG.md) | 마을 거점, 화면, 저장, 넘지 않을 선 |
+| [PLAN_RPG.md](PLAN_RPG.md) | 마을 거점, **월드와 탈것**, 화면, 저장, 넘지 않을 선 |
 | [PLAN_DUNGEON.md](PLAN_DUNGEON.md) · [PLAN_SCENES.md](PLAN_SCENES.md) | 던전과 레이드 · 세 장면의 연출 |
 | [PLAN_QUALITY.md](PLAN_QUALITY.md) | 그림·소리, 땅 파임, 복셀, 물리 코어, 성능 예산, **개발 언어** |
 | [PLAN_INVASION.md](PLAN_INVASION.md) | 몬스터와 깔림 규칙, 마을 침략 이벤트 |
