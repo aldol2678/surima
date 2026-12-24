@@ -652,6 +652,8 @@
     puff(to.x, to.y, to.z, 1.4, pc[1], 0.8, 0.3); hiss(5200, 1500, 0.2, 0.2, { at: to, type: 'highpass' });
   }
   function pool(at, r) { const L = WorkshopRules.LAVA_POOL; mark(6, at.x, at.z, r * 1.15, [1, 1, 1], L.life, (t) => ({ a: Math.min(1, t * 9, (1 - t) * 4) })); mark(4, at.x, at.z, r * 2.6, [1, 0.35, 0.06], L.life, (t) => ({ a: 0.5 * Math.min(1, t * 9, (1 - t) * 4) })); light(at.x, 0.7, at.z, 7, [1, 0.42, 0.1], 1.6, L.life, 0.2); }
+  // 약한 불의 자취: 속성의 빛깔로 남아 있다가 꺼지기 전에 깜박인다
+  function trail(at, r, prop, life) { const c = pal[prop]; mark(4, at.x, at.z, r * 2.3, c[1], life, (t) => ({ a: 0.55 * Math.min(1, t * 12, (1 - t) * 5) * (t > 0.85 && Math.sin(t * life * 34) < 0 ? 0.3 : 1) })); mark(3, at.x, at.z, r * 1.05, c[1], life, (t) => ({ a: 0.5 * Math.min(1, t * 12, (1 - t) * 5), p: 0.86 + 0.14 * Math.sin(t * life * 5) })); }
   // 시전하는 순간: 지팡이 고리가 번쩍인다
   function castFlash(k) {
     const t = wandTipWorld(), p = curPlan(), c = pal[p ? p.prop : 'fire'];
@@ -1076,6 +1078,6 @@
     hiss, tone, bell, step, growl, buzz, snd, bus: () => bus, ui: () => { if (!ui) makeUi(); return ui; }, titleText, width, fade, say, stepSay(dt) { if (sayT > 0 && (sayT -= dt) <= 0) ui.say.classList.remove('on'); }, store, seed(n) { sd = n; }, rnd, rr, mix, clamp, ease, updateCap: updatePointSizeCapHere, hushHum() { if (hum) { try { hum.o.stop(); } catch (e) {} hum = null; } }, resetFov() { fovNow = 0; } };
   for (const k of ['hold', 'dim', 'kick', 'quake', 'gather']) Object.defineProperty(view.kit, k, { get: () => ({ hold, dim, kick, quake, gather })[k], set: (v) => { if (k === 'hold') hold = v; else if (k === 'dim') dim = v; else if (k === 'kick') kick = v; else if (k === 'quake') quake = v; else gather = v; } });
   view.lights = () => [...lit, U.uMoon.value]; // 시험이 연출의 순서를 볼 때 쓴다
-  Object.assign(view, { init, enter, skip, splash, dress, bolt, pool, castFlash, particle, landed, dropFoe, mark: (at, c, r) => mark(3, at.x, at.z, r * 1.1, rgbOf(c), 0.45, (t) => ({ a: (1 - t) * 0.7, p: Math.sqrt(t) })), bus: () => (bus && view.on ? bus.dry : null), film(t) { intro && (intro.film = 1, intro.t = t); } });
+  Object.assign(view, { init, enter, skip, splash, dress, bolt, pool, trail, castFlash, particle, landed, dropFoe, mark: (at, c, r) => mark(3, at.x, at.z, r * 1.1, rgbOf(c), 0.45, (t) => ({ a: (1 - t) * 0.7, p: Math.sqrt(t) })), bus: () => (bus && view.on ? bus.dry : null), film(t) { intro && (intro.film = 1, intro.t = t); } });
   for (const [k, f] of Object.entries({ room: () => room, intro: () => intro, feel: () => feel, shards: () => shown, den: () => den })) Object.defineProperty(view, k, { get: f });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

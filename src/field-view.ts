@@ -504,7 +504,7 @@ const FieldView = (() => {
   view.dress = (u, kind, cast, o) => { DV.dress(u, kind, cast, o); u.den.cast = cast; return u; };
   view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; DV.splash(cast, at, r, size, dir); if (field && size > 0) field.noiseAt(at.x, at.z, SPLASH); };
   view.cast = (cast) => { let broke = 0; for (const p of pieces) if (p.disturbed) broke++; const a = aimedFoe(); casts.push({ cast, t: 0, broke, aimed: !!a }); Journey.tell('cast'); };
-  for (const k of ['bolt', 'pool', 'castFlash', 'particle', 'mark', 'landed', 'drawn']) view[k] = (...a) => DV[k](...a);
+  for (const k of ['bolt', 'pool', 'trail', 'castFlash', 'particle', 'mark', 'landed', 'drawn']) view[k] = (...a) => DV[k](...a);
   view.skip = () => {}; view.intro = null; view.bus = () => (view.on && K.bus() ? K.bus().dry : null); view.dropFoe = dropFoe;
   /* ---------------- 주인공과 카메라 ---------------- */
   /* 조준 도움(폰)과 붙들기. 겨누는 동안 화면 가운데에서 12도 안에 있는 적이나 서 있는 기둥 쪽으로 카메라를 살짝 당긴다. 쏜 것을 휘게 하지는 않는다
