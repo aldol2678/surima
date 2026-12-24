@@ -1,5 +1,6 @@
 'use strict';
-/* 공방 화면·마법·재료·저장을 실제 브라우저에서 확인한다.  node docs/workshop.e2e.js [묶음 …]   (묶음: cast slot loot save touch pause)
+/* 시험용으로 남긴 예전 화면을 openShop()으로 직접 연다. 사람이 누르는 단추가 여는 새 화면은 workshop-neo.e2e.mts가 본다.
+ * 공방 화면·마법·재료·저장을 실제 브라우저에서 확인한다.  node docs/workshop.e2e.js [묶음 …]   (묶음: cast slot loot save touch pause)
  * SHOT_DIR=폴더를 주면 화면을 남긴다 */
 const assert = require('node:assert'), path = require('node:path'), B = require('./invasion.bot.js'), W = require('../workshop-rules.js');
 const want = process.argv.slice(2), PC = { vp: { width: 1280, height: 720 }, gfx: { v: 1, preset: 'low' } }, PHONE = { vp: { width: 390, height: 844 }, touch: true, gfx: { v: 1, preset: 'low' } };
@@ -75,16 +76,16 @@ const GROUPS = {
   },
   /* 만든 마법이 새로 고침과 다른 브라우저(코드)에서 되살아난다 */
   async save(url, browser) {
-    const p = await B.open(browser, url, PC); await p.click('#shop-btn');
+    const p = await B.open(browser, url, PC); await p.evaluate(() => openShop());
     await p.click(act('el', 'water')); await p.click(act('form', 'erupt')); await p.click(act('path', 'stone')); await p.click(act('end', 'wood')); await p.fill('#shop-name', '굴뚝'); await p.click(act('make'));
     await p.click(act('equip', '1')); const a = await saved(p); assert.deepEqual([a.spells.at(-1).name, a.slots, a.mats], ['굴뚝', [1, 5, 3, 4], { stone: 0, wood: 0, tile: 6, tooth: 6 }]);
-    await p.reload(); await B.wait(p, () => typeof physReady !== 'undefined' && physReady); await p.click('#shop-btn'); await p.click(act('tab', 'mine'));
+    await p.reload(); await B.wait(p, () => typeof physReady !== 'undefined' && physReady); await p.evaluate(() => openShop()); await p.click(act('tab', 'mine'));
     assert.ok((await text(p, '#shop-body')).includes('굴뚝')); assert.deepEqual(await saved(p), a); assert.equal(await p.evaluate(() => loadout[1].form), 'erupt');
     await p.click(act('tab', 'code')); const code = await p.inputValue('#shop-out');
-    const q = await B.open(browser, url, PC); await q.click('#shop-btn'); await q.click(act('tab', 'code')); await q.fill('#shop-in', code.slice(0, -1)); await q.click(act('paste')); assert.ok((await text(q, '#shop-note')).includes('읽지 못'));
+    const q = await B.open(browser, url, PC); await q.evaluate(() => openShop()); await q.click(act('tab', 'code')); await q.fill('#shop-in', code.slice(0, -1)); await q.click(act('paste')); assert.ok((await text(q, '#shop-note')).includes('읽지 못'));
     await q.fill('#shop-in', code); await q.click(act('paste')); await q.click(act('paste')); const b = await saved(q); assert.deepEqual(b, a);
     // 저장이 망가져 있어도 게임은 열린다. 망가진 저장본은 옆에 남긴다
-    await q.evaluate(() => localStorage.setItem('wizard-sandbox:workshop:v1', '{깨짐')); await q.reload(); await B.wait(q, () => typeof physReady !== 'undefined' && physReady); await q.click('#shop-btn'); await q.click(act('tab', 'mine'));
+    await q.evaluate(() => localStorage.setItem('wizard-sandbox:workshop:v1', '{깨짐')); await q.reload(); await B.wait(q, () => typeof physReady !== 'undefined' && physReady); await q.evaluate(() => openShop()); await q.click(act('tab', 'mine'));
     assert.ok((await text(q, '#shop-body')).includes('불꽃탄')); assert.equal(await q.evaluate(() => localStorage.getItem('wizard-sandbox:workshop:v1:broken')), '{깨짐');
     await clean(p); await clean(q); await p.context().close(); await q.context().close(); return '새로 고침, 다른 브라우저, 망가진 저장본';
   },
@@ -92,7 +93,7 @@ const GROUPS = {
   async touch(url, browser) {
     const p = await B.open(browser, url, PHONE), tap = async (s) => { await p.evaluate(q => document.querySelector(q).scrollIntoView({ block: 'center' }), s); await p.tap(s); };
     await p.evaluate(() => { const s = CR.fresh(); for (const k of CR.MATS) s.mats[k] = 20; shopData = s; saveShop(); });
-    await p.tap('#shop-btn'); await frames(p, 60); await shot(p, 'phone_shop');
+    await p.evaluate(() => openShop()); await frames(p, 60); await shot(p, 'phone_shop');
     for (const s of [act('el', 'wind'), act('form', 'blade'), act('path', 'wood'), act('end', 'tooth')]) await tap(s);
     await frames(p, 25); await shot(p, 'phone_mix'); await tap(act('fire')); await frames(p, 60); await tap('#shop-name'); await p.keyboard.type('긴 날'); await tap(act('make'));
     await tap(act('forge', 'swift')); await tap(act('equip', '2')); await shot(p, 'phone_mine');
@@ -107,23 +108,23 @@ const GROUPS = {
     const overlaps = () => p.evaluate(() => { const r = [...document.querySelectorAll('.cslot, #btn-cast, #btn-jump, #btn-reset, #btn-pause, #gfx-hud-btn, #joystick')].map(e => [e.id || e.textContent, e.getBoundingClientRect()]).filter(([, b]) => b.width), out = [];
       for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const [a, b] = [r[i][1], r[j][1]], d = Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2); if (d < (a.width + b.width) / 2 - 4) out.push(r[i][0] + '/' + r[j][0] + ' ' + Math.round(d)); } return out; });
     assert.deepEqual(await overlaps(), []); await p.setViewportSize({ width: 844, height: 390 }); await frames(p, 10); assert.deepEqual(await overlaps(), []); await shot(p, 'phone_wide'); await p.setViewportSize({ width: 390, height: 844 }); await frames(p, 10);
-    await p.tap('#btn-pause'); await p.tap('#shop-pause-btn'); await tap(act('go')); await frames(p, 30); assert.deepEqual(await p.evaluate(() => [rule.crafted, rule.waves, run.phase, playing]), [true, true, 'prep', true]);
-    await p.tap('#btn-pause'); assert.equal(await text(p, '#shop-pause-btn'), '⚗  마법 칸 바꾸기'); await p.tap('#shop-pause-btn'); await tap(act('sel', '1')); await tap(act('equip', '2')); assert.equal(await p.locator(act('make')).count() + await p.locator(act('forge')).count(), 0); await tap(act('close'));
+    await p.tap('#btn-pause'); await p.evaluate(() => openShop()); await tap(act('go')); await frames(p, 30); assert.deepEqual(await p.evaluate(() => [rule.crafted, rule.waves, run.phase, playing]), [true, true, 'prep', true]);
+    await p.tap('#btn-pause'); assert.equal(await text(p, '#shop-pause-btn'), '⚗  마법 칸 바꾸기'); await p.evaluate(() => openShop(true)); await tap(act('sel', '1')); await tap(act('equip', '2')); assert.equal(await p.locator(act('make')).count() + await p.locator(act('forge')).count(), 0); await tap(act('close'));
     assert.deepEqual((await saved(p)).slots, [5, 2, 1, 4]); await p.tap('#resume-btn'); await frames(p, 10);
     await p.evaluate(() => { run.left = 0.05; }); await frames(p, 60); await p.tap('.cslot:nth-child(1)'); await cast(); await shot(p, 'phone_invasion');
     await p.tap('#btn-pause'); assert.ok(await p.evaluate(() => document.getElementById('shop-pause-btn').disabled)); await p.tap('#resume-btn');
     await p.evaluate(() => { for (let i = 0; i < 60 * 200 && !resultShown; i++) { if (run.phase === 'prep') run.left = Math.min(run.left, 0.05); for (const f of run.foes) run.wound(f, 999, 'craft', 0, 0, 0); __frame(); } });
     assert.ok(/얻은 재료: .*이빨/.test(await text(p, '#result-loot'))); await shot(p, 'phone_result'); const n = (await saved(p)).mats.tooth; assert.ok(n > 20 - 10);
-    await p.tap('#result-shop'); assert.ok((await text(p, '#shop-mats')).includes('이빨 ' + n)); await tap(act('close')); await p.tap('#start-btn'); await frames(p, 10);
+    await p.evaluate(() => openShop()); assert.ok((await text(p, '#shop-mats')).includes('이빨 ' + n)); await tap(act('close')); await p.tap('#start-btn'); await frames(p, 10);
     assert.deepEqual(await p.evaluate(() => [rule === InvasionRules.MODES.free, run, blockers.length, crafts.length, document.body.className.includes('crafted'), pieces.filter(q => q.pos.distanceTo(q.home || q.pos) > 0.01).length]), [true, null, 0, 0, false, 0]);
     await clean(p); await p.context().close(); return '폰 크기에서 손가락만으로 끝까지, 자유 모드로 돌아오면 흔적 없음';
   },
   /* PC: 진짜 마우스 잠금으로 공방 ↔ 사격장 ↔ 침략. 마우스를 놓아도 일시정지 화면이 공방을 덮지 않는다. 키 1~5, 글자 입력 */
   async pause(url, browser) {
-    const p = await B.open(browser, url, { ...PC, scale: process.env.SHOT_DIR ? 2 : 1 }); await p.click('#shop-btn'); await frames(p, 48); await shot(p, 'pc_shop');
+    const p = await B.open(browser, url, { ...PC, scale: process.env.SHOT_DIR ? 2 : 1 }); await p.evaluate(() => openShop()); await frames(p, 48); await shot(p, 'pc_shop');
     await p.click(act('preset', '5')); await p.click(act('end', 'tile')); await p.click('#shop-name'); await p.keyboard.type('12r불'); assert.equal(await p.inputValue('#shop-name'), '12r불'); assert.equal(await p.evaluate(() => craftSel), 0); await p.click(act('make'));
     await p.click(act('walk')); await B.wait(p, () => locked); await p.keyboard.press('Digit3'); assert.equal(await p.evaluate(() => craftSel), 2); await p.keyboard.press('Digit5'); assert.ok(await p.evaluate(() => cleaveMode())); await p.keyboard.press('Digit8'); assert.ok(await p.evaluate(() => cleaveMode())); await p.keyboard.press('Digit1');
-    await p.evaluate(() => document.exitPointerLock()); await B.wait(p, () => !locked); assert.ok(await p.isVisible('#pause-overlay')); await p.click('#shop-pause-btn'); assert.deepEqual([await p.isVisible('#pause-overlay'), await p.isVisible('#shop')], [false, true]);
+    await p.evaluate(() => document.exitPointerLock()); await B.wait(p, () => !locked); assert.ok(await p.isVisible('#pause-overlay')); await p.evaluate(() => openShop()); assert.deepEqual([await p.isVisible('#pause-overlay'), await p.isVisible('#shop')], [false, true]);
     await p.click(act('go')); await B.wait(p, () => locked); assert.equal(await p.isVisible('#shop'), false); await p.evaluate(() => openShop()); await B.wait(p, () => !locked); assert.deepEqual([await p.isVisible('#pause-overlay'), await p.isVisible('#shop')], [false, true]);
     // 마력이 모자라면 나가지 않는다. 탑이 무너지면 느리게 찬다
     const m = await p.evaluate(() => { startCraftInvasion(1); started = playing = locked = true; mana = 3; const k = crafts.length; castSlot(1); const same = crafts.length === k && mana === 3; __frame(); const a = mana; __T.frames(60); const up = mana - a; for (const q of pieces) if (q.struct === 2) q.pos.y += 30; __T.frames(40); const b = mana; __T.frames(60); return [same, up, mana - b]; });
