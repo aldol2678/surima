@@ -6,13 +6,16 @@
  *   낙뢰: 마른 날. 쉴 때마다 한 번, 적이 가장 모인 자리에
  *   폭풍: 소나기를 직접 쓰고(마력을 센다) 그 안에서 낙뢰와 번개 화살을 쓴다
  * 봇은 0.25초마다 한 번 생각하고, 조준이 0.35 m 안에서 흔들리고, 가까이 붙은 적에게서 같은 코드로 물러난다. 쓰러지지 않게 체력은 채운다.
- * 봇의 값은 사람의 값이 아니다. 재미도 재지 않는다. TRY는 BoltRules.T의 값을 바꿔 본다. 예: TRY='{"rain":{"power":1.3}}' */
+ * 봇의 값은 사람의 값이 아니다. 재미도 재지 않는다.
+ * SKY=all을 앞에 붙이면 다섯 날씨에서 여섯 구성(지형·불탄·물·바람·바위·번개 화살)이 같은 무리를 쓰러뜨리는 시간을 잰다. 로드맵 F5의 조건: 네 날씨에서 가장 빠른 구성이 적어도 셋으로 갈린다
+ * TRY는 BoltRules.T의 값을 바꿔 본다. 예: TRY='{"rain":{"power":1.3}}' */
 import B from './invasion.bot.js';
 const N = +(process.argv[2] || 12), PACK = process.argv[3] || '기본', MIX = ['horn', 'fox', 'fox', 'horn', 'spore', 'fox', 'horn', 'spore', 'fox', 'horn', 'fox', 'spore'], GROUPS: Record<string, string[]> = { 기본: MIX.slice(0, 6), 단단: ['horn', 'horn', 'horn', 'horn', 'horn', 'fox'], 거인: ['giant'] }, FOES = GROUPS[PACK] || MIX.slice(0, +PACK), TRY = JSON.parse(process.env.TRY || '{}'); // TRY: 값을 바꿔 보는 손잡이. 예: TRY='{"spells":{"stone":{"mana":8}}}'
 
-const play = (p, kind: string, seed: number) => p.evaluate(([kind, seed, FOES, TRY]) => {
+const play = (p, kind: string, seed: number, sky = '') => p.evaluate(([kind, seed, FOES, TRY, sky]) => {
   window.F = FieldRules; window.V = FieldView; canvas.requestPointerLock = () => {}; __seed(seed * 7919 + 13); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   const merge = (a: any, b: any) => { for (const k in b) if (b[k] && typeof b[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; }; merge(BoltRules.T, TRY); const BT = BoltRules.T; const K = InvasionRules.KINDS, T = RainRules.T, rnd = Math.random, C = F.MARKS.trial, jig = () => (rnd() + rnd() - 1) * 0.35; __T.frames(5); player.pos.set(C.x, 1.7, C.z - 9); player.vel.set(0, 0, 0);
+  if (sky) V.air.hold(sky);
   // 여섯째 무리를 여섯 마리로 늘리고 모두 싸우게 한다: 다른 무리의 적을 옮겨 온다
   const pick: any[] = []; for (const k of FOES) { const f = run.foes.find(f => f.kind === k && !pick.includes(f)); if (f) pick.push(f); } for (const f of run.foes) if (!pick.includes(f)) V.dropFoe(f.id); run.foes = pick;
   pick.forEach((f, i) => { const a = i / pick.length * 6.283 + rnd(); f.x = C.x + Math.sin(a) * 5; f.z = C.z + 3 + Math.cos(a) * 5; f.hx = f.tx = C.x; f.hz = f.tz = C.z; }); __T.frames(30);
@@ -52,14 +55,23 @@ const play = (p, kind: string, seed: number) => p.evaluate(([kind, seed, FOES, T
     if (run2 && (near > 9 || Math.hypot(run2[0] - P.x, run2[1] - P.z) < 1)) run2 = null;
     if (!run2 && near < 4) { let low = 1e9; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, x = C.x + Math.sin(a) * 9, z = C.z + Math.cos(a) * 9, c = fs.reduce((s, f) => s + 8 / (Math.hypot(f.x - x, f.z - z) + 1), 0) + (Math.hypot(x - P.x, z - P.z) < 5 ? 9 : 0); if (c < low) { low = c; run2 = [x, z]; } } }
     if (run2) __T.walk(run2[0] - P.x, run2[1] - P.z); else __T.walk(0, 0);
-    if ((think -= 1 / 60) <= 0) { think = 0.25; if (kind === 'terrain') terrain(); else if (kind === 'thunder') strike(); else if (kind === 'storm') { if ((hold += 0.25) >= 0.75 && !V.bolt.casting) { hold = 0; storm(); } } else if (kind === 'bolt' || kind === 'wetbolt') { if ((hold += 0.25) >= 0.75) { hold = 0; arrow(kind === 'wetbolt'); } } else if ((hold += 0.25) >= 1) { hold = 0; shoot(kind === 'rock' ? 3 : 0); } }
+    if ((think -= 1 / 60) <= 0) { think = 0.25; if (kind === 'terrain') terrain(); else if (kind === 'thunder') strike(); else if (kind === 'storm') { if ((hold += 0.25) >= 0.75 && !V.bolt.casting) { hold = 0; storm(); } } else if (kind === 'bolt' || kind === 'wetbolt') { if ((hold += 0.25) >= 0.75) { hold = 0; arrow(kind === 'wetbolt' || !!sky); } } else if ((hold += 0.25) >= 1) { hold = 0; shoot(kind === 'rock' ? 3 : kind === 'wind' ? 2 : kind === 'water' ? 1 : 0); } }
     if (V.bolt.casting && V.bolt.casting.spell === 'bolt' && mark && !mark.f.dead) { const m = BoltRules.mid(mark.f); point(m.x + mark.jx, m.y + mark.jy, m.z + mark.jz); } __frame(); n.t = (i + 1) / 60; if (n.mana <= 80) n.first = h0 - left();
   }
   const dealt = h0 - left(); return { ...n, dealt, total: h0, won: !live().length, per: dealt / Math.max(1, n.mana), hops: V.bolt.stats.hops, hits: V.bolt.stats.hits, fell: V.rain.log.length, off: Math.max(0, ...V.rain.log.map(l => l.off)), shown: Math.min(9, ...V.rain.log.map(l => l.shown)) };
-}, [kind, seed, FOES, TRY] as any);
+}, [kind, seed, FOES, TRY, sky] as any);
 
 const KINDS = ['terrain', 'shoot', 'rock', 'bolt', 'wetbolt', 'thunder', 'storm'], NAMES = ['지형만', '불탄만', '바위만', '번개 화살 (마른 날)', '비 속의 번개 화살', '낙뢰만 (마른 날)', '폭풍 (비+낙뢰+화살)'];
-(async () => {
+async function skies() {
+  const SKIES = { clear: '맑음', rain: '비', drought: '가뭄', gale: '강풍', cold: '한파' }, WAYS = { terrain: '지형', shoot: '불탄', water: '물', wind: '바람', rock: '바위', bolt: '번개 화살' }, KS = Object.keys(WAYS), s = await B.serve(), out: Record<string, any[]> = {}, list: [string, string, number][] = [];
+  for (let i = 0; i < N; i++) for (const sky in SKIES) for (const k of KS) { out[sky + k] = []; list.push([sky, k, i + 1]); }
+  const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const p = await B.open(b, s.url, {}); out[t[0] + t[1]][t[2] - 1] = await play(p, t[1], t[2], t[0]); await p.context().close(); } await b.close(); }; await Promise.all([lane(), lane(), lane(), lane()]); s.close();
+  const mean = (l: any[], f: string) => l.reduce((n, r) => n + +r[f], 0) / l.length, table = (title: string, v: (l: any[]) => number, d: number, low: boolean) => { console.log(`\n${title}\n\n| 날씨 | ${Object.values(WAYS).join(' | ')} | 가장 나은 구성 |\n| --- | ${KS.map(() => '---:').join(' | ')} | --- |`); for (const sky in SKIES) { const l = KS.map(k => v(out[sky + k])), top = low ? Math.min(...l) : Math.max(...l); console.log(`| ${SKIES[sky]} | ${l.map(x => x === top ? `**${x.toFixed(d)}**` : x.toFixed(d)).join(' | ')} | ${WAYS[KS[l.indexOf(top)]]} |`); } };
+  console.log(`무리 ${PACK}: 적 ${FOES.length}마리, 같은 씨앗 ${N}판씩`); table('걸린 시간(초)', l => mean(l, 't'), 1, true); table('마력 1에 준 피해', l => mean(l, 'dealt') / mean(l, 'mana'), 2, false); table('다 쓰러뜨린 판', l => l.filter(r => r.won).length, 0, false);
+  // 판을 다시 뽑아도(2000번) 같은 구성이 가장 빠른가
+  let q = 1; const draw = () => (q = q * 48271 % 2147483647) / 2147483647; console.log('\n판을 다시 뽑았을 때 가장 빠른 구성'); for (const sky in SKIES) { const won: Record<string, number> = {}; for (let r = 0; r < 2000; r++) { const at = Array.from({ length: N }, () => Math.floor(draw() * N)), l = KS.map(k => at.reduce((n, i) => n + out[sky + k][i].t, 0)), w = WAYS[KS[l.indexOf(Math.min(...l))]]; won[w] = (won[w] || 0) + 1; } console.log(`- ${SKIES[sky]}: ${Object.entries(won).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${(n / 20).toFixed(0)}%`).join(', ')}`); }
+}
+if (process.env.SKY) skies(); else (async () => {
   const s = await B.serve(), out: Record<string, any[]> = {}, list: [string, number][] = []; for (const k of KINDS) out[k] = []; for (let i = 0; i < N; i++) for (const k of KINDS) list.push([k, i + 1]);
   const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const p = await B.open(b, s.url, {}); out[t[0]][t[1] - 1] = await play(p, t[0], t[1]); if (process.env.LOUD) console.log(t.join(), JSON.stringify(out[t[0]][t[1] - 1])); await p.context().close(); } await b.close(); };
   await Promise.all([lane(), lane(), lane()]); s.close();

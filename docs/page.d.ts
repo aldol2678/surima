@@ -15,3 +15,4 @@ declare const previewShot: any, drawShop: any, fire1: any; // workshop-two.e2e.m
 declare const raise: any, walker: any, walk: any, fresh: any, shopSpot: any, rangeGuests: any, spot: any, shoot: any, RANGE: any, castCraft: any, hitFoes: any, blockers: any; // docs/workshop-wall.e2e.mts가 페이지에 심는 것
 declare const lost: any, liveTraps: any, ember: any, fire: any; // docs/workshop-mats.e2e.mts가 페이지에서 쓰는 것
 declare const MageTower: any, MageTowerRules: any; // 마탑 (src/mage-tower.ts, src/mage-tower-rules.ts)
+declare const WeatherRules: any, WeatherView: any; // 오늘의 날씨 (src/weather-rules.ts, src/weather-view.ts)
