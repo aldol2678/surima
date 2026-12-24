@@ -12,6 +12,7 @@
 use crate::body::{self, Body, Outcome, Part, Quat, V3};
 use crate::pillar::Pillar;
 use crate::physics::{World, ST_ACTIVE, ST_STATIC};
+use crate::terrain::Land;
 use crate::walls::{self, Aabb, Walked, Walker};
 
 /// 이만큼(거리의 제곱) 밀려난 지지대는 무너진 것으로 본다
@@ -189,7 +190,7 @@ impl Game {
     }
 
     pub fn walk(&self, from: V3, d: V3, w: Walker) -> Walked {
-        walls::walk(&self.solids().0, from, d, w)
+        walls::walk(&self.solids().0, &self.world.land, from, d, w)
     }
 
     /// 선분이 처음 닿는 곳: (비율, 조각 번호 또는 벽이면 None)
@@ -210,7 +211,7 @@ impl Game {
             p.state = b.state;
             p.changed = true;
             if p.lift {
-                p.raise_to_ground();
+                p.raise_to_ground(&self.world.land);
             }
         }
     }
@@ -400,7 +401,7 @@ impl Game {
             let Chunk { body, outcome, list, .. } = &mut self.chunks[c];
             let n = f64::max(1.0, (dt / body::SUBSTEP - 0.01).ceil());
             for _ in 0..n as usize {
-                *outcome = body.step(dt / n);
+                *outcome = body.step(dt / n, &self.world.land);
                 if *outcome != Outcome::Fly {
                     done += 1;
                     break;
@@ -491,15 +492,22 @@ impl Piece {
         self.hp <= 0.0
     }
 
+    /// 꼭짓점 하나의 바로 밑 땅 높이
+    fn under(&self, land: &Land, v: &V3) -> f64 {
+        let (m, s) = (body::quat_mat(self.q), self.scale);
+        let w = body::mul(&m, [v[0] * s[0], v[1] * s[1], v[2] * s[2]]);
+        land.height(self.pos[0] + w[0], self.pos[2] + w[2])
+    }
+
     /// 쐐기 조각과 줄어든 상자는 물리 상자보다 겉모습이 커서 땅에 파묻혀 보일 수 있다 → 보이는 위치만 들어 올린다
-    fn raise_to_ground(&mut self) {
+    fn raise_to_ground(&mut self, land: &Land) {
         let ([x, y, z, w], s) = (self.q, self.scale);
         let a = 2.0 * (x * y + z * w) * s[0];
         let b = (1.0 - 2.0 * (x * x + z * z)) * s[1];
         let c = 2.0 * (y * z - x * w) * s[2];
         let mut low = 0.0;
         for v in &self.hull {
-            low = f64::min(low, self.pos[1] + a * v[0] + b * v[1] + c * v[2]);
+            low = f64::min(low, self.pos[1] + a * v[0] + b * v[1] + c * v[2] - if land.is_empty() { 0.0 } else { self.under(land, v) });
         }
         self.pos[1] -= low;
     }
@@ -741,7 +749,7 @@ mod tests {
     fn wedge_is_shown_above_the_ground() {
         let mut p = piece(0.5);
         (p.hull, p.scale) = (vec![[0.0, -2.0, 0.0], [0.0, 1.0, 0.0]], [1.0, 0.5, 1.0]);
-        p.raise_to_ground();
+        p.raise_to_ground(&Land::default());
         assert_eq!(p.pos[1], 1.0);
     }
 }

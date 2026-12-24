@@ -7,8 +7,8 @@
 //! what the stored baselines pin down. The piece/chunk functions are what the
 //! game runs on; piece `i` is always block `i`.
 //!
-//! ABI version 6: pillars that lean, topple the way they were told and knock each other over (nothing happens while there are none).
-//! (v5: fixed walls, walking bodies and segment tests, v4: piece durability and crush damage (off until `tw_durability(1)`), v3: pieces and chunks moved here from index.html, v2: blocks only, v1: the pilot's 12-block tower without rotation.)
+//! ABI version 7: ground that can be dug (flat, exactly as before, until something digs).
+//! (v6: pillars that lean, topple the way they were told and knock each other over (nothing happens while there are none), v5: fixed walls, walking bodies and segment tests, v4: piece durability and crush damage (off until `tw_durability(1)`), v3: pieces and chunks moved here from index.html, v2: blocks only, v1: the pilot's 12-block tower without rotation.)
 #[cfg(test)]
 mod all_pairs;
 pub mod body;
@@ -16,11 +16,13 @@ pub mod game;
 mod near;
 pub mod physics;
 pub mod pillar;
+pub mod terrain;
 pub mod walls;
 
 use body::{Outcome, V3};
 use game::{Game, Piece, Support, Target};
 use physics::World;
+use terrain::{Dig, Keep};
 use std::cell::RefCell;
 use walls::{Aabb, Walker};
 
@@ -39,7 +41,7 @@ fn world<R>(f: impl FnOnce(&mut World) -> R) -> R {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_abi_version() -> u32 {
-    6
+    7
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_init() {
@@ -471,4 +473,66 @@ pub extern "C" fn tw_pillars_step(dt: f64) -> u32 {
             g.pillars.len() as u32
         })
     })
+}
+
+/* ---- dug ground (field) ---- */
+
+/// Dig once. buf: ax az bx bz radius depth(negative piles up) deepest(or highest) rim kind soot soot_radius worn worn_radius, then `keep` circles
+/// (x z radius) that must stay as they are. kind: 0 by depth, 1 dirt, 2 stone, 3 mud, 4 cooled lava.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_dig(keep: u32) {
+    with_buf(|g, mut r| {
+        let (a, b) = ([r.num(), r.num()], [r.num(), r.num()]);
+        let (radius, deep, most, rim, kind) = (r.num(), r.num(), r.num(), r.num(), r.num() as u8);
+        let d = Dig { a, b, r: radius, deep, most, rim, kind, soot: r.num(), soot_r: r.num(), worn: r.num(), worn_r: r.num() };
+        let keep: Vec<Keep> = (0..keep).map(|_| [r.num(), r.num(), r.num()]).collect();
+        g.world.land.dig(&d, &keep);
+    });
+}
+/// Ground height at (x, z), 0 where nothing was dug.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_dig_height(x: f64, z: f64) -> f64 {
+    world(|w| w.land.height(x, z))
+}
+/// Surface of the nearest point: kind * 65536 + soot * 256 + worn grass.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_dig_look(x: f64, z: f64) -> u32 {
+    let o = world(|w| w.land.look(x, z));
+    o.kind as u32 * 65536 + o.soot as u32 * 256 + o.worn as u32
+}
+/// Chunks (8 m) to draw again since the last call. Returns how many; their numbers (x, z) are at `tw_out`.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_dig_dirty() -> u32 {
+    let list = world(|w| w.land.take_dirty());
+    OUT.with(|o| *o.borrow_mut() = list.iter().flat_map(|c| [c.0 as f64, c.1 as f64]).collect());
+    list.len() as u32
+}
+/// What to draw for one chunk: 35 x 35 heights (one point more on every side) and 33 x 33 surfaces. Returns 1, or 0 when it is untouched.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_dig_draw(cx: i32, cz: i32) -> u32 {
+    OUT.with(|o| world(|w| w.land.draw((cx, cz), &mut o.borrow_mut()) as u32))
+}
+/// Move all dug ground back toward flat by `by` / 64 m.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_dig_heal(by: u32) {
+    world(|w| w.land.heal(by.min(1024) as i32));
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_dig_clear() {
+    world(|w| w.land.clear());
+}
+/// Fingerprint of the ground: the same digs in the same order give the same number everywhere.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_dig_hash() -> u32 {
+    world(|w| w.land.hash())
+}
+/// Largest height difference between neighbours, in 1/64 m.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_dig_steepest() -> u32 {
+    world(|w| w.land.steepest() as u32)
+}
+/// How many chunks hold dug ground.
+#[unsafe(no_mangle)]
+pub extern "C" fn tw_dig_count() -> u32 {
+    world(|w| w.land.len() as u32)
 }

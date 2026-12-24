@@ -4,6 +4,7 @@
 //! 저장된 기준값과 어긋나지 않는다. 몸은 세로로 선 원기둥이고, 한 걸음을 반지름보다 짧게 나눠 걸어 프레임이 느려도 벽을 뚫지 못한다.
 use crate::body::V3;
 use crate::physics::Block;
+use crate::terrain::Land;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Aabb {
@@ -45,7 +46,8 @@ fn push_out(b: &Aabb, p: V3, r: f64) -> Option<(f64, f64)> {
 }
 
 /// 몸을 `d`만큼 움직인다. 벽에 비스듬히 부딪히면 벽을 따라 미끄러진다.
-pub fn walk(solids: &[Aabb], from: V3, d: V3, w: Walker) -> Walked {
+/// 파인 땅(`land`)은 막지 않는다: 발밑이 늘 땅 위로 올라오므로, 아무리 깊은 구덩이에서도 걸어 나올 수 있다.
+pub fn walk(solids: &[Aabb], land: &Land, from: V3, d: V3, w: Walker) -> Walked {
     let far = (d[0] * d[0] + d[2] * d[2]).sqrt().max(d[1].abs());
     let n = (far / (w.r * 0.5)).ceil().clamp(1.0, 64.0);
     let (mut p, mut bumped, mut floor) = (from, false, 0.0);
@@ -66,7 +68,7 @@ pub fn walk(solids: &[Aabb], from: V3, d: V3, w: Walker) -> Walked {
                 break;
             }
         }
-        floor = 0.0;
+        floor = land.height(p[0], p[2]);
         let top = p[1] + w.step + 1e-9;
         for b in solids.iter().filter(|b| b.hi[1] <= top) {
             if push_out(b, p, w.r * 0.6).is_some() {
@@ -156,7 +158,7 @@ mod tests {
             for speed in [3.0, 10.5, 40.0] {
                 let mut p = [2.0, 0.0, 0.0];
                 for _ in 0..(fps * 2.0) as usize {
-                    p = walk(&wall(), p, [speed / fps, 0.0, 2.0 / fps], MAN).p;
+                    p = walk(&wall(), &Land::default(), p, [speed / fps, 0.0, 2.0 / fps], MAN).p;
                     assert!(p[0] <= 5.0 - MAN.r + 1e-9, "{fps}fps {speed}m/s x={}", p[0]);
                 }
                 assert!(p[2] > 3.0, "벽을 따라 미끄러지지 않음 z={}", p[2]);
@@ -169,7 +171,7 @@ mod tests {
         let mut p = [2.0, 0.0, 0.0];
         let mut top = 0.0;
         for _ in 0..120 {
-            let r = walk(&wall(), p, [-0.05, -0.1, 0.0], MAN);
+            let r = walk(&wall(), &Land::default(), p, [-0.05, -0.1, 0.0], MAN);
             p = r.p;
             top = f64::max(top, p[1]);
             assert!(!r.bumped && p[1] >= r.floor);
@@ -179,7 +181,7 @@ mod tests {
 
     #[test]
     fn body_inside_a_box_is_pushed_out() {
-        let r = walk(&wall(), [5.2, 0.0, 0.0], [0.0; 3], MAN);
+        let r = walk(&wall(), &Land::default(), [5.2, 0.0, 0.0], [0.0; 3], MAN);
         assert!(r.bumped && (r.p[0] - 4.65).abs() < 1e-9);
     }
 

@@ -50,8 +50,8 @@ test('마구 걷고 뛰고 구르며 쏴도 구역 안이고 땅 위다', {}, as
     for (let i = 0; i < 60 * 48; i++) {
       if (i % 360 === 0) { const s = spots[i / 360 % spots.length]; at(s[0], s[1]); } tank(); mana = 100; if (i % 40 === 0) dir = Math.random() * 6.28; __T.walk(Math.sin(dir), Math.cos(dir)); if (i % 70 === 0) touchJump = true; if (i % 53 === 0) { player.yaw = Math.random() * 6; pressReset(); }
       if (i % 90 === 0) { __T.look(); shoot(i / 90 % 4); } __frame(); touchJump = false;
-      const { x, y, z } = player.pos; if (!(x > B2.x0 && x < B2.x1 && z > B2.z0 && z < B2.z1) || !(y - 1.7 > F.groundY(x, z) - 0.3) || y > 30 || ![x, y, z].every(Number.isFinite)) bad.push([i, x, y, z, F.groundY(x, z)]);
-      for (const f of run.foes) if (!(f.y > -1 && f.y < 12 && Number.isFinite(f.x))) bad.push(['적', i, f.kind, f.x, f.y, f.z]);
+      const { x, y, z } = player.pos; if (!(x > B2.x0 && x < B2.x1 && z > B2.z0 && z < B2.z1) || !(y - 1.7 > F.groundY(x, z) + V.earth.at(x, z) - 0.3) || y > 30 || ![x, y, z].every(Number.isFinite)) bad.push([i, x, y, z, F.groundY(x, z)]);
+      for (const f of run.foes) if (!(f.y > V.earth.at(f.x, f.z) - 0.6 && f.y < 12 && Number.isFinite(f.x))) bad.push(['적', i, f.kind, f.x, f.y, f.z]);
     }
     return bad.slice(0, 6);
   });
