@@ -20,7 +20,7 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
     const pos: number[] = [], idx: number[] = []; for (let i = 0; i <= SEG; i++) { pos.push(i / SEG, -1, 0, i / SEG, 1, 0); if (i < SEG) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } }
     const g = new THREE.InstancedBufferGeometry(), at = (k: string) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const A = at('iA'), B = at('iB'), C = at('iC');
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, uniforms: land.U, vertexShader: land.COMMON + boltV, fragmentShader: land.COMMON + boltF });
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, uniforms: land.U, vertexShader: land.COMMON + boltV, fragmentShader: land.COMMON + boltF });
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 7; m.visible = false; group.add(m); let k = 0;
     return {
       start() { k = 0; },
@@ -43,7 +43,7 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
   /* ---------------- 한 프레임 ---------------- */
   function frame(dt: number, bolt: Bolt, shown: Shown | null) {
     seen.links = seen.rings = 0; lines.start();
-    for (let i = live.length - 1; i >= 0; i--) { const l = live[i]; if ((l.t += dt) >= l.life) { live.splice(i, 1); continue; } const k = 1 - l.t / l.life; lines.put(l.a, l.b, l.seed, l.w * (0.55 + 0.45 * k), l.c, l.glow ? l.glow * k : Math.pow(k, 1.4) * (0.8 + 0.2 * Math.sin(l.t * 90 + l.seed))); }
+    for (let i = live.length - 1; i >= 0; i--) { const l = live[i]; if ((l.t += dt) >= l.life) { live.splice(i, 1); continue; } const k = 1 - l.t / l.life; lines.put(l.a, l.b, l.seed, l.w * (0.55 + 0.45 * k), l.c, l.glow ? l.glow * k : Math.pow(k, 0.7) * (0.85 + 0.15 * Math.sin(l.t * 90 + l.seed))); }
     // 떨어질 낙뢰: 차오르는 둥근 자리
     for (const s of bolt.strikes) { const p = s.t / s.full; quad(s.x, s.z, T.thunder.r, T.thunder.r, 0, 2, p, 0.035, HOT, 0.55 + 0.4 * p); quad(s.x, s.z, T.thunder.r, T.thunder.r, 0, 5, 0, 0.05, WHITE, 1); }
     const c = bolt.casting; if (c && c.spell === 'thunder') quad(c.spot.x, c.spot.z, T.thunder.r, T.thunder.r, 0, 5, 0, 0.05, WHITE, 0.35 + 0.6 * c.t / c.full);
@@ -65,11 +65,11 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
   const zap = (at: P3, n: number, big: number) => { const f = Math.pow(1.122, n * 2); hiss(7200, 1500, 0.09, 0.42 * big, { at, type: 'bandpass', q: 1.2 }); tone(1500 * f, 260 * f, 0.08, 0.2 * big, { at, type: 'sawtooth' }); tone(620 * f, 640 * f, 0.07, 0.1 * big, { at, type: 'square', w: 0.02 }); };
   const WORK: Record<string, (e: any) => void> = {
     cast(e) { if (e.spell === 'thunder') { tone(180, 720, 0.9, 0.12); hiss(900, 4200, 0.9, 0.1, { type: 'bandpass', q: 2 }); } else { tone(900, 1700, 0.38, 0.07, { type: 'triangle' }); hiss(3000, 6500, 0.38, 0.07, { type: 'bandpass', q: 3 }); } },
-    bolt(e) { const c = e.wet ? WHITE : GOLD; add(e.from, e.to, 0.42, c, 0.32); add(e.from, e.to, 0.24, c, 0.55); forks(e.from, e.to, phone ? 2 : 3, 0.3, c, 0.32); zap(e.to, 0, 1); light(e.to.x, e.to.y, e.to.z, 6, [0.7, 0.85, 1], 1.4, 0.14); if (!e.foe) { sparks(e.to, 5, 2, BLUE); hiss(2400, 500, 0.1, 0.2, { at: e.to }); } },
+    bolt(e) { const c = e.wet ? WHITE : GOLD; add(e.from, e.to, 0.42, c, 0.42); add(e.from, e.to, 0.24, c, 0.7); forks(e.from, e.to, phone ? 2 : 3, 0.3, c, 0.32); zap(e.to, 0, 1); light(e.to.x, e.to.y, e.to.z, 6, [0.7, 0.85, 1], 1.4, 0.14); if (!e.foe) { sparks(e.to, 5, 2, BLUE); hiss(2400, 500, 0.1, 0.2, { at: e.to }); } },
     hit(e) { const p = e.to as P3; sparks(p, e.strong ? 16 : 10, e.strong ? 5 : 3.5, e.strong ? GOLD : BLUE); if (e.strong) light(p.x, p.y, p.z, 5, [1, 0.9, 0.6], 1.2, 0.16); },
     // 옮아간 번개: 줄기가 잠깐 남고, 그 뒤로 잔빛이 1초 남아 지나온 길이 보인다
     hop(e) {
-      const a = e.n > 1 || (e.from as P3).y > 0.5 ? up(e.from) : e.from as P3, b = up(e.to); add(a, b, 0.4, WHITE, 0.45); add(a, b, 0.2, BLUE, 1.4, 0.85); forks(a, b, 1, 0.26, WHITE, 0.36);
+      const a = e.n > 1 || (e.from as P3).y > 0.5 ? up(e.from) : e.from as P3, b = up(e.to); add(a, b, 0.4, WHITE, 0.55); add(a, b, 0.2, BLUE, 1.4, 0.85); forks(a, b, 1, 0.26, WHITE, 0.36);
       zap(b, e.n, 0.8); sparks(b, e.strong ? 12 : 8, e.strong ? 4.5 : 3, e.strong ? GOLD : BLUE); light(b.x, b.y, b.z, 4.5, [0.6, 0.8, 1], 1.1, 0.16);
     },
     mark(e) { tone(240, 1900, e.lead, 0.14, { at: e, type: 'triangle', a: 0.05 }); hiss(1800, 7000, e.lead, 0.1, { at: e, type: 'bandpass', q: 3 }); },
