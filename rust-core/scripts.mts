@@ -13,6 +13,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/settings-rules.ts', global: 'SettingsRules' },
   { file: 'src/settings-view.ts', global: 'Settings' },
   { file: 'invasion-rules.js', global: 'InvasionRules' },
+  { file: 'src/workshop-parts.ts', global: 'WorkshopParts' },
   { file: 'workshop-rules.js', global: 'WorkshopRules' },
   { file: 'src/spell-sounds.ts', global: 'SpellSounds' },
   { file: 'src/spell-sfx.ts', global: 'SpellSfx' },
