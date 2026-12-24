@@ -6,5 +6,6 @@ declare const __T: any, __seed: any, __frame: any, __draw: any;
 declare const JourneyRules: any, MinimapRules: any, DungeonView: any, HeroView: any, HV: any, FieldLand: any, setGfx: any, GFX_STORE_KEY: any, SHOP_KEY: any, gfxStoreOk: any, openSettings: any, shopSave: any, saveShop: any, leaveInvasion: any;
 declare let wantPlay: boolean;
 declare const clear: any, spot: any, info: any, pick: any, page: any, back: any, box: any;
+declare const RainRules: any, R: any, go: any, wild: any, pillar: any, ups: any, selectSpell: any, CLEAVE_IDX: number, cleaveBegin: any, cleaveMove: any, cleaveEnd: any, cleaveTip: any;
 declare const F: any, V: any, at: any, only: any, aim: any, shoot: any, tank: any, onlyFoe: any, stuck: any, ways: any, ready: any, front: any;
 interface Window { [key: string]: any }

@@ -1,4 +1,4 @@
-/* Hand-made Rust->WebAssembly facade, ABI version 5 (no wasm-bindgen).
+/* Hand-made Rust->WebAssembly facade, ABI version 6 (no wasm-bindgen).
  * Every physics rule runs inside house.wasm; only numbers cross the boundary.
  * One world per wasm instance. Failures carry a `code` so the page can say why the game cannot run.
  */
@@ -8,14 +8,15 @@
   root.HouseWasmCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const ABI_VERSION = 5;
+  const ABI_VERSION = 6;
   const EXPECTED = ['tw_abi_version', 'tw_init', 'tw_step', 'tw_block_count', 'tw_block_get',
     'tw_impulse', 'tw_reset', 'tw_layout', 'tw_explode', 'tw_knockback', 'tw_erupt', 'tw_set_block',
     'tw_buf', 'tw_pieces_clear', 'tw_piece_set', 'tw_piece_hull', 'tw_piece_scale', 'tw_piece_place', 'tw_piece_disturb', 'tw_supports',
     'tw_pieces_step', 'tw_pieces_calm', 'tw_pieces_reset', 'tw_snapshot',
     'tw_chunk_new', 'tw_chunk_drop', 'tw_chunk_release', 'tw_chunks_step', 'tw_chunk_get',
     'tw_durability', 'tw_piece_tough', 'tw_piece_wear', 'tw_damage_sphere', 'tw_take_crush', 'tw_out',
-    'tw_walls', 'tw_walk', 'tw_ray', 'tw_piece_hp'];
+    'tw_walls', 'tw_walk', 'tw_ray', 'tw_piece_hp',
+    'tw_pillar_new', 'tw_pillar_soft', 'tw_pillar_push', 'tw_pillar_fall', 'tw_pillar_slow', 'tw_pillar_meets', 'tw_pillar_split', 'tw_pillar_drop', 'tw_pillar_release', 'tw_pillars_step'];
 
   // code: unsupported (no WebAssembly) | load (could not fetch) | corrupt (not a valid module) | blocked (CSP) | version (wrong ABI)
   const fail = (code, message) => Object.assign(Error(message), { code });
@@ -101,6 +102,21 @@
       ray: (ax, ay, az, bx, by, bz, r) => { wasm.tw_ray(ax, ay, az, bx, by, bz, r); return out(2); },
       /** Durability left, for the cracks */
       toughLeft: (i) => wasm.tw_piece_hp(i >>> 0),
+
+      // Pillars: upright stacks that lean and topple about the edge of their foot. None unless the page makes them (field)
+      /** pieces: piece numbers. lean: direction x angle. up: 0 = rises out of the ground. Returns the id (0 = rejected). */
+      newPillar: (pieces, round, lx, lz, ease, up) => { send(pieces); return wasm.tw_pillar_new(pieces.length, round ? 1 : 0, lx, lz, ease, up); },
+      softPillar: (id, soft) => wasm.tw_pillar_soft(id, soft),
+      pushPillar: (id, dx, dz, to, least) => wasm.tw_pillar_push(id, dx, dz, to, least),
+      fallPillar: (id, dx, dz, spin) => wasm.tw_pillar_fall(id, dx, dz, spin) === 1,
+      slowPillar: (id, k) => wasm.tw_pillar_slow(id, k),
+      pillarMeets: (id, dx, dz) => wasm.tw_pillar_meets(id, dx, dz),
+      /** Cuts a standing pillar above its k lowest pieces. Returns the id of the upper part (0 = rejected) */
+      splitPillar: (id, k) => wasm.tw_pillar_split(id, k >>> 0),
+      dropPillar: (id) => wasm.tw_pillar_drop(id),
+      releasePillar: (id, pieces, spread, random) => { send(Array.from({ length: pieces * 3 }, () => random())); wasm.tw_pillar_release(id, spread); },
+      /** Returns 14 numbers per pillar (see tw_pillars_step in lib.rs) in one flat list */
+      stepPillars: (dt) => out(wasm.tw_pillars_step(dt) * 14),
     };
   }
 

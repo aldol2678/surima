@@ -10,6 +10,7 @@
 //! 조각 번호와 블록 번호는 항상 같다. 난수는 여기서 만들지 않고 호출하는 쪽이 넘긴다.
 
 use crate::body::{self, Body, Outcome, Part, Quat, V3};
+use crate::pillar::Pillar;
 use crate::physics::{World, ST_ACTIVE, ST_STATIC};
 use crate::walls::{self, Aabb, Walked, Walker};
 
@@ -47,6 +48,8 @@ pub struct Piece {
     pub lift: bool,
     /// 타고 있는 덩어리 번호 (0 = 없음)
     pub chunk: u32,
+    /// 이루는 기둥 번호 (0 = 없음). 기둥의 조각은 내구도가 바닥나도 혼자 빠지지 않는다: 언제 어디로 넘어갈지는 기둥이 정한다
+    pub pillar: u32,
     // 화면에 보이는 상태. 솔버의 블록과 다를 수 있다 (지면 보정, 정지 블록의 미세한 밀림)
     pub pos: V3,
     pub q: Quat,
@@ -84,11 +87,12 @@ pub struct Game {
     pub world: World,
     pub pieces: Vec<Piece>,
     pub chunks: Vec<Chunk>,
+    pub pillars: Vec<Pillar>,
     /// 내구도를 쓸지 (침략 모드)
     pub durable: bool,
     /// 움직이지 않는 벽 (던전). 비어 있으면 벽 계산을 건너뛴다
     pub walls: Vec<Aabb>,
-    last_id: u32,
+    pub(crate) last_id: u32,
 }
 
 fn dist_sq(a: V3, b: V3) -> f64 {
@@ -98,13 +102,14 @@ fn dist_sq(a: V3, b: V3) -> f64 {
 
 impl Game {
     pub fn new() -> Self {
-        Game { world: World::new(), pieces: Vec::new(), chunks: Vec::new(), durable: false, walls: Vec::new(), last_id: 0 }
+        Game { world: World::new(), pieces: Vec::new(), chunks: Vec::new(), pillars: Vec::new(), durable: false, walls: Vec::new(), last_id: 0 }
     }
 
     pub fn clear(&mut self) {
         self.world.blocks.clear();
         self.pieces.clear();
         self.chunks.clear();
+        self.pillars.clear();
     }
 
     /// 조각을 등록하거나(번호 == 조각 수) 바꾸고, 블록을 보이는 자리에 놓는다.
@@ -112,7 +117,7 @@ impl Game {
         if i > self.pieces.len() {
             return;
         }
-        let p = Piece { chunk: 0, changed: false, ..p };
+        let p = Piece { chunk: 0, pillar: 0, changed: false, ..p };
         if i == self.pieces.len() {
             self.pieces.push(p);
         } else {
@@ -137,6 +142,7 @@ impl Game {
     /// 되돌리기 끝: 모든 조각을 원래 자리로
     pub fn reset(&mut self) {
         self.chunks.clear();
+        self.forget_pillars();
         for i in 0..self.pieces.len() {
             let p = &mut self.pieces[i];
             (p.pos, p.q, p.vel, p.state) = (p.home, p.home_q, [0.0; 3], ST_STATIC);
@@ -223,7 +229,11 @@ impl Game {
             let speed = body::dot(p.vel, p.vel).sqrt();
             let durable = self.durable;
             let p = &mut self.pieces[i];
-            if collapsed || (speed > KNOCKED_SPEED && (!durable || p.wear(HIT_WEAR * (speed - KNOCKED_SPEED)))) {
+            if p.pillar != 0 {
+                if durable && speed > KNOCKED_SPEED {
+                    p.wear(HIT_WEAR * (speed - KNOCKED_SPEED));
+                }
+            } else if collapsed || (speed > KNOCKED_SPEED && (!durable || p.wear(HIT_WEAR * (speed - KNOCKED_SPEED)))) {
                 p.disturbed = true;
                 continue;
             }
@@ -252,7 +262,7 @@ impl Game {
         if p.disturbed {
             return true;
         }
-        if !p.wear(damage * if own { p.guard } else { 1.0 }) {
+        if !p.wear(damage * if own { p.guard } else { 1.0 }) || p.pillar != 0 {
             return false;
         }
         (p.disturbed, p.changed) = (true, true);
@@ -453,7 +463,7 @@ impl Game {
 }
 
 /// 기울어진 상자를 솔버에 넘길 때의 축소 비율
-fn shrink(r: &[f64; 9], h: V3) -> f64 {
+pub(crate) fn shrink(r: &[f64; 9], h: V3) -> f64 {
     let reach = [0, 1, 2].map(|a| r[a * 3].abs() * h[0] + r[a * 3 + 1].abs() * h[1] + r[a * 3 + 2].abs() * h[2]);
     let mut k = 1.0;
     for x in 0..3 {

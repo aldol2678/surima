@@ -82,7 +82,7 @@ test('기둥 의뢰: 쏘아 넘긴 기둥을 한 번씩만 세고, 다녀와도 
     at(S[0].x, S[0].z - 8); __T.frames(30); o.free = topple(0); __T.frames(120); stand(); __T.frames(30); J.accept(Journey.save(), Journey.data.quests[2]); V.accepted(Journey.data.quests[2]); o.zero = fell(); o.kept = V.pillars();
     at(S[1].x, S[1].z - 8); __T.frames(30); o.back = fell(); o.a = topple(1); __T.frames(200); o.one = fell(); o.b = topple(2); __T.frames(200); o.two = fell(); stand(); __T.frames(60); at(S[1].x, S[1].z - 8); __T.frames(60); o.revisit = fell(); o.c = topple(3); __T.frames(200); o.three = fell(); o.phase = phase('q.fell.pillar');
     for (const k of [4, 5]) topple(k); __T.frames(100); o.left = V.pillars(); stand(); __T.frames(60); Journey.save().quests = {}; o.need = V.pillars(); V.accepted({ goals: [{ type: 'fell', n: o.need + 1 }] }); o.fresh = V.pillars(); J.accept(Journey.save(), Journey.data.quests[2]); at(S[1].x, S[1].z - 8); __T.frames(60); o.again = fell(); o.d = topple(1); __T.frames(200); o.one2 = fell(); return o;
-  }); assert.ok(r.free >= 0 && r.a >= 0 && r.b >= 0 && r.c >= 0 && r.d >= 0, JSON.stringify(r)); assert.deepEqual([r.zero, r.kept, r.back, r.one, r.two, r.revisit, r.three, r.phase], [0, 8, 0, 1, 2, 2, 3, 'ready'], JSON.stringify(r)); assert.deepEqual([r.left, r.fresh, r.again, r.one2], [3, 9, 0, 1], JSON.stringify(r));
+  }); assert.ok(r.free >= 0 && r.a >= 0 && r.b >= 0 && r.c >= 0 && r.d >= 0, JSON.stringify(r)); assert.deepEqual([r.zero, r.kept, r.back, r.one, r.two, r.revisit, r.three, r.phase], [0, 16, 0, 1, 2, 2, 3, 'ready'], JSON.stringify(r)); assert.deepEqual([r.left, r.fresh, r.again, r.one2], [11, 17, 0, 1], JSON.stringify(r));
 });
 test('새 마법 의뢰: 공방에서 만든 마법으로 맞힌 것만 센다', TALL, async (p) => {
   await enter(p); const r = await p.evaluate(() => {
