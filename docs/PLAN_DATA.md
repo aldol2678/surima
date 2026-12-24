@@ -25,6 +25,8 @@
 | [circles.json](plan-data/circles.json) | 서클 9 | 9 |
 | [classes.json](plan-data/classes.json) | 직업 5와 숨은 전직 1, 갈래 10 | 16 |
 | [spells.json](plan-data/spells.json) | 이름 붙은 마법 158 | 158 |
+| [qa-visual-checks-c1-c2.json](plan-data/qa-visual-checks-c1-c2.json) | 1·2서클 마법 35종의 화면에서 확인할 동작 한 줄 | 35 |
+| [qa-visual-checks-c3.json](plan-data/qa-visual-checks-c3.json) | 3서클 마법 21종의 화면에서 확인할 동작 한 줄 | 21 |
 
 여섯 파일을 합쳐 약 178 KB이고, 압축하면 약 41 KB다(측정). 이 컨테이너에서 모두 읽어 들이는 데 1 ms가 걸리지 않았다(Node, 200번의 가운데 값 0.5 ms). 폰에서는 재지 않았다.
 
