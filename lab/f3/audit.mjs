@@ -20,6 +20,17 @@ function near(a, b, r, what) {
   assert(Number.isFinite(a) && Math.abs(a - b) < 1e-5, r.id + ' ' + what + ' ' + a + ' vs ' + b)
 }
 
+// Derive layout angles and every aim offset again from the two streams,
+// including unused draws on waits. Neither stream consumes in-game draws.
+function random(state) {
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let v = Math.imul(state ^ (state >>> 15), state | 1)
+    v ^= v + Math.imul(v ^ (v >>> 7), v | 61)
+    return ((v ^ (v >>> 14)) >>> 0) / (2 ** 32)
+  }
+}
+
 function checkInputs(r, tr, report) {
   const [,, rain, stone, push] = tr.applied
   const weapon = tr.initial.gear[r.strategy === 'rock' ? 3 : 0]
@@ -28,7 +39,15 @@ function checkInputs(r, tr, report) {
   const waits = { aim: 0, cooldown: 0, mana: 0, charge: 0, cast: 0 }
   let charge = null, lastShot = -Infinity, spent = 0, cutoff = r.ticks
   const casts = [], shots = []
+  const roll = random(r.gameSeed ^ 0x4f27c91b)
+  const offset = () => (roll() + roll() - 1) * 0.35
+  const nextCast = { rain: 0, stone: 0, push: 0 }
+  const effect = { rain: 'rain', rise: 'stone', stuck: 'stone', gust: 'push' }
+  const completions = tr.events.filter(e => Object.hasOwn(effect, e.type))
+  let busyUntil = 0
   for (const a of tr.inputs) {
+    const expected = { x: offset(), z: offset() }
+    if (a.tick < busyUntil) assert.equal(a.reason, 'cast', r.id)
     if (a.action === 'wait') {
       assert(Object.hasOwn(waits, a.reason))
       ++waits[a.reason]
@@ -42,6 +61,7 @@ function checkInputs(r, tr, report) {
       continue
     }
     assert(Object.hasOwn(cost, a.action))
+    assert.deepEqual(a.jitter, expected, r.id)
     const jitter = Math.max(Math.abs(a.jitter.x), Math.abs(a.jitter.z))
     assert(jitter <= 0.35)
     report.maxJitterAxis = Math.max(report.maxJitterAxis, jitter)
@@ -62,6 +82,20 @@ function checkInputs(r, tr, report) {
         ++report.cancelled
         continue
       }
+      assert(a.tick >= nextCast[a.action], r.id + ' cooldown')
+      const duration = { rain: 72, stone: 36, push: 15 }[a.action]
+      // The original fire() uses only 0.4s of rest and refunds a blocked
+      // rise. Date the cooldown from the recorded completion, not key-down.
+      // Hit stop can stretch a cast. Its nominal duration is a lower bound.
+      // Only the last cast can be interrupted by the match ending.
+      const finish = completions[casts.length]
+      if (finish) {
+        assert.equal(effect[finish.type], a.action, r.id)
+        assert(finish.tick >= a.tick + duration && finish.tick <= r.ticks, r.id + ' cast time')
+      } else ++report.unfinishedCasts
+      const rest = finish?.type === 'stuck' ? 0.4 : { rain: tr.applied[1], stone: 4, push: 3 }[a.action]
+      busyUntil = finish?.tick ?? (r.ticks + 1)
+      nextCast[a.action] = busyUntil + 60 * rest
       casts.push([a.tick + 1, a.action])
     }
     assert.equal(a.cost, cost[a.action])
@@ -70,6 +104,7 @@ function checkInputs(r, tr, report) {
     if (spent > 80) cutoff = Math.min(cutoff, a.tick)
   }
   assert.deepEqual(tr.events.filter(e => e.type === 'cast').map(e => [e.tick, e.spell]), casts, r.id)
+  assert(completions.length === casts.length || completions.length === casts.length - 1)
   assert.deepEqual(tr.shots.map(s => s.tick), shots, r.id)
   for (const key of Object.keys(actions)) assert.equal(actions[key], r[key], r.id)
   assert.equal(r.shotHit, tr.shots.filter(s => s.hit).length)
@@ -85,21 +120,37 @@ function checkDamage(r, tr, cutoff, report) {
   const sources = Object.fromEntries(Object.keys(r.sources).map(k => [k, 0]))
   const targets = new Map(tr.initial.foes.map(f => [f.id, { ...f, loss: 0, heal: 0 }]))
   const deaths = []
-  let bound = 0, partial = 0
+  let first = 0, partial = false
+  const causedBy = (type, e) => tr.events.find(x =>
+    x.type === type && x.tick === e.tick && (e.post == null || x.post === e.post))
   for (const e of tr.damage) {
     assert(e.tick > 0 && e.tick <= r.ticks && targets.has(e.id))
     assert(e.loss > 0 && e.before > e.after && Object.hasOwn(sources, e.source))
     assert(e.depth == null || Number.isInteger(e.depth) && e.depth >= 0)
     near(e.loss, Math.max(0, e.before) - Math.max(0, e.after), r, 'loss')
     near(e.overkill, e.before - e.after - e.loss, r, 'overkill')
-    if (e.world) near(e.reported, e.before - e.after, r, 'Rust')
-    if (e.source === 'rise') near(e.before - e.after, tr.applied[7], r, 'rise')
-    if (e.source === 'shock') near(e.unscaled, tr.applied[5], r, 'shock')
+    if (e.world) {
+      near(e.reported, e.before - e.after, r, 'Rust')
+      if (e.source !== 'unknown') {
+        assert(e.contact.length && e.contact.every(p => p.source === e.source))
+        near(sum(e.contact, p => p.raw), e.reported, r, 'contact')
+      } else ++report.unknownWorld
+    }
+    if (e.source === 'rise') {
+      near(e.before - e.after, tr.applied[7], r, 'rise')
+      assert(causedBy('rise', e), r.id)
+    }
+    if (e.source === 'shock') {
+      near(e.unscaled, tr.applied[5], r, 'shock')
+      assert.equal(causedBy('land', e)?.depth, e.depth, r.id)
+    }
+    if (e.source === 'push') assert(causedBy('gust', e), r.id)
+    if (e.source === 'direct') assert(tr.shots[e.shot]?.tick <= e.tick, r.id)
     if (e.source === 'unknown') {
       ++report.unknownWrites
       report.unknownLoss += e.loss
     }
-    if (e.tick <= cutoff) bound += e.loss
+    if (e.tick <= cutoff) first += e.loss
     if (e.after <= 0) deaths.push(e.tick)
     targets.get(e.id).loss += e.loss
     sources[e.source] += e.loss
@@ -108,13 +159,19 @@ function checkDamage(r, tr, cutoff, report) {
     assert(h.start <= h.end && h.end <= r.ticks && h.to > h.from)
     if (h.id === 'player') continue
     targets.get(h.id).heal += h.to - h.from
-    if (h.end <= cutoff) bound -= h.to - h.from
-    else if (h.start <= cutoff) partial += h.to - h.from
+    const max = targets.get(h.id).hp
+    // A return home can also set HP to full on the last tick, recorded
+    // separately from the ordinary 25%-per-second write on that same tick.
+    const regen = n => Math.min(max - h.from, n * max / 240)
+    if (h.end > h.start || h.to < max) near(h.to - h.from, regen(h.end - h.start + 1), r, 'regen')
+    if (h.end <= cutoff) first -= h.to - h.from
+    else if (h.start <= cutoff) {
+      partial = true
+      first -= regen(cutoff - h.start + 1)
+    }
   }
-  // A contiguous heal may straddle the first >80 debit. Its endpoints bound
-  // the independent ledger check; the actual row came from live HP each tick.
-  if (partial) ++report.first80Bounded
-  assert(r.first80 >= bound - partial - 1e-5 && r.first80 <= bound + 1e-5, r.id + ' first80')
+  if (partial) ++report.first80DuringHeal
+  near(first, r.first80, r, 'first80')
   assert.equal(deaths.length, r.kills)
   const penultimate = deaths[targets.size - 2]
   const last = targets.size === 1 ? 0 : penultimate != null && penultimate !== deaths[targets.size - 1]
@@ -138,6 +195,14 @@ function checkDamage(r, tr, cutoff, report) {
   assert.equal(chain.length, r.chainHits)
   assert.equal(tr.damage.filter(e => e.world).length, r.worldWrites)
   assert.equal(tr.events.filter(e => e.type === 'land' && e.depth >= 1).length, r.chainTriggers)
+  const landings = tr.events.filter(e => e.type === 'land')
+  assert.equal(landings.length, r.land)
+  const contacts = new Set(tr.damage.flatMap(e => e.source === 'crush'
+    ? e.contact.map(p => p.post) : e.source === 'shock' ? [e.post] : []))
+  assert.equal(landings.filter(e => contacts.has(e.post)).length, r.landHit)
+  assert.equal(new Set(tr.damage.filter(e => e.source === 'rise').map(e => e.post)).size, r.riseHit)
+  assert.deepEqual(tr.events.filter(e => e.type === 'fall').map(e => [e.tick, e.post]),
+    tr.falls.map(e => [e.frame, e.post]))
   near(sum(tr.hero, h => h.before - h.after), r.taken, r, 'hero')
   near(sum(tr.hero.filter(h => h.collapse), h => h.before - h.after), r.self, r, 'self')
   near(sum(tr.heals.filter(h => h.id === 'player'), h => h.to - h.from), r.heroHeal, r, 'hero heal')
@@ -170,7 +235,9 @@ function checkPlacement(r, tr, cells) {
   entry.seen.add(r.seed)
   ++entry.layouts
   const min = (k, v) => { entry[k] = Math.min(v, entry[k] ?? Infinity) }
+  const roll = random(r.gameSeed)
   for (const [i, p] of positions.entries()) {
+    assert.equal(p.angle, (i / positions.length) * 6.283 + roll(), r.id)
     near(p.x, foes[i].x, r, 'x')
     near(p.z, foes[i].z, r, 'z')
     near(Math.hypot(p.x + 13, p.z - 192), r.radius, r, 'ring')
@@ -212,8 +279,8 @@ function audit(phase) {
   const report = {
     phase, scheduled: jobs.length, rows: index.length, missing: jobs.length - index.length, duplicates: 0,
     indexSha256: hash(bytes), errors: jsonl(file(phase + '.errors.jsonl')).length,
-    verifiedInputs: 0, ticks: 0, maxJitterAxis: 0, cancelled: 0, worldHits: 0, worldWrites: 0,
-    hpWrites: 0, hpLoss: 0, unknownWrites: 0, unknownLoss: 0, first80Bounded: 0, simultaneous: 0,
+    verifiedInputs: 0, ticks: 0, maxJitterAxis: 0, cancelled: 0, unfinishedCasts: 0, worldHits: 0, worldWrites: 0,
+    hpWrites: 0, hpLoss: 0, unknownWrites: 0, unknownLoss: 0, unknownWorld: 0, first80DuringHeal: 0, simultaneous: 0,
     cells: {}, falls: stats(), byPreset: {}, depth: {}, comparisons: 0,
   }
   for (const row of index) {
@@ -260,7 +327,8 @@ function audit(phase) {
   if (phase === 'control') assert.equal(report.comparisons, 6)
   console.log(JSON.stringify({ phase, scheduled: report.scheduled, rows: report.rows, missing: report.missing,
     errors: report.errors, comparisons: report.comparisons, hpWrites: report.hpWrites, unknown: report.unknownWrites,
-    worldHits: report.worldHits, worldWrites: report.worldWrites, first80Bounded: report.first80Bounded, falls: report.falls }))
+    worldHits: report.worldHits, worldWrites: report.worldWrites, unknownWorld: report.unknownWorld,
+    first80DuringHeal: report.first80DuringHeal, falls: report.falls }))
   return report
 }
 const phases = { search: audit('search') }
