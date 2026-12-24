@@ -268,6 +268,52 @@ async function checkView(width, height, slot, scene) {
   await pause()
   await click('#f3-choose')
   await screen('intro')
+  // Verify both other terminal screens on the original preset. These are
+  // fixed mouse deltas for one seed, never tracking a live target.
+  if (!touch) {
+    await f.locator('#f3-seed').fill('1011')
+    await f.locator('#f3-scene').selectOption('horn1')
+    await click('#f3-play')
+    await screen('play')
+    await f.waitForFunction(() => locked, null, { polling: 100 })
+    const fire = type => f.evaluate(type =>
+      canvas.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 })), type)
+    for (const [x, y] of [[-39, -30], [-16, 6], [35, -1]]) {
+      if (await f.evaluate(() => !playing)) break
+      await fire('mousedown')
+      await step(72)
+      await f.evaluate(([x, y]) => document.dispatchEvent(new MouseEvent('mousemove', {
+        movementX: x, movementY: y, clientX: 640, clientY: 360, bubbles: true,
+      })), [x, y])
+      await step(3)
+      await fire('mouseup')
+      await step(30)
+    }
+    await step(120)
+    await screen('end')
+    assert.equal(await f.locator('#f3-title').innerText(), '전멸 성공')
+    assert.match(await f.locator('#f3-score').textContent(), /1 \/ 1/)
+    assert(await f.evaluate(() => FieldView.field.hp > 0 && !playing))
+    await snap('won')
+    // Retreat outside the trial. The surviving enemy still counts after
+    // 150 seconds, even if the player cannot see it any more.
+    await click('#f3-play')
+    await screen('play')
+    await page.keyboard.down('s')
+    await step(9002)
+    await page.keyboard.up('s')
+    await screen('end')
+    assert.equal(await f.locator('#f3-title').innerText(), '시간 초과')
+    const score = await f.locator('#f3-score').textContent()
+    assert.match(score, /0 \/ 1/)
+    assert.match(score, /150\.0초/)
+    assert(await f.evaluate(() => FieldView.field.hp > 0 && !playing && run.foes.some(v => v.hp > 0)))
+    await click('#f3-details summary')
+    const history = await f.locator('#f3-info').innerText()
+    for (const label of ['쓰러짐', '전멸 성공', '시간 초과']) assert(history.includes(label))
+    await snap('timeout')
+    console.log(JSON.stringify({ width, scene: 'horn1', seed: 1011, victory: true, timeout: true, history: true }))
+  }
   assert.deepEqual(await outer(), saves)
   assert.deepEqual(requests, slot === 3 ? [] : [web.url])
   assert.deepEqual(errors, [])

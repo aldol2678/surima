@@ -115,6 +115,7 @@ node lock.mjs
 cat "$F3_OUT/lock.json"
 node integrity.mjs
 node paths.mjs search
+node plaincheck.mjs search > "$F3_OUT/checks/plain-search.jsonl"
 
 node plan.mjs emit holdout "$F3_OUT/lock.json" > "$F3_OUT/holdout.jobs.jsonl"
 node run.mjs holdout "$F3_OUT/holdout.jobs.jsonl" --lanes 3
@@ -122,6 +123,7 @@ node plan.mjs missing holdout "$F3_OUT/lock.json" "$F3_OUT/holdout.jsonl" > "$F3
 node plan.mjs check holdout "$F3_OUT/lock.json" "$F3_OUT/holdout.jsonl"
 
 node paths.mjs holdout
+node plaincheck.mjs holdout > "$F3_OUT/checks/plain-holdout.jsonl"
 node run.mjs chain --lanes 1
 node audit.mjs
 node analyze.mjs
@@ -138,6 +140,8 @@ node print.mjs
 `lock.mjs`를 처음 실행하면 [선정 규칙](PLAN.md)으로 탐색 6,400판만 읽어 `selection.json`과 `lock.json`을 만든다. 실제 실험에서는 검증을 시작하기 전에 이 두 파일을 커밋했다. `holdout`은 시작·재개·종료할 때마다 잠금을 다시 확인한다. `integrity.mjs`는 임시 디렉터리에만 잘못된 행, 중복 신청, 달라진 해시, 순서를 바꾼 후보를 넣어 거부 여부를 확인한다. `chain`은 매번 새 경기로 두 배율을 실행한다. 실제로는 별도 출력 경로에서 탐색과 병행한 뒤 `chain.*.jsonl`, `chain.jsonl`과 `detail/chain`만 모았다. 기본 배율의 48판은 본실험의 해당 P00 48판과 입력 및 결과를 대조한다. 연쇄와 대조 경기로 본실험의 빈자리를 채우지 않는다.
 
 ### 실패 장면을 다시 보기
+
+`plaincheck.mjs`는 각 단계의 설정·장면·전략별 첫 시드와 모든 사망·시간 초과의 합집합만 다시 실행한다. 이때 전투 판정에 쓰는 원본 페이지에 봇 정책과 피해 계측기를 설치하지 않는다. 원시 파일의 조작을 넣은 뒤 초기 배치, 설정, 입력, 종료 틱과 판정, 적과 플레이어 체력, 소비·잔여 마력, 실제 기둥 로그를 대조한다. 출력의 `plainSha256`은 이 계측 없는 기록의 해시다. `traceSha256`은 원래 상세 로그의 해시다. 형식이 다르기 때문에 두 해시가 같은지로 판정하지 않는다.
 
 `node paths.mjs search`와 `node paths.mjs holdout`은 색인에 있는 모든 사망·시간 초과의 기록 입력을 하나씩 다시 실행한다. 새 판으로 세지 않는다. 검증한 위치 표본은 `replays/<ID>.json.gz`에 별도로 저장하고 `paths-search.csv`와 `paths-holdout.csv`에 거리와 남은 적을 요약한다. 중단되면 같은 명령을 다시 실행한다. 이미 저장된 표본을 다시 확인한 뒤 없는 것만 재생한다. 별도 위치 표본은 `trace.mjs`에서 그 ID를 예시로 선택하면 화면에도 표시된다.
 
@@ -206,4 +210,4 @@ node plan.mjs check holdout "$F3_OUT/lock.json" "$F3_OUT/holdout.jsonl"
 - 모든 판의 유효 피해 합을 소비 마력 합으로 나눈다. `vsFire`와 `vsRock`은 같은 설정·장면의 불탄과 바위 효율로 각각 나눈 값이다. 실패도 포함한다. `winChange`는 같은 장면·전략의 P00 대비 성공률 차이, `winVsFire`는 같은 설정·장면의 불탄 대비 차이다. 성공률 차이 0.01은 1%p다. `penalizedSeconds`는 모든 실패를 150초로 놓은 평균, `successTime`은 성공한 판만의 시간이다.
 - `use`에서 지형과 사격 모두, 사격만, 지형만, 아무것도 쓰지 못한 경우를 구분한다. 시전 중 게임이 끝나도 실제 비용을 냈으면 행동으로 센다. `pairedFire`와 `pairedRock`은 같은 시드에서 한쪽만 성공하거나 양쪽 다 실패한 횟수를 보존한다. 양쪽이 모두 이긴 경우에만 해당 전략에서 비교 전략을 뺀 소비 마력·시간·받은 피해의 차이와 마력을 아낀 횟수를 덧붙인다. 이 조건부 설명은 선정이나 주 가설의 판정을 바꾸지 않는다.
 - 두 단계는 섞지 않는다. `statistics.mjs`는 시드를 정렬한 뒤 단계별 Mulberry32 난수 시드 20261224와 20261225로 각각 5,000회 복원추출한다. 매번 25개 또는 64개 시드 표본을 뽑아 모든 설정·장면·전략에 함께 쓴다. 각 배율은 표본 안에서 분자·분모 합부터 다시 계산한다. 산출 불가인 횟수 `undefinedDraws`는 따로 기록한다. 나머지의 2.5백분위수와 97.5백분위수를 선형 보간한다. 이 95% 구간은 비교별 구간이다. 여러 조합 중 가장 좋은 것을 사후 선택한 효과나 사람 간 차이를 반영하지 않는다.
-- `playcheck.mjs`는 프레임만 제어해 PC와 두 터치 화면에서 실제 조작·취소·재시작·사망·저장 격리를 검사한다. 헤드리스 포인터 잠금에서 상대 이동은 원본의 `mousemove` 수신기에 전달한다. `placementcheck.mjs`는 별도로 네 장면 × 원본과 후보 3개의 지도 좌표와 전투 시작 기록 전체를 ID별 실험 파일과 대조한다. `livecheck.mjs`는 초기화 스크립트 없이 파일을 열어 브라우저 자체 시계로 조작을 확인한다. 실기기 성능과 사람의 체감은 별도 검토 대상이다.
+- `playcheck.mjs`는 프레임만 제어해 PC와 두 터치 화면에서 실제 조작·취소·재시작·사망·저장 격리를 검사한다. 추가 PC 시험은 단독 1011번의 고정 마우스 입력으로 전멸을, 뒤로 멀리 이동한 뒤 살아남은 적이 있을 때 시간 초과를 확인한다. 헤드리스 포인터 잠금에서 상대 이동과 이 추가 시험의 누르기·놓기는 원본의 마우스 이벤트 수신기에 직접 전달한다. `placementcheck.mjs`는 별도로 네 장면 × 원본과 후보 3개의 지도 좌표와 전투 시작 기록 전체를 ID별 실험 파일과 대조한다. `livecheck.mjs`는 초기화 스크립트 없이 파일을 열어 브라우저 자체 시계로 조작을 확인한다. 실기기 성능과 사람의 체감은 별도 검토 대상이다.
