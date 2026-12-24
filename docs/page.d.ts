@@ -9,3 +9,4 @@ declare const clear: any, spot: any, info: any, pick: any, page: any, back: any,
 declare const RainRules: any, R: any, go: any, wild: any, pillar: any, ups: any, selectSpell: any, CLEAVE_IDX: number, cleaveBegin: any, cleaveMove: any, cleaveEnd: any, cleaveTip: any;
 declare const F: any, V: any, at: any, only: any, aim: any, shoot: any, tank: any, onlyFoe: any, stuck: any, ways: any, ready: any, front: any;
 interface Window { [key: string]: any }
+declare const BoltRules: any, hold: any, line: any, aimFoe: any, key: any, roll: any, said: any, heard: any; // bolt.e2e.mts와 bolt.bots.mts의 도우미

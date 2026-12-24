@@ -33,6 +33,8 @@ const HudRules = (() => {
     blink: ['..............', 'd...m....w....', 'dd..mm...ww...', '.dd..mm...ww..', '..dd..mm...ww.', '...dd..mm...ww', '..dd..mm...ww.', '.dd..mm...ww..', 'dd..mm...ww...', 'd...m....w....', '..............'],
     rain: ['...wwww......', '..wwwwwwww...', '.wwwwwwwwwww.', 'wwwwwwwwwwwww', '.wwwwwwwwwww.', '.............', '..b...b...b..', '..b...b...b..', '.....b...b...', '.b...b...b...', '.b...........'],
     stone: ['...sss...', '..sssss..', '..sSsss..', '..sSsss..', '..sssss..', '...sss...', '..sSsss..', '..sSsss..', '..sssss..', '.kksssskk', 'kkkkkkkkk'],
+    bolt: ['.......yy', '......yy.', '.....yy..', '....yyyyy', '.......y.', '......y..', '.....y...', '....y....', '...yw....', '..y......', '.y.......'],
+    thunder: ['..wwwwwww..', '.wwwwwwwww.', 'wwwwwwwwwww', '.wwwwwwwww.', '....yyy....', '...yyy.....', '..yyyyyy...', '....yyy....', '...yy......', '..yy.......', '..y........'],
     push: ['.....www.....', '....w...w....', '........w....', 'wwwwwwww..ww.', '.........w..w', '............w', 'wwwwwwwwwwww.', '.............', '..wwwwwww....', '.........w...', '.......ww....'],
     step: ['......g....', '......gg...', '......ggg..', 'gggggggggg.', 'ggggggggggg', 'gggggggggg.', '......ggg..', '......gg...', '......g....'],
     jump: ['.....w.....', '....www....', '...wwwww...', '..wwwwwww..', '.wwwwwwwww.', '....www....', '....www....', '....www....', '...........', '..mm...mm..', '.dd.....dd.'],
@@ -71,7 +73,7 @@ const HudRules = (() => {
   /* ---------------- 자리 ---------------- */
   // 시전 단추 둘레의 자리: [도, 반지름]. 각은 오른쪽이 0, 위가 90
   const polar = (c, deg, r) => ({ x: Math.round(c.x + Math.cos(deg * Math.PI / 180) * r), y: Math.round(c.y - Math.sin(deg * Math.PI / 180) * r) });
-  const ARC = [184.5, 160, 134.5, 110, 86], OUTER = [[[141.1, 53], [122.3, 47.5], [102.5, 55]], [[184.4, 58], [167.7, 60.8], [123.3, 48]], [[154.4, 96], [146.7, 46], [98, 74]], [[182.3, 113.2], [123.3, 48.2], [177, 57.3]]]; // 마법 1~4, 가르기 · 그 바깥에 비, 돌기둥, 떠밀기. 차례로 세로, 가로, 폭 320 세로, 높이 320 가로의 [도, 마법 칸에서 바깥으로 나간 거리]
+  const ARC = [184.5, 160, 134.5, 110, 86], OUTER = [[[141.1, 53], [122.3, 47.5], [102.5, 55], [143, -57], [84, 58]], [[184.4, 58], [167.7, 60.8], [123.3, 48], [143, -57], [84, 58]], [[154.4, 96], [146.7, 46], [98, 74], [143, -56]], [[182.3, 113.2], [123.3, 48.2], [177, 57.3], [143, -56]]]; // 마법 1~4, 가르기 · 그 바깥에 비, 돌기둥, 떠밀기, 번개 화살(시전 단추 곁), 낙뢰. 작은 화면 둘은 낙뢰를 놓을 자리가 없어 번개 화살 단추를 끌어서 쓴다. 차례로 세로, 가로, 폭 320 세로, 높이 320 가로의 [도, 마법 칸에서 바깥으로 나간 거리]
   // size: 단추를 키우는 만큼(1이 기본), seats: 설정에서 옮긴 만큼 [오른쪽, 아래]. 오른손 배치로 적혀 있고, 왼손잡이면 함께 뒤집힌다
   type Seat = [number, number];
   function layout(w: number, h: number, safe?: { t?: number; r?: number; b?: number; l?: number }, o?: { left?: boolean; size?: number; seats?: Record<string, Seat>; raw?: boolean }): Layout {
@@ -111,6 +113,6 @@ const HudRules = (() => {
     all.forEach(([id, d], i) => { const r = d.d / 2; if (d.x - r < S.l + 2 || d.x + r > L.w - S.r - 2 || d.y + r > L.h - S.b - 2 || d.y - r < S.t + 2) bad.add(id); for (const b of rects) { const x = Math.max(b.x, Math.min(b.x + b.w, d.x)), y = Math.max(b.y, Math.min(b.y + b.h, d.y)); if (Math.hypot(x - d.x, y - d.y) < r + 2) bad.add(id); } for (const [name, q] of all.slice(i + 1)) if (name !== id && Math.hypot(q.x - d.x, q.y - d.y) < r + q.d / 2 + 3) { bad.add(id); bad.add(name); } });
     return [...bad];
   }
-  return { clash, DOT, PAD, SIZE, SHAPE, GLYPH, DIGIT, ART, ARC, dots, plate, turn, layout };
+  return { clash, DOT, PAD, SIZE, SHAPE, GLYPH, DIGIT, ART, ARC, OUTER, dots, plate, turn, layout };
 })();
 export default HudRules;
