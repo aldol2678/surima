@@ -355,6 +355,9 @@
     steam: ['#ffe9b0', '#ff8f2c', '#b7bbea', '#7f86c4'], storm: ['#fff6cc', '#ffb03a', '#9be45c', '#e2560c'], lava: ['#fff2a0', '#ff6a10', '#c01c04', '#30140e'],
   };
   const pal = {}; for (const k in PAL) pal[k] = PAL[k].map(rgbOf);
+  /* 새 속성(F4)은 그림과 소리를 옛 일곱 가운데 하나(look)에서 빌리고, 색은 제 빛깔에서 만든다: 흰 쪽으로 → 제 빛깔 → 어두운 쪽으로 → 빌린 속성의 바깥 색 */
+  const lookOf = (k) => (WorkshopRules.PROPS[k] || {}).look || (PAL[k] ? k : 'fire');
+  const palOf = (k) => { if (pal[k]) return pal[k]; const P = WorkshopRules.PROPS[k]; if (!P) return pal.fire; const c = rgbOf(P.css), to = (v, t) => c.map((x) => x + (v - x) * t); return (pal[k] = [to(1, 0.62), c, to(0, 0.4), pal[P.look][3]]); };
   const STONE = [rgbOf('#7b6d66'), rgbOf('#5b5562'), rgbOf('#93816f')];
   let sh, dec, glo;
   function inst(geo, cap, attrs, mat) {
@@ -540,7 +543,7 @@
   // 고른 효과음(src/spell-sfx.ts)을 먼저 쓰고, 아직 쓸 수 없으면 위의 코드 소리를 낸다
   const picked = (name) => { const ac = snd(); return ac && SpellSfx.ready(name, ac) ? ac : null; };
   function boom(prop, at, k) {
-    const name = 'impact_' + (prop === 'storm' ? 'firestorm' : prop), ac = picked(name); if (!ac) { BOOM[prop](at, k); return; }
+    prop = lookOf(prop); const name = 'impact_' + (prop === 'storm' ? 'firestorm' : prop), ac = picked(name); if (!ac) { BOOM[prop](at, k); return; }
     const [g, v] = place(ac, at, 0.8 + 0.3 * k); g.gain.value = v; SpellSfx.play(name, ac, g);
   }
   function ambience(on) {
@@ -592,7 +595,7 @@
   let hold = 0, dim = 0, kick = 0, quake = 0, gather = 0;
   // 터지는 순간. size 1이 본 타격이고, 끝까지 차지한 마법만 멈춤·흔들림·화각이 함께 온다
   function splash(cast, at, r, size, dir) {
-    const { prop, form } = cast.plan, c = pal[prop], w = WAY[prop], full = cast.c >= 0.95, k = (0.3 + 0.7 * cast.c) * size * (cast.plan.count > 1 ? 0.6 : 1), first = size >= 1 && !castOf.has(cast);
+    const { form } = cast.plan, prop = lookOf(cast.plan.prop), c = palOf(cast.plan.prop), w = WAY[prop], /* prop: 그림을 빌려 온 옛 속성 */ full = cast.c >= 0.95, k = (0.3 + 0.7 * cast.c) * size * (cast.plan.count > 1 ? 0.6 : 1), first = size >= 1 && !castOf.has(cast);
     (FX[size >= 1 ? form : 'bolt'])(at, r * (size >= 1 ? 1 : 0.8), k, c, w, prop, dir);
     const y = Math.max(0.6, at.y), up = form === 'erupt', away = Math.hypot(at.x - camera.position.x, at.z - camera.position.z), far = Math.min(1, Math.max(0.16, (away - 1.5) / 9)); // 코앞에서 터질수록 번지는 빛을 줄인다: 화면이 하얗게 덮이면 아무것도 읽히지 않는다
     const fl = (a) => a * (feel.flash ? 1 : 0.5) * size * far, hot = c[0].map((v, q) => mix(v, c[1][q], 0.55));
@@ -613,13 +616,13 @@
   const lowSteam = [];
   /* 날아가고 도는 것의 모습. crafts마다 매 프레임 그린다 */
   function drawCraft(u, dt) {
-    const o = u.den, p = o.plan, c = pal[p.prop], w = WAY[p.prop], t = o.t = (o.t || 0) + dt, pos = o.pos;
+    const o = u.den, p = o.plan, L = lookOf(p.prop), c = palOf(p.prop), w = WAY[L], t = o.t = (o.t || 0) + dt, pos = o.pos;
     if (o.kind === 'bolt') {
-      const bit = o.size < 0.25, s = o.size * (bit ? 1.7 : p.prop === 'earth' ? 1.55 : 1.15); // bit: 끝 촉매 목재로 튀어 나간 불붙은 조각
-      now(pos.x, pos.y, pos.z, s * 1.15, c[p.prop === 'earth' ? 1 : 0], 0.13);
+      const bit = o.size < 0.25, s = o.size * (bit ? 1.7 : L === 'earth' ? 1.55 : 1.15); // bit: 끝 촉매 목재로 튀어 나간 불붙은 조각
+      now(pos.x, pos.y, pos.z, s * 1.15, c[L === 'earth' ? 1 : 0], 0.13);
       for (let i = 0; i < 6; i++) { const a = t * 13 + i * 1.047, b = i * 2.1 + t * 5; now(pos.x + Math.sin(a) * Math.cos(b) * s * 0.75, pos.y + Math.sin(b) * s * 0.75, pos.z + Math.cos(a) * Math.cos(b) * s * 0.75, s * 0.52, c[1 + i % 2], i * 0.13); }
       glow(pos.x, pos.y, pos.z, s * 4.6, c[1], 0.8); o.lamp.x = pos.x; o.lamp.y = pos.y; o.lamp.z = pos.z; o.lamp.t = 0.05;
-      for (let i = some(dt * (bit ? 110 : 150)); i > 0; i--) { const q = RND(); shard(pos.x - o.vel.x * dt * q + fr(-s, s) * 0.6, pos.y - o.vel.y * dt * q + fr(-s, s) * 0.6, pos.z - o.vel.z * dt * q + fr(-s, s) * 0.6, fr(-0.8, 0.8), fr(-0.6, 0.9), fr(-0.8, 0.8), fr(0.18, 0.45) * (bit ? 1.9 : 1), s * fr(0.25, 0.65), c[bit && RND() < 0.4 ? 0 : 1], bit && p.prop === 'steam' ? pal.fire[2] : c[p.prop === 'steam' ? 3 : 2], { g: w.g * 0.3 }); }
+      for (let i = some(dt * (bit ? 110 : 150)); i > 0; i--) { const q = RND(); shard(pos.x - o.vel.x * dt * q + fr(-s, s) * 0.6, pos.y - o.vel.y * dt * q + fr(-s, s) * 0.6, pos.z - o.vel.z * dt * q + fr(-s, s) * 0.6, fr(-0.8, 0.8), fr(-0.6, 0.9), fr(-0.8, 0.8), fr(0.18, 0.45) * (bit ? 1.9 : 1), s * fr(0.25, 0.65), c[bit && RND() < 0.4 ? 0 : 1], bit && L === 'steam' ? pal.fire[2] : c[L === 'steam' ? 3 : 2], { g: w.g * 0.3 }); }
     } else if (o.kind === 'blade') {
       const l = Math.hypot(o.vel.x, o.vel.z) || 1, dx = o.vel.x / l, dz = o.vel.z / l, n = 17, R = o.size;
       for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * 2.7, s = Math.cos(a / 2.7 * Math.PI) * 0.17 + 0.05, f = Math.cos(a) * R - R * 0.35, q = Math.sin(a) * R * 1.12; now(pos.x + dx * f - dz * q, pos.y, pos.z + dz * f + dx * q, s, c[i % 3 === 1 ? 1 : 0], 0); if (i % 2) now(pos.x + dx * (f - 0.17) - dz * q, pos.y, pos.z + dz * (f - 0.17) + dx * q, s * 0.75, c[2], 0); if (RND() < 0.45) shard(pos.x + dx * f - dz * q, pos.y, pos.z + dz * f + dx * q, fr(-0.5, 0.5), fr(-0.3, 0.6), fr(-0.5, 0.5), 0.26, s * 0.8, c[1], c[2], { g: 0 }); }
@@ -633,12 +636,12 @@
       put(4, pos.x, floorAt(pos.x, pos.z) + 0.05, pos.z, R * 1.5, c[1], 0.5 * g); glow(pos.x, 1.6, pos.z, R * 1.7, c[1], 0.22 * g); o.lamp.x = pos.x; o.lamp.y = 1.6; o.lamp.z = pos.z; o.lamp.t = 0.05;
     } else if (o.kind === 'erupt') {
       const k = o.wait(); if (k >= 1) return; const R = o.size, y = floorAt(pos.x, pos.z) + 0.06;
-      put(2, pos.x, y, pos.z, R, p.prop === 'steam' ? c[1] : c[1], 0.45 + 0.55 * k, k, o.rot);
+      put(2, pos.x, y, pos.z, R, L === 'steam' ? c[1] : c[1], 0.45 + 0.55 * k, k, o.rot);
       o.lamp.x = pos.x; o.lamp.y = 0.5; o.lamp.z = pos.z; o.lamp.t = 0.05; o.lamp.power = 1.6 * k * k;
       if (RND() < dt * 46 * (0.4 + k)) { const [x, z] = around(R * 0.85); shard(pos.x + x, 0.05, pos.z + z, 0, fr(0.7, 2.2) * (0.5 + k), 0, 0.5, fr(0.05, 0.15), RND() < 0.65 ? STONE[0] : c[1], STONE[1], { g: 0.6 }); }
     }
   }
-  const lampOf = (p, power, range) => { const l = { x: 0, y: -9, z: 0, range, c: pal[p.prop][1], power: feel.flash ? power : power * 0.6, life: 0.4, t: 0, peak: 0.03, v: 0 }; lights.push(l); return l; };
+  const lampOf = (p, power, range) => { const l = { x: 0, y: -9, z: 0, range, c: palOf(p.prop)[1], power: feel.flash ? power : power * 0.6, life: 0.4, t: 0, peak: 0.03, v: 0 }; lights.push(l); return l; };
   function dress(u, kind, cast, o) {
     u.den = { kind, plan: cast.plan, rot: RND() * 6, ...o, lamp: lampOf(cast.plan, kind === 'erupt' ? 0.1 : kind === 'whirl' ? 1.1 : 1.3 + 1.2 * cast.c, kind === 'whirl' ? 6 : 8) };
     if (u.mesh) u.mesh.visible = false; // 기본 도형은 숨기고 파편으로 그린다
@@ -647,16 +650,16 @@
     return u;
   }
   function bolt(from, to, prop, c) { // 옮겨붙는 이빨: 꺾이며 이어지는 빛줄기
-    const pc = pal[prop], n = 16; let ox = 0, oy = 0;
+    const pc = palOf(prop), n = 16; let ox = 0, oy = 0;
     for (let i = 0; i <= n; i++) { const t = i / n; ox = i % 3 ? ox * 0.5 : fr(-0.3, 0.3); oy = i % 3 ? oy * 0.5 : fr(-0.25, 0.35); shard(mix(from.x, to.x, t) + ox, mix(from.y, to.y, t) + oy, mix(from.z, to.z, t) - ox, 0, 0.3, 0, 0.32, 0.16, pc[0], pc[1], { g: 0 }); }
     puff(to.x, to.y, to.z, 1.4, pc[1], 0.8, 0.3); hiss(5200, 1500, 0.2, 0.2, { at: to, type: 'highpass' });
   }
   function pool(at, r) { const L = WorkshopRules.LAVA_POOL; mark(6, at.x, at.z, r * 1.15, [1, 1, 1], L.life, (t) => ({ a: Math.min(1, t * 9, (1 - t) * 4) })); mark(4, at.x, at.z, r * 2.6, [1, 0.35, 0.06], L.life, (t) => ({ a: 0.5 * Math.min(1, t * 9, (1 - t) * 4) })); light(at.x, 0.7, at.z, 7, [1, 0.42, 0.1], 1.6, L.life, 0.2); }
   // 약한 불의 자취: 속성의 빛깔로 남아 있다가 꺼지기 전에 깜박인다
-  function trail(at, r, prop, life) { const c = pal[prop]; mark(4, at.x, at.z, r * 2.3, c[1], life, (t) => ({ a: 0.55 * Math.min(1, t * 12, (1 - t) * 5) * (t > 0.85 && Math.sin(t * life * 34) < 0 ? 0.3 : 1) })); mark(3, at.x, at.z, r * 1.05, c[1], life, (t) => ({ a: 0.5 * Math.min(1, t * 12, (1 - t) * 5), p: 0.86 + 0.14 * Math.sin(t * life * 5) })); }
+  function trail(at, r, prop, life) { const c = palOf(prop); mark(4, at.x, at.z, r * 2.3, c[1], life, (t) => ({ a: 0.55 * Math.min(1, t * 12, (1 - t) * 5) * (t > 0.85 && Math.sin(t * life * 34) < 0 ? 0.3 : 1) })); mark(3, at.x, at.z, r * 1.05, c[1], life, (t) => ({ a: 0.5 * Math.min(1, t * 12, (1 - t) * 5), p: 0.86 + 0.14 * Math.sin(t * life * 5) })); }
   // 시전하는 순간: 지팡이 고리가 번쩍인다
   function castFlash(k) {
-    const t = wandTipWorld(), p = curPlan(), c = pal[p ? p.prop : 'fire'];
+    const t = wandTipWorld(), p = curPlan(), c = palOf(p ? p.prop : 'fire');
     puff(t.x, t.y, t.z, 0.35 + 0.35 * k, c[1], 0.9, 0.16); light(t.x, t.y, t.z, 8, c[1], 1.4 + 1.6 * k, 0.22);
     const d = aimDir(); for (let i = some(8 + 12 * k); i > 0; i--) shard(t.x, t.y, t.z, d.x * fr(1, 4) + fr(-1, 1), d.y * 2 + fr(-0.8, 1), d.z * fr(1, 4) + fr(-1, 1), fr(0.15, 0.35), fr(0.01, 0.025), c[0], c[1], { g: 0, d: 3 });
     tone(520 + 260 * k, 210, 0.1, 0.2); hiss(2600, 700, 0.12, 0.2, { type: 'bandpass' });
@@ -665,7 +668,7 @@
   function stepGather(dt) {
     const on = charging && charge > 0 && playing; gather += ((on ? charge : 0) - gather) * Math.min(1, dt * 9);
     if (!on) { if (hum) { try { hum.o.stop(); } catch (e) {} hum = null; } return; }
-    const t = wandTipWorld(), p = curPlan(); if (!p) return; const c = pal[p.prop], s = wandBase.s;
+    const t = wandTipWorld(), p = curPlan(); if (!p) return; const c = palOf(p.prop), s = wandBase.s;
     for (let i = 0; i < 9; i++) { const f = (U.uTime.value * 1.5 + i / 9) % 1, a = i * 2.4 + U.uTime.value * 7 + f * 5, q = (1 - f) * 0.34 * s * (0.5 + charge); _a.set(Math.sin(a) * q, Math.cos(a) * q, (1 - f) * 0.1).applyQuaternion(camera.quaternion); now(t.x + _a.x, t.y + _a.y, t.z + _a.z, (0.008 + 0.017 * f) * s * (0.5 + charge), c[i % 3], i * 0.11); }
     glow(t.x, t.y, t.z, (0.14 + 0.3 * charge) * s, c[1], 0.35 + 0.55 * charge);
     if (charge >= 0.99) glow(t.x, t.y, t.z, 0.2 * s, c[0], 0.5 + 0.3 * Math.sin(U.uTime.value * 26));
@@ -904,7 +907,7 @@
   const zoom = (dt, more) => { kick = Math.max(0, kick - dt); const f = baseFov() + (kick > 0 ? 4 * Math.sin(Math.PI * (1 - kick / 0.4)) : 0) - 2 * gather + (more || 0); if (Math.abs(f - fovNow) > 0.01 || Math.abs(camera.fov - f) > 0.01) { fovNow = camera.fov = f; camera.updateProjectionMatrix(); } };
   const holdStaff = () => { const tall = camera.aspect < 1; wand.scale.setScalar(tall ? 0.52 : 0.74); wand.position.x += tall ? 0.012 : IS_TOUCH ? -0.1 : 0.07; wand.position.y += tall ? 0.045 : 0.035; wand.rotation.z -= 0.08; };
   // 지팡이 끝의 빛: 고른 마법의 색
-  function staffLight(base, gem) { const tip = wandTipWorld(), pl = curPlan(), sc = pal[pl ? pl.prop : 'fire'][1], st = U.uLc.value[0], sk = (0.42 + 1.3 * gather + 0.8 * wandFlash) * base; U.uL.value[0].set(tip.x, tip.y, tip.z, 7.5); st.set((sc[0] * 0.5 + 0.5) * sk, (sc[1] * 0.5 + 0.28) * sk, (sc[2] * 0.5 + 0.12) * sk); gem.material.uniforms.uC.value.set(...sc); glow(tip.x, tip.y, tip.z, 0.2 * wandBase.s, sc, 0.42); glow(tip.x, tip.y, tip.z, 0.42 * wandBase.s, sc, 0.2); }
+  function staffLight(base, gem) { const tip = wandTipWorld(), pl = curPlan(), sc = palOf(pl ? pl.prop : 'fire')[1], st = U.uLc.value[0], sk = (0.42 + 1.3 * gather + 0.8 * wandFlash) * base; U.uL.value[0].set(tip.x, tip.y, tip.z, 7.5); st.set((sc[0] * 0.5 + 0.5) * sk, (sc[1] * 0.5 + 0.28) * sk, (sc[2] * 0.5 + 0.12) * sk); gem.material.uniforms.uC.value.set(...sc); glow(tip.x, tip.y, tip.z, 0.2 * wandBase.s, sc, 0.42); glow(tip.x, tip.y, tip.z, 0.42 * wandBase.s, sc, 0.2); }
   // 본체가 카메라를 잡은 다음에 부른다
   view.camera = (dt) => {
     if (!room) return;
@@ -958,7 +961,7 @@
   let stride = 0, relicGone = false;
   function aimMark() { // 솟음·회오리를 놓을 자리
     if (!playing || !here.canAim()) return; const p = curPlan(); if (!p || (p.form !== 'erupt' && p.form !== 'whirl' && p.form !== 'wall')) return;
-    const s = craftSpot(p, player.pos, aimDir()); put(5, s.x, floorAt(s.x, s.z) + 0.055, s.z, WorkshopRules.radiusAt(p.radius, Math.max(0.12, charge)), pal[p.prop][1], charging ? 0.85 : 0.4);
+    const s = craftSpot(p, player.pos, aimDir()); put(5, s.x, floorAt(s.x, s.z) + 0.055, s.z, WorkshopRules.radiusAt(p.radius, Math.max(0.12, charge)), palOf(p.prop)[1], charging ? 0.85 : 0.4);
   }
   function onRoom(e) {
     if (e.type === 'pack') { for (const f of e.foes) if (!views.has(f.id)) addFoe(f); if (e.n === 1) wake = e.foes; else { for (const f of e.foes) growl(f, RND() * 0.4); say('어둠 속에서 더 나온다', 1.8); } }

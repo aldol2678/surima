@@ -15,7 +15,7 @@ const enter = async (p) => { await p.evaluate(() => { started = locked = playing
 const GROUPS = {
   /* 700가지를 사격장에서 한 번씩 쏜다. 오류가 없고, 모두 무언가를 맞히고, 끝나면 남는 것이 없다 */
   async cast(url, browser) {
-    const all = W.all().filter(r => r.form !== 'wall'); let miss = [], done = 0; // 벽은 오래 서 있어 docs/workshop-wall.e2e.mts가 따로 본다
+    const all = W.all().filter(r => r.form !== 'wall' && W.PROPS[r.prop].look === r.prop && !W.PROPS[r.prop].fx); let miss = [], done = 0; // 벽은 docs/workshop-wall.e2e.mts가, 새 속성은 docs/workshop-elements.e2e.mts가 따로 본다
     await Promise.all([0, 1, 2, 3].map(async w => {
       const p = await B.open(browser, url, { vp: { width: 320, height: 180 } }), mine = all.filter((_, i) => i % 4 === w);
       await p.evaluate(() => { openShop(); shop.fire = 0; physEngine.stepPieces = () => {}; }); // 멀리 있는 마을은 움직이지 않으므로 물리 걸음은 건너뛴다

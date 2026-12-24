@@ -8,8 +8,8 @@ const near = (a: number, b: number, e = 1e-9) => assert.ok(Math.abs(a - b) <= e,
 
 test('벽은 다섯째 형태다. 일곱 속성 모두 벽이 되고, 속성마다 막는지·밀려가는지·떠미는지가 정해져 있다', () => {
   assert.deepEqual(Object.keys(W.FORMS), ['bolt', 'blade', 'whirl', 'erupt', 'wall']);
-  for (const prop of Object.keys(W.PROPS)) { const p = W.compile(W.recipe(prop, 'wall')), w = p.wall; assert.ok(w && w.name && w.does, prop); assert.ok(w.life > 0 && p.damage > 0 && w.thick > 0); assert.ok(w.block || w.shove || w.slow < 1 || W.WALLS.props[prop].damage > 1, prop + ': 하는 일이 없는 벽'); assert.ok(W.describe(W.recipe(prop, 'wall')).includes(w.does)); }
-  assert.deepEqual(Object.keys(W.PROPS).filter(k => W.compile(W.recipe(k, 'wall')).wall.block), ['water', 'earth', 'lava']);
+  for (const prop of Object.keys(W.PROPS)) { const p = W.compile(W.recipe(prop, 'wall')), w = p.wall; assert.ok(w && w.name && w.does, prop); assert.ok(w.life > 0 && p.damage > 0 && w.thick > 0); assert.ok(w.block || w.shove || w.slow < 1 || W.WALLS.props[W.PROPS[prop].look].damage > 1, prop + ': 하는 일이 없는 벽'); assert.ok(W.describe(W.recipe(prop, 'wall')).includes(w.does)); }
+  assert.deepEqual(Object.keys(W.PROPS).filter(k => W.PROPS[k].look === k && W.compile(W.recipe(k, 'wall')).wall.block), ['water', 'earth', 'lava']);
   assert.ok(W.compile(W.recipe('water', 'wall')).wall.move > 0); assert.equal(W.compile(W.recipe('earth', 'wall')).wall.move, 0);
   assert.equal(W.compile(W.recipe('fire', 'bolt')).wall, null);
 });

@@ -38,7 +38,7 @@ const save = (): Save => shopSave();
 const has = (o: object, k: unknown): k is string => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 
 /* ---------------- 표에서 읽는 것 ---------------- */
-const GROUPS: Record<string, string> = { basic: '기본', mix: '섞기', class: '직업', item: '장비' };
+const GROUPS: Record<string, string> = { basic: '기본', mix: '섞기', deep: '짙음', class: '직업', item: '장비' };
 const PARTS: [PartKey, string][] = [['prop', '속성'], ['form', '형태'], ['cat', '촉매']];
 const SEATS: [Seat, string][] = [['path', '먼저'], ['end', '나중']];
 const elCss = (id: string) => (CR.ELEMENTS[id] || { css: '#8a8f98' }).css;

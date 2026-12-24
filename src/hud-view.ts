@@ -5,6 +5,8 @@ import U from './hud-rules.ts';
 const HUD = (() => {
   const { DOT, PAD } = U, view: any = { on: false, L: null, drawn: 0, under: 0, fan: false };
   const PROP = { fire: ['#ff7a26', '#4a1f0d', 0], water: ['#4cb2ff', '#12304e', 1], wind: ['#98e36a', '#213a1a', 2], earth: ['#dba85e', '#3b2816', 3], steam: ['#e6eef2', '#3a4149', 4], storm: ['#ffc23c', '#4d3410', 5], lava: ['#ff4a2a', '#480f0c', 6] };
+  /* 새 속성(F4): 그림은 아직 없다. 제 빛깔과 글자 하나로 보인다. 어두운 색은 제 빛깔을 0.28배로 낮춘 것 */
+  const propOf = (k: string) => { if (PROP[k]) return PROP[k]; const P = WorkshopRules.PROPS[k]; if (!P) return null; const n = parseInt(P.css.slice(1), 16), d = (v: number) => Math.round(v * 0.28).toString(16).padStart(2, '0'); return (PROP[k] = [P.css, '#' + d(n >> 16) + d(n >> 8 & 255) + d(n & 255), null]); };
   const CUT = ['#a06bff', '#2a1a4a', 7], NONE = ['#6b5338', '#140b07'], WOOD = ['#c9a063', '#35241a'], COLD = ['#7cc6ff', '#17283f'];
   const INK = { d: [66, 118, 170], m: [124, 198, 255], w: [240, 250, 255], g: [168, 172, 178], r: [234, 75, 56], p: [255, 190, 170], b: [92, 176, 255], c: [214, 240, 255], s: [226, 176, 112], S: [255, 224, 168], k: [120, 82, 48], y: [255, 226, 110] }, WILD = [['rain', 'sky', ['#7fb4e6', '#1b2b40'], '소나기'], ['stone', 'land', ['#dba85e', '#3b2816'], '돌기둥'], ['push', 'land', ['#a8dc8a', '#20351c'], '등 떠밀기'], ['bolt', 'bolt', ['#ffe27a', '#2b2a4a'], '번개 화살'], ['thunder', 'sky', ['#cfe0ff', '#23264a'], '낙뢰']] as const, DARK = [21, 10, 5], GROUND = 3; // WILD의 앞 셋(비, 돌기둥, 떠밀기)은 폰에서 지형 묶음 한 단추 안에 있다
   const el = (id) => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), step = (v, n) => Math.round(clamp(v, 0, 1) * n) / n;
@@ -37,12 +39,16 @@ const HUD = (() => {
     const key = [s.form, s.n, s.look, s.pic, s.on ? 1 : 0, s.gems || '', s.twin || '', s.dim ? 1 : 0].join('|'); if (bases.has(key)) return bases.get(key); if (bases.size > 90) bases.clear();
     const [base, deep] = s.colors, pl = U.plate(s.form, s.n, { base, deep, on: s.on, dim: s.dim }), P = { W: pl.W, px: pl.rgba, face: pl.face, rim: pl.rim }, c = P.W / 2, k = s.n / 32;
     if (typeof s.pic === 'number') { const z = { whirl: 0.62, erupt: 0.62, blade: 0.62, wall: 0.6, cleave: 0.74 }[s.form] || 0.72; picture(P, s.pic, c, c + (s.form === 'erupt' ? 2.4 * k : 0), Math.round(s.n * z), s.form === 'cleave' && pl.inside); } else if (s.pic) art(P, U.ART[s.pic], c, c, null, s.pic !== 'eye' && s.n > 38 ? 1.5 : 1);
+    else if (s.pic === null && s.look !== 'none') { /* 그림이 없는 새 속성: 제 빛깔의 구슬 하나. 왼쪽 위가 밝고 테가 어둡다 */
+      const n = parseInt(base.slice(1), 16), col = [n >> 16, n >> 8 & 255, n & 255], R = Math.round(s.n * 0.25), cx = Math.round(c), cy = Math.round(c);
+      for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const d = Math.hypot(x, y); if (d > R + 0.3) continue; const hi = Math.hypot(x + R * 0.35, y + R * 0.35) < R * 0.38; put(P, cx + x, cy + y, d > R - 1.2 ? DARK : hi ? col.map(v => Math.round(v + (255 - v) * 0.6)) : y > R * 0.35 ? col.map(v => Math.round(v * 0.72)) : col); } }
     if (U.GLYPH[s.glyph]) { const d = s.n * 0.355; art(P, U.GLYPH[s.glyph], c - d, c - d, badge); }
     if (s.gems) s.gems.split(',').forEach((g, i) => { if (!g) return; const x = Math.round(c + (i ? 1 : -1) * s.n * 0.2), y = Math.round(c + s.n * 0.36), G = GEM[g] || [255, 236, 200]; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const m = Math.abs(a) + Math.abs(b); if (m <= 3) put(P, x + a, y + b, m === 3 ? DARK : m === 0 || (a < 0 && b < 0) ? [255, 255, 255] : G); } });
     if (s.twin) art(P, U.DIGIT[s.twin], c + s.n * 0.34, c + s.n * 0.32, () => [255, 250, 240]); bases.set(key, P); return P;
   }
   // 색 대신 글자: 속성의 첫 글자를 단추 아래에 적는다
-  const WORD = { fire: '불', water: '물', wind: '바', earth: '흙', steam: '증', storm: '폭', lava: '용' };
+  const WORD = { fire: '불', water: '물', wind: '바', earth: '흙', steam: '증', storm: '폭', lava: '용', lightning: '번', plant: '식', cloud: '구', light: '빛', bubble: '거', sound: '소', magnet: '자',
+    'dense-fire': '불', 'dense-water': '물', 'dense-wind': '바', 'dense-earth': '흙', 'dense-lightning': '번', 'wind-earth': '바', 'earth-wind': '흙' };
   function letter(x, t, W) { const n = W > 46 ? 13 : 11, y = W - PAD - (W > 46 ? 6 : 4); x.font = '900 ' + n + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = '#150a05'; x.strokeText(t, W / 2, y); x.fillStyle = '#fff'; x.fillText(t, W / 2, y); }
   /* 바탕 위에 지금의 상태를 얹는다. need: 마력이 찬 만큼(0~1), rest: 남은 재사용 시간(0~1), ring: 테의 게이지(0~1) */
   function draw(b, s) {
@@ -55,7 +61,7 @@ const HUD = (() => {
         if (s.rest > 0 && U.turn(i, j, W) < s.rest) to([10, 8, 10], 0.62); }
       else if (P.rim[k] && s.ring < 1) { if (U.turn(i, j, W) >= s.ring) to([24, 16, 14], 0.74); else to(L, 0.55); }
     }
-    b.x.putImageData(img, 0, 0); if (WORD[s.look] && Settings.get('eyes.words')) letter(b.x, WORD[s.look], W);
+    b.x.putImageData(img, 0, 0); if (WORD[s.look] && (Settings.get('eyes.words') || s.pic === null)) letter(b.x, WORD[s.look], W); /* 그림이 없는 새 속성은 늘 글자를 찍는다 */
     if (s.hold > 0) { const x = b.x, r = b.n / 2 + 3.2; x.lineWidth = 2.4; x.strokeStyle = 'rgba(16,8,4,.7)'; x.beginPath(); x.arc(W / 2, W / 2, r, 0, 7); x.stroke(); x.lineWidth = 1.6; x.strokeStyle = s.hold >= 1 ? '#fff6d8' : lit; x.beginPath(); x.arc(W / 2, W / 2, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * s.hold); x.stroke(); }
   }
   /* ---------------- 단추에 그림을 얹고 자리를 옮긴다 ---------------- */
@@ -148,7 +154,7 @@ const HUD = (() => {
 
   /* ---------------- 매 프레임: 보이는 것이 바뀐 단추만 다시 그린다 ---------------- */
   let was = '', tagT = 0, restOf = 1;
-  function spell(q, plan, on): any { if (!q) return { form: 'empty', colors: NONE, look: 'none', pic: null, on, dim: true, need: 1, rest: 0, ring: 1 }; const c = PROP[q.prop] || PROP.fire; return { form: q.form, colors: c, look: q.prop, pic: c[2], glyph: q.form, gems: (q.path || q.end) ? (q.path || '') + ',' + (q.end || '') : '', on, need: plan && mana < plan.mana ? step(mana / plan.mana, 16) : 1, rest: 0, ring: 1 }; }
+  function spell(q, plan, on): any { if (!q) return { form: 'empty', colors: NONE, look: 'none', pic: null, on, dim: true, need: 1, rest: 0, ring: 1 }; const c = propOf(q.prop) || PROP.fire; return { form: q.form, colors: c, look: q.prop, pic: c[2], glyph: q.form, gems: (q.path || q.end) ? (q.path || '') + ',' + (q.end || '') : '', on, need: plan && mana < plan.mana ? step(mana / plan.mana, 16) : 1, rest: 0, ring: 1 }; }
   view.update = (dt, F) => {
     if (!view.on) return; const field = FieldView.field, s = shopSave(), cut = cleaveMode(), sel = cut ? 4 : craftSel, q = [0, 1, 2, 3].map(i => CR.find(s, s.slots[i])), full = !rule.cleaveGauge || !run ? 1 : clamp(run.gauge, 0, 1), aiming = charging || cleave.on; if (craftRest > restOf || craftRest <= 0) restOf = Math.max(craftRest, 0.001); const rest = craftRest > 0 ? step(craftRest / restOf, 14) : 0;
     const mine = IS_TOUCH ? cut ? 4 : aim && charging ? aim.i : -1 : sel; // 폰에서는 누르는 동안만 밝다. 고르는 단추가 아니라 바로 쏘는 단추다
@@ -163,13 +169,13 @@ const HUD = (() => {
       draw(B.jump, { form: 'bolt', colors: WOOD, look: 'jump', pic: 'jump', on: false, need: 1, rest: 0, ring: 1 }); if (cutting !== cut) zoneAt(); if (joyId === null) home();
     }
     /* 마법 이름: 단추에는 쓰지 않고, 바꿀 때만 잠깐 띄운다 */
-    const name = cut ? '가르기' : q[craftSel] ? CR.nameOf(q[craftSel]) : '빈 칸', id = sel + name; if (was !== id) { if (was !== '') { tag.textContent = name; const c = cut ? CUT[0] : q[craftSel] ? PROP[q[craftSel].prop][0] : '#dcbf90'; tag.style.setProperty('--c', c); tag.classList.add('on'); tagT = 1.2; } was = id; } if (tagT > 0 && (tagT -= dt) <= 0) tag.classList.remove('on');
+    const name = cut ? '가르기' : q[craftSel] ? CR.nameOf(q[craftSel]) : '빈 칸', id = sel + name; if (was !== id) { if (was !== '') { tag.textContent = name; const c = cut ? CUT[0] : q[craftSel] ? (propOf(q[craftSel].prop) || PROP.fire)[0] : '#dcbf90'; tag.style.setProperty('--c', c); tag.classList.add('on'); tagT = 1.2; } was = id; } if (tagT > 0 && (tagT -= dt) <= 0) tag.classList.remove('on');
     if (IS_TOUCH && view.L.tag.up) { const y = el('field-act').classList.contains('on') ? view.L.tag.y - view.L.tag.up : view.L.tag.y; if (view.tagY !== y) { view.tagY = y; set(tag, { top: y }); } }
     const cost = cut ? 0 : loadout[craftSel] ? loadout[craftSel].mana : 0, M = CR.MANA.max, c0 = clamp((mana - cost) / M * 100, 0, 100), c1 = cost <= mana ? cost / M * 100 : 0, k = c0.toFixed(1) + c1.toFixed(1); if (view.cost !== k) { view.cost = k; const e = el('hud-cost'); if (e) { e.style.left = c0 + '%'; e.style.width = c1 + '%'; } }
   };
   // 들판 밖(가방)에서도 같은 단추 그림을 쓴다. 속성은 그림, 형태는 테두리
   // 속성의 그림(메달 가운데에 넣는 그 그림)의 주소. 모르는 속성이면 null
-  view.iconOf = (prop) => PROP[prop] && SPELLS[PROP[prop][2]] ? SPELLS[PROP[prop][2]].icon : null;
+  view.iconOf = (prop) => { const c = propOf(prop); return c && SPELLS[c[2]] ? SPELLS[c[2]].icon : null; };
   view.medal = (q, px, on) => { const n = U.dots(px), W = n + PAD * 2, c = make('canvas', 'hud-cv'); c.width = c.height = W; c.style.cssText = 'width:' + W * DOT + 'px;height:' + W * DOT + 'px;margin:' + -W * DOT / 2 + 'px 0 0 ' + -W * DOT / 2 + 'px'; loadIcons(); const b = { n, x: c.getContext('2d'), key: '' }, s = spell(q, null, on); draw(b, s); if (medals.length > 240) medals.splice(0, medals.length, ...medals.filter(m => m[2].isConnected)); medals.push([b, s, c]); return c; };
   view.board = () => board(); view.tagged = () => tag && tag.classList.contains('on') ? tag.textContent : '';
 
