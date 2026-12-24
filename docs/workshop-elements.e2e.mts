@@ -30,6 +30,10 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
       // 꿰뚫음: 사격장 벽 너머에 선 적. 불은 벽에 가려 덜 다치고(0.3배) 빛은 그대로 다친다
       const w = blockers[0], cast = (prop) => { const plan = CR.compile(CR.recipe(prop, 'bolt')); return { plan, c: 1, body: CR.bodyAt(plan, 1), struct: CR.structAt(plan, 1), seen: new Map() }; };
       for (const prop of ['fire', 'light']) { fresh(); const f = walker(w.x, w.z + w.h[2] + 0.9), g = walker(w.x + w.h[0] + 2.5, w.z - w.h[2] - 1); hitFoes(cast(prop), new THREE.Vector3(w.x, 0.8, w.z - w.h[2] - 1), 6, 1, {}); out['pierce_' + prop] = { behind: lost(f) / CR.PROPS[prop].damage, open: lost(g) / CR.PROPS[prop].damage }; }
+      // 얼음: 서리 자리를 남기고, 맞은 벽 조각이 다음 마법에 더 깎인다. 얼음은 6초 뒤에 풀린다
+      fresh(); run.zones.length = 0; { const s = spot(); walker(s.x, s.z); shoot(CR.recipe('ice', 'bolt'), 60); out.zone_ice = run.zones.map(z => [z.slow, z.life > 0]); }
+      { const wall = pieces.filter(p => !p.disturbed), near = (c) => wall.filter(p => p.pos.distanceTo(c) < 2.5), c = wall.length ? wall[wall.length >> 1].pos.clone() : null; out.walls = wall.length;
+        if (c) { const drop = (prop) => { const l = near(c), was = l.map(p => physEngine.toughLeft(p.idx)), plan = CR.compile(CR.recipe(prop, 'bolt')); hitWalls({ plan, struct: 6 }, c, 1.6, 1); return l.reduce((a, p, i) => a + was[i] - physEngine.toughLeft(p.idx), 0); }; drop('ice'); out.shell = frail.size; { const l = [...frail.keys()].filter(p => !p.disturbed); const was = l.map(p => physEngine.toughLeft(p.idx)); const keep = new Map(frail); frail.clear(); hitWalls({ plan: CR.compile(CR.recipe('fire', 'bolt')), struct: 3 }, c, 1.6, 1); const mid = l.map(p => physEngine.toughLeft(p.idx)); keep.forEach((m, p) => frail.set(p, m)); hitWalls({ plan: CR.compile(CR.recipe('fire', 'bolt')), struct: 3 }, c, 1.6, 1); const end = l.map(p => physEngine.toughLeft(p.idx)); out.ice_n = l.length; out.wall_fire = was.reduce((a, v, i) => a + v - mid[i], 0); out.wall_after = mid.reduce((a, v, i) => a + v - end[i], 0); } __T.frames(400); out.frail_left = frail.size; } }
       return out; });
     assert.ok(r.chain_fire.main > 0 && r.chain_fire.near.every((x: number) => x === 0), '불이 옮아갔다 ' + JSON.stringify(r.chain_fire));
     assert.equal(r.chain_lightning.near.filter((x: number) => x > 0).length, 2, '번개는 가까운 둘에게 옮아간다 ' + JSON.stringify(r)); assert.equal(r.chain_lightning.far, 0);
@@ -37,11 +41,12 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
     assert.deepEqual(r.zone_fire, []); assert.deepEqual(r.zone_plant, [[0.25, true]]); assert.deepEqual(r.zone_cloud, [[0.7, true]]); assert.ok(r.zone_plant3.length >= 1 && r.zone_plant3.length <= 2, '세 갈래 탄: 적을 맞힌 자리에만, 둘까지 ' + r.zone_plant3.length);
     assert.ok(r.move_fire.away > 0.3 && r.move_magnet.away < -0.3, '자력이 끌지 않았다 ' + JSON.stringify([r.move_fire, r.move_magnet])); assert.ok(r.move_bubble.top > r.move_water.top * 2 && r.move_bubble.top > 1, '거품이 높이 띄우지 않았다 ' + JSON.stringify([r.move_water, r.move_bubble])); assert.ok(Math.abs(r.move_plant.away) < 0.15, '식물이 밀었다');
     assert.ok(r.pierce_fire.behind < r.pierce_fire.open * 0.5 && r.pierce_light.behind > r.pierce_light.open * 0.8, '빛이 벽 뒤를 꿰뚫지 않았다 ' + JSON.stringify([r.pierce_fire, r.pierce_light]));
+    assert.deepEqual(r.zone_ice, [[0.6, true]]); console.log('      얼음 벽: ' + JSON.stringify([r.walls, r.wall_fire, r.shell, r.wall_after, r.frail_left])); assert.ok(r.walls > 0 && r.shell > 0 && r.frail_left === 0); assert.ok(r.wall_after > r.wall_fire * 1.6, '언 벽이 무르지 않다');
     await clean(p); await p.close(); return 'does: ' + JSON.stringify(r);
   },
-  /* 새 속성 14가지 × 형태 넷 × 촉매 25가지(보통 불) 1,400발과 벽 350가지를 한 번씩 쏜다. 오류가 없고, 모두 맞히고, 끝나면 남는 것이 없다 */
+  /* 새 속성 22가지 × 형태 넷 × 촉매 25가지(보통 불) 2,200발과 벽 550가지를 한 번씩 쏜다. 오류가 없고, 모두 맞히고, 끝나면 남는 것이 없다 */
   async cast(url, browser) {
-    const all = W.all().filter((r: any) => NEW.includes(r.prop) && (!r.path || W.FIRST.includes(r.path)) && (!r.end || W.FIRST.includes(r.end))); assert.equal(NEW.length, 14); assert.equal(all.length, 1750); const miss: string[] = [];
+    const all = W.all().filter((r: any) => NEW.includes(r.prop) && (!r.path || W.FIRST.includes(r.path)) && (!r.end || W.FIRST.includes(r.end))); assert.equal(NEW.length, 22); assert.equal(all.length, 2750); const miss: string[] = [];
     await Promise.all([0, 1, 2, 3].map(async w => {
       const p = await B.open(browser, url, { vp: { width: 320, height: 180 } }), mine = all.filter((_: any, i: number) => i % 4 === w); await range(p);
       const first = await p.evaluate(() => { clearSpells(); standDummies(); __T.frames(120); return scene.children.length; });
@@ -51,7 +56,7 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
         return bad.length ? [[r.prop, r.form, r.path, r.end, ...bad].join(' ')] : []; }), mine.slice(i, i + 20)));
       const left = await p.evaluate(() => { clearSpells(); standDummies(); __T.frames(120); return scene.children.length; }); await clean(p); assert.equal(left, first, '장면에 남은 것이 쌓인다'); await p.close();
     }));
-    assert.deepEqual(miss, []); return 'cast: 새 속성 1,750가지(벽 350 포함) 오류 없음';
+    assert.deepEqual(miss, []); return 'cast: 새 속성 2,750가지(벽 550 포함) 오류 없음';
   },
 };
 const only = process.argv[2], s = await B.serve(), b = await B.launch();

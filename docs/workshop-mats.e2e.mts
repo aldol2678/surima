@@ -72,7 +72,7 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
   async cast(url, browser) {
     const withNew = W.all().filter((r: any) => OLD7.includes(r.prop) && (NEW.includes(r.path) || NEW.includes(r.end)));
     const secrets = Object.keys(W.PROPS).flatMap(prop => Object.keys(W.FORMS).flatMap(form => SECRETS3.map(k => { const S = W.SECRETS[k]; return W.recipe(prop, form, S.path, S.end, null, '', S.heat); })));
-    const all = [...withNew, ...secrets]; assert.equal(withNew.length, 7 * 5 * 56); assert.equal(secrets.length, 21 * 5 * 3);
+    const all = [...withNew, ...secrets]; assert.equal(withNew.length, 7 * 5 * 56); assert.equal(secrets.length, 29 * 5 * 3);
     const N = 4, miss: string[] = [];
     await Promise.all(Array.from({ length: N }, async (_, w) => {
       const p = await B.open(browser, url, { vp: { width: 320, height: 200 } }); await range(p); const mine = all.filter((_: any, i: number) => i % N === w);

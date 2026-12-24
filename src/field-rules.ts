@@ -234,7 +234,10 @@ const FieldRules = (() => {
   const REACT = { fire: { burn: 2.4 }, water: { wet: 3 }, wind: { daze: 0.25 }, earth: { daze: 0.7 }, steam: { blind: 1.8 }, storm: { burn: 1.4, daze: 0.25 }, lava: { burn: 3.6 },
     /* 새 속성(F4): 번개는 멈칫, 식물은 발이 묶여 비틀, 구름은 적시고 가리고, 빛은 눈부시고, 거품은 적시고, 소리는 공격 준비를 끊고(0.5초 넘는 비틀거림), 자력은 끌려와 멈칫 */
     lightning: { daze: 0.4 }, plant: { daze: 0.5 }, cloud: { wet: 3, blind: 1.2 }, light: { blind: 1.5 }, bubble: { wet: 2 }, sound: { daze: 0.9 }, magnet: { daze: 0.3 },
-    'dense-fire': { burn: 3.4 }, 'dense-water': { wet: 4 }, 'dense-wind': { daze: 0.35 }, 'dense-earth': { daze: 0.9 }, 'dense-lightning': { daze: 0.6 }, 'wind-earth': { daze: 0.7 }, 'earth-wind': { daze: 0.7 } } as Record<string, { burn?: number, wet?: number, daze?: number, blind?: number }>;
+    'dense-fire': { burn: 3.4 }, 'dense-water': { wet: 4 }, 'dense-wind': { daze: 0.35 }, 'dense-earth': { daze: 0.9 }, 'dense-lightning': { daze: 0.6 }, 'wind-earth': { daze: 0.7 }, 'earth-wind': { daze: 0.7 },
+    /* 얼음(F5): 맞으면 느려지고(chill), 느려진 채 다시 맞거나 젖어 있으면 언다 */
+    ice: { chill: 3 }, 'dense-ice': { chill: 4 }, 'water-ice': { wet: 2, chill: 3 }, 'ice-water': { wet: 2, chill: 3 }, 'wind-ice': { chill: 3, daze: 0.25 }, 'ice-wind': { chill: 3, daze: 0.25 }, 'lightning-ice': { chill: 3, daze: 0.4 }, 'ice-lightning': { chill: 3, daze: 0.4 } } as Record<string, { burn?: number, wet?: number, daze?: number, blind?: number, chill?: number }>;
+  const NIP = 0.5; // 얼음에 처음 맞고 이만큼(초) 지나야 다시 맞았을 때 언다. 회오리처럼 잇달아 맞는 것이 단번에 얼리지 않게 한다
   const BURN = 5, WET = 0.55;
 
   function createField() {
@@ -327,11 +330,15 @@ const FieldRules = (() => {
     // 보는 쪽으로 l m 뛸 때, 자기 자리에서 leash 안에 내려앉도록 줄인 길이
     function within(f, l) { const r = KINDS[f.kind].leash, x = f.x - f.hx, z = f.z - f.hz, on = x * Math.sin(f.face) + z * Math.cos(f.face); return Math.min(l, Math.max(0, Math.sqrt(Math.max(0, on * on - x * x - z * z + r * r)) - on)); }
 
+    // 언다. 녹은 뒤 얼마 동안은 다시 얼지 않는다. 우두머리는 느려지기만 한다
+    function freeze(f) { const C = W.cold; f.wet = 0; f.thaw = C.freeze + C.thaw; f.chill = C.freeze + C.chill.t; if (dazed(f, C.freeze)) f.frozen = C.freeze; say('freeze', { foe: f, whole: f.frozen > 0 }); }
+    // 추위가 풀린다. nip: 얼마 동안 느려져 있었는가
+    function thaws(f, dt) { f.nip = f.chill > 0 ? (f.nip || 0) + dt : 0; f.frozen = Math.max(0, (f.frozen || 0) - dt); f.thaw = Math.max(0, (f.thaw || 0) - dt); f.chill = Math.max(0, (f.chill || 0) - dt); }
     // 날씨가 적에게 하는 일. 체력은 줄이지 않는다: 가뭄의 들불은 주인공이 낸 불이 옮겨붙은 것이고, 젖은 적은 한파에 얼고, 가벼운 적은 바람에 밀린다
     function weather(f, air: Weather, dt) {
-      f.frozen = Math.max(0, (f.frozen || 0) - dt); f.thaw = Math.max(0, (f.thaw || 0) - dt); f.chill = Math.max(0, (f.chill || 0) - dt); const r = KINDS[f.kind].radius;
+      const r = KINDS[f.kind].radius;
       if (air.flames.length && air.ablaze(f.x, f.z, r)) { f.burn = Math.max(f.burn, W.fire.burn); f.wet = 0; }
-      if (f.wet > 0 && !f.thaw && air.frost() > 0.5) { const C = W.cold; f.wet = 0; f.thaw = C.freeze + C.thaw; f.chill = C.freeze + C.chill.t; if (dazed(f, C.freeze)) f.frozen = C.freeze; say('freeze', { foe: f, whole: f.frozen > 0 }); }
+      if (f.wet > 0 && !f.thaw && air.frost() > 0.5) freeze(f);
       const p = W.gale.push[f.kind], g = p && awake(f) && f.act !== 'back' && f.act !== 'leap' ? air.gust() : 0; if (g > 0) shift(f, air.wind.x * p * g * dt, air.wind.z * p * g * dt);
     }
     // 내달리다 얼음을 밟으면 미끄러져 넘어진다
@@ -340,7 +347,7 @@ const FieldRules = (() => {
     /* --- 판단. 본편 규칙이 적마다 매 프레임 부른다 --- */
     function mind(f, dt) {
       const k = KINDS[f.kind], m = sense.of(f) as Mind, d = toMe(f), away = Math.hypot(f.x - f.hx, f.z - f.hz); f.vx = f.vz = 0;
-      const air = sky(); if (air) weather(f, air, dt); const rain = !!field.io.rain && field.io.rain(f.x, f.z); if (rain) f.wet = Math.max(f.wet, 0.4); f.sunk = Math.max(0, (f.sunk || 0) - dt);
+      thaws(f, dt); const air = sky(); if (air) weather(f, air, dt); const rain = !!field.io.rain && field.io.rain(f.x, f.z); if (rain) f.wet = Math.max(f.wet, 0.4); f.sunk = Math.max(0, (f.sunk || 0) - dt);
       if (f.burn > 0) { f.burn -= rain ? dt / RAIN.burn : air ? dt / air.rate('burn') : dt; f.tick = (f.tick || 0) + dt; if (f.tick > 0.5) { f.tick = 0; run.wound(f, BURN * 0.5, 'burn', 0, 0, 0); if (f.dead) return; } }
       f.wet = Math.max(0, f.wet - (rain ? dt / RAIN.wet : air ? dt / air.rate('wet') : dt)); f.blind = Math.max(0, f.blind - dt);
       if (f.daze > 0 && f.act !== 'stun') { f.daze -= dt; f.t -= dt; return; }
@@ -508,9 +515,10 @@ const FieldRules = (() => {
     // 적이 맞았다. prop: 마법의 성질 (깔림·불길이면 없음)
     function struck(f, prop) {
       const calm = !awake(f); sense.hit(f, me); listen(); if (calm && f.act === 'notice') f.t = KINDS[f.kind].notice * 0.5;
-      const r = REACT[prop]; if (!r) return;
+      const r = REACT[prop]; if (!r) return; const cold = r.chill && !f.thaw && (f.wet > 0 || f.nip > NIP);
       if (r.burn) { f.burn = Math.max(f.burn, r.burn); f.wet = 0; if (f.frozen > 0) f.frozen = f.daze = 0; } if (r.wet) { f.wet = r.wet; f.burn = 0; } if (r.blind) f.blind = r.blind;
       if (r.daze && KINDS[f.kind].firm !== 0) { f.daze = Math.max(f.daze, r.daze); if (f.act === 'windup' && r.daze > 0.5) { turn(f, 'rest'); sense.cancel(f.swing); } }
+      if (cold) freeze(f); else if (r.chill) f.chill = Math.max(f.chill || 0, r.chill);
     }
     // 비틀거리게 한다. s초 동안 아무것도 하지 못한다. 우두머리는 버틴다
     function dazed(f, s) { if (f.dead || KINDS[f.kind].firm === 0 || f.act === 'stun') return false; f.daze = Math.max(f.daze, s); if (f.act !== 'idle' && f.act !== 'back' && f.act !== 'notice') { turn(f, 'rest'); sense.cancel(f.swing); } return true; }

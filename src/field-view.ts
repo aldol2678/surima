@@ -327,13 +327,15 @@ const FieldView = (() => {
   view.weak = (f, prop?: string) => (f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1) * (rain && prop ? rain.power(WorkshopRules.PROPS[prop].els, f.x, f.z) : 1); // 어질어질한 우두머리는 더, 비 맞는 적은 불에 덜 다친다
   let doused = false; // 비 속에서는 불이 약하다는 말을 했는가
   // 원소마다 맞은 자리에서 튀는 것이 다르다
+  const REACT_ICE = (prop) => WorkshopRules.PROPS[prop].els.includes('ice');
   function reactFx(f, prop) {
     const k = KIND[f.kind], x = f.x, y = f.y + k.height * 0.55, z = f.z, c = pal[prop], n = some(12);
     if (rain && rain.power(WorkshopRules.PROPS[prop].els, x, z) < 1) { // 비에 식는다: 김이 오르고 치익 한다
       for (let i = 0; i < some(6); i++) shard(x + fr(-0.5, 0.5), y + fr(0, 0.5), z + fr(-0.5, 0.5), fr(-0.5, 0.5), fr(1.2, 2.6), fr(-0.5, 0.5), 0.8, fr(0.14, 0.28), [0.86, 0.90, 0.94], [0.62, 0.68, 0.74], { g: 1, d: 1.5 });
       hiss(5200, 1700, 0.32, 0.16, { at: f }); if (!doused) { doused = true; tell(rain.raining(x, z) ? '비를 맞으면 불의 힘이 약해진다' : '가뭄에는 물의 힘이 약해진다', 2.4); }
     }
-    if (prop === 'earth') { chips(x, y, z, 9, 4); for (let i = 0; i < n; i++) shard(x, y, z, fr(-2, 2), fr(2, 5), fr(-2, 2), 0.6, fr(0.08, 0.18), [1, 0.88, 0.4], c[1], { g: -12 }); }
+    if (REACT_ICE(prop)) for (let i = 0; i < n; i++) { const a = RND() * TAU, v = fr(1.5, 4); shard(x, y, z, Math.sin(a) * v, fr(1, 3.5), Math.cos(a) * v, 0.55, fr(0.06, 0.17), [0.94, 1, 1], c[1], { g: -11 }); }
+    else if (prop === 'earth') { chips(x, y, z, 9, 4); for (let i = 0; i < n; i++) shard(x, y, z, fr(-2, 2), fr(2, 5), fr(-2, 2), 0.6, fr(0.08, 0.18), [1, 0.88, 0.4], c[1], { g: -12 }); }
     else if (prop === 'wind') for (let i = 0; i < n; i++) { const a = i / n * TAU; shard(x + Math.sin(a) * k.radius, y + fr(-0.4, 0.4), z + Math.cos(a) * k.radius, 0, fr(0.4, 1.8), 0, 0.5, fr(0.05, 0.12), c[0], c[2], { g: 0, sw: 13, d: 2.4, cx: x, cz: z }); }
     else if (prop === 'water') for (let i = 0; i < n * 1.5; i++) { const a = RND() * TAU, v = fr(2, 5); shard(x, y, z, Math.sin(a) * v, fr(1, 4.5), Math.cos(a) * v, 0.6, fr(0.05, 0.14), c[0], c[1], { g: -15 }); }
     else for (let i = 0; i < n; i++) shard(x + fr(-0.4, 0.4), y, z + fr(-0.4, 0.4), fr(-1, 1), fr(1.5, 4), fr(-1, 1), 0.6, fr(0.07, 0.18), c[0], c[2], { g: 1.5, d: 1 });
@@ -452,7 +454,7 @@ const FieldView = (() => {
     else if (e.type === 'hurt') { HV.hit(); hurtT = 0.85; if (feel().shake) shake = Math.max(shake, 0.24); buzz(35); tone(150, 60, 0.18, 0.45); hiss(900, 200, 0.14, 0.32); }
     else if (e.type === 'down') { HV.fell(); hurtT = 1; charging = false; charge = 0; cleaveCancel(); praise = 0; held = null; say(e.who + '에게 쓰러졌다 · 주운 것은 남는다', 2.2); tone(110, 36, 1.3, 0.55); }
     else if (e.type === 'wake') { HV.rise(); toStart(); fade(ui.dark, 0.6); tell('마을에서 다시 일어났다', 2.6); bell(523, 0.09, 0); bell(784, 0.09, 0.14); }
-    else if (e.type === 'freeze') { set.air.freeze(f, KIND[f.kind].radius, KIND[f.kind].height, e.whole); once('freeze', '한파에는 젖은 적이 얼어붙는다'); }
+    else if (e.type === 'freeze') { set.air.freeze(f, KIND[f.kind].radius, KIND[f.kind].height, e.whole); once('freeze', air.sky === 'cold' ? '한파에는 젖은 적이 얼어붙는다' : '젖었거나 느려진 적은 얼음에 얼어붙는다'); }
     else if (e.type === 'slip') { set.air.slip(f); once('slip', '내달리던 적이 얼음에 미끄러졌다'); }
     else if (e.type === 'home') { if (air.home()) WeatherView.save(air.day); if (field.time > 2) { banner('돌아왔다', '마을', 1.5); bell(392, 0.06, 0); bell(587, 0.06, 0.16); } }
     else if (e.type === 'out') { if (field.time > 30) banner('다시 들판으로', PLACE.name + skyName(), 1.8); bell(440, 0.05, 0); bell(659, 0.05, 0.2); bell(880, 0.04, 0.42); }

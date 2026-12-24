@@ -48,7 +48,8 @@ const HUD = (() => {
   }
   // 색 대신 글자: 속성의 첫 글자를 단추 아래에 적는다
   const WORD = { fire: '불', water: '물', wind: '바', earth: '흙', steam: '증', storm: '폭', lava: '용', lightning: '번', plant: '식', cloud: '구', light: '빛', bubble: '거', sound: '소', magnet: '자',
-    'dense-fire': '불', 'dense-water': '물', 'dense-wind': '바', 'dense-earth': '흙', 'dense-lightning': '번', 'wind-earth': '바', 'earth-wind': '흙' };
+    'dense-fire': '불', 'dense-water': '물', 'dense-wind': '바', 'dense-earth': '흙', 'dense-lightning': '번', 'wind-earth': '바', 'earth-wind': '흙',
+    ice: '얼', 'dense-ice': '얼', 'water-ice': '물', 'ice-water': '얼', 'wind-ice': '바', 'ice-wind': '얼', 'lightning-ice': '번', 'ice-lightning': '얼' };
   function letter(x, t, W) { const n = W > 46 ? 13 : 11, y = W - PAD - (W > 46 ? 6 : 4); x.font = '900 ' + n + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = '#150a05'; x.strokeText(t, W / 2, y); x.fillStyle = '#fff'; x.fillText(t, W / 2, y); }
   /* 바탕 위에 지금의 상태를 얹는다. need: 마력이 찬 만큼(0~1), rest: 남은 재사용 시간(0~1), ring: 테의 게이지(0~1) */
   function draw(b, s) {
