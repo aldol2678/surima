@@ -5,6 +5,7 @@ import { distance, efficiency, rank, ratio } from './select.mjs'
 import { analyzePhase, bootstrap, draws, interval, pairedResults, quantile, summarize } from './statistics.mjs'
 import { scenes, strategies } from './plan.mjs'
 import { schedule } from './protocol.mjs'
+import { inputContrasts } from './analyze.mjs'
 
 test('selection excludes P00 and earlier picks, uses time, changed keys and then ID', () => {
   const item = (id, terrain, mixed, terrainTime, mixedTime, changes, vsFire) =>
@@ -106,4 +107,27 @@ test('paired savings condition on two wins, preserve one-sided wins and reject i
   assert.throws(() => pairedResults([left[0]], [right[0]]))
   assert.throws(() => pairedResults([left[0]], [{ ...right[4], initialSha256: 'other' }]))
   assert.throws(() => pairedResults([left[0], left[0]], [right[4], right[3]]))
+})
+
+test('a cost-only change preserves input and combat equality, a changed aim does not', () => {
+  const rows = []
+  for (const strategy of strategies) for (const preset of ['P00', 'P03']) {
+    const id = ['search', preset, 'standard6', 1, strategy].join('/')
+    const mana = preset === 'P00' ? 12 : 8
+    rows.push({ ...sample(1, 'win', 8), id, phase: 'search', preset, strategy, mana,
+      scene: 'standard6', initialSha256: 'same' })
+  }
+  const pair = [['P00', 'P03']]
+  const read = r => ({ inputs: [{ action: 'stone', cost: r.mana, tick: 0, x: 1 }], damage: [{ loss: 12 }] })
+  const [same] = inputContrasts(rows, pair, read)
+  assert.deepEqual([same.sameInput, same.sameEffects, same.sameResult, same.manaBefore, same.manaAfter],
+    [1, 1, 1, 12, 8])
+  const [changed] = inputContrasts(rows, pair, r => {
+    const trace = read(r)
+    if (r.preset === 'P03') ++trace.inputs[0].x
+    return trace
+  })
+  assert.equal(changed.sameInput, 0)
+  rows[1].initialSha256 = 'different'
+  assert.throws(() => inputContrasts(rows, pair, read))
 })

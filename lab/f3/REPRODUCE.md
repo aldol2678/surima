@@ -60,7 +60,7 @@ node lock.mjs
 node audit.mjs
 node analyze.mjs
 node tables.mjs
-for f in lock.json selection.json audit.json review.json groups.csv controls.csv chain-pairs.csv TABLES.md
+for f in lock.json selection.json audit.json review.json groups.csv controls.csv chain-pairs.csv contrasts.csv TABLES.md
 do
   cmp "$F3_OUT/$f" "results/$f"
 done

@@ -1,9 +1,10 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 import { hash, jsonl, presets } from './base.mjs'
 import { scenes, strategies } from './plan.mjs'
-import { atomic, file, json, save, verifiedLock } from './protocol.mjs'
+import { atomic, file, json, readDetail, save, verifiedLock } from './protocol.mjs'
 import { analyzePhase, bootstrap, summarize } from './statistics.mjs'
 import { divide, sum } from './select.mjs'
 
@@ -85,6 +86,33 @@ function controlReport(rows) {
   return output
 }
 
+// Supplementary diagnosis. Did a new price change the decisions themselves,
+// or the mana bill for the same actions? Never used by the selector.
+export function inputContrasts(rows, pairs, readTrace = r => readDetail(r.id).trace) {
+  const output = []
+  const phase = rows[0].phase
+  const index = new Map(rows.map(r => [r.id, r]))
+  const withoutCost = t => t.inputs.map(({ cost, ...rest }) => rest)
+  for (const [from, to] of pairs) for (const strategy of strategies) {
+    const base = rows.filter(r => r.scene === 'standard6' && r.preset === from && r.strategy === strategy)
+    assert(base.length)
+    const target = base.map(a => index.get([phase, to, a.scene, a.seed, strategy].join('/')))
+    let sameInput = 0, sameEffects = 0, sameResult = 0
+    for (const [i, a] of base.entries()) {
+      const b = target[i]
+      assert.equal(a.initialSha256, b.initialSha256)
+      const x = readTrace(a), y = readTrace(b)
+      if (isDeepStrictEqual(withoutCost(x), withoutCost(y))) ++sameInput
+      if (['events', 'damage', 'heals', 'hero', 'falls', 'shots'].every(k => isDeepStrictEqual(x[k], y[k]))) ++sameEffects
+      if (['outcome', 'ticks', 'hp', 'taken', 'effective', 'endHP'].every(k => isDeepStrictEqual(a[k], b[k]))) ++sameResult
+    }
+    output.push({ phase, from, to, strategy, n: base.length, sameInput, sameEffects, sameResult,
+      manaBefore: sum(base, r => r.mana), manaAfter: sum(target, r => r.mana),
+      winsBefore: base.filter(r => r.outcome === 'win').length, winsAfter: target.filter(r => r.outcome === 'win').length })
+  }
+  return output
+}
+
 export function experiment() {
   const lock = verifiedLock(), audit = json('audit.json'), alias = labels(lock.picks)
   const load = phase => {
@@ -100,7 +128,12 @@ export function experiment() {
     holdout: analyzePhase('holdout', holdout, Object.keys(alias)),
   }
   const chain = chainReport(load('chain')), control = controlReport(load('control'))
-  const data = { lock, bootstrap, alias, ...outcomes, control, chain }
+  const candidates = lock.picks.flatMap((p, i) => lock.picks.slice(i + 1).map(q => [p, q]))
+  const contrasts = [
+    ...inputContrasts(search, ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P10'].map(id => ['P00', id])),
+    ...inputContrasts(holdout, [...lock.picks.map(id => ['P00', id]), ...candidates]),
+  ]
+  const data = { lock, bootstrap, alias, ...outcomes, control, chain, contrasts }
   save('analysis.json', data)
   save('review.json', makeReview(outcomes.holdout))
   const rows = []
@@ -119,6 +152,7 @@ export function experiment() {
   saveCSV('groups', rows)
   saveCSV('controls', control.map(r => flatten(r)))
   saveCSV('chain-pairs', chain.diff)
+  saveCSV('contrasts', contrasts)
   const failures = [...search, ...holdout].filter(r => r.outcome !== 'win')
   if (failures.length) saveCSV('failures', failures.map(r => ({
     id: r.id, outcome: r.outcome, killer: r.killer, seconds: r.seconds, hp: r.hp, effective: r.effective,

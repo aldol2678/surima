@@ -89,6 +89,13 @@ export function tables(data, audit, selection, original) {
       })),
     '## 독립 검증의 네 장면',
     '전멸은 플레이어가 살아남은 성공이다. 사망과 시간 초과를 모두 실패로 센다. 첫 80은 소비가 80을 넘기 전까지 준 유효 피해의 평균이다. 80 이내 성공률의 분모는 전체 64판이다. 시간은 초 단위이며 실패 포함 평균에서 모든 실패에 150초를 썼다. 성공한 경기만 중앙값과 p90에 넣었다.')
+  caption('보조 분석 · 비용을 바꿨을 때 같은 행동을 했는가?',
+    '표준 무리에서 시드별로 짝지었다. 같은 입력은 차감액만 제외한 전체 판단 기록의 일치, 같은 사건은 전투 사건·피해·회복·전도·사격 내역의 일치다. 같은 결과는 판정, 종료 틱, 남은 적과 플레이어 체력, 받은 피해, 유효 피해의 일치다. 소비는 집계 전체의 합이다. 선정과 주 가설에는 사용하지 않았다. [네 전략 비교표](contrasts.csv)',
+    table(['단계', '설정', '전략', '쌍', '같은 입력', '같은 사건', '같은 결과', '소비 합계', '전멸 성공'],
+      data.contrasts.filter(c => c.strategy === 'terrain' || c.strategy === 'mixed').map(c => [
+        c.phase === 'search' ? '탐색' : '검증', c.from + ' → ' + c.to, names[c.strategy], c.n, c.sameInput,
+        c.sameEffects, c.sameResult, n(c.manaBefore) + ' → ' + n(c.manaAfter), c.winsBefore + ' → ' + c.winsAfter,
+      ])))
   for (const [scene, title] of Object.entries(labels)) {
     const everyone = Object.keys(names)
     write('### ' + title, table(['설정', '전략', '효율', '÷ 불탄 [95%]', '÷ 바위 [95%]', '원본 대비 %p [95%]', '첫 80', '80 이내 성공'],
