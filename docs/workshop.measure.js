@@ -1,6 +1,7 @@
 'use strict';
 /* 공방 마법 측정. 한쪽으로 쏠리는지를 실제 게임 코드로 잰다 (통과·실패를 정하는 시험은 workshop.e2e.js)
  *   node docs/workshop.measure.js scenes        다섯 장면 × 700 조합: 실제 마법 엔진과 적 규칙으로 다 쓰러뜨리는 시간 (물리·그리기 없음, 약 1분)
+ *   node docs/workshop.measure.js heats [시드 수]  같은 다섯 장면 × 2,044 조합(촉매의 불까지). 장면마다 빠른 10%에 불이 얼마나 드는지 센다 (docs/WORKSHOP_TWO.md의 쏠림 기준)
  *   node docs/workshop.measure.js runs [시드 수]  기본 28 조합(성질 7 × 형태 4)으로 3웨이브 침략을 끝까지. 봇이 그 마법 하나만 쓴다
  * OUT=파일 이름을 주면 결과를 JSON으로 남긴다. ONLY=fire-bolt,wind-erupt 처럼 주면 그 조합만 돌린다 */
 const os = require('node:os'), fs = require('node:fs'), B = require('./invasion.bot.js'), C = require('../workshop-rules.js');
@@ -49,7 +50,7 @@ const inPage = () => {
 };
 
 async function scenes(url, browser) {
-  const all = C.all(), names = [], rows = all.map(r => ({ r, t: {} })), bad = [];
+  const heats = what === 'heats', all = heats ? C.allHeats() : C.all(), TOP = Math.round(all.length / 10), names = [], rows = all.map(r => ({ r, t: {} })), bad = [];
   let next = 0; const SEEDS = +arg || 2;
   await Promise.all(Array.from({ length: WORKERS }, async () => {
     const p = await B.open(browser, url, { vp: { width: 320, height: 180 } }); await p.evaluate(inPage);
@@ -61,11 +62,11 @@ async function scenes(url, browser) {
     }
     if (p.logs.length) bad.push(...p.logs); await p.context().close();
   }));
-  console.log(`700 조합 × 장면 5 × 시드 ${SEEDS}. 오류 ${bad.length}건`); bad.slice(0, 5).forEach(b => console.log('  ' + b));
+  console.log(`${all.length} 조합 × 장면 5 × 시드 ${SEEDS}. 오류 ${bad.length}건`); bad.slice(0, 5).forEach(b => console.log('  ' + b));
   const best = {}, top = {};
-  console.log('\n장면            가장 빠른 조합                                  초   10위    중간값   상위 70개의 형태(탄/칼날/회오리/솟음)');
+  console.log('\n장면            가장 빠른 조합                                  초   10위    중간값   상위 ' + TOP + '개의 형태(탄/칼날/회오리/솟음)');
   for (const n of names) {
-    const o = [...rows].sort((a, b) => a.t[n] - b.t[n]); best[n] = o[0].t[n]; top[n] = o.slice(0, 70);
+    const o = [...rows].sort((a, b) => a.t[n] - b.t[n]); best[n] = o[0].t[n]; top[n] = o.slice(0, TOP);
     const f = group(top[n], q => q.r.form, () => 1);
     console.log(`${n.padEnd(10)}  ${label(o[0].r).padEnd(34)} ${best[n].toFixed(1).padStart(6)} ${o[9].t[n].toFixed(1).padStart(6)} ${med(o.map(q => q.t[n])).toFixed(1).padStart(8)}   ${Object.keys(C.FORMS).map(k => (f[k] || []).length).join(' / ')}`);
   }
@@ -76,6 +77,16 @@ async function scenes(url, browser) {
   for (const [t, k, list] of parts) for (const v of Object.keys(list)) {
     const mine = rows.filter(q => String(q.r[k]) === v), hits = names.reduce((a, n) => a + top[n].filter(q => String(q.r[k]) === v).length, 0);
     console.log(`  ${t} ${list[v].name.padEnd(5)} ${names.map(n => med(mine.map(q => q.t[n])).toFixed(1).padStart(6)).join('')}   ${hits}`);
+  }
+  if (heats) { // 불: 장면마다 빠른 10%에 든 수와 다섯 장면의 합. 기준은 어느 불도 45%를 넘지 않고, 다섯 장면 모두의 빠른 10%에 드는 조합이 없는 것
+    const H = ['low', 'mid', 'high'], of = (q) => q.r.heat || 'mid', sum = { low: 0, mid: 0, high: 0 }, cat = (q) => C.catOf(q.r) ? C.catKey(C.catOf(q.r)) : '없음', seen = new Set();
+    console.log('\n불: 빠른 10%에 든 수 (약 / 보통 / 센)');
+    for (const n of names) { const c = { low: 0, mid: 0, high: 0 }; for (const q of top[n]) { c[of(q)]++; sum[of(q)]++; seen.add(cat(q)); } console.log(`  ${n.padEnd(10)} ${H.map(h => c[h]).join(' / ')}`); }
+    const total = TOP * names.length, every = rows.filter(q => names.every(n => top[n].includes(q))), four = rows.filter(q => names.filter(n => top[n].includes(q)).length >= 4);
+    console.log(`  합 (모두 ${total})  ${H.map(h => sum[h]).join(' / ')}  →  ${H.map(h => Math.round(sum[h] / total * 100) + '%').join(' / ')}   (기준: 어느 불도 45% 이하)`);
+    console.log(`  다섯 장면 모두의 빠른 10%에 드는 조합 ${every.length}개 ${every.slice(0, 6).map(q => label(q.r)).join(', ')}. 네 장면 이상 ${four.length}개 ${four.slice(0, 6).map(q => label(q.r)).join(', ')}`);
+    console.log(`  빠른 10%에 한 번이라도 든 촉매 ${seen.size}가지 (없음까지 ${C.cats().length + 1}가지 가운데)`);
+    for (const id of Object.keys(C.SECRETS)) { const S = C.SECRETS[id]; console.log(`  비법 ${S.name}: 장면마다 빠른 10%에 든 수 ${names.map(n => top[n].filter(q => C.compile(q.r).secret === id).length).join(' / ')} (28가지 가운데)`); }
   }
   return { names, bad, rows: rows.map(q => [label(q.r), ...names.map(n => +q.t[n].toFixed(2))]) };
 }
