@@ -6,6 +6,42 @@ import { analyzePhase, bootstrap, draws, interval, pairedResults, quantile, summ
 import { scenes, strategies } from './plan.mjs'
 import { schedule } from './protocol.mjs'
 import { inputContrasts } from './analyze.mjs'
+import { costs } from './mixed.mjs'
+import { compareSeeds } from './explore.mjs'
+
+test('mixed pairs retain shot-only savings and separate the pairs that actually used both tactics', () => {
+  const row = (seed, mana, terrain, ticks = 60) => ({ seed, mana, ticks, taken: 10, outcome: 'win',
+    initialSha256: 'layout' + seed, traceSha256: 'trace' + mana, rain: 0, stone: terrain, push: 0, shot: 3 })
+  const mixed = [row(3, 20, 1, 120), row(1, 10, 0), row(2, 15, 1)]
+  const shoot = [row(1, 15, 0), row(2, 20, 0), row(3, 25, 0)]
+  const sample = [[0, 1, 2], [2, 2, 2], [1, 1, 0]]
+  const result = costs(mixed, shoot, sample)
+  assert.equal(result.n, 3)
+  assert.equal(result.shotOnly, 1)
+  assert.equal(result.usedBoth, 2)
+  assert.equal(result.saving, 2)
+  assert.equal(result.usedBothSaving, 1)
+  assert.equal(result.usedBothSavingSeeds, '2')
+  assert.equal(result.mana.low, -5)
+  assert.equal(result.mana.high, -5)
+  assert.equal(result.seconds.estimate, 1 / 3)
+  assert.equal(result.taken.estimate, 0)
+  assert.throws(() => costs(mixed, shoot.slice().fill(shoot[0]), sample))
+  assert.throws(() => costs(mixed, [{ ...shoot[0], outcome: 'death' }, ...shoot.slice(1)], sample))
+})
+
+test('the deployment picker requires four distinct strategies with the same start', () => {
+  const rows = [2, 1].flatMap(seed => strategies.map(strategy => ({
+    phase: 'search', preset: 'P01', scene: 'dense6', strategy, seed, initialSha256: seed,
+    rain: 0, stone: 1, push: 2, shot: 0,
+  })))
+  const games = compareSeeds(rows)['search/P01/dense6']
+  assert.deepEqual(games.map(g => g.seed), [1, 2])
+  assert.equal(games[0].terrain.terrain, 3)
+  assert.throws(() => compareSeeds(rows.slice(1)))
+  assert.throws(() => compareSeeds(rows.concat(rows[0])))
+  assert.throws(() => compareSeeds([{ ...rows[0], initialSha256: 1 }, ...rows.slice(1)]))
+})
 
 test('selection excludes P00 and earlier picks, uses time, changed keys and then ID', () => {
   const item = (id, terrain, mixed, terrainTime, mixedTime, changes, vsFire) =>
