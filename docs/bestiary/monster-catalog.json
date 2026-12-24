@@ -1,0 +1,3508 @@
+{
+  "schema_version": "0.6",
+  "project": "수리마",
+  "purpose": "기획용 생태 도감. 구현·배포·밸런스 확정 아님.",
+  "source": {
+    "current_runtime": "https://github.com/aldol2678/surima/blob/388d3007c7016a6cbc0b781331d87f70cf085492/src/field-rules.ts",
+    "plan": "https://github.com/aldol2678/surima/blob/88ae03c2db4530160aab87fc9c753b475a840541/docs/PLAN_DUNGEON.md"
+  },
+  "id_policy": {
+    "normal": "001-099",
+    "raid_boss": "201-299",
+    "stable": "번호 재사용 금지, 런타임 ID 별도 유지, 색변형/날씨 변종은 parent_id로 연결, 새 지역은 region으로 분류.",
+    "boss": "101-199 (보스 전체 예약, 지역/중간/던전/히든 세부 분류)"
+  },
+  "progression_proposal": [
+    {
+      "state": "unknown",
+      "unlocks": "번호, 미확인 실루엣"
+    },
+    {
+      "state": "seen",
+      "unlocks": "이름, 초상, 서식지"
+    },
+    {
+      "state": "defeated",
+      "unlocks": "관찰된 공격, 기본 드롭"
+    },
+    {
+      "state": "researched",
+      "unlocks": "직접 관찰한 반응, 파괴 공략, 추가 드롭"
+    }
+  ],
+  "implementation_notes": [
+    "수집률 분모는 출시된 몬스터만 포함",
+    "기획 후보는 제작 도감에만 표시",
+    "미발견 공략 스포일러 차단",
+    "도감 기록과 캐릭터 진행 저장 분리. 최초 조우·관찰, 격파, 실제 반응 연구 이벤트를 별개 처리. 중립 개체는 관찰·떨어진 재료로 연구하고 처치 강제하지 않는다.",
+    "기존 ID 유지, 색만 바뀐 변종을 별도 종으로 세지 않음",
+    "기존 개발판에는 48/64px 도감 초상 생성 함수 view.beastArt() 이미 존재. 신규 UI 구현 시 대체하지 말고 원본 생성 경로를 확장하고 분류/번호/연구 항목 보강.",
+    "골짜기의 013~015는 기존 마법/지형 중심 우선 후보. 016~021은 미래 지역 제안. 희귀종 등장 조건과 보상은 확정 전이며 구현되지 않음.",
+    "v0.5: 6개 지역 독립 제안 36종 추가. 시안 69종/기존 개발판 4종. 반복 계열(박쥐·나방·지네·갑각류)은 기능·서식처·실루엣을 차별화하고 제작 예산상 공통 리그 재사용 후보로 표시; 포지션/형태가 대체 가능할 경우 제작 승인 전 합치거나 선별. 별도 ID는 기획 단계에만 존재. 수치·재료·출몰 확률 미확정.",
+    "v0.6: 120종 설계 확정 범위. 90 일반·18 보스·12 레이드. 실제 게임 구현 또는 수치 확정이 아니다. 중립 조우 049/055 등은 처치 강제 없이 관찰로 도감 연구 가능. 속성 및 촉매 후보는 기존 승인된 41+3 체계의 실제 지원 여부와 별개이며, F5·F6에서 없는 효과는 차후 개발 또는 제작 제외로 처리."
+  ],
+  "sheets": {
+    "sheet-001-006": "수리마-몬스터-6종-시안.png",
+    "sheet-007-009": "수리마-던전-몬스터-007-009.png",
+    "sheet-101-103": "수리마-지역-보스-101-103.png",
+    "sheet-201-203": "수리마-레이드-보스-201-203.png",
+    "sheet-existing-010-012-104": "수리마-기존-몬스터-보스-원형도감.png",
+    "sheet-013-015": "수리마-골짜기-013-015.png",
+    "sheet-016-018": "수리마-암석지대-016-018.png",
+    "sheet-019-021": "수리마-한파지대-019-021.png",
+    "sheet-022-024": "수리마-강풍고지-022-024.png",
+    "sheet-105-107": "수리마-보스-105-107.png",
+    "sheet-204-206": "수리마-레이드-204-206.png",
+    "sheet-025-028-108-207": "수리마-들녘숲-025-028-108-207.png",
+    "sheet-029-032-109-208": "수리마-수몰유적-029-032-109-208.png",
+    "sheet-033-036-110-209": "수리마-협곡수정굴-033-036-110-209.png",
+    "sheet-037-040-111-210": "수리마-빙결동굴-037-040-111-210.png",
+    "sheet-041-044-112-211": "수리마-강풍고지-041-044-112-211.png",
+    "sheet-045-048-113-212": "수리마-화산생태-045-048-113-212.png",
+    "sheet-049-055-114": "수리마-들녘숲-049-055-114.png",
+    "sheet-056-062-115": "수리마-수몰유적-056-062-115.png",
+    "sheet-070-076-117": "수리마-빙하호수-070-076-117.png",
+    "sheet-077-083": "수리마-강풍고지-077-083.png",
+    "sheet-063-069-116": "수리마-건조협곡-063-069-116.png",
+    "sheet-084-090-118": "수리마-화산생태-084-090-118.png"
+  },
+  "entries": [
+    {
+      "id": "001",
+      "name": "물꼬리 도롱뇽",
+      "category": "normal",
+      "region": "비 젖은 골짜기",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물",
+      "behavior": "물길을 남기며 이동",
+      "counterplay": "얼음으로 경로 차단; 번개 연쇄",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-001-006",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "기동·지원",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "청록빛 긴 도롱뇽과 투명한 물꼬리·지느러미",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "002",
+      "name": "축대갑충",
+      "category": "normal",
+      "region": "비 젖은 골짜기",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙",
+      "behavior": "암석 껍질로 정면 방어",
+      "counterplay": "구덩이·지지대 붕괴로 전복; 측후면 타격",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-001-006",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "곤충",
+        "combat_role": "방어·지형",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "이끼 낀 다단 돌담 등갑과 호박빛 배",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "003",
+      "name": "갈대망령",
+      "category": "normal",
+      "region": "비 젖은 골짜기",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람",
+      "behavior": "갈대와 풀숲에 숨어 기습",
+      "counterplay": "물보라로 드러내기; 바람으로 갈대 눕히기",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-001-006",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "정령",
+        "combat_role": "기습",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "갈대 뭉치의 날카로운 잎과 어두운 얼굴",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "004",
+      "name": "흙굴두더지",
+      "category": "normal",
+      "region": "건조한 암석지대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙",
+      "behavior": "지하 이동과 지면 돌출",
+      "counterplay": "구덩이·진흙으로 이동 차단",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-001-006",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "매복·지형",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "둥근 흙덩이 몸과 두 개의 큰 삽 발톱",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "005",
+      "name": "비늘수집골렘",
+      "category": "normal",
+      "region": "건조한 암석지대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙",
+      "behavior": "잔해를 모아 갑옷 성장",
+      "counterplay": "잔해 밀어내기; 먼저 해체",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-001-006",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "골렘",
+        "combat_role": "방어·성장",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "돌·벽돌·목재 잔해를 두른 비대칭 골렘",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "006",
+      "name": "서리잠자리",
+      "category": "normal",
+      "region": "한파 지역 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음",
+      "behavior": "비행하며 냉기를 뿌림",
+      "counterplay": "바람으로 착륙 유도; 불로 냉기 제거",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-001-006",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "곤충",
+        "combat_role": "비행·방해",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "청백색 투명 날개 네 장과 얼음 마디 몸",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "007",
+      "name": "잔해투척꾼",
+      "category": "normal",
+      "region": "물 찬 저장고 (기획)",
+      "status": "planned_concept",
+      "runtime_key": null,
+      "affinity_design": "흙",
+      "behavior": "잔해를 주워 원거리 투척",
+      "counterplay": "바람칼; 잔해 치우기",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-007-009",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "정령",
+        "combat_role": "원거리·잔해",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "긴 팔다리의 점토 정령과 머리 위 큰 잔해",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "008",
+      "name": "기둥뜯개",
+      "category": "normal",
+      "region": "물 찬 저장고 (기획)",
+      "status": "planned_concept",
+      "runtime_key": null,
+      "affinity_design": "흙",
+      "behavior": "구조물 밑동을 뜯어 붕괴 유도",
+      "counterplay": "물보라로 떼어내기; 위험한 위치 피하기",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-007-009",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "구조 파괴",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "낮은 슬레이트 몸과 큰 돌턱, 기둥 받침 발톱",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "009",
+      "name": "숯불벌레",
+      "category": "normal",
+      "region": "타는 갱도 (기획)",
+      "status": "planned_concept",
+      "runtime_key": null,
+      "affinity_design": "불",
+      "behavior": "버팀목에 불을 번지게 함",
+      "counterplay": "물보라·소나기; 연소 확산 차단",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-007-009",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "곤충",
+        "combat_role": "연소·지형",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "불씨 코어를 두른 검붉은 가느다란 벌레",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "010",
+      "name": "덤불여우",
+      "category": "normal",
+      "region": "해 지는 들녘 / 골짜기 재사용",
+      "status": "implemented",
+      "runtime_key": "fox",
+      "affinity_design": null,
+      "behavior": "몸을 낮추고 도약",
+      "counterplay": "예고 보고 이동; 원거리 타격",
+      "reward": "기존 설정 유지",
+      "illustration": {
+        "sheet": "sheet-existing-010-012-104",
+        "slot": 1,
+        "provenance": "원본 field-land.ts 모델 파츠 및 field-view.ts RIG로 재렌더링; 조명과 카메라는 도감용."
+      },
+      "verified_stats": {
+        "hp": 45,
+        "speed_mps": 5.4
+      },
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "기동·근접",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "현재 개발판 출몰 설정 보존; 상세는 field-rules.ts 참조",
+      "silhouette": "주황빛 여우 몸·마른 덤불 등과 꼬리",
+      "gameplay_state": "development_verified",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "011",
+      "name": "뿔멧",
+      "category": "normal",
+      "region": "해 지는 들녘 / 골짜기 재사용",
+      "status": "implemented",
+      "runtime_key": "horn",
+      "affinity_design": null,
+      "behavior": "땅을 긁은 뒤 직선 돌진",
+      "counterplay": "나무·바위에 돌진 유도",
+      "reward": "기존 설정 유지",
+      "illustration": {
+        "sheet": "sheet-existing-010-012-104",
+        "slot": 2,
+        "provenance": "원본 field-land.ts 모델 파츠 및 field-view.ts RIG로 재렌더링; 조명과 카메라는 도감용."
+      },
+      "verified_stats": {
+        "hp": 130,
+        "speed_mps": 3.6
+      },
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "돌진·근접",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "현재 개발판 출몰 설정 보존; 상세는 field-rules.ts 참조",
+      "silhouette": "이끼 낀 바위 등·두 큰 곡선 뿔과 낮은 몸",
+      "gameplay_state": "development_verified",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "012",
+      "name": "떠돌이 홀씨",
+      "category": "normal",
+      "region": "해 지는 들녘 / 골짜기 재사용",
+      "status": "implemented",
+      "runtime_key": "spore",
+      "affinity_design": null,
+      "behavior": "거리 유지하며 포자 발사",
+      "counterplay": "포자 회피 후 접근",
+      "reward": "기존 설정 유지",
+      "illustration": {
+        "sheet": "sheet-existing-010-012-104",
+        "slot": 3,
+        "provenance": "원본 field-land.ts 모델 파츠 및 field-view.ts RIG로 재렌더링; 조명과 카메라는 도감용."
+      },
+      "verified_stats": {
+        "hp": 38,
+        "speed_mps": 3.2
+      },
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "마법생물",
+        "combat_role": "원거리",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "현재 개발판 출몰 설정 보존; 상세는 field-rules.ts 참조",
+      "silhouette": "빛나는 녹색 씨앗 코어·부채꼴 갓털과 뿌리",
+      "gameplay_state": "development_verified",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "013",
+      "name": "진흙달팽이",
+      "category": "normal",
+      "region": "비 젖은 골짜기",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·흙",
+      "behavior": "이동하며 진흙 흔적을 남김; 맞으면 껍질 안으로 숨음",
+      "counterplay": "흙벽으로 이동 차단; 건조·바람으로 길 정리; 노출 시 직접 공격",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-013-015",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "연체 마법생물",
+        "combat_role": "지형·감속",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "항상 (제안)",
+      "silhouette": "이끼 갈색 나선 등껍질과 짧은 눈자루",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "014",
+      "name": "여울왜가리",
+      "category": "normal",
+      "region": "비 젖은 골짜기",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·바람",
+      "behavior": "물가를 걷다가 예고 후 긴 부리로 찌름; 뒤로 뛰며 거리를 유지",
+      "counterplay": "찌르기 옆으로 회피; 진흙·얼음으로 발을 늦추기",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-013-015",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "조류",
+        "combat_role": "기동·찌르기",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "물가 (제안)",
+      "silhouette": "짙은 푸른 깃과 길고 좁은 황금 부리·장다리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "015",
+      "name": "빗등해파리",
+      "category": "normal",
+      "region": "비 젖은 골짜기",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물",
+      "behavior": "비 오는 날 물기를 모아 주변의 젖음 상태를 연장",
+      "counterplay": "바람으로 밀어 무리에서 분리; 얼음으로 부유 속도 감소",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-013-015",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "정령",
+        "combat_role": "부유·지원",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "비 오는 날, 낮은 출몰률 (제안)",
+      "silhouette": "투명 청록 물방울 갓, 황금 눈, 물방울 촉수",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "016",
+      "name": "자갈전갈",
+      "category": "normal",
+      "region": "건조한 암석지대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙",
+      "behavior": "모래에 몸을 숨기고 꼬리로 공격; 집게로 정면 보호",
+      "counterplay": "물로 모래를 적셔 위치 노출; 측후방 직접 공격",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-016-018",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "절지동물",
+        "combat_role": "매복·근접",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "건조한 모래·자갈 (제안)",
+      "silhouette": "적갈 돌갑옷·검은 대형 집게와 구리 가시 꼬리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "017",
+      "name": "흑요석도마뱀",
+      "category": "normal",
+      "region": "건조한 암석지대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·불",
+      "behavior": "바위 표면에 올라가 다른 각도에서 습격; 아래로 떨어지면 잠시 경직",
+      "counterplay": "바위 지지부 파괴 또는 바람으로 이탈; 착지 후 공격",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-016-018",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "파충류",
+        "combat_role": "지형·기동",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "암벽 (제안; 벽면 이동 구현 필요)",
+      "silhouette": "검은 유리 도마뱀·청록 광물 띠와 넓은 발판",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "018",
+      "name": "볕무리정령",
+      "category": "normal",
+      "region": "건조한 암석지대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "빛·불",
+      "behavior": "가뭄에 빛나는 허상을 하나 남겨 조준 교란, 본체는 지면 그림자 표시",
+      "counterplay": "물로 열기를 낮춰 허상 약화; 바람으로 거리를 유지해 확인",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-016-018",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "정령",
+        "combat_role": "기만·원거리",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "가뭄 (제안; 빛/허상 구현 필요)",
+      "silhouette": "호박색 빛 편이 도는 공중 고리와 두 눈",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "019",
+      "name": "눈발토끼",
+      "category": "normal",
+      "region": "한파 지역 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·바람",
+      "behavior": "눈 위를 짧게 뛰며 약한 냉기 흔적, 착지 직전 예고",
+      "counterplay": "흙턱으로 점프 경로 차단; 불로 미끄러운 통로를 정리",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-019-021",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "민첩·근접",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "적설 지역 (제안)",
+      "silhouette": "흰색 긴 귀·푸른 얼음 털과 넓은 눈발",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "020",
+      "name": "눈사태매머드",
+      "category": "normal",
+      "region": "한파 지역 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·흙",
+      "behavior": "눈이 쌓인 몸으로 전방 돌진, 큰 눈덩이 흔적을 남김",
+      "counterplay": "기둥·둑으로 돌진 유도; 불로 눈 갑옷 녹이기; 측면 공격",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-019-021",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "짐승",
+        "combat_role": "중량·구조 파괴",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "한파의 넓은 골짜기 (제안)",
+      "silhouette": "거대한 회청색 덥수룩 몸·눈덮인 등·상아",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "021",
+      "name": "달서리부엉이",
+      "category": "normal",
+      "region": "한파 지역 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·바람",
+      "behavior": "날개로 찬 바람을 일으키며 먼저 발견한 뒤 거리 유지, 바닥 그림자가 위치 단서",
+      "counterplay": "바람과 지형으로 착륙 유도; 불로 냉기 약화; 원거리 공격",
+      "reward": "미정",
+      "illustration": {
+        "sheet": "sheet-019-021",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "조류",
+        "combat_role": "비행·감지",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "한파, 고지대 (제안)",
+      "silhouette": "달무늬 흰부엉이·민청 눈과 펼친 날개",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "022",
+      "name": "풍차뿔산양",
+      "category": "normal",
+      "region": "강풍 고지 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람",
+      "behavior": "급경사와 강풍을 이용해 옆으로 도약, 뿔 돌진",
+      "counterplay": "바람의 방향 읽고 회피; 흙벽으로 착지 지점 제한",
+      "reward": "풍차뿔 조각: 밀치기 촉매 후보",
+      "illustration": {
+        "sheet": "sheet-022-024",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "기동·돌진",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "고지 바람길",
+      "silhouette": "회청 산양·커다란 나선 뿔과 높은 발판",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "023",
+      "name": "바람연가오리",
+      "category": "normal",
+      "region": "강풍 고지 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람",
+      "behavior": "강풍 방향을 타고 선회하면서 바람칼을 날림",
+      "counterplay": "역풍 위치에서 공격; 흙기둥 뒤 숨고 착지 예고 활용",
+      "reward": "바람막: 방향 전환 촉매 후보",
+      "illustration": {
+        "sheet": "sheet-022-024",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "마법생물",
+        "combat_role": "비행·원거리",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "고지 능선",
+      "silhouette": "넓은 각진 가오리 날개·두 갈래 긴 꼬리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "024",
+      "name": "벼락집소라게",
+      "category": "normal",
+      "region": "강풍 고지 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "번개·흙",
+      "behavior": "전기가 모이는 광석을 등에 짊어지고 방전 예고 후 전격",
+      "counterplay": "방전 거리 벗어나고 옆면 공략; 흙으로 경로 유도 후 직접 공격",
+      "reward": "전하갑편: 전기 저장 촉매 후보",
+      "illustration": {
+        "sheet": "sheet-022-024",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "갑각류",
+        "combat_role": "방어·전기",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "천둥/강풍 광맥",
+      "silhouette": "구리광맥이 박힌 파란 돌집과 비대칭 집게",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "025",
+      "name": "솔방울꼬리다람쥐",
+      "category": "normal",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·식물",
+      "behavior": "솔방울꼬리를 펼쳐 씨앗을 3방향으로 흩뿌리고 도주",
+      "counterplay": "투척 예고 뒤 측면 회피·접근; 흙벽으로 도주 경로 차단",
+      "reward": "솔방울 비늘(투사체 분산) (후보)",
+      "illustration": {
+        "sheet": "sheet-025-028-108-207",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "기동·투척",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "숲 가장자리 낮",
+      "silhouette": "넓은 솔방울 꼬리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "026",
+      "name": "나이테딱따구리",
+      "category": "normal",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·흙",
+      "behavior": "고목을 세 번 쪼아 예고 후 나무조각 투척",
+      "counterplay": "측면 이동; 나무 받침 약화 또는 바람으로 착지 유도",
+      "reward": "나무결 부리편(관통) (후보)",
+      "illustration": {
+        "sheet": "sheet-025-028-108-207",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "조류",
+        "combat_role": "원거리·기습",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "고목과 숲길",
+      "silhouette": "나무껍질 날개와 붉은 볏",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "027",
+      "name": "열매왕관박쥐",
+      "category": "normal",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·식물",
+      "behavior": "씨앗 껍질을 낙하시켜 소형 장애물 생성",
+      "counterplay": "낙하 그림자 피해 이동; 바람으로 착지 유도",
+      "reward": "익은 열매막(착탄 보호 껍질) (후보)",
+      "illustration": {
+        "sheet": "sheet-025-028-108-207",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "짐승",
+        "combat_role": "비행·교란",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "황혼 숲 동굴 입구",
+      "silhouette": "금빛 씨앗 가슴과 막날개",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "028",
+      "name": "잎날사마귀",
+      "category": "normal",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·식물",
+      "behavior": "웅크린 뒤 앞다리로 두 번 베고 긴 경직",
+      "counterplay": "풀숲을 바람으로 눕혀 탐지; 두 공격을 회피 후 후방",
+      "reward": "잎날 절편(베기 촉매) (후보)",
+      "illustration": {
+        "sheet": "sheet-025-028-108-207",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "곤충",
+        "combat_role": "매복·근접",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "깊은 풀숲",
+      "silhouette": "큰 연두색 잎칼날 앞다리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "029",
+      "name": "수렁망둑",
+      "category": "normal",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·흙",
+      "behavior": "짧게 도약해 진흙을 흩뿌림",
+      "counterplay": "착지 예상점에 흙턱; 측면 회피 후 직접 공격",
+      "reward": "진흙비늘(감속) (후보)",
+      "illustration": {
+        "sheet": "sheet-029-032-109-208",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "어류",
+        "combat_role": "기동·진흙",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "정체된 깊은 물 가장자리",
+      "silhouette": "넓은 입과 진흙색 지느러미",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "030",
+      "name": "잠류칠성장어",
+      "category": "normal",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물",
+      "behavior": "진흙·잔해를 흡입해 모은 뒤 방출",
+      "counterplay": "흙둑으로 흐름 분리; 바람/직접 충격으로 흡입 차단",
+      "reward": "흡류흡판(끌기) (후보)",
+      "illustration": {
+        "sheet": "sheet-029-032-109-208",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "어류",
+        "combat_role": "흡입·잔해",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "낮은 배수구",
+      "silhouette": "흡판 입과 긴 유연한 몸",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "031",
+      "name": "서판물나방",
+      "category": "normal",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·빛",
+      "behavior": "날개를 펼쳐 사선을 흐림",
+      "counterplay": "바람으로 날개 접기; 예고 뒤 측후방 공격",
+      "reward": "젖은서판가루(빛 촉매) (후보)",
+      "illustration": {
+        "sheet": "sheet-029-032-109-208",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "곤충",
+        "combat_role": "시야·교란",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "강우 직후 젖은 석판벽",
+      "silhouette": "석판 무늬 날개",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "032",
+      "name": "부레꽃포식초",
+      "category": "normal",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·식물",
+      "behavior": "부레가 부풀면 주변을 오므려 포획",
+      "counterplay": "외곽 줄기 절단; 바위/물보라로 부레를 밀고 우회",
+      "reward": "부레꽃섬유(붙잡기) (후보)",
+      "illustration": {
+        "sheet": "sheet-029-032-109-208",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "식물",
+        "combat_role": "매복·구속",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "부유 뿌리 군락",
+      "silhouette": "팽창한 부레와 포식꽃",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "033",
+      "name": "백염부채새",
+      "category": "normal",
+      "region": "협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·소금",
+      "behavior": "꼬리 부채로 정면 방어, 흰 소금 먼지 띠 생성",
+      "counterplay": "물로 먼지 제거; 후측면 회복 틈 공격",
+      "reward": "백염깃(건조 흔적) (후보)",
+      "illustration": {
+        "sheet": "sheet-033-036-110-209",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "조류",
+        "combat_role": "방어·먼지",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "건조 협곡의 소금바닥",
+      "silhouette": "흰 부채꼬리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "034",
+      "name": "금맥박쥐",
+      "category": "normal",
+      "region": "협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "소리·금속",
+      "behavior": "마법음과 잔해 진동 감지, 음파 표식 후 돌진",
+      "counterplay": "천천히 이동해 진동 최소화; 음파 예고에서 측면 회피",
+      "reward": "금맥막(소리 탐지) (후보)",
+      "illustration": {
+        "sheet": "sheet-033-036-110-209",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "짐승",
+        "combat_role": "감지·돌진",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "수정굴 천장 광맥",
+      "silhouette": "금빛 광맥 새긴 접힌 날개",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "035",
+      "name": "메아리조개",
+      "category": "normal",
+      "region": "협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "수정·소리",
+      "behavior": "열린 껍질에서 울림 충격, 닫힐 때 정면 저항",
+      "counterplay": "열림 예고 기다려 공격; 엄폐 또는 수정 지지부 파괴",
+      "reward": "메아리진주(지연 재발동) (후보)",
+      "illustration": {
+        "sheet": "sheet-033-036-110-209",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "마법연체생물",
+        "combat_role": "방어·공명",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "수직 벽과 광맥",
+      "silhouette": "보라 수정껍질과 청록 진주",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "036",
+      "name": "가시혹낙타",
+      "category": "normal",
+      "region": "협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "식물·흙",
+      "behavior": "혹의 가시를 전방에 털고 쉬기",
+      "counterplay": "돌기둥·흙둑 뒤 엄폐; 측면 접근 후 가시 발사 직후 공격",
+      "reward": "가시혹섬유(지속 방어) (후보)",
+      "illustration": {
+        "sheet": "sheet-033-036-110-209",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "방어·투사체",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "건조 협곡 오아시스",
+      "silhouette": "선인장 혹 두 개",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "037",
+      "name": "서리종박쥐",
+      "category": "normal",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·바람",
+      "behavior": "초음파 예고 뒤 활공하며 고드름 낙하 유도",
+      "counterplay": "바람 역류; 고드름 먼저 제거",
+      "reward": "서리막편(투사체 분산) (후보)",
+      "illustration": {
+        "sheet": "sheet-037-040-111-210",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "비행·낙하",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "얼음 동굴 천장",
+      "silhouette": "종 모양 얼음 날개",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "038",
+      "name": "얼음나선옆새우",
+      "category": "normal",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·물",
+      "behavior": "나선턱으로 얼음판 파내고 도주",
+      "counterplay": "불로 얼음턱 무르게; 흙 쌓아 퇴로 차단",
+      "reward": "나선갑편(관통) (후보)",
+      "illustration": {
+        "sheet": "sheet-037-040-111-210",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "갑각류",
+        "combat_role": "파임·기동",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "얼음 아래 균열",
+      "silhouette": "나선턱과 갑각",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "039",
+      "name": "유리지느러미빙어",
+      "category": "normal",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·얼음",
+      "behavior": "얇은 얼음 틈 사이 이동과 지느러미 물결",
+      "counterplay": "흙둑으로 경로 유도; 불로 국소 길 내고 직접 공격",
+      "reward": "유리핀(수면 마법 폭) (후보)",
+      "illustration": {
+        "sheet": "sheet-037-040-111-210",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "어류",
+        "combat_role": "경로·물결",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "호수 얼음집",
+      "silhouette": "투명 지느러미",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "040",
+      "name": "서리침사마귀",
+      "category": "normal",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음",
+      "behavior": "얼음침으로 지지부 훼손 후 낙하 공격",
+      "counterplay": "바람 밀치기; 기둥 뒤 유인 및 측후면",
+      "reward": "서리침(냉기 잔류) (후보)",
+      "illustration": {
+        "sheet": "sheet-037-040-111-210",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "곤충",
+        "combat_role": "지지부·낙하",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "고드름 동굴 벽",
+      "silhouette": "가늘고 날카로운 얼음침",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "041",
+      "name": "바람실거미",
+      "category": "normal",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람",
+      "behavior": "실 돛으로 단거리 활공하고 발목 실 감기",
+      "counterplay": "물을 묻혀 실 돛 효율 낮추기; 흙 장벽으로 비행 경로 차단",
+      "reward": "풍절 실(부유·흡착) (후보)",
+      "illustration": {
+        "sheet": "sheet-041-044-112-211",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "절지동물",
+        "combat_role": "비행·구속",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "풍절 절벽, 강풍",
+      "silhouette": "가늘고 긴 다리와 삼각 실 돛",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "042",
+      "name": "풍혈문어",
+      "category": "normal",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람",
+      "behavior": "공기주머니를 부풀려 방향성 돌풍과 잔해 밀기",
+      "counterplay": "측방회피; 흙 차폐 또는 반대 바람",
+      "reward": "풍혈막(밀치기) (후보)",
+      "illustration": {
+        "sheet": "sheet-041-044-112-211",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "정령",
+        "combat_role": "밀치기·잔해",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "풍혈 입구",
+      "silhouette": "송풍구 머리와 공기 링 촉수",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "043",
+      "name": "동뢰지네",
+      "category": "normal",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "번개·흙",
+      "behavior": "구리 판을 따라 전류 이동 후 끝마디 과충전",
+      "counterplay": "흙장벽으로 전기 경로 끊기; 충전 마디 노출 측방 공격",
+      "reward": "동뢰편(방전 전달) (후보)",
+      "illustration": {
+        "sheet": "sheet-041-044-112-211",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "절지동물",
+        "combat_role": "방전·전달",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "구리 광맥",
+      "silhouette": "낮고 긴 구리 마디",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "044",
+      "name": "별먼지박쥐",
+      "category": "normal",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·빛",
+      "behavior": "음향 표식과 잔광으로 위치를 남기며 급강하",
+      "counterplay": "잔광 보고 옆으로 회피 후 착지 공격; 방향 바람으로 교란",
+      "reward": "성진막(잔광 표식) (후보)",
+      "illustration": {
+        "sheet": "sheet-041-044-112-211",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "짐승",
+        "combat_role": "추적·급강하",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "바람이 잦은 밤 천문대 벽감",
+      "silhouette": "은빛 점박이 날개",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "045",
+      "name": "재망토나방",
+      "category": "normal",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·불",
+      "behavior": "재막으로 시야를 줄인 뒤 수평 급강하",
+      "counterplay": "바람으로 재막 걷기; 흙벽으로 접근 차단 후 타격",
+      "reward": "재비늘가루(시야 교란) (후보)",
+      "illustration": {
+        "sheet": "sheet-045-048-113-212",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "절지동물",
+        "combat_role": "시야·급강하",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "숯나무 수관",
+      "silhouette": "숯색 몸과 재색 날개",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "046",
+      "name": "가마돌갑",
+      "category": "normal",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·불",
+      "behavior": "뜨거운 등갑을 말아 굴러 구조물 충돌, 정지 시 약점 노출",
+      "counterplay": "물/얼음으로 식혀 굴림 억제; 둑·기둥으로 막고 측면 공격",
+      "reward": "냉각등갑편(잔해 내구) (후보)",
+      "illustration": {
+        "sheet": "sheet-045-048-113-212",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "짐승",
+        "combat_role": "굴림·충돌",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "굳은 용암판",
+      "silhouette": "현무암 등갑 아르마딜로",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "047",
+      "name": "흑유리원숭",
+      "category": "normal",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·빛",
+      "behavior": "높은 곳에서 돌조각 투척과 이동",
+      "counterplay": "지지부 붕괴로 낮추기; 착지 예고 직접 공격",
+      "reward": "흑유리발톱(반사 보정) (후보)",
+      "illustration": {
+        "sheet": "sheet-045-048-113-212",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "투척·고저",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "흑요석 바위와 오래된 목재 지지대",
+      "silhouette": "세로로 긴 팔다리와 광물 주먹",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "048",
+      "name": "화심가시꽃",
+      "category": "normal",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "불·흙",
+      "behavior": "뿌리박고 열을 모아 원형 가시 방출",
+      "counterplay": "파임으로 뿌리 불안정; 바람·장벽으로 막고 코어 공격",
+      "reward": "화심종자(가시 파동) (후보)",
+      "illustration": {
+        "sheet": "sheet-045-048-113-212",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "식물 마법생물",
+        "combat_role": "구속·가시 파동",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "식은 용암 언저리",
+      "silhouette": "숯 씨방과 주황 꽃",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "049",
+      "name": "꽃가루뒤영벌",
+      "category": "normal",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·식물",
+      "behavior": "꽃가루 모으기, 위협 시 방어용 돌진 후 구름 남기고 물러남",
+      "counterplay": "공격하지 않고 관찰; 돌진 측면 회피 후 노출 시간 공격",
+      "reward": "꽃가루 주머니(연금술) (후보)",
+      "illustration": {
+        "sheet": "sheet-049-055-114",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "곤충",
+        "combat_role": "비행·지원",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "꽃밭 봄·맑은 낮; 중립",
+      "silhouette": "황금 줄무늬 벌과 꽃가루 주머니",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "050",
+      "name": "초롱갓버섯",
+      "category": "normal",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "식물·빛",
+      "behavior": "갓 빛을 끄고 가까운 뿌리 사이로 이동",
+      "counterplay": "빛 끄기 전 방향 기억; 바람으로 낙엽 걷어 드러내기",
+      "reward": "발광 갓살(조명 제작) (후보)",
+      "illustration": {
+        "sheet": "sheet-049-055-114",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "균류 마법생물",
+        "combat_role": "감지·기만",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "젖은 숲 그늘",
+      "silhouette": "넓은 갓과 빛나는 주름, 뿌리발",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "051",
+      "name": "낙엽등두꺼비",
+      "category": "normal",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·식물",
+      "behavior": "낙엽과 등판을 섞어 위장한 뒤 짧게 도약",
+      "counterplay": "바람으로 낙엽 걷기; 도약 예고 회피 후 착지 공격",
+      "reward": "잎맥 등껍질(위장) (후보)",
+      "illustration": {
+        "sheet": "sheet-049-055-114",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "양서류",
+        "combat_role": "매복·근접",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "습한 낙엽층",
+      "silhouette": "낮고 넓은 두꺼비와 낙엽판",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "052",
+      "name": "매듭풀메뚜기",
+      "category": "normal",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람",
+      "behavior": "긴 직선 도약 반복, 착지 뒤 멈춤",
+      "counterplay": "측면 회피 후 착지 타격; 낮은 흙벽으로 도약 차단",
+      "reward": "탄성 풀마디(도약 장비) (후보)",
+      "illustration": {
+        "sheet": "sheet-049-055-114",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "곤충",
+        "combat_role": "도약·기동",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "따뜻한 낮 긴 풀밭",
+      "silhouette": "활처럼 접힌 뒷다리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "053",
+      "name": "땅심지지렁이",
+      "category": "normal",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙",
+      "behavior": "몸마디 드러내 흙덩이 두 번 밀고 잠수",
+      "counterplay": "솟는 지면 회피 후 나온 순간 타격; 흙둑으로 돌출 통로 제한",
+      "reward": "비옥 흙덩이(채집 가공) (후보)",
+      "illustration": {
+        "sheet": "sheet-049-055-114",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "환형동물",
+        "combat_role": "지형·이동",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "비 뒤 부드러운 흙",
+      "silhouette": "다리 없는 황토색 굵은 몸마디",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "054",
+      "name": "자작무늬흰담비",
+      "category": "normal",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·바람",
+      "behavior": "바위 뒤 두 번 숨은 후 옆으로 돌진",
+      "counterplay": "발소리·털 흔적과 회피; 퇴로에 흙벽 세워 한 방향으로 유도",
+      "reward": "자작무늬 털(망토) (후보)",
+      "illustration": {
+        "sheet": "sheet-049-055-114",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "짐승",
+        "combat_role": "기동·측면 기습",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "숲길 바위 틈",
+      "silhouette": "길고 낮은 흰 족제비 몸",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "055",
+      "name": "버들피리방울새",
+      "category": "normal",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·소리",
+      "behavior": "위험 시 머리깃 세우고 세 번 울어 주변 몹의 주의 끌고 날아감",
+      "counterplay": "공격하지 않고 천천히 관찰; 경보 전 거리 확보 또는 정면 피해 접근",
+      "reward": "떨어진 피리깃(음색) (후보)",
+      "illustration": {
+        "sheet": "sheet-049-055-114",
+        "slot": 7
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "조류",
+        "combat_role": "감지·경보",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "고요한 오전 버드나무, 중립",
+      "silhouette": "둥근 새와 3개 머리깃",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "056",
+      "name": "물결소금쟁이",
+      "category": "normal",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·바람",
+      "behavior": "발끝 수막으로 연속 수면 돌진",
+      "counterplay": "흙으로 징검길; 바람/직접 공격으로 균형 붕괴",
+      "reward": "수막발톱(미끄럼 제어) (후보)",
+      "illustration": {
+        "sheet": "sheet-056-062-115",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "곤충",
+        "combat_role": "수면·기동",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "잔잔한 수면",
+      "silhouette": "가느다란 발과 수막",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "057",
+      "name": "이끼빗새우",
+      "category": "normal",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·식물",
+      "behavior": "물가 잔해를 모아 엄폐하고 앞발로 긁음",
+      "counterplay": "잔해 밀기; 측후방 공격",
+      "reward": "빗살촉각(잔해 선별) (후보)",
+      "illustration": {
+        "sheet": "sheet-056-062-115",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "갑각류",
+        "combat_role": "잔해·엄폐",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "이끼 붙은 수몰 석축",
+      "silhouette": "빗살 촉각과 이끼 갑각",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "058",
+      "name": "석환멍게",
+      "category": "normal",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·흙",
+      "behavior": "고정된 흡수관 3개로 압축 물분사",
+      "counterplay": "장애물로 물길 차단; 관별 회전 예고 타이밍 측면 공격",
+      "reward": "석회흡관(물줄기 집중) (후보)",
+      "illustration": {
+        "sheet": "sheet-056-062-115",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "피낭생물",
+        "combat_role": "고정 원거리",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "석회층 수로",
+      "silhouette": "고리형 세 흡수관",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "059",
+      "name": "먹구름문어",
+      "category": "normal",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·어둠",
+      "behavior": "먹물 은신 후 두 차례 짧은 습격",
+      "counterplay": "바람/물보라로 먹물 약화; 발자국·물결 보고 회피 후 직접 타격",
+      "reward": "먹물주머니(시야 교란) (후보)",
+      "illustration": {
+        "sheet": "sheet-056-062-115",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "두족류",
+        "combat_role": "은신기습",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "어두운 얕은 침수방",
+      "silhouette": "먹색 몸과 촉수",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "060",
+      "name": "잎갑실고기",
+      "category": "normal",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·식물",
+      "behavior": "잎 지느러미 위장 후 직선 돌진",
+      "counterplay": "물결로 위장 흔들기; 엄폐물로 돌진 막고 뒤에서 타격",
+      "reward": "잎갑비늘(장식·반응) (후보)",
+      "illustration": {
+        "sheet": "sheet-056-062-115",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "어류",
+        "combat_role": "위장기습",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "물풀 군락",
+      "silhouette": "가늘고 잎 같은 지느러미",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "061",
+      "name": "포말물거미",
+      "category": "normal",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·바람",
+      "behavior": "산소 방울을 실로 고정해 수면과 천장 이동, 충전 후 공기 폭발",
+      "counterplay": "실 절단으로 내려오게; 폭발 예고 대기 뒤 직접 공격",
+      "reward": "포말실(부유) (후보)",
+      "illustration": {
+        "sheet": "sheet-056-062-115",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "거미류",
+        "combat_role": "수직기동·제어",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "수몰 돌천장 가장자리",
+      "silhouette": "거품 방울과 가느다란 다리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "062",
+      "name": "부표물오리",
+      "category": "normal",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·흙",
+      "behavior": "등 위 작은 이끼돌 던지고 물결로 밀어냄",
+      "counterplay": "흙턱·벽으로 물결 차단; 옆 회피 후 가까이 공격",
+      "reward": "부표이끼(물표면) (후보)",
+      "illustration": {
+        "sheet": "sheet-056-062-115",
+        "slot": 7
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "조류",
+        "combat_role": "투척·밀치기",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "잔잔한 얕은 물",
+      "silhouette": "이끼돌 부표 등판",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "063",
+      "name": "자갈바구니거북",
+      "category": "normal",
+      "region": "건조협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙",
+      "behavior": "오목 등껍질에 자갈 저장 후 몸 기울여 부스러기 굴림",
+      "counterplay": "바람/직접 타격으로 자갈 날리기; 분출 피하고 노출 머리 타격",
+      "reward": "자갈바구니판(잔해 수집·분산) (후보)",
+      "illustration": {
+        "sheet": "sheet-063-069-116",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "파충류",
+        "combat_role": "방어·지형",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "건조 협곡 자갈길",
+      "silhouette": "자갈 바구니형 오목 등과 낮은 네 발",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "064",
+      "name": "석굴망치새",
+      "category": "normal",
+      "region": "건조협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·소리",
+      "behavior": "두 번 예고 후 암벽 쪼아 국소 파편 낙하",
+      "counterplay": "낙하 지역 벗어나 착지 후 원거리; 지지암 선제 붕괴",
+      "reward": "석굴망치깃(지형 진동) (후보)",
+      "illustration": {
+        "sheet": "sheet-063-069-116",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "조류",
+        "combat_role": "수직이동·낙하",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "협곡 노출 암벽",
+      "silhouette": "뭉툭한 흰 끌부리와 주황 볏",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "065",
+      "name": "수정빗살해삼",
+      "category": "normal",
+      "region": "건조협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "수정·번개",
+      "behavior": "빗살에 에너지 모아 좁은 부채꼴 방전, 잠시 무방비",
+      "counterplay": "엄폐 후 방전 종료 접근; 충전 중 바람/직접 타격으로 방향 전환",
+      "reward": "수정빗살편(착탄 갈래) (후보)",
+      "illustration": {
+        "sheet": "sheet-063-069-116",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "극피 마법생물",
+        "combat_role": "방전·느린기동",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "수정굴 얕은 광천",
+      "silhouette": "낮고 긴 보라 해삼과 결정 빗살",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "066",
+      "name": "녹동사마귀",
+      "category": "normal",
+      "region": "건조협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "금속·흙",
+      "behavior": "앞다리로 정면 투사체 차단 후 한 방향 절단",
+      "counterplay": "사선·측후면 직접 타격; 흙턱 또는 바위 붕괴로 균형 깨기",
+      "reward": "녹동앞날(좁은 베기) (후보)",
+      "illustration": {
+        "sheet": "sheet-063-069-116",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "곤충",
+        "combat_role": "각도방어·근접",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "구리광맥 좁은 통로",
+      "silhouette": "녹청색 구리 갑각과 접힌 앞다리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "067",
+      "name": "모래바느질뱀",
+      "category": "normal",
+      "region": "건조협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·모래",
+      "behavior": "S자 이동 자리에 짧게 두 줄 모래 능선 조성",
+      "counterplay": "모래둑 파내기; 둑 닫히기 전 옆으로 이동해 머리 타격",
+      "reward": "바느질비늘(선형 흔적) (후보)",
+      "illustration": {
+        "sheet": "sheet-063-069-116",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "파충류",
+        "combat_role": "경로차단·기동",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "사구 사이 건천",
+      "silhouette": "겹사암 기와처럼 긴 S자 몸",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "068",
+      "name": "자수정장막꽃",
+      "category": "normal",
+      "region": "건조협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "수정·빛",
+      "behavior": "결정 꽃잎 닫아 엄폐 후 열면서 예고된 빛줄기 방출",
+      "counterplay": "열리는 틈에 핵 공격; 장막 지지부 파괴 또는 흙벽 엄폐",
+      "reward": "장막꽃잎(굴절·방어막) (후보)",
+      "illustration": {
+        "sheet": "sheet-063-069-116",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "식물 마법생물",
+        "combat_role": "광학·장막",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "수정굴 광원 주변",
+      "silhouette": "보라 결정 연꽃 우산",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "069",
+      "name": "사암북원숭이",
+      "category": "normal",
+      "region": "건조협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·소리",
+      "behavior": "바위 모양 양 뺨을 부풀려 세 박자 예고 후 취약 잔해 낙하",
+      "counterplay": "예고 위치 피해 직후 원거리; 위험 지지부 미리 치우기",
+      "reward": "사암북울림(지연 공명) (후보)",
+      "illustration": {
+        "sheet": "sheet-063-069-116",
+        "slot": 7
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "군집견제·낙하",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "협곡 넓은 바위턱",
+      "silhouette": "붉은 갈기·둥근 뺨·방울 꼬리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "070",
+      "name": "얼음썰매물범",
+      "category": "normal",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·물",
+      "behavior": "배로 미끄러지며 충돌, 파란 궤적 예고",
+      "counterplay": "흙턱으로 정지 또는 바람 제동; 옆 회피 직접 타격",
+      "reward": "썰매가죽(미끄럼 제어) (후보)",
+      "illustration": {
+        "sheet": "sheet-070-076-117",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "해양포유류",
+        "combat_role": "미끄럼·충돌",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "호수 연안",
+      "silhouette": "둥글고 큰 물갈퀴",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "071",
+      "name": "빙등이끼군체",
+      "category": "normal",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·빛",
+      "behavior": "접시형 균모 빛 반사로 주변 적 강화, 3타 후 접음",
+      "counterplay": "흙벽으로 빛 차단; 받침 파괴 또는 바람 분리",
+      "reward": "빙등포자(빛 전달) (후보)",
+      "illustration": {
+        "sheet": "sheet-070-076-117",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "균류 군체",
+        "combat_role": "반사·지원",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "얼어붙은 암벽",
+      "silhouette": "계단식 삼각 균모",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "072",
+      "name": "설갑고슴도치",
+      "category": "normal",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·흙",
+      "behavior": "몸 말아 경사면 굴러가고 멈춰 가시 펼침",
+      "counterplay": "흙턱/구덩이로 경로 막기; 물 웅덩이 감속 후 측면",
+      "reward": "서리갑가시(가시 장벽) (후보)",
+      "illustration": {
+        "sheet": "sheet-070-076-117",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "굴림·장벽",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "설원 아래 얼음둔덕",
+      "silhouette": "둥근 몸과 누운 가시",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "073",
+      "name": "청빙문어",
+      "category": "normal",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·물",
+      "behavior": "촉수로 얼음판 밀고 물 분사",
+      "counterplay": "흙둑으로 이동로 제한; 바람으로 얼음판 밀고 촉수 타격",
+      "reward": "청빙흡반(붙이는 촉매) (후보)",
+      "illustration": {
+        "sheet": "sheet-070-076-117",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "두족류",
+        "combat_role": "얼음판·제어",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "호수 얼음구멍",
+      "silhouette": "납작한 머리와 여덟 얼음 다리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "074",
+      "name": "서리거울나방",
+      "category": "normal",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·빛",
+      "behavior": "반사 지점에 가짜 날개 투영 후 급강하",
+      "counterplay": "흙벽으로 반사선 차단; 물이나 바람으로 실체 표시 후 타격",
+      "reward": "반사날개분(조준 보조) (후보)",
+      "illustration": {
+        "sheet": "sheet-070-076-117",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "곤충",
+        "combat_role": "반사·급강하",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "어두운 빙하 틈",
+      "silhouette": "평평한 사각 날개와 거울눈",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "075",
+      "name": "빙맥관벌레",
+      "category": "normal",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·물",
+      "behavior": "호흡하며 얼음 구멍으로 온수 분출 뒤 관 속 은신",
+      "counterplay": "불로 관 균열 유지; 흙으로 물길 유도 후 노출 공격",
+      "reward": "빙맥관(유체 방향 조절) (후보)",
+      "illustration": {
+        "sheet": "sheet-070-076-117",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "환형동물",
+        "combat_role": "온수·은폐",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "호수 아래 열수 균열",
+      "silhouette": "투명 수직관 세 개와 분홍 아가미",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "076",
+      "name": "얼음주걱오리",
+      "category": "normal",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·물",
+      "behavior": "부리로 얇은 얼음 조각 떠 밀어냄, 머리 숙여 예고",
+      "counterplay": "바람으로 조각 역방향; 흙턱으로 마찰 높이고 회피",
+      "reward": "주걱부리편(파편 밀기) (후보)",
+      "illustration": {
+        "sheet": "sheet-070-076-117",
+        "slot": 7
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "조류",
+        "combat_role": "파편·원거리",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "얕은 호수",
+      "silhouette": "짧고 넓은 부리와 물갈퀴",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "077",
+      "name": "풍낭주머니벌레",
+      "category": "normal",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람",
+      "behavior": "주머니를 걸고 풍낭 부풀려 바람 따라 이동, 접촉 후 다시 걸기",
+      "counterplay": "물로 풍낭 적시기; 흙으로 바람 차단 후 낮아질 때 공략",
+      "reward": "풍낭피막(체공) (후보)",
+      "illustration": {
+        "sheet": "sheet-077-083",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "곤충",
+        "combat_role": "기습·기동",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "강풍 때 처마와 바위 틈",
+      "silhouette": "목편 방추형 주머니와 청록 풍낭",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "078",
+      "name": "피뢰가시고슴도치",
+      "category": "normal",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "번개",
+      "behavior": "구리빛 가시로 전하 모아 예고 방전 고리",
+      "counterplay": "흙으로 전하 경로 차단; 방전 후 냉각 틈 측면 공격",
+      "reward": "피뢰가시(전기 저장·방전) (후보)",
+      "illustration": {
+        "sheet": "sheet-077-083",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "짐승",
+        "combat_role": "방전·근접",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "낙뢰 후 잔존 전하 높은 고지",
+      "silhouette": "둥글고 낮은 몸과 금속 가시",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "079",
+      "name": "구름발사마귀",
+      "category": "normal",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람",
+      "behavior": "스프링형 뒷다리로 단차 연속 도약·찌르기",
+      "counterplay": "착지 예정점 회피 후 타격; 흙장벽으로 도약 차폐",
+      "reward": "구름발힘줄(도약·반동) (후보)",
+      "illustration": {
+        "sheet": "sheet-077-083",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "곤충",
+        "combat_role": "기동·급습",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "지지대와 바위 징검다리",
+      "silhouette": "크게 접힌 뒷다리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "080",
+      "name": "방풍잎정령",
+      "category": "normal",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·식물",
+      "behavior": "큰 잎으로 인근 바람 약화 및 작은 적 방호",
+      "counterplay": "외곽으로 적 분리; 물로 잎 눅이고 반대편에서 타격",
+      "reward": "방풍잎맥(바람 감쇠) (후보)",
+      "illustration": {
+        "sheet": "sheet-077-083",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "식물정령",
+        "combat_role": "차폐·지원",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "바람 노출 기둥 주위",
+      "silhouette": "우산형 한 잎과 씨방 뿌리발",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "081",
+      "name": "풍혈족제비",
+      "category": "normal",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·흙",
+      "behavior": "작은 구멍을 통과해 반대쪽 돌진, 강풍 때 은신",
+      "counterplay": "출구에 흙더미; 바람 가린 통로 유인·옆 회피",
+      "reward": "풍혈수염(이동 방해 경감) (후보)",
+      "illustration": {
+        "sheet": "sheet-077-083",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "기습·추격",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "강풍 속 폐벽 틈",
+      "silhouette": "좁고 긴 석판빛 몸과 청록 꼬리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "082",
+      "name": "잔해둥지까마귀",
+      "category": "normal",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·금속",
+      "behavior": "낙하 목편·금속편으로 바람막이 둥지 짓고 접근 적에게 잔해 낙하",
+      "counterplay": "잔해를 바람으로 밀기; 둥지 없는 쪽에서 공격",
+      "reward": "둥지못(잔해 유지·회수) (후보)",
+      "illustration": {
+        "sheet": "sheet-077-083",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "조류",
+        "combat_role": "원거리·구조",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "폐관측소 풍향계 기단",
+      "silhouette": "검은 까마귀와 부리 잔해",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "083",
+      "name": "층운계단민달팽이",
+      "category": "normal",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람",
+      "behavior": "층층 부채로 낮은 상승풍 발판 생성해 작은 적을 띄움",
+      "counterplay": "바람 방향 변경으로 발판 분리; 흙장벽으로 상승풍 차단 및 직접 공격",
+      "reward": "층운부채(제한된 부유) (후보)",
+      "illustration": {
+        "sheet": "sheet-077-083",
+        "slot": 7
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "마법생물",
+        "combat_role": "부유·경로",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "고지의 온난 상승풍",
+      "silhouette": "길쭉한 공기 민달팽이와 층층 부채",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "084",
+      "name": "굴뚝깃제비",
+      "category": "normal",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·불",
+      "behavior": "상승기류 타고 선회·연기 꼬리표 급강하",
+      "counterplay": "급강하 예고 측면 회피·원거리; 바람 흐름 교란 또는 흙벽으로 낮은 경로 유도",
+      "reward": "연회깃(상승·방향전환) (후보)",
+      "illustration": {
+        "sheet": "sheet-084-090-118",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "조류",
+        "combat_role": "기동·교란",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "분기공 고온 공기",
+      "silhouette": "가는 숯빛 몸과 베는 날개",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "085",
+      "name": "숯바구니집벌레",
+      "category": "normal",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·불",
+      "behavior": "나무껍질로 이동식 집 만들어 포탄 방어, 재료 탈락 때 작은 몸 노출",
+      "counterplay": "흙 파임이나 측면 타격으로 밑 기울이기; 바람으로 껍질 벗기기",
+      "reward": "탄껍질편(목질 엄폐) (후보)",
+      "illustration": {
+        "sheet": "sheet-084-090-118",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "곤충",
+        "combat_role": "방어·수집",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "부서진 목재가 있는 재숲",
+      "silhouette": "원뿔 숯나무 바구니와 짧은 다리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "086",
+      "name": "용광수염메기",
+      "category": "normal",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "불·흙",
+      "behavior": "광물 수염으로 지면 진동 감지, 발광 후 선반으로 점프",
+      "counterplay": "선반 유인해 착지 경직 타격; 흙턱으로 이동방향 막기",
+      "reward": "용광수염(밀기 방향 추적) (후보)",
+      "illustration": {
+        "sheet": "sheet-084-090-118",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "마법어류",
+        "combat_role": "매복·돌진",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "뜨거운 웅덩이 변두리",
+      "silhouette": "낮은 광물 메기와 밝은 수염",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "087",
+      "name": "탄뿔사슴",
+      "category": "normal",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "불·흙",
+      "behavior": "달리며 가지 모양 뿔이 스친 마른 목재에 잔불 남김",
+      "counterplay": "비가연성 지형으로 유인; 몸 낮추는 예고 옆 회피 후 직접 공격",
+      "reward": "탄화뿔편(측면 밀기) (후보)",
+      "illustration": {
+        "sheet": "sheet-084-090-118",
+        "slot": 4
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "짐승",
+        "combat_role": "기동·구조",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "마른 탄 숲",
+      "silhouette": "긴 네발과 검은 나뭇가지 뿔",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "088",
+      "name": "온천흡반문어",
+      "category": "normal",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·흙",
+      "behavior": "여덟 팔로 붙어 따뜻한 수막 분사, 뜨거운 표면 냉각 및 감속",
+      "counterplay": "건조 구간에서 상대; 얼음으로 고정 후 팔 타격 또는 흙벽으로 수막 경로 끊기",
+      "reward": "온천흡반석(젖음·온도 낮춤) (후보)",
+      "illustration": {
+        "sheet": "sheet-084-090-118",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "희귀",
+        "family": "연체 마법생물",
+        "combat_role": "지형·감속",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "온천 가장자리",
+      "silhouette": "연녹색 머리와 구리 링 흡반",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "089",
+      "name": "자철고리뱀",
+      "category": "normal",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "자력·흙",
+      "behavior": "쇳조각을 고리로 모아 회전시키고 바깥쪽 튕김",
+      "counterplay": "고리 없는 쪽 회피 후 타격; 흙 엄폐 또는 바람으로 고리 분산",
+      "reward": "자철고리(잔해 방향 보정) (후보)",
+      "illustration": {
+        "sheet": "sheet-084-090-118",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "일반",
+        "family": "파충류",
+        "combat_role": "방해·원거리",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "금속 잔해가 있는 자철 광맥",
+      "silhouette": "검은 고리형 몸과 공중 쇠고리",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "090",
+      "name": "절리선등",
+      "category": "normal",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "빛·흙",
+      "behavior": "육각 현무암 기둥을 코어 둘레 회전, 바닥에 놓아 길 바꿈",
+      "counterplay": "기둥 틈 투사체 통과; 기둥 하나 파괴 후 타격 또는 흙턱으로 교란",
+      "reward": "절리등심(분할 엄폐·굴절) (후보)",
+      "illustration": {
+        "sheet": "sheet-084-090-118",
+        "slot": 7
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "normal",
+        "subcategory": "정예",
+        "family": "광물정령",
+        "combat_role": "방어·지형",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "좁은 주상절리 동굴",
+      "silhouette": "부유 현무암 육각기둥과 등불",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "101",
+      "name": "제방의 늪왕",
+      "category": "boss",
+      "region": "비 젖은 골짜기",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·흙",
+      "behavior": "축대·다리 파괴하며 이동",
+      "counterplay": "흙둑·얼음; 돌진 유도로 축대 충돌",
+      "reward": "촉매 후보, 미정",
+      "illustration": {
+        "sheet": "sheet-101-103",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "지역 보스",
+        "family": "짐승",
+        "combat_role": "구조 파괴·제어",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "갈대와 물줄기를 두른 이끼 제방 두꺼비",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "102",
+      "name": "모래항아리 거신",
+      "category": "boss",
+      "region": "건조한 암석지대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙",
+      "behavior": "모래와 암석으로 갑옷 생성",
+      "counterplay": "물로 약화 후 바위; 지지대 붕괴",
+      "reward": "촉매 후보, 미정",
+      "illustration": {
+        "sheet": "sheet-101-103",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "지역 보스",
+        "family": "골렘",
+        "combat_role": "방어·지형",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "깨진 사암 항아리 상체·비대칭 삽 팔",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "103",
+      "name": "폭풍깃 와이번",
+      "category": "boss",
+      "region": "강풍 고지 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·번개",
+      "behavior": "강풍을 타고 날며 기둥을 꺾음",
+      "counterplay": "강풍 방향 활용; 지형을 통한 착륙 유도",
+      "reward": "촉매 후보, 미정",
+      "illustration": {
+        "sheet": "sheet-101-103",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "지역 보스",
+        "family": "용",
+        "combat_role": "비행·지형",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "폭풍빛 깃과 큰 날개, 뿔을 가진 비룡",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "104",
+      "name": "이끼거인",
+      "category": "boss",
+      "region": "해 지는 들녘",
+      "status": "implemented",
+      "runtime_key": "giant",
+      "affinity_design": null,
+      "behavior": "내려치기·바위 던지기·돌진",
+      "counterplay": "선돌 충돌 유도 후 어질어질한 시간 공략",
+      "reward": "기존 설정 유지",
+      "illustration": {
+        "sheet": "sheet-existing-010-012-104",
+        "slot": 4,
+        "provenance": "원본 field-land.ts 모델 파츠 및 field-view.ts RIG로 재렌더링; 조명과 카메라는 도감용."
+      },
+      "verified_stats": {
+        "hp": 950,
+        "speed_mps": 2.7
+      },
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "지역 보스",
+        "family": "골렘",
+        "combat_role": "돌진·구조 파괴",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "현재 개발판 출몰 설정 보존; 상세는 field-rules.ts 참조",
+      "silhouette": "바위 몸·이끼 무릎과 어깨, 푸른 심장, 나무",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "development_verified",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "105",
+      "name": "설벽의 큰곰",
+      "category": "boss",
+      "region": "한파 지역 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·흙",
+      "behavior": "전방 내려찍기와 눈·얼음 장벽 생성, 어깨 빙벽은 충격 시 파편",
+      "counterplay": "불로 빙벽 약화 후 측면; 흙둑과 무너지는 얼음에 돌진 유도",
+      "reward": "빙벽석: 얼음 지지력 촉매 후보",
+      "illustration": {
+        "sheet": "sheet-105-107",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "지역 보스",
+        "family": "짐승",
+        "combat_role": "중량·구조",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "빙벽 경계",
+      "silhouette": "검은 암석 앞발·흰 털과 어깨 빙벽",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "106",
+      "name": "물레방앗간의 망령",
+      "category": "boss",
+      "region": "비 젖은 골짜기",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·식물",
+      "behavior": "물레의 회전으로 물보라를 쏟고 목재 받침을 휘두름",
+      "counterplay": "흙둑으로 물길 변경; 회전 사이 직접 타격 또는 목재 연결부 파괴",
+      "reward": "물레결: 회전형 촉매 후보",
+      "illustration": {
+        "sheet": "sheet-105-107",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "중간 보스",
+        "family": "정령",
+        "combat_role": "회전·지형",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "방앗간 선택 전투",
+      "silhouette": "회전 물레와 축축한 목재 팔·부유 정령",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "107",
+      "name": "신기루 사자",
+      "category": "boss",
+      "region": "건조한 암석지대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "빛·불",
+      "behavior": "빛으로 허상 둘을 만들고 본체는 바닥 흔적을 남김",
+      "counterplay": "물/바람으로 열기 약화; 그림자와 발자국으로 진짜 위치 파악",
+      "reward": "신기루갈기: 굴절 촉매 후보",
+      "illustration": {
+        "sheet": "sheet-105-107",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "히든 보스",
+        "family": "짐승",
+        "combat_role": "기만·기동",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "가뭄 시 선택 발견",
+      "silhouette": "황금 유리 프리즘 갈기와 사자 몸",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "108",
+      "name": "나이테 기어가는 고목",
+      "category": "boss",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·식물",
+      "behavior": "여섯 뿌리발로 좁은 통로를 막고 나이테 단면에서 수액 방출",
+      "counterplay": "뿌리받침 지반 약화 후 단면 공격; 수액 회피 후 노출 때 직접 공격",
+      "reward": "원년 나이테(충격 방향 보정) (후보)",
+      "illustration": {
+        "sheet": "sheet-025-028-108-207",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "중간 보스",
+        "family": "마법생물",
+        "combat_role": "구조·지형",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "숲 방벽 안쪽 선택 전투",
+      "silhouette": "낮은 속 빈 고목과 원형 나이테",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "109",
+      "name": "수문악어",
+      "category": "boss",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·흙",
+      "behavior": "수문을 지나며 등 갑편을 열고 턱 돌진",
+      "counterplay": "흙둑으로 얕은 쪽 유도해 측후면; 칸막이 지지부 파괴 후 타격",
+      "reward": "배수갑편(지형 조절) (후보)",
+      "illustration": {
+        "sheet": "sheet-029-032-109-208",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "지역 보스",
+        "family": "파충류",
+        "combat_role": "돌진·수문",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "수문 유적",
+      "silhouette": "수문 모양 등 갑편",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "110",
+      "name": "층리백족장군",
+      "category": "boss",
+      "region": "협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·수정",
+      "behavior": "분절 몸통이 바위 지지대를 휘감으며 질주하고 붕괴 유도",
+      "counterplay": "지지 바위 선제 붕괴로 돌진 저지; 예고 회피 후 관절 타격",
+      "reward": "단층판(연쇄 타격) (후보)",
+      "illustration": {
+        "sheet": "sheet-033-036-110-209",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "지역 보스",
+        "family": "절지동물",
+        "combat_role": "연쇄·구조",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "사구와 협곡 경계",
+      "silhouette": "사암 층리 갑주와 해머 머리",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "111",
+      "name": "빙댐거북",
+      "category": "boss",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·흙",
+      "behavior": "갑각의 물결빙으로 가로막고 동결 지대 확장",
+      "counterplay": "불로 균열 드러내기; 흙둑·파임으로 이동 유도",
+      "reward": "빙댐갑각(장벽 안정성) (후보)",
+      "illustration": {
+        "sheet": "sheet-037-040-111-210",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "지역 보스",
+        "family": "파충류",
+        "combat_role": "결빙·방어",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "얼어붙은 제방",
+      "silhouette": "제방 모양 등갑",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "112",
+      "name": "벼락나침반 문지기",
+      "category": "boss",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "번개·바람",
+      "behavior": "중앙 방위판 회전 후 예고 각도로 돌풍과 전류 방출",
+      "counterplay": "방위판 반대 방향 측방 공략; 흙·잔해 차폐",
+      "reward": "방위편(회전 표지) (후보)",
+      "illustration": {
+        "sheet": "sheet-041-044-112-211",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "중간 보스",
+        "family": "골렘",
+        "combat_role": "방향·차폐",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "폐관측소 전정",
+      "silhouette": "세발과 회전 방위판",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "113",
+      "name": "화로귀 네눈박쥐",
+      "category": "boss",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·불",
+      "behavior": "재·열기 소용돌이와 급강하, 지지대 충돌 시 착지",
+      "counterplay": "물/얼음으로 안전 경로 확보; 기둥·장벽으로 급강하 유도",
+      "reward": "화로막피(짧은 바람막) (후보)",
+      "illustration": {
+        "sheet": "sheet-045-048-113-212",
+        "slot": 5
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "지역 보스",
+        "family": "짐승",
+        "combat_role": "비행·열기",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "용암동굴 천장",
+      "silhouette": "네 눈과 현무암 귀",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "114",
+      "name": "억새왕관 산꿩",
+      "category": "boss",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·식물",
+      "behavior": "부채꼴 꼬리로 순차 바람, 발톱으로 풀더미 조성, 세 번 회전 후 휴식",
+      "counterplay": "바람 사이 안전 방향 이동 후 휴식 때 공격; 풀더미 제거 또는 흙벽 차폐",
+      "reward": "억새관 깃(바람 저항) (후보)",
+      "illustration": {
+        "sheet": "sheet-049-055-114",
+        "slot": 8
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "히든 보스",
+        "family": "조류",
+        "combat_role": "영역·시야",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "황혼 억새밭 둥지 경계",
+      "silhouette": "거대한 산꿩과 광활한 억새 꼬리",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "115",
+      "name": "침수수로의 고리해면",
+      "category": "boss",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·흙",
+      "behavior": "고정 고리형 여과관을 교대 열어 잔해와 물 흡입·배출, 핵 주기적 노출",
+      "counterplay": "둑으로 흡수 방향 변환 후 핵 공격; 분출 예고 피해 관 파괴 후 반복 노출 이용",
+      "reward": "고리여과편(물흐름 정리) (후보)",
+      "illustration": {
+        "sheet": "sheet-056-062-115",
+        "slot": 8
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "중간 보스",
+        "family": "해면동물",
+        "combat_role": "여과·수로제어",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "배수로 중간 관문",
+      "silhouette": "고리형 다공성 해면과 중심핵",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "116",
+      "name": "미로벽문어",
+      "category": "boss",
+      "region": "건조협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·수정",
+      "behavior": "결정 촉수로 일부 통로 봉쇄, 색·바닥 신호 순서로 개방하고 항상 탈출로 하나 보장",
+      "counterplay": "열린 통로 따라 회수 때 머리 타격; 촉수 약한 마디 또는 지지 결정 공격",
+      "reward": "미로벽결정(방향 차단벽) (후보)",
+      "illustration": {
+        "sheet": "sheet-063-069-116",
+        "slot": 8
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "히든 보스",
+        "family": "두족 마법생물",
+        "combat_role": "공간제어·순차개방",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "지하수 수정굴 비밀 통로",
+      "silhouette": "자수정 머리와 돌기둥 촉수",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "117",
+      "name": "달금빙련",
+      "category": "boss",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·빛",
+      "behavior": "수면의 8개 꽃잎 빛 반사와 얼음벽, 순서대로 개방",
+      "counterplay": "불로 일부 꽃잎 녹여 심장 노출; 흙으로 빛 차단 후 개방 꽃잎 사이 공격",
+      "reward": "달금연심(반사 경로 지정) (후보)",
+      "illustration": {
+        "sheet": "sheet-070-076-117",
+        "slot": 8
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "히든 보스",
+        "family": "식물형 정령",
+        "combat_role": "반사·얼음벽",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "달빛 드는 고요한 빙하 호수",
+      "silhouette": "방사형 수정연꽃과 달 원반",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "118",
+      "name": "칼데라 붉은턱",
+      "category": "boss",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·불",
+      "behavior": "광물 턱 벌려 열기를 내뿜고 꼬리 휩쓸기 후 턱 방어 약화; 잔해 붕괴로 디딤판 노출",
+      "counterplay": "예고 읽고 측면 안전지대 공격; 흙둑으로 열기 동선 제한하고 암반 뒤 유도",
+      "reward": "칼데라턱골(반달 착탄) (후보)",
+      "illustration": {
+        "sheet": "sheet-084-090-118",
+        "slot": 8
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "boss",
+        "subcategory": "중간 보스",
+        "family": "파충류",
+        "combat_role": "중량·길막·근접",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "칼데라 호수 외곽 암반길",
+      "silhouette": "넓고 낮은 악어와 붉은 반달 턱",
+      "legacy_category": "regional_boss",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "201",
+      "name": "방을 입은 것",
+      "category": "raid_boss",
+      "region": "기둥 홀 1층 (기획)",
+      "status": "planned_concept",
+      "runtime_key": null,
+      "affinity_design": "흙",
+      "behavior": "잔해를 몸에 둘러 갑옷 복구",
+      "counterplay": "천장돌 낙하·갑옷에 모이는 잔해 제거",
+      "reward": "무게돌 (기획)",
+      "illustration": {
+        "sheet": "sheet-201-203",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "일반",
+        "family": "골렘",
+        "combat_role": "갑옷·붕괴",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "고대 아치·기둥 갑옷과 파란 심장",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "202",
+      "name": "수문삼식",
+      "category": "raid_boss",
+      "region": "물 찬 저장고 2층 (기획)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물",
+      "behavior": "세 머리 공격·수문과 수위 상호작용",
+      "counterplay": "수문 조절 후 연쇄 번개·얼음 또는 흙 제어; 직접 공격 대안",
+      "reward": "물거울 (기획)",
+      "illustration": {
+        "sheet": "sheet-201-203",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "일반",
+        "family": "용",
+        "combat_role": "수위·제어",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "세 마리 물 머리와 수문 물레 껍데기",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "203",
+      "name": "잿불광맥의 심장",
+      "category": "raid_boss",
+      "region": "타는 갱도 3층 (기획)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "불·흙",
+      "behavior": "버팀목과 불길을 이용한 광역 공격",
+      "counterplay": "불길 유도·선택적 소화·구조물 붕괴로 심장 노출",
+      "reward": "불씨 심장 (기획)",
+      "illustration": {
+        "sheet": "sheet-201-203",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "일반",
+        "family": "정령",
+        "combat_role": "연소·붕괴",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "미정. 지정 서식지에서 출몰 조건 별도 검증",
+      "silhouette": "검은 용암 암석 코어·그을린 버팀목과 큰 발",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "204",
+      "name": "폭풍종각의 심판자",
+      "category": "raid_boss",
+      "region": "강풍 고지의 옛 종각 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·번개·소리",
+      "behavior": "바람 방향과 종의 울림으로 지지대에 진동을 전달, 날개 방향이 바뀔 때 핵 노출",
+      "counterplay": "바람을 역이용해 종을 돌리고 구조물에 부딪히게; 울림 사이 안전 구역 이동 후 직접 공략",
+      "reward": "폭풍종편: 진동·방향 전환 촉매 후보",
+      "illustration": {
+        "sheet": "sheet-204-206",
+        "slot": 1
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "심화",
+        "family": "마법생물",
+        "combat_role": "공명·지형",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "선택 솔로 레이드",
+      "silhouette": "거대한 청동 종과 양옆 가오리 같은 날개",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "205",
+      "name": "빙하왕관의 고래",
+      "category": "raid_boss",
+      "region": "얼어붙은 대호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·물",
+      "behavior": "결빙된 발판이 이동하고 고래가 수면 아래로 숨었다 떠오름",
+      "counterplay": "불로 국소 발판의 얼음 조정; 흙으로 안전 발판 구성 및 상승 타이밍 공격",
+      "reward": "빙하왕관 조각: 결빙 면적 촉매 후보",
+      "illustration": {
+        "sheet": "sheet-204-206",
+        "slot": 2
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "심화",
+        "family": "마법생물",
+        "combat_role": "수면·보행 지형",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "선택 솔로 레이드",
+      "silhouette": "빙하 결정 왕관을 이고 뜬 거대 고래와 얼음판",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "206",
+      "name": "사구의 모래시계",
+      "category": "raid_boss",
+      "region": "건조한 지하 사원 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "흙·압력",
+      "behavior": "모래시계가 차면서 모래가 한 쪽으로 쏠리고 바닥 높낮이 변경, 바닥 상태만 주기적으로 변화",
+      "counterplay": "흙턱으로 흐름 분기; 구조 지지대와 열린 핵 공략, 시간 전체 되감기는 없음",
+      "reward": "사구시계 모래: 지형 변화 주기 촉매 후보",
+      "illustration": {
+        "sheet": "sheet-204-206",
+        "slot": 3
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "재앙급",
+        "family": "마법생물",
+        "combat_role": "지형의 주기·구조",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "선택 솔로 레이드",
+      "silhouette": "사암 여덟 다리와 거대한 모래시계",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "207",
+      "name": "돌아오는 봄의 왕관",
+      "category": "raid_boss",
+      "region": "해 지는 들녘·숲 (확장 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "식물·흙",
+      "behavior": "잎방패 네 곳과 씨앗심장, 주기적 파동과 뿌리 재성장",
+      "counterplay": "뿌리 지지부 절단·지반 약화; 안전 구역 이동 후 꽃잎 열림 시간 공격",
+      "reward": "계절 씨앗(생장 구조 촉매) (후보)",
+      "illustration": {
+        "sheet": "sheet-025-028-108-207",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "심화",
+        "family": "정령",
+        "combat_role": "환경·방패 해체",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "고대 씨앗 성소",
+      "silhouette": "금빛 꽃잎 왕관과 옥빛 씨앗핵",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "208",
+      "name": "침수서고의 거대조개",
+      "category": "raid_boss",
+      "region": "깊은 수렁·수몰유적 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "물·흙",
+      "behavior": "석판형 이매패각 개방과 수위 변화로 심장 공략 타이밍",
+      "counterplay": "배수로 열고 핵 직접 공략; 얼음/흙으로 물길 차단 후 축대 붕괴",
+      "reward": "심해석판·진주핵(반사·물길) (후보)",
+      "illustration": {
+        "sheet": "sheet-029-032-109-208",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "일반",
+        "family": "마법연체생물",
+        "combat_role": "지형·핵 노출",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "침수서고 깊은 방",
+      "silhouette": "석판 껍데기와 진주 심장",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "209",
+      "name": "월광수정나방",
+      "category": "raid_boss",
+      "region": "협곡·수정굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "빛·수정",
+      "behavior": "날개 프리즘 광선이 수정 기둥에서 굴절해 안전 구역 이동",
+      "counterplay": "굴절 기둥 붕괴로 경로 변경; 안전지형 이동 후 날개 접힐 때 공격",
+      "reward": "월광프리즘(굴절) (후보)",
+      "illustration": {
+        "sheet": "sheet-033-036-110-209",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "일반",
+        "family": "곤충",
+        "combat_role": "굴절·공간",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "공명 수정굴 심부",
+      "silhouette": "반투명 수정 날개 네 개",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "210",
+      "name": "수정공명백족",
+      "category": "raid_boss",
+      "region": "빙결동굴·얼어붙은 호수 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "얼음·소리",
+      "behavior": "6개 공명 마디 진동으로 천장 고드름 순차 낙하",
+      "counterplay": "낙하를 자기 갑각으로 유도; 흙 장벽으로 안전 구역 확보 후 관절 공격",
+      "reward": "공명수정(구조 진동) (후보)",
+      "illustration": {
+        "sheet": "sheet-037-040-111-210",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "심화",
+        "family": "마법생물",
+        "combat_role": "낙하·공명",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "얼음 수정 동굴",
+      "silhouette": "여섯 공명 마디",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "211",
+      "name": "하늘경첩의 지배자",
+      "category": "raid_boss",
+      "region": "강풍 고지·폐천문대 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "바람·번개·빛",
+      "behavior": "관측렌즈로 바람 통로와 피해선 바꾸고 경첩을 번갈아 노출",
+      "counterplay": "차폐벽 사이 이동해 노출 경첩 직접 타격; 바람/붕괴로 셔터나 렌즈 경로 변경",
+      "reward": "천문경첩(방향 전환) (후보)",
+      "illustration": {
+        "sheet": "sheet-041-044-112-211",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "심화",
+        "family": "골렘",
+        "combat_role": "렌즈·구조",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "폐천문대 심층",
+      "silhouette": "가로 망원경과 접이식 셔터",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    },
+    {
+      "id": "212",
+      "name": "칠맥분화지네",
+      "category": "raid_boss",
+      "region": "화산재 숲·용암동굴 (후속 제안)",
+      "status": "concept",
+      "runtime_key": null,
+      "affinity_design": "불·흙",
+      "behavior": "7개 열맥이 뒤에서 앞으로 흐르며 바닥 분출→약점 노출→안전 고지 이동",
+      "counterplay": "일부 냉각 또는 흙둑으로 용암길 분리; 기둥/지면 경사 유도 후 노출 부위 공격",
+      "reward": "칠맥광석(지연 착탄·연쇄) (후보)",
+      "illustration": {
+        "sheet": "sheet-045-048-113-212",
+        "slot": 6
+      },
+      "verified_stats": null,
+      "taxonomy": {
+        "major": "raid_boss",
+        "subcategory": "심화",
+        "family": "절지동물·유적수호자",
+        "combat_role": "용암길·순차 약점",
+        "tags_status": "proposed"
+      },
+      "encounter_proposal": "화산 연결동굴",
+      "silhouette": "일곱 발광 열맥의 길쭉한 현무암 몸",
+      "gameplay_state": "not_implemented",
+      "counterplay_contract": "설계 후보: 기본 공격·이동/예고 대응으로 플레이 가능 여부를 구현 검수에서 확인. 특정 단일 조합 필수화 금지. 미지원 효과/지형은 대체 경로 마련 후 구현."
+    }
+  ],
+  "taxonomy": {
+    "major": {
+      "normal": [
+        "일반",
+        "정예",
+        "희귀",
+        "환경 변종"
+      ],
+      "boss": [
+        "중간 보스",
+        "지역 보스",
+        "던전 보스",
+        "히든 보스"
+      ],
+      "raid_boss": [
+        "일반",
+        "심화",
+        "재앙급"
+      ]
+    },
+    "dimensions": [
+      "종족",
+      "서식지",
+      "속성",
+      "전투 역할",
+      "등장 조건",
+      "희귀도"
+    ],
+    "note": "v0.6의 대분류는 normal / boss / raid_boss. 이전 regional_boss는 boss의 레거시 별칭; subcategory(지역/중간/던전/히든)는 독립 보존."
+  },
+  "qa_notes": {
+    "name_exact_duplicates": 0,
+    "release_ready": false,
+    "shared_family_review": "박쥐·나방·사마귀·지네·문어·갑충·거북 등 반복 계열은 공통 리그/행동 공유 후보이며 각각 고유 행동과 지역을 구분. 최종 모델 제작 전 실루엣 및 역할 충돌 별도 테스트; 새로운 종은 리스킨으로 세지 않는다.",
+    "important_limitations": [
+      "시안은 제작 참고용, 실제 게임 3D 모델 완성 아님",
+      "기존 4종 외 116종 미구현",
+      "전투 밸런스·실기기 성능·출몰률·보상 경제 미검증",
+      "시안 셀 114 꼬리 여백 및 118 시트 셀 폭 편차; 원화 분리 전 보완"
+    ],
+    "data_review": "독립 데이터 QA 권고 반영: 대분류 레거시 별칭 정리, 관찰/격파/연구 이벤트 분리, 19종 출몰 필드와 37종 실루엣 필드 보강, 모든 종 대체 공략 설계 계약 추가. 구체 출몰률·밸런스는 미정.",
+    "visual_review": "독립 QA: 23/23 PNG 디코딩 및 원본 육안 검사, 번호/슬롯 120/120 정확, 077–083 마지막 셀 공백, 01~06 → 001~006 정규화. 7개 이상 시트의 불균등 셀 경계로 균등 자동 분할 금지. 문어/나방/사마귀/딱따구리/족제비/고슴도치 계열은 제작 단계에서 자세 및 핵심 형태 다양화 필요. 114 꼬리, 077 로프, 034 매달린 바위 경계 압력은 원화 분리 전 여백 재검수."
+  }
+}
