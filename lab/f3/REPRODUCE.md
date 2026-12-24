@@ -59,7 +59,8 @@ node plan.mjs check holdout "$F3_OUT/lock.json" "$F3_OUT/holdout.jsonl"
 node lock.mjs
 node audit.mjs
 node analyze.mjs
-for f in lock.json selection.json audit.json review.json groups.csv controls.csv chain-pairs.csv
+node tables.mjs
+for f in lock.json selection.json audit.json review.json groups.csv controls.csv chain-pairs.csv TABLES.md
 do
   cmp "$F3_OUT/$f" "results/$f"
 done
@@ -114,6 +115,7 @@ node plan.mjs check holdout "$F3_OUT/lock.json" "$F3_OUT/holdout.jsonl"
 node run.mjs chain --lanes 1
 node audit.mjs
 node analyze.mjs
+node tables.mjs
 node explore.mjs
 node explorecheck.mjs "$F3_OUT/overview.html" "$F3_OUT/groups.csv" "$F3_OUT/checks/screen"
 node build.mjs "$F3_OUT"
