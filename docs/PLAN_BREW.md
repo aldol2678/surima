@@ -209,7 +209,7 @@ PR #27의 게임 코드에 불 세기를 임시로 넣고, 700가지 × 불 셋 
 | 단계 | 조합 수 (벼리기 전, 계산) | 보는 법 |
 | --- | ---: | --- |
 | 지금 | 700 | 모두 쏜다. 보통 불의 수치와 글은 **한 글자도 달라지지 않아야** 한다 |
-| 불 셋 (B1) | 2,100 | 모두 쏜다. 이 컴퓨터에서 20초쯤 걸렸다 |
+| 불 셋 (B1) | 2,100 | 모두 쏜다. 시드 2개로 18초 걸렸다(컨테이너) |
 | 재료 여덟 (B2) | 6,804 | 모두 쏜다 |
 | 재료 열둘 (F5) | 14,196 | 지금 있는 속성 7과 형태 4로 센 값이다. 속성이 늘면 [둘씩 짝지어 쏘기](PLAN_ELEMENTS.md#너무-센-조합은-봇이-찾는다)로 넘어간다 |
 
@@ -265,11 +265,11 @@ PR #27의 게임 코드에 불 세기를 임시로 넣고, 700가지 × 불 셋 
 
 | 게임 | 확인한 것 | 우리는 |
 | --- | --- | --- |
-| Potion Craft | 재료를 빻고 풀무질하는 정도를 직접 정하는 일을 중심에 뒀다. 만든 사람은 "누르면 주인공이 알아서 하는" 방식이 답답했다고 했다 ([GameGene](https://gamegene.app/library/records/claims/7e4daaaa-73ed-4acd-ae4b-bb6c58b621c1), [인터뷰](https://www.shacknews.com/article/127752/how-kingdom-come-deliverance-influenced-potion-craft-alchemist-simulator)) | 정하는 맛은 불과 차례로 가져온다. 손으로 빻는 조작은 넣지 않는다. 그 게임은 달이는 것이 전부지만 우리는 사냥 사이에 폰으로 들른다 |
+| Potion Craft | 재료를 빻고 풀무질하는 정도를 직접 정하는 일을 중심에 뒀다. 만든 사람은 킹덤 컴: 딜리버런스의 연금술에서 조작이 뜻대로 되지 않아, 직접 빻고 원하는 만큼 풀무질하고 싶었다고 했다. 그 전부터 비슷한 시제품을 만들던 터라 이것만이 까닭은 아니다 ([GameGene](https://gamegene.app/library/records/claims/7e4daaaa-73ed-4acd-ae4b-bb6c58b621c1), [인터뷰](https://www.shacknews.com/article/127752/how-kingdom-come-deliverance-influenced-potion-craft-alchemist-simulator)) | 정하는 맛은 불과 차례로 가져온다. 손으로 빻는 조작은 넣지 않는다. 그 게임은 달이는 것이 전부지만 우리는 사냥 사이에 폰으로 들른다 |
 | Graveyard Keeper | 결과를 알 수 없고 실패하면 쓸모없는 것만 남던 연금술을 고쳐, 실패에 힌트를 줬다 ([GameGene](https://gamegene.app/library/records/claims/f136c06a-39b2-4563-93ad-184741927416), [개발사 공지](https://steamcommunity.com/games/599140/announcements/detail/1709576801685201983)) | 한 걸음 더 가서 실패를 없애고 힌트만 남긴다 |
 | 젤다의 전설 티어스 오브 더 킹덤 | 만들어 본 요리가 책에 남고, 재료가 있으면 단추 한 번에 모두 꺼내 든다 ([팬 위키](https://www.zeldadungeon.net/wiki/Recipe_Book)) | 조합 책과 `이대로 달이기` |
 
-GameGene은 이 세션에 연결되지 않아 검색은 못 했다. 위의 두 기록은 공개 쪽을 열어 읽었다. 앞의 공지와 인터뷰는 GameGene이 옮긴 원문으로 확인했다.
+GameGene은 이 세션에 연결되지 않아 검색은 못 했다. 위의 두 기록은 공개 쪽을 열어 읽었다. 공지와 인터뷰는 그 기록에 옮겨 적힌 원문으로 읽었고, 원래 쪽은 열어 보지 않았다.
 
 ## 아직 모르는 것
 
