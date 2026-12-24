@@ -197,6 +197,17 @@ function checkDamage(r, tr, cutoff, report) {
   assert.equal(tr.events.filter(e => e.type === 'land' && e.depth >= 1).length, r.chainTriggers)
   const landings = tr.events.filter(e => e.type === 'land')
   assert.equal(landings.length, r.land)
+  // The field's per-cast hit flag must agree with at least one enemy HP
+  // decrement on that projectile. A multi-target hit is still one shot.
+  const directShots = new Set(tr.damage.filter(e => e.source === 'direct').map(e => e.shot))
+  for (const [i, shot] of tr.shots.entries()) {
+    assert.equal(shot.hit, directShots.has(i), r.id + ' shot ' + i)
+    assert(!(shot.hit && shot.pending), r.id + ' hit still pending')
+  }
+  report.shots += tr.shots.length
+  report.shotsWithLoss += directShots.size
+  report.missedShots += r.shotMiss
+  report.unresolvedShots += r.inFlight
   const contacts = new Set(tr.damage.flatMap(e => e.source === 'crush'
     ? e.contact.map(p => p.post) : e.source === 'shock' ? [e.post] : []))
   assert.equal(landings.filter(e => contacts.has(e.post)).length, r.landHit)
@@ -280,6 +291,7 @@ function audit(phase) {
     phase, scheduled: jobs.length, rows: index.length, missing: jobs.length - index.length, duplicates: 0,
     indexSha256: hash(bytes), errors: jsonl(file(phase + '.errors.jsonl')).length,
     verifiedInputs: 0, ticks: 0, maxJitterAxis: 0, cancelled: 0, unfinishedCasts: 0, worldHits: 0, worldWrites: 0,
+    shots: 0, shotsWithLoss: 0, missedShots: 0, unresolvedShots: 0,
     hpWrites: 0, hpLoss: 0, unknownWrites: 0, unknownLoss: 0, unknownWorld: 0, first80DuringHeal: 0, simultaneous: 0,
     cells: {}, falls: stats(), byPreset: {}, depth: {}, comparisons: 0,
   }
@@ -323,6 +335,7 @@ function audit(phase) {
     }
   }
   for (const s of Object.values(report.cells)) delete s.seen
+  assert.equal(report.shots, report.shotsWithLoss + report.missedShots + report.unresolvedShots)
   if (phase === 'chain') assert.equal(report.comparisons, 48)
   if (phase === 'control') assert.equal(report.comparisons, 6)
   console.log(JSON.stringify({ phase, scheduled: report.scheduled, rows: report.rows, missing: report.missing,
