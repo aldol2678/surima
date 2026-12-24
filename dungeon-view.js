@@ -451,7 +451,7 @@
   const some = (n) => Math.max(1, Math.round(n * (gfx.particles < 0.5 ? 0.45 : gfx.particles < 0.99 ? 0.7 : 1) * (IS_TOUCH ? 0.75 : 1)));
   const floorAt = (x, z) => here.floorAt(x, z);
   // 바닥 무늬 { kind, x, z, r, c, life, at(t) → { a, p, r } }
-  function mark(kind, x, z, r, c, life, at) { const m = { kind, x, z, r, c, life, t: 0, at, rot: RND() * 6.28, y: floorAt(x, z) + 0.05 }; dec.list.push(m); if (dec.list.length > 34) dec.list.shift(); return m; }
+  function mark(kind, x, z, r, c, life, at) { const m = { kind, x, z, r, c, life, t: 0, at, rot: RND() * 6.28, y: here.floorAt(x, z, kind) + 0.05 }; dec.list.push(m); if (dec.list.length > 34) dec.list.shift(); return m; }
   function put(kind, x, y, z, r, c, a, p, rot) { if (dec.n >= dec.cap) return; const i = dec.n++, A = dec.a.iA, B = dec.a.iC, K = dec.a.iK; A[i * 4] = x; A[i * 4 + 1] = y; A[i * 4 + 2] = z; A[i * 4 + 3] = r; B[i * 4] = c[0]; B[i * 4 + 1] = c[1]; B[i * 4 + 2] = c[2]; B[i * 4 + 3] = a; K[i * 3] = kind; K[i * 3 + 1] = rot || 0; K[i * 3 + 2] = p || 0; }
   function glow(x, y, z, r, c, a) { if (!glo || glo.n >= glo.cap || a <= 0.004) return; const i = glo.n++ * 4, A = glo.a.iA, B = glo.a.iC; A[i] = x; A[i + 1] = y; A[i + 2] = z; A[i + 3] = r; B[i] = c[0]; B[i + 1] = c[1]; B[i + 2] = c[2]; B[i + 3] = a; }
   function puff(x, y, z, r, c, a, life, grow) { glo.list.push({ x, y, z, r, c, a, life, t: 0, grow: grow || 0 }); }

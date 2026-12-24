@@ -33,7 +33,7 @@
 
 나중에 매 프레임 자르는 주문이 생기거나 물리 없이 서버에서 절단을 재현해야 하면 다시 따져 볼 만하다.
 
-### ABI v6
+### ABI v7
 
 문자열이나 객체는 넘기지 않는다. 길이가 있는 자료는 f64 버퍼 하나(`tw_buf`)에 써 두고 바로 다음 호출이 읽는다. 함수별 설명은 `rust-core/src/lib.rs`에 있다.
 
@@ -45,6 +45,7 @@
 | 침략 (v4에서 추가. 켜지 않으면 계산이 v3와 비트까지 같다) | `tw_durability` `tw_piece_tough` `tw_piece_wear` `tw_damage_sphere` `tw_take_crush` `tw_out` |
 | 벽과 걷기 (v5에서 추가. 벽을 놓지 않으면 계산이 v4와 비트까지 같다) | `tw_walls` `tw_walk` `tw_ray` `tw_piece_hp` |
 | 기둥 (v6에서 추가. 기둥을 만들지 않으면 계산이 v5와 비트까지 같다) | `tw_pillar_new` `tw_pillar_soft` `tw_pillar_push` `tw_pillar_fall` `tw_pillar_slow` `tw_pillar_meets` `tw_pillar_split` `tw_pillar_drop` `tw_pillar_release` `tw_pillars_step` |
+| 땅 (v7에서 추가. 땅을 건드리지 않으면 계산이 v6과 비트까지 같다) | `tw_dig` `tw_dig_height` `tw_dig_look` `tw_dig_dirty` `tw_dig_draw` `tw_dig_heal` `tw_dig_clear` `tw_dig_hash` `tw_dig_steepest` `tw_dig_count` |
 | 버퍼 | `tw_buf` |
 
 침략용 함수: `tw_durability(1)`로 켜면 조각마다 둔 내구도(`tw_piece_tough`)가 바닥나야 떨어져 나온다. `tw_damage_sphere`는 구 안의 내구도를 깎고 바닥난 조각에만 힘을 준다. 무너진 조각이 옆을 치면 부딪힌 속도만큼만 깎는다. `tw_take_crush`는 떨어지는 조각에 맞은 표적의 피해 `12 × 질량 × (속도 − 3)`를 돌려준다. 쓰임새는 [`INVASION.md`](INVASION.md).
@@ -52,6 +53,8 @@
 벽과 걷기용 함수(`rust-core/src/walls.rs`): `tw_walls`는 움직이지 않는 상자들을 놓고, 떨어지는 조각을 그 밖으로 밀어낸다. `tw_walk`는 반지름과 키가 있는 몸을 조금씩 옮기며 벽과 서 있는 조각에 닿으면 옆으로 미끄러뜨리고, 낮은 턱은 딛고 오르게 한다. 한 걸음을 반지름의 절반씩 나누므로 30fps나 구르기에서도 얇은 벽을 건너뛰지 않는다. `tw_ray`는 굵기가 있는 선분이 처음 닿는 곳을 돌려준다(주문의 명중, 떼의 길 확인). `tw_piece_hp`는 조각의 남은 내구도다. 쓰임새는 [`DUNGEON_ROOM.md`](DUNGEON_ROOM.md).
 
 기둥용 함수(`rust-core/src/pillar.rs`): 쌓인 조각 한 줄을 밑변 모서리를 축으로 도는 강체 하나로 묶는다. `tw_pillar_new`로 만들고, `tw_pillar_soft`로 밑의 무르기를 주면 그쪽으로 조금씩 기운다. `tw_pillar_push`는 정한 기울기까지 떠민다. 평형각에 닿아도 `tw_pillar_fall`을 부를 때까지는 버틴다: 넘어가기 0.6초 전에 방향을 보여 주는 약속은 규칙(`src/rain-rules.ts`)이 지킨다. `tw_pillars_step`은 기둥마다 값 14개를 돌려준다. 다 넘어진 기둥은 `tw_pillar_release`로 보통 조각으로 풀린다.
+
+땅용 함수(`rust-core/src/terrain.rs`): 0.25 m마다 한 점을 두는 높이 지도다. 높이는 1/64 m 단위의 정수이고 파기와 흘러내리기도 정수로만 셈하므로, 네이티브와 WASM의 지문(`tw_dig_hash`)이 같다. 건드린 8 m 묶음만 기억한다. `tw_dig`는 선분을 따라 그릇 모양으로 파고 둔덕을 쌓은 뒤(깊이가 음수면 `most` 높이까지 쌓고, `most`가 0이면 구덩이만 메운다. 코어의 한도는 2 m), 이웃 차이가 0.5 m를 넘지 않을 때까지 흘려 내린다. 지키는 자리(원)는 움직이지 않는다. 조각·덩어리·걷기가 이 높이를 딛는다. 조각을 비우거나 되돌려도 땅은 남고 `tw_dig_clear`로만 지운다. 쓰임새는 [`DIG.md`](DIG.md).
 
 한 프레임: `tw_chunks_step` → 부딪히거나 멈춘 덩어리마다 JS가 연출을 하고 `tw_chunk_release` → `tw_pieces_step`(솔버 → 보이는 자세 → 재고정) → `tw_snapshot`으로 바뀐 조각을 한 번에 받아 화면에 반영.
 
