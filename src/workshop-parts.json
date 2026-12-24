@@ -1,5 +1,5 @@
 {
-  "about": "공방의 부품 표: 속성(원소와 성질), 형태, 재료, 벼리기, 본보기. 숫자와 글은 여기서 고치고, 합치는 규칙은 workshop-rules.js에 있다. id는 저장과 공유 코드에 남으니 한 번 붙이면 바꾸지 않고, 지운 id를 다시 쓰지 않는다. 공유 코드는 처음 넷(석재, 목재, 기와, 이빨)만 차례로 적고 그 뒤의 재료는 이름과 함께 적는다 (docs/WORKSHOP.md)",
+  "about": "공방의 부품 표: 속성(원소와 성질), 형태, 재료, 불 세기와 자취, 비법, 벼리기, 본보기. 숫자와 글은 여기서 고치고, 합치는 규칙은 workshop-rules.js에 있다. id는 저장과 공유 코드에 남으니 한 번 붙이면 바꾸지 않고, 지운 id를 다시 쓰지 않는다. 공유 코드는 처음 넷(석재, 목재, 기와, 이빨)만 차례로 적고 그 뒤의 재료는 이름과 함께 적는다 (docs/WORKSHOP.md)",
   "dataVersion": 1,
   "elements": [
     { "id": "fire", "name": "불", "css": "#ff7a26" },
@@ -27,14 +27,28 @@
       "way": { "none": "겨눈 땅에서 솟아", "stone": "겨눈 땅에서 크게 솟아", "wood": "나란히 세 줄기로 솟아", "tile": "솟고 나서 다음 적 밑에서 또 솟아", "tooth": "가까운 적 밑을 찾아 솟아" } }
   ],
   "materials": [
-    { "id": "stone", "name": "석재", "css": "#a9b0b6", "start": 6, "path": "크고 묵직하게", "end": "돌무더기가 남는다", "cost": "시전이 1.3배 느리다",
+    { "id": "stone", "swap": true, "pathShort": "크게", "endShort": "돌무더기", "pathHint": "묵직해질 것 같다", "endHint": "무언가 쌓일 것 같다", "name": "석재", "css": "#a9b0b6", "start": 6, "path": "크고 묵직하게", "end": "돌무더기가 남는다", "cost": "시전이 1.3배 느리다",
       "after": "맞은 자리에 돌무더기가 남아 적을 늦춘다.", "onPath": { "range": 1.35, "cast": 1.3 }, "onEnd": { "slow": 0.4, "life": 6, "range": 0.75 } },
-    { "id": "wood", "name": "목재", "css": "#b98654", "start": 6, "path": "셋으로 갈라진다", "end": "조각 셋이 튄다", "cost": "하나하나는 0.58배로 약하다",
+    { "id": "wood", "swap": true, "pathShort": "셋으로", "endShort": "조각 셋", "pathHint": "쪼개질 것 같다", "endHint": "부스러질 것 같다", "name": "목재", "css": "#b98654", "start": 6, "path": "셋으로 갈라진다", "end": "조각 셋이 튄다", "cost": "하나하나는 0.58배로 약하다",
       "after": "맞은 자리에서 작은 조각이 튄다.", "onPath": { "count": 3, "damage": 0.58, "range": 0.8 }, "onEnd": { "n": 3, "damage": 0.35, "range": 0.5 } },
-    { "id": "tile", "name": "기와", "css": "#c8643f", "start": 6, "path": "다음 적에게 튕긴다", "end": "뒤로 부채꼴로 퍼진다", "cost": "첫 타격이 0.66배다",
+    { "id": "tile", "swap": true, "pathShort": "튕김", "endShort": "부채꼴", "pathHint": "어디론가 튈 것 같다", "endHint": "뒤로 퍼질 것 같다", "name": "기와", "css": "#c8643f", "start": 6, "path": "다음 적에게 튕긴다", "end": "뒤로 부채꼴로 퍼진다", "cost": "첫 타격이 0.66배다",
       "after": "맞은 뒤 뒤쪽으로 부채꼴로 퍼진다.", "onPath": { "damage": 0.66, "bounce": true }, "onEnd": { "damage": 0.4, "reach": 7, "half": 0.65 } },
-    { "id": "tooth", "name": "이빨", "css": "#d8c9ff", "start": 6, "path": "적을 쫓아간다", "end": "가까운 적에게 옮겨 간다", "cost": "피해가 0.92배다",
+    { "id": "tooth", "swap": false, "pathShort": "쫓아감", "endShort": "옮겨 감", "pathHint": "무언가를 쫓을 것 같다", "endHint": "한 번 더 물 것 같다", "name": "이빨", "css": "#d8c9ff", "start": 6, "path": "적을 쫓아간다", "end": "가까운 적에게 옮겨 간다", "cost": "피해가 0.92배다",
       "after": "맞은 뒤 가까운 적 하나로 옮겨 간다.", "onPath": { "damage": 0.92, "homing": true }, "onEnd": { "damage": 0.55, "reach": 8 } }
+  ],
+  "heats": [
+    { "id": "low", "name": "약한 불", "level": -1, "flames": 1, "short": "자취", "does": "넓게 퍼지고, 맞은 자리에 자취가 4초 남는다", "tell": "넓게 퍼지고 자취가 남는다.", "cost": "첫 피해가 0.8배다", "good": "벽 뒤의 적, 길목 막기", "range": 1.2, "damage": 0.8, "mana": 1, "trail": { "life": 4, "dps": 0.2 } },
+    { "id": "high", "name": "센 불", "level": 1, "flames": 3, "short": "한 번에", "does": "좁게 모여 한 번에 터진다. 자취가 없다", "tell": "좁게 모여 한 번에 터진다.", "cost": "폭이 0.75배, 마력이 1.1배다", "good": "줄지은 적, 단단한 적", "range": 0.75, "damage": 1.25, "mana": 1.1, "trail": null }
+  ],
+  "mid": { "name": "보통 불", "flames": 2, "does": "지금 그대로", "good": "두루" },
+  "trails": {
+    "fire": { "name": "불씨", "life": 1, "slow": 1 }, "water": { "name": "젖은 자리", "life": 1, "slow": 0.8 }, "wind": { "name": "맴도는 바람", "life": 1, "slow": 1 }, "earth": { "name": "자갈밭", "life": 1, "slow": 0.7 },
+    "steam": { "name": "김", "life": 1, "slow": 1 }, "storm": { "name": "도는 불티", "life": 1, "slow": 1 }, "lava": { "name": "웅덩이", "life": 1.5, "slow": 1 }
+  },
+  "secrets": [
+    { "id": "chimney", "name": "굴뚝", "path": "stone", "end": "wood", "heat": "high", "does": "한자리에서 세 번 잇달아 터진다", "weak": "첫 번이 약하다", "tell": "한자리에서 세 번 잇달아 터진다. 갈수록 세다.", "shots": [0.24, 0.34, 0.42] },
+    { "id": "foxes", "name": "여우 떼", "path": "tooth", "end": "tooth", "heat": "low", "does": "작은 것 다섯이 적의 둘레를 돌다 하나씩 덤빈다", "weak": "급할 때 느리다", "tell": "작은 것 다섯으로 갈라져 적의 둘레를 돌다 하나씩 덤빈다.", "shots": [0.2, 0.2, 0.2, 0.2, 0.2] },
+    { "id": "skip", "name": "물수제비", "path": "tile", "end": "stone", "heat": "high", "does": "땅을 튀며 세 번 부딪힌다", "weak": "턱과 비탈에 걸린다", "tell": "땅을 튀며 세 번 부딪힌다. 마지막 자리에 돌무더기가 남는다.", "shots": [0.34, 0.33, 0.33] }
   ],
   "forge": [
     { "id": "big", "name": "크게", "does": "범위 +25%, 시전 25% 느림", "range": 1.25, "cast": 1.25 },

@@ -41,9 +41,13 @@ for (const [name, w, h] of VIEWS) test(`${name}: 만들기·칸 고르기·내 �
   const bad = await p.evaluate(() => {
     const bad: string[] = []; rich();
     const walk = (tag) => {
-      Workshop.act('tab', 'make', document.body); for (const part of ['prop', 'form', 'path', 'end']) { tap(`[data-do=part][data-val=${part}]`); bad.push(...fit(`${tag} 만들기/${part}`)); }
+      Workshop.act('tab', 'make', document.body); for (const part of ['prop', 'form', 'cat']) { tap(`[data-do=part][data-val=${part}]`); bad.push(...fit(`${tag} 만들기/${part}`)); }
       tap('[data-do=part][data-val=prop]'); tap('[data-do=group][data-val=sample]'); bad.push(...fit(`${tag} 본보기`)); tap('[data-do=group][data-val=all]'); tap('[data-do=rename]'); bad.push(...fit(`${tag} 이름`)); tap('[data-do=rename]');
-      tap('[data-do=prop][data-val=lava]'); tap('[data-do=part][data-val=path]'); tap('[data-do=path][data-val=tooth]'); tap('[data-do=part][data-val=end]'); tap('[data-do=end][data-val=tile]'); bad.push(...fit(`${tag} 재료 둘`));
+      tap('[data-do=prop][data-val=lava]');
+      // 연금술 공방: 빈 솥 → 재료 둘 → 불 → 달인 뒤 → 조합 책 → 촉매를 끼운 마법 공방
+      tap('[data-do=part][data-val=cat]'); tap('[data-do=tobrew]'); bad.push(...fit(`${tag} 연금술/빈 솥`)); tap('[data-do=mat][data-val=tooth]'); tap('[data-do=mat][data-val=tile]'); bad.push(...fit(`${tag} 연금술/재료 둘`));
+      tap('[data-do=heat][data-val=low]'); bad.push(...fit(`${tag} 연금술/약한 불`)); tap('[data-do=brew]'); bad.push(...fit(`${tag} 연금술/달인 뒤`)); tap('[data-do=tab][data-val=book]'); bad.push(...fit(`${tag} 연금술/조합 책`));
+      tap('[data-do=page]'); bad.push(...fit(`${tag} 연금술/책에서 고름`)); tap('[data-do=tomagic]'); bad.push(...fit(`${tag} 촉매를 끼움`)); if (Workshop.mix.prop !== 'lava' || Workshop.mix.path !== 'tooth' || Workshop.mix.end !== 'tile' || Workshop.mix.heat !== 'low') bad.push(`${tag} 오가다 고르던 것을 잃었다 ` + JSON.stringify(Workshop.mix));
       tap('[data-do=make]'); bad.push(...fit(`${tag} 칸 고르기`)); tap('[data-do=equip]'); tap('[data-do=tab][data-val=mine]'); bad.push(...fit(`${tag} 내 마법`));
       tap('[data-do=ask][data-val=forge]'); bad.push(...fit(`${tag} 벼리기`)); tap('[data-do=forge][data-val=big]'); bad.push(...fit(`${tag} 벼린 뒤`)); tap('[data-do=swap]'); bad.push(...fit(`${tag} 칸 바꾸기`)); tap('[data-do=later]');
       tap('[data-do=drain]'); bad.push(...fit(`${tag} 풀기 묻기`)); tap('[data-do=drain]'); __T.frames(5);
@@ -75,7 +79,7 @@ test('네 번 눌러 만들고 끼운다: 속성 → 만들기 → 칸 → 끼�
 test('모션은 조작을 막지 않는다: 도는 동안 눌러도 되고, 건너뛰어도 기다려도 남는 저장이 같다', PC, async (p) => {
   await openNeo(p); const r = await p.evaluate(() => {
     const flow = (wait) => { const step = () => { if (wait) __T.frames(150); }; rich(); const s = shopSave(); s.spells.length = 4; s.slots = [1, 2, 3, 0]; s.next = 5; saveShop(); Workshop.act('tab', 'make', document.body); tap('[data-do=part][data-val=prop]');
-      const busy = []; tap('[data-do=prop][data-val=steam]'); busy.push(WorkshopBrew.busy()); step(); tap('[data-do=part][data-val=end]'); tap('[data-do=end][data-val=wood]'); step(); tap('[data-do=make]'); busy.push(WorkshopBrew.busy()); step();
+      const busy = []; tap('[data-do=prop][data-val=steam]'); busy.push(WorkshopBrew.busy()); step(); tap('[data-do=part][data-val=cat]'); tap('[data-do=tobrew]'); tap('[data-do=seat][data-val=end]'); tap('[data-do=mat][data-val=wood]'); step(); tap('[data-do=brew]'); step(); tap('[data-do=tomagic]'); step(); tap('[data-do=make]'); busy.push(WorkshopBrew.busy()); step();
       tap('[data-do=slot][data-val="0"]'); tap('[data-do=equip]'); step(); tap('[data-do=tab][data-val=mine]'); tap('[data-do=ask][data-val=forge]'); tap('[data-do=forge][data-val=swift]'); busy.push(WorkshopBrew.busy()); step();
       if (!wait) { let n = 0; while (WorkshopBrew.busy() && n++ < 9) tap('#ws-skip'); } const calm = !WorkshopBrew.busy(); __T.frames(200);
       return { busy, calm, save: JSON.stringify(shopSave()), stored: localStorage.getItem('wizard-sandbox:workshop:v1'), fly: getComputedStyle(document.getElementById('ws-fly')).display }; };
@@ -95,20 +99,22 @@ test('미리 보기는 고른 마법을 허수아비에게 되풀이해 쏜다. 
     tap('[data-do=tab][data-val=mine]'); time('forge', () => { tap('[data-do=ask][data-val=forge]'); tap('[data-do=forge][data-val=big]'); }); time('unforge', () => tap('[data-do=unforge]'));
     tap('#ws-x'); __T.frames(30); const shown = WorkshopBrew.shown, start = !document.getElementById('start-overlay').classList.contains('hidden');
     document.getElementById('shop-btn').click(); __T.frames(200); clearSpells(); __T.frames(120); const n1 = scene.children.length;
-    // 살림(약장, 작업대)은 공방을 열 때 서고, 쏘는 길 밖에 있다
-    const decor = WorkshopBrew.decor.map(g => [g.visible, Math.abs(g.position.x) > 3, g.children.length]);
-    return { shots, hurt: full - least, lens, shown, start, n0, n1, vis: wand.visible, decor };
+    // 살림(약장, 작업대)은 연금술 공방의 것이고 쏘는 길 밖에 있다. 마법 공방에는 구슬 받침과 모루가 선다
+    const magic = [WorkshopBrew.roomNow, WorkshopBrew.decor.some(g => g.visible), WorkshopBrew.stand.every(g => g.visible)]; tap('[data-do=room]'); __T.frames(5);
+    const decor = WorkshopBrew.decor.map(g => [g.visible, Math.abs(g.position.x) > 3, g.children.length]), alchemy = [WorkshopBrew.roomNow, WorkshopBrew.stand.some(g => g.visible)]; tap('[data-do=room]');
+    return { shots, hurt: full - least, lens, shown, start, n0, n1, vis: wand.visible, decor, magic, alchemy };
   });
   assert.ok(r.shots >= 3, '10초에 ' + r.shots + '발'); assert.ok(r.hurt > 8, '허수아비가 맞지 않았다');
   for (const k of Object.keys(r.lens)) assert.ok(r.lens[k] > 0.2 && r.lens[k] <= 1.65, `${k} ${r.lens[k]}초`);
-  assert.deepEqual(r.decor, [[true, true, 2], [true, true, 2]]);
+  assert.deepEqual(r.decor, [[true, true, 2], [true, true, 2]]); assert.deepEqual(r.magic, ['magic', false, true]); assert.deepEqual(r.alchemy, ['alchemy', false]);
   assert.equal(r.shown, false); assert.equal(r.start, true, '닫으면 시작 화면으로 돌아간다'); assert.ok(Math.abs(r.n1 - r.n0) <= 2, `장면에 남는 것 ${r.n0} → ${r.n1}`);
 });
 
 test('옛 저장과 공유 코드가 새 화면에서 그대로 열린다. 모르는 부품이 든 마법은 잠겨 보이고, 지우기는 두 번 눌러야 한다', TALL, async (p) => {
   const old = BASE.saves[0]; await reopen(p, JSON.stringify(old.save));
   const a = await p.evaluate(() => { tap('[data-do=tab][data-val=mine]'); return { save: structuredClone(shopSave()), cells: document.querySelectorAll('#ws-pane .ws-cell:not(.hole)').length, code: CR.toCode(shopSave()), tab: document.querySelector('#ws-tabs [data-val=mine]').textContent }; });
-  assert.deepEqual({ ...a.save, v: 1 }, { ...old.save, v: 1 }); assert.equal(a.cells, old.save.spells.length); assert.equal(a.code, old.code); assert.ok(a.tab.includes(`${old.save.spells.length}/12`));
+  const OLD = (s: any) => ({ v: 1, mats: s.mats, spells: s.spells, slots: s.slots, next: s.next }); // 두 공방 전의 저장에 있던 칸
+  assert.deepEqual(OLD(a.save), OLD(old.save)); assert.equal(a.save.known.length, 8, '옛 저장에는 ?가 없다'); assert.deepEqual(a.save.shelf, {}); assert.equal(a.cells, old.save.spells.length); assert.equal(a.code, old.code); assert.ok(a.tab.includes(`${old.save.spells.length}/12`));
   // 공유 코드로 들여온 것도 같다
   const b = await p.evaluate((code) => { takeShop(CR.fromCode(code)); Workshop.draw(); return document.querySelectorAll('#ws-pane .ws-cell:not(.hole)').length; }, BASE.saves[1].code); assert.equal(b, BASE.saves[1].save.spells.length);
   // 다음 판이 만든 저장: 이 판이 모르는 속성

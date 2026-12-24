@@ -26,13 +26,14 @@ test('공유 코드: 표의 차례가 섞여도 재료가 제 이름으로 간�
   const s = rich(), there = viaCode(W, s, NEW); assert.ok(there); assert.deepEqual(there.mats, s.mats);
   assert.deepEqual(viaCode(NEW, there, W).mats, s.mats); assert.deepEqual(viaCode(NEW, s, NEW).mats, s.mats);
   // 재료가 넷뿐이면 옛 코드와 글자가 같다: m은 석재, 목재, 기와, 이빨 차례
-  const plain = W.fresh(); plain.mats = { stone: 1, wood: 2, tile: 3, tooth: 4 }; const d = W.unpack(W.toCode(plain)); assert.deepEqual(d.m, [1, 2, 3, 4]); assert.deepEqual(Object.keys(d).sort(), ['l', 'm', 's']);
+  const plain = W.fresh(); plain.mats = { stone: 1, wood: 2, tile: 3, tooth: 4 }; const d = W.unpack(W.toCode(plain)); assert.deepEqual(d.m, [1, 2, 3, 4]); assert.deepEqual(Object.keys(d).sort(), ['b', 'l', 'm', 's']);
+  delete plain.known; assert.deepEqual(Object.keys(W.unpack(W.toCode(plain))).sort(), ['l', 'm', 's'], '두 공방 전의 저장은 옛 코드와 칸이 같다');
   assert.deepEqual(NEW.unpack(NEW.toCode(Object.assign(NEW.fresh(), { mats: { ...NEW.fresh().mats, stone: 1, wood: 2, tile: 3, tooth: 4 } }))).m, [1, 2, 3, 4]);
 });
-test('처음 보는 칸: 저장의 책·선반·장비, 마법의 불 세기를 읽은 그대로 들고 있다가 다시 적는다', () => {
-  const s = W.fresh(); Object.assign(s, { book: ['stone.wood.high', 'tooth.-.low'], shelf: { 'stone.wood.high': 2 }, gear: { hat: { lv: 2 } } }); Object.assign(s.spells[1], { rune: 'spiral', tier: 3 });
+test('처음 보는 칸: 저장의 장비와 처음 보는 책, 마법의 처음 보는 칸을 읽은 그대로 들고 있다가 다시 적는다', () => {
+  const s = W.fresh(); Object.assign(s, { album: ['stone.wood.high', 'tooth.-.low'], rack: { 'stone.wood.high': 2 }, gear: { hat: { lv: 2 } } }); Object.assign(s.spells[1], { rune: 'spiral', tier: 3 });
   for (const back of [viaSave(W, s), viaCode(W, s, W), viaSave(W, viaCode(W, viaSave(W, s), W))]) {
-    assert.deepEqual(back.book, s.book); assert.deepEqual(back.shelf, s.shelf); assert.deepEqual(back.gear, s.gear); assert.equal(back.spells[1].rune, 'spiral'); assert.equal(back.spells[1].tier, 3);
+    assert.deepEqual(back.album, s.album); assert.deepEqual(back.rack, s.rack); assert.deepEqual(back.gear, s.gear); assert.equal(back.spells[1].rune, 'spiral'); assert.equal(back.spells[1].tier, 3);
     assert.deepEqual(back.slots, s.slots); assert.deepEqual(back.spells.map((q: any) => [q.prop, q.form, q.path, q.end, q.forge, q.name]), s.spells.map((q: any) => [q.prop, q.form, q.path, q.end, q.forge, q.name]));
   }
 });

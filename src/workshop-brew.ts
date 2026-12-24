@@ -1,4 +1,5 @@
-/* 공방 미리 보기의 무대: 가마솥, 모루, 떠 있는 마법 구슬, (들판에서는) 허수아비. 모두 코드로 만든 모형이고 받아 온 파일은 없다.
+/* 공방 미리 보기의 무대. 공방이 둘이다: 연금술 공방은 가마솥과 살림(약장, 작업대), 마법 공방은 구슬 받침과 모루. 떠 있는 구슬과 (들판에서는) 허수아비는 두 곳에 다 있다.
+   모두 코드로 만든 모형이고 받아 온 파일은 없다. 두 공방은 같은 자리에 서고, room()이 어느 쪽을 보일지 고른다.
    무엇을 언제 보일지는 workshop-motion.ts가, 누르는 일은 workshop-view.ts가 안다. 여기서는 그리기만 한다.
    - 게임을 켤 때가 아니라 공방을 처음 열 때 만든다. three.js는 물체를 만들 때마다 난수를 쓰므로, 켤 때 만들면 자유 모드의 기준값이 밀린다
    - 빛(Light)을 더하지 않는다. 빛의 수가 바뀌면 장면의 셰이더를 모두 다시 엮느라 폰이 멈칫한다. 솥의 빛은 스스로 빛나는 재질과 바닥의 빛무리로 낸다
@@ -47,6 +48,9 @@ const put = (geo: any, m: any, x: number, y: number, z: number, at: any) => { co
 type Part = [any, number, number, number, number, number?, number?];
 const DECOR: { x: number; z: number; turn: number }[] = [{ x: -4.4, z: 7.4, turn: -0.5 }, { x: 3.6, z: 4.6, turn: 0.16 }];
 let decor: any[] = [], potions: any[] = [];
+/** 어느 공방인가. 연금술 공방에만 있는 것(alc)과 마법 공방에만 있는 것(mag)을 번갈아 보인다 */
+export type Room = 'alchemy' | 'magic';
+let roomNow: Room = 'magic', fire = 0, alc: any[] = [], mag: any[] = [], rune: any = null, shards: any[] = [];
 function fuse(parts: Part[], lit: boolean) {
   const pos: number[] = [], nor: number[] = [], col: number[] = [], o = new THREE.Object3D(), c = new THREE.Color();
   for (const [geo, color, x, y, z, ry, rx] of parts) {
@@ -110,12 +114,12 @@ function build() {
   const body = put(new THREE.LatheGeometry(side2, 10), new THREE.MeshStandardMaterial({ color: 0x2b2a30, metalness: 0.55, roughness: 0.55, flatShading: true, side: THREE.DoubleSide }), 0, 0, 0, pot); body.castShadow = true;
   for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; put(box(0.12, 0.3, 0.12), iron, Math.cos(a) * 0.46, 0.13, Math.sin(a) * 0.46, pot); }
   for (const s of [-1, 1]) put(new THREE.TorusGeometry(0.11, 0.03, 4, 6, Math.PI), iron, s * 0.74, 0.8, 0, pot).rotation.set(0, Math.PI / 2, s > 0 ? -Math.PI / 2 : Math.PI / 2);
-  for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.3, log = put(box(0.16, 0.14, 0.86), i % 2 ? wood : dark, Math.cos(a) * 0.2, 0.08, Math.sin(a) * 0.2, root); log.rotation.y = -a + 1.571; }
-  for (let i = 0; i < 5; i++) { const a = i * 1.257, e = put(box(0.13, 0.1, 0.13), new THREE.MeshBasicMaterial({ color: 0xff7a26 }), Math.cos(a) * 0.3, 0.13, Math.sin(a) * 0.3, root); embers.push(e); }
+  for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.3, log = put(box(0.16, 0.14, 0.86), i % 2 ? wood : dark, Math.cos(a) * 0.2, 0.08, Math.sin(a) * 0.2, root); log.rotation.y = -a + 1.571; alc.push(log); }
+  for (let i = 0; i < 5; i++) { const a = i * 1.257, e = put(box(0.13, 0.1, 0.13), new THREE.MeshBasicMaterial({ color: 0xff7a26 }), Math.cos(a) * 0.3, 0.13, Math.sin(a) * 0.3, root); embers.push(e); alc.push(e); }
   const plane = new THREE.PlaneGeometry(2, 2, 12, 12); plane.rotateX(-Math.PI / 2);
   liquid = put(plane, new THREE.ShaderMaterial({ vertexShader: liquidV, fragmentShader: liquidF, uniforms: { uTime, uBoil: { value: 0 }, uSwirl: { value: 0 }, uGlow: { value: 0 }, uCrust: { value: 0 }, uKick: { value: 0 }, uTwo: { value: 0 }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() } } }), 0, POT_TOP, 0, pot);
   liquid.scale.set(0.62, 1, 0.62);
-  steam = points(64, 0, 0.62, false); steam.position.y = POT_TOP + 0.05; root.add(steam);
+  steam = points(64, 0, 0.62, false); steam.position.y = POT_TOP + 0.05; root.add(steam); alc.push(pot, steam);
   sparks = points(40, 1, 0.09, true); sparks.position.y = POT_TOP; root.add(sparks);
   // 솥이 둘레를 비추는 빛: 바닥에 깔린 빛무리
   const ring = new THREE.CircleGeometry(2.2, 20); ring.rotateX(-Math.PI / 2);
@@ -128,15 +132,26 @@ function build() {
   halo = points(1, 2, 1.7, true); orb.add(halo);
   for (let i = 0; i < 2; i++) chips.push(put(box(0.12, 0.12, 0.12), mat(0xffffff, { emissive: 0x222222 }), 0, 0, 0, orb));
   /* --- 모루와 망치 --- */
-  const anvil = new THREE.Group(); anvil.position.set(ANVIL[0], 0, ANVIL[2]); anvil.rotation.y = 0.35; root.add(anvil);
+  const anvil = new THREE.Group(); anvil.position.set(ANVIL[0], 0, ANVIL[2]); anvil.rotation.y = 0.35; root.add(anvil); mag.push(anvil);
   put(new THREE.CylinderGeometry(0.34, 0.4, 0.36, 7), wood, 0, 0.18, 0, anvil).castShadow = true;
   put(box(0.5, 0.16, 0.34), steel, 0, 0.44, 0, anvil); put(box(0.26, 0.28, 0.2), steel, 0, 0.66, 0, anvil); put(box(0.8, 0.22, 0.32), steel, 0, 0.91, 0, anvil).castShadow = true;
   const horn = put(new THREE.ConeGeometry(0.13, 0.42, 5), steel, -0.6, 0.93, 0, anvil); horn.rotation.z = Math.PI / 2;
   hammer = new THREE.Group(); hammer.position.set(ANVIL[0] + 0.62, ANVIL_TOP + 0.5, ANVIL[2] - 0.1); root.add(hammer);
   put(box(0.7, 0.07, 0.07), wood, -0.3, 0, 0, hammer); put(box(0.2, 0.3, 0.2), steel, -0.66, 0, 0, hammer); hammer.visible = false;
   for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(box(0.2, 0.2, 0.2), mat(0xffffff, { emissive: 0x000000 })); m.visible = false; root.add(m); tokens.push({ mesh: m, t: 0, from: new THREE.Vector3(), on: false, toss: { what: 'none', css: '#888888', id: '' } }); }
-  decorate(); scene.add(root);
+  /* --- 마법 공방의 구슬 받침: 돌려 깎은 돌기둥, 위에 빛나는 고리, 둘레를 도는 수정 조각 셋 --- */
+  const stand = new THREE.Group(); root.add(stand); mag.push(stand);
+  const prof = [[0.02, 0], [0.56, 0], [0.52, 0.12], [0.26, 0.2], [0.21, 0.58], [0.4, 0.72], [0.52, 0.84], [0.46, 0.88], [0.3, 0.8], [0.02, 0.78]].map(([r, y]) => new THREE.Vector2(r, y));
+  put(new THREE.LatheGeometry(prof, 8), mat(0x8d8f96, { roughness: 0.95 }), 0, 0, 0, stand).castShadow = true;
+  for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.4; put(box(0.5, 0.08, 0.5), mat(i % 2 ? 0x7c7f86 : 0x9a9da3), Math.cos(a) * 0.62, 0.04, Math.sin(a) * 0.62, stand).rotation.y = a; }
+  rune = put(new THREE.TorusGeometry(0.4, 0.035, 4, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, POT_TOP + 0.03, 0, stand); rune.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 3; i++) shards.push(put(new THREE.OctahedronGeometry(0.13, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 0, 0, stand));
+  decorate(); for (const g of decor) alc.push(g); scene.add(root); room(roomNow);
 }
+/** 어느 공방을 보일지 고른다 */
+function room(kind: Room) { roomNow = kind; if (!root) return; for (const o of alc) o.visible = kind === 'alchemy'; for (const o of mag) o.visible = kind === 'magic'; if (kind === 'alchemy') hammer.visible = false; shadowDirty = true; }
+/** 솥 밑의 불 세기: -1 약한 불, 0 보통 불, 1 센 불 */
+function heat(level: number) { fire = Math.max(-1, Math.min(1, level || 0)); }
 /* 허수아비: 들판에는 사격장의 허수아비가 없어서 모양만 세운다. 맞으면 흔들릴 뿐 피해를 받지 않는다 */
 function scarecrows(on: boolean) {
   if (on && !props.length) {
@@ -207,7 +222,7 @@ function settle() { hammer.visible = false; forged = shape.forge; orb.position.s
 function frame(dt: number, flying?: { mesh?: any }[]) {
   if (!shown) return; clock += dt; uTime.value = clock; for (let i = 0; i < potions.length; i++) potions[i].material.color.setScalar(0.86 + 0.14 * Math.sin(clock * 1.7 + i * 2)); kick = Math.max(0, kick - dt * 2.6); burstT = Math.max(0, burstT - dt);
   const ease = Math.min(1, dt * 5); for (const k of NUMS) (now[k] as number) += ((goal[k] as number) - (now[k] as number)) * ease; now.a = goal.a; now.b = goal.b;
-  let boil = now.boil, heat = 0, wob = 1, scale = 1, hot = 0; const U = liquid.material.uniforms, O = orbCore.material.uniforms, home = held ? HIGH : HOVER;
+  let boil = Math.max(0, now.boil + (roomNow === 'alchemy' ? fire * 0.3 : 0)), heat = 0, wob = 1, scale = 1, hot = 0; const U = liquid.material.uniforms, O = orbCore.material.uniforms, home = held ? HIGH : HOVER;
   local(home, v3); let ox = v3.x, oy = v3.y + Math.sin(clock * 1.9) * 0.05, oz = v3.z;
   if (motion) {
     const was = motion.done; finish(M.step(motion, dt)); const p = M.at(motion), k = p.k;
@@ -241,7 +256,11 @@ function frame(dt: number, flying?: { mesh?: any }[]) {
   const S = steam.material.uniforms, K = sparks.material.uniforms; S.uAmount.value = Math.min(1, (now.steam + more) * quality); S.uSwirl.value = now.swirl; S.uSpread.value = 0.42 + more * 0.3; S.uBurst.value = more; S.uView.value = K.uView.value = halo.material.uniforms.uView.value = view;
   S.uColor.value.copy(cA).lerp(cT.set(0xffffff), 0.72); S.uOpacity.value = 0.5; K.uAmount.value = Math.min(1, (now.spark * 0.75 + more) * quality); K.uRise.value = 1.1 + more; K.uSpread.value = 0.5; K.uBurst.value = more; K.uColor.value.copy(cA); K.uSwirl.value = now.swirl * 0.3;
   glow.material.uniforms.uColor.value.copy(cA).lerp(cB, now.two * 0.5); glow.material.uniforms.uPower.value = (0.16 + 0.34 * now.glow + hot * 0.5 + kick * 0.2) * (0.9 + 0.1 * Math.sin(clock * 9));
-  embers.forEach((e, i) => { const f = 0.55 + 0.45 * Math.sin(clock * (5 + i * 1.7) + i * 2); e.material.color.setRGB(1, 0.32 + 0.3 * f, 0.08 * f); e.scale.setScalar(0.8 + 0.3 * f + hot * 0.3); });
+  embers.forEach((e, i) => { const f = 0.55 + 0.45 * Math.sin(clock * (5 + i * 1.7) + i * 2); e.material.color.setRGB(1, 0.32 + 0.3 * f, 0.08 * f); e.scale.setScalar((0.8 + 0.3 * f + hot * 0.3) * (1 + fire * 0.55)); e.position.y = 0.13 + Math.max(0, fire) * 0.1 * f; });
+  if (roomNow === 'magic') { // 받침의 고리와 수정 조각은 구슬의 빛깔을 따른다
+    rune.material.color.copy(cA).lerp(cB, now.two * 0.5).multiplyScalar(0.75 + 0.25 * Math.sin(clock * 3) + hot); rune.rotation.z = clock * 0.6;
+    shards.forEach((c, i) => { const a = clock * 0.9 + i * 2.094; c.position.set(Math.cos(a) * 0.95, 1.15 + Math.sin(clock * 1.6 + i * 2) * 0.16, Math.sin(a) * 0.95); c.rotation.set(a, clock * 1.3 + i, 0); c.material.color.copy(i % 2 ? cA : cB); });
+  }
   // 구슬: 형태와 벼리기에 따른 모양, 길과 끝의 재료는 둘레를 도는 조각
   const f = FORM[shape.form] || FORM.bolt, g = forged ? FORGED[forged] || [1, 1, 1] : [1, 1, 1], lerp = Math.min(1, dt * 9), sx = f[0] * g[0], sy = f[1] * g[1], sz = f[2] * g[2];
   orb.position.set(ox, oy, oz); orb.scale.setScalar(Math.max(0.001, scale)); orbCore.scale.set(orbCore.scale.x + (sx - orbCore.scale.x) * lerp, orbCore.scale.y + (sy - orbCore.scale.y) * lerp, orbCore.scale.z + (sz - orbCore.scale.z) * lerp); orbCore.rotation.y += dt * f[3] * (1 + heat * 2);
@@ -280,4 +299,4 @@ function on(name: string, f: (name: string, data?: unknown) => void) { (heard[na
 /** 흐르는 모션이 끝난 뒤에 할 일 하나. 새로 맡기면 앞의 것은 잊는다 */
 function after(f: () => void) { if (busy()) queued = f; else f(); }
 
-export default { place, hide, look, toss, make, equip, later, forge, unforge, skip, busy, calm, frame, aim, release, origin, targets, onScreen, on, after, DUMMIES, get shown() { return shown; }, get held() { return held; }, get motion() { return motion; }, get root() { return root; }, get decor() { return decor; } };
+export default { place, hide, room, heat, look, toss, make, equip, later, forge, unforge, skip, busy, calm, frame, aim, release, origin, targets, onScreen, on, after, DUMMIES, get shown() { return shown; }, get held() { return held; }, get motion() { return motion; }, get root() { return root; }, get decor() { return decor; }, get roomNow() { return roomNow; }, get stand() { return mag; } };

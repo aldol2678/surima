@@ -32,15 +32,17 @@ test('벼리기: 적에게만 +10%, 건물에는 그대로. 되돌리면 재료�
   assert.ok(W.forge(s, 1, 'big').error); assert.ok(W.unforge(s, 1)); assert.deepEqual(s.mats, before); assert.equal(W.find(s, 1).forge, null);
   const poor = rich(2); assert.ok(W.forge(poor, 1, 'big').error); assert.equal(poor.mats.stone, 2);
 });
-test('만들기: 촉매 한 자리에 6. 모자라면 다른 재료 2개로 1개를 채우고, 그래도 모자라면 아무것도 쓰지 않는다', () => {
+// 넷째 값 true: 달여 본 적이 없는 촉매도 그 자리에서 달여 끼운다 (예전 화면이 이렇게 만든다). 두 공방의 규칙은 docs/workshop-two.test.mts가 본다
+test('만들기: 재료 한 자리에 6. 모자라면 석재·목재·기와끼리 2개로 1개를 채우고, 그래도 모자라면 아무것도 쓰지 않는다', () => {
   const s = W.fresh(), r = W.recipe('steam', 'erupt', 'stone', 'wood');
-  const q = W.make(s, r, '  굴뚝\n불  '); assert.equal(q.spell.name, '굴뚝 불'); assert.deepEqual(s.mats, { stone: 0, wood: 0, tile: 6, tooth: 6 });
-  assert.ok(W.make(s, r).error); const m = JSON.stringify(s.mats); assert.ok(W.make(s, W.recipe('fire', 'bolt', 'stone', 'stone')).error); assert.equal(JSON.stringify(s.mats), m);
-  const t = W.fresh(); assert.ok(W.make(t, W.recipe('fire', 'bolt', 'tile', 'tile')).spell); assert.equal(t.mats.tile, 0); assert.equal(total(t.mats), 6); // 6 + 부족 6 × 2
+  const q = W.make(s, r, '  굴뚝\n불  ', true); assert.equal(q.spell.name, '굴뚝 불'); assert.deepEqual(s.mats, { stone: 0, wood: 0, tile: 6, tooth: 6 });
+  assert.ok(W.make(s, r, '', true).error); const m = JSON.stringify(s.mats); assert.ok(W.make(s, W.recipe('fire', 'bolt', 'stone', 'stone'), '', true).error); assert.equal(JSON.stringify(s.mats), m);
+  const t = W.fresh(); assert.ok(W.make(t, W.recipe('fire', 'bolt', 'tile', 'tile'), '', true).spell); assert.deepEqual(t.mats, { stone: 0, wood: 0, tile: 0, tooth: 6 }); // 기와 6 + 부족 6 × 2는 석재와 목재로. 이빨은 건드리지 않는다
+  const u = W.fresh(); u.mats = { stone: 40, wood: 40, tile: 40, tooth: 5 }; const e = W.make(u, W.recipe('fire', 'bolt', 'tooth'), '', true); assert.ok(/이빨/.test(e.error), '이빨은 다른 재료로 대신 낼 수 없다'); assert.equal(u.mats.stone, 40);
   assert.ok(W.make(W.fresh(), W.recipe('wind', 'whirl')).spell, '촉매가 없으면 공짜');
 });
 test('보관은 12개까지, 이름은 10글자까지. 지우면 벼린 재료 전부와 촉매 절반', () => {
-  const s = rich(); while (s.spells.length < W.KEEP) assert.ok(W.make(s, W.recipe('fire', 'bolt', 'tooth')).spell);
+  const s = rich(); while (s.spells.length < W.KEEP) assert.ok(W.make(s, W.recipe('fire', 'bolt', 'tooth'), '', true).spell);
   assert.ok(W.make(s, W.recipe('fire', 'bolt')).error); assert.equal(Array.from(W.cleanName('가나다라마바사아자차카타')).length, 10);
   const id = s.spells[5].id; W.forge(s, id, 'big'); const was = total(s.mats); W.drain(s, id); assert.equal(total(s.mats) - was, 13); assert.equal(s.spells.length, 11);
 });
@@ -49,7 +51,7 @@ test('칸: 이미 끼운 마법을 다른 칸에 끼우면 둘을 맞바꾼다',
   const q = W.make(s, W.recipe('lava', 'blade')).spell; assert.ok(!s.slots.includes(q.id)); W.equip(s, 1, q.id); assert.deepEqual(s.slots, [3, q.id, 1, 4]); assert.equal(W.equip(s, 0, 999), false);
 });
 test('저장과 코드: 그대로 되살아난다. 망가진 것은 받지 않는다', () => {
-  const s = rich(30); W.make(s, W.recipe('storm', 'whirl', 'tile', 'tooth'), '긴 날 "<b>'); W.forge(s, 5, 'swift'); W.equip(s, 2, 5);
+  const s = rich(30); W.make(s, W.recipe('storm', 'whirl', 'tile', 'tooth'), '긴 날 "<b>', true); W.forge(s, 5, 'swift'); W.equip(s, 2, 5);
   assert.deepEqual(W.load(JSON.stringify(s)), s);
   const code = W.toCode(s), t = W.fromCode(' ' + code.slice(0, 40) + '\n' + code.slice(40)); assert.ok(/^[\w.-]+$/.test(code));
   assert.deepEqual([t.mats, t.slots, t.spells.map(q => ({ ...q }))], [s.mats, s.slots, s.spells.map(q => ({ ...q }))]);
@@ -65,7 +67,7 @@ test('모르는 부품이 든 마법은 버리지 않고 잠가 둔다. 저장�
   more.props.push({ ...DATA.props[0], id: 'spark', name: '번개', els: ['wind', 'earth'], css: '#ffe45c' }); more.materials.push({ ...DATA.materials[0], id: 'coal', name: '숯' });
   for (const f of more.forms) f.way.coal = f.way.stone;
   const N = W.withParts(more), s = N.fresh(); for (const k of N.MATS) s.mats[k] = 40; // 새 판: 번개 속성과 숯이 있다
-  const a = N.make(s, N.recipe('spark', 'bolt', null, null), '번개탄').spell, b = N.make(s, N.recipe('fire', 'blade', 'coal', null), '숯불칼').spell, c = N.make(s, N.recipe('water', 'whirl', 'tooth', null), '').spell;
+  const a = N.make(s, N.recipe('spark', 'bolt', null, null), '번개탄', true).spell, b = N.make(s, N.recipe('fire', 'blade', 'coal', null), '숯불칼', true).spell, c = N.make(s, N.recipe('water', 'whirl', 'tooth', null), '', true).spell;
   N.forge(s, b.id, 'big'); N.equip(s, 1, a.id); N.equip(s, 3, c.id);
   // 옛 판(지금 표)이 읽는다: 셋 중 둘이 잠기고, 아는 것은 그대로다
   const old = W.load(JSON.stringify(s)); assert.equal(old.spells.length, 5); assert.deepEqual(W.lockedOf(old).map(q => [q.id, q.name, q.slot]), [[a.id, '번개탄', 1], [b.id, '숯불칼', -1]]);

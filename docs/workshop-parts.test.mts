@@ -12,25 +12,28 @@ const sha = (x: unknown) => crypto.createHash('sha256').update(JSON.stringify(x)
 const pick = (o: Record<string, any>, keys: string[]) => Object.fromEntries(Object.keys(o).map(k => [k, Object.fromEntries(keys.map(f => [f, o[k][f]]))]));
 
 // 옮기기 전의 표에 있던 칸만, 그때의 차례로 견준다. 새로 더한 칸(group, unlock)은 여기에 넣지 않는다
+// 두 공방(B1)이 더한 것도 뺀다: 수치의 heat, trail, secret, shots와 재료의 새 칸. 재료의 자리를 부르는 말은 '길, 끝'에서 '먼저, 나중'으로 일부러 바꿨다
+const NEWER = ['heat', 'trail', 'secret', 'shots'], OLD = (s: any) => ({ v: s.v, mats: s.mats, spells: s.spells, slots: s.slots, next: s.next });
 function snap() {
   const rows: unknown[] = [], full: unknown[] = [];
   for (const r of W.all()) for (const f of [null, 'big', 'swift']) {
-    const q = { ...r, forge: f }, p = W.compile(q), c = { ...p }; delete c.recipe;
-    full.push([q, c, W.mixName(q), W.nameOf(q), W.partsOf(q), W.describe(q), W.priceOf(q), W.makeNeed(q), [0, 0.5, 1].map(x => [W.radiusAt(p.radius, x), W.bodyAt(p, x), W.structAt(p, x), W.interval(p, x)])]);
+    const q = { ...r, forge: f }, p = W.compile(q), c = { ...p }; delete c.recipe; for (const k of NEWER) delete c[k];
+    full.push([q, c, W.mixName(q), W.nameOf(q), W.partsOf(q).replace(' · 먼저 ', ' · 길 ').replace(' · 나중 ', ' · 끝 '), W.describe(q), W.priceOf(q), W.makeNeed(q), [0, 0.5, 1].map(x => [W.radiusAt(p.radius, x), W.bodyAt(p, x), W.structAt(p, x), W.interval(p, x)])]);
     if (!f) rows.push([r.prop, r.form, r.path || 0, r.end || 0, p.mana, p.cast, p.damage, p.struct, p.radius, p.count, p.frags, p.emits, W.describe(q)]);
   }
   const tables = { ELEMENTS: W.ELEMENTS, PROPS: pick(W.PROPS, ['name', 'els', 'damage', 'mana', 'range', 'struct', 'push', 'lift', 'color', 'css', 'does']), FORMS: pick(W.FORMS, ['name', 'radius', 'mana', 'damage', 'does', 'good', 'bad']),
-    CATS: W.CATS, FORGE: W.FORGE, PATH: W.PATH, END: W.END, MATS: W.MATS, START: W.START, PRESETS: W.PRESETS,
+    CATS: pick(W.CATS, ['name', 'css', 'path', 'end', 'cost']), FORGE: W.FORGE, PATH: W.PATH, END: W.END, MATS: W.MATS, START: W.START, PRESETS: W.PRESETS,
     consts: [W.STACK, W.DULL, W.LAVA_POOL, W.MANA, W.REACH, W.RISE, W.WHIRL_WEAR, W.REST, W.CHARGE, W.MAX_EMIT, W.MAKE, W.FORGE_COST, W.SWAP, W.KEEP, W.SLOTS, W.NAME_MAX],
     drops: ['swarm', 'rammer', 'den', 'fox', 'horn', 'spore', 'giant', 'dummy'].map(k => [k, W.drop(k, null), W.drop(k, 'stone'), W.drop(k, 'wood')]) };
   return { count: full.length, sha256: sha(full), tables: sha(tables), order: { props: Object.keys(W.PROPS), forms: Object.keys(W.FORMS), mats: W.MATS, elements: Object.keys(W.ELEMENTS), forge: Object.keys(W.FORGE) }, rows };
 }
 function saves() {
   const s = W.fresh(); for (const k of W.MATS) s.mats[k] = 40;
-  W.make(s, W.recipe('storm', 'whirl', 'tile', 'tooth'), '긴 날'); W.forge(s, 5, 'swift'); W.equip(s, 2, 5);
-  W.make(s, W.recipe('lava', 'erupt', 'stone', 'wood'), ''); W.make(s, W.recipe('water', 'blade', null, 'tooth'), '물 이빨'); W.forge(s, 7, 'big');
+  W.make(s, W.recipe('storm', 'whirl', 'tile', 'tooth'), '긴 날', true); W.forge(s, 5, 'swift'); W.equip(s, 2, 5);
+  W.make(s, W.recipe('lava', 'erupt', 'stone', 'wood'), '', true); W.make(s, W.recipe('water', 'blade', null, 'tooth'), '물 이빨', true); W.forge(s, 7, 'big');
   const t = W.fresh();
-  return [{ save: s, code: W.toCode(s), codeWith: W.toCode(s, { q: 1 }, { v: 1 }) }, { save: t, code: W.toCode(t) }];
+  // 기준값은 두 공방 전의 저장이다. 책과 선반(known, book, shelf, hints)을 떼고 견준다
+  return [{ save: OLD(s), code: W.toCode(OLD(s)), codeWith: W.toCode(OLD(s), { q: 1 }, { v: 1 }) }, { save: OLD(t), code: W.toCode(OLD(t)) }];
 }
 if (process.argv.includes('--record')) {
   const now = snap();
@@ -55,7 +58,9 @@ test('차례가 그대로다: 재료는 석재, 목재, 기와, 이빨', () => {
 test('옛 저장이 그대로 열리고, 옛 공유 코드가 그대로 열리고 다시 적어도 같은 글자다', () => {
   const mine = saves(); assert.equal(mine.length, BASE.saves.length);
   BASE.saves.forEach((b: any, i: number) => {
-    assert.deepEqual(W.load(JSON.stringify(b.save)), b.save); assert.deepEqual(mine[i].save, b.save);
+    const back = W.load(JSON.stringify(b.save)); assert.deepEqual(OLD(back), b.save); assert.deepEqual(mine[i].save, b.save);
+    // 두 공방 전의 저장: 재료를 모두 알고, 가진 마법에 든 촉매가 책에 있고, 선반은 비었다
+    assert.equal(back.known.length, W.MATS.length * 2); assert.deepEqual(back.shelf, {}); assert.deepEqual([...back.book].sort(), [...new Set(b.save.spells.map((q: any) => W.catOf(q)).filter(Boolean).map(W.catKey))].sort());
     const s = W.fromCode(b.code); assert.deepEqual([s.mats, s.slots, s.spells], [b.save.mats, b.save.slots, b.save.spells]);
     assert.equal(W.toCode(b.save), b.code); assert.equal(mine[i].code, b.code);
     if (b.codeWith) { assert.equal(W.toCode(b.save, { q: 1 }, { v: 1 }), b.codeWith); assert.deepEqual([W.moreOf(b.codeWith), W.setOf(b.codeWith)], [{ q: 1 }, { v: 1 }]); assert.deepEqual(W.fromCode(b.codeWith).spells, b.save.spells); }

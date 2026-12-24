@@ -57,7 +57,9 @@ test('내보내기 코드: 의뢰와 안내가 함께 가고, 다시 붙은 마�
   const at = s.spells.findIndex((q: { id: number }) => q.id === made); assert.deepEqual(k.quests['q.craft.new'].made, [t.spells[at].id]); assert.notEqual(t.spells[at].id, made); assert.equal(t.spells[at].name, '첫 불'); k.quests['q.craft.new'].made = [made]; j.quests['q.hunt.fox'].got = []; assert.deepEqual(k, j); assert.equal(J.gotOf(k, Q('q.hunt.fox'), 0), 4, '마친 의뢰는 수를 적지 않아도 다 찬 것으로 본다'); assert.deepEqual(t.mats, s.mats);
 });
 test('옛 코드는 그대로 읽히고, 새 코드도 옛 게임이 읽는다', () => {
-  const t = W.fromCode(OLD); assert.ok(t); assert.deepEqual(t.mats, { stone: 12, wood: 3, tile: 40, tooth: 0 }); assert.equal(t.spells[t.spells.length - 1].name, '첫 불'); assert.equal(W.moreOf(OLD), null); assert.equal(J.unpack(null, []), null); assert.equal(W.toCode(shop()), OLD, '진행을 담지 않으면 예전과 한 글자도 다르지 않다');
+  const t = W.fromCode(OLD); assert.ok(t); assert.deepEqual(t.mats, { stone: 12, wood: 3, tile: 40, tooth: 0 }); assert.equal(t.spells[t.spells.length - 1].name, '첫 불'); assert.equal(W.moreOf(OLD), null); assert.equal(J.unpack(null, []), null); // 두 공방 전의 저장(재료를 아는지 적지 않은 것)을 열어 다시 내보내면 예전과 한 글자도 다르지 않다. 두 공방에서 새로 시작한 저장은 아는 것을 b에 더 적는다
+  const before = (o: Record<string, unknown>) => { for (const k of ['known', 'book', 'shelf', 'hints']) delete o[k]; return W.clean(o); };
+  assert.equal(W.toCode(before(shop())), OLD, '진행을 담지 않으면 예전과 한 글자도 다르지 않다'); assert.notEqual(W.toCode(shop()), OLD); assert.deepEqual(W.fromCode(W.toCode(shop())).known, []);
   // 옛 fromCode는 m, l, s만 읽는다: 새 코드에서 그 셋이 그대로인지 본다
   const open = (c: string) => JSON.parse(Buffer.from(c.split('.')[1], 'base64url').toString('utf8')), a = open(OLD), b = open(W.toCode(shop(), J.pack(some(), []))); assert.deepEqual([b.m, b.l, b.s], [a.m, a.l, a.s]); assert.ok(b.j && !a.j);
   for (const bad of [0, {}, [2], [1, {}, '', []], [1, [], '', null], 'x']) assert.equal(J.unpack(bad, []), null); assert.equal(W.moreOf('WS1.xx.yy'), null);
