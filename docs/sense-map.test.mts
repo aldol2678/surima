@@ -97,7 +97,7 @@ test('미니맵: 보는 쪽이 위다. 앞은 위, 오른쪽은 오른쪽에 찍
   const p = M.pull({ right: 3, up: 4, out: true }, 0.87); assert.ok(Math.max(Math.abs(p.right), Math.abs(p.up)) <= 0.8701);
 });
 test('미니맵: 구역 전체가 지도 안에 들고, 길은 풀밭 위에 있다', () => {
-  const g = M.ground(F as any), A = M.AREA; assert.equal(g.px.length, g.w * g.h * 4); for (const p of [F.START, F.STALL, ...F.PACKS, ...Object.values<any>(F.MARKS)]) assert.ok(p.x > A.x0 + 4 && p.x < A.x1 - 4 && p.z > A.z0 + 4 && p.z < A.z1 - 4);
+  const g = M.ground(F as any); assert.equal(g.px.length, g.w * g.h * 4); for (const p of [F.START, F.STALL, ...F.PACKS, ...Object.values<any>(F.MARKS)]) { const A = M.AREAS[F.zoneOf(p.z).id]; /* 저마다 제 구역의 지도 안에 */ assert.ok(p.x > A.x0 + 4 && p.x < A.x1 - 4 && p.z > A.z0 + 4 && p.z < A.z1 - 4); }
   for (const l of F.PATHS) for (const [x, z] of l) assert.ok(F.edge(x, z) < 0);
 });
 test('화살표: 뒤에서 오면 아래, 오른쪽에서 오면 오른쪽에 뜨고 화면을 벗어나지 않는다', () => {

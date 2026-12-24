@@ -204,6 +204,8 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
   /** 쓰기 시작한다. 드는 마력을 돌려준다 */
   function cast(spell: Spell, k: Look) { const S = T.spells[spell]; casting = { spell, t: 0, full: S.cast, look: k, spot: spot(spell, k) }; say('cast', casting.spot.x, casting.spot.z, { spell }); return S.mana; }
   function cancel() { casting = null; }
+  /** 저절로 오는 비 한 줄기. 마법으로 부른 소나기와 같은 비다 (쉬는 시간과 마력은 쓰지 않는다) */
+  function pour(x: number, z: number) { rains.push({ x, z, t: 0 }); say('rain', x, z); }
   function fire(c: NonNullable<typeof casting>) {
     rest[c.spell] = T.spells[c.spell].rest; const { x, z } = c.spot;
     if (c.spell === 'rain') { rains.push({ x, z, t: 0 }); say('rain', x, z); return; }
@@ -258,7 +260,7 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
   /** p가 d쪽으로 넘어지면 (x, z)를 덮치는가 */
   const covers = (p: Pillar, d: Dir, x: number, z: number, r: number) => under({ x: p.x, z: p.z, hx: d.x, hz: d.z, h: p.h, w: p.w }, x, z, r);
 
-  return { step, put, forget, letGo, clear, wetAt, softAt, raining, power, crushed, covers, groundHash, ram, openGap, aimPush, spot, room, why, cast, cancel, reachOf, of, events, pillars, rains, gaps, wet, rest, log, leans, get casting() { return casting; } };
+  return { step, pour, put, forget, letGo, clear, wetAt, softAt, raining, power, crushed, covers, groundHash, ram, openGap, aimPush, spot, room, why, cast, cancel, reachOf, of, events, pillars, rains, gaps, wet, rest, log, leans, get casting() { return casting; } };
 }
 
 const RainRules = { T, createRain, cellKey: key };

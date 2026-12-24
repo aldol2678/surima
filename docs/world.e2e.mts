@@ -49,6 +49,27 @@ test('마을에서 골짜기 끝까지 길 안내를 따라 멈춤 없이 걸어
   console.log('      ' + JSON.stringify(r)); for (const o of [r.out, r.home]) { assert.ok(o.ok && o.gap <= 9 && o.stuck === 0, JSON.stringify(o)); assert.ok(o.back < 14, '길이 도로 길어짐 ' + JSON.stringify(o)); assert.ok(o.from > 480 && o.from < 700 && o.sec < 230, JSON.stringify(o)); }
   assert.equal(r.out.zone, 'valley'); assert.equal(r.home.zone, 'meadow'); assert.ok(r.out.names.includes('비 젖은 골짜기') && r.out.names.includes('선돌 터'), r.out.names.join()); assert.ok(r.valley >= 5 && r.seen >= 12, JSON.stringify(r));
 });
+test('골짜기의 기둥과 잦은 비: 길이 닫힌 동안에는 골짜기의 기둥을 세지 않는다. 서 있으면 비가 저절로 와서 축대 밑의 땅이 무르고 기둥이 기운다. 첫 들판에는 저절로 오지 않는다', PC, async (p) => {
+  await enter(p);
+  const r = await p.evaluate(() => {
+    const o: any = {}, hold = (n) => { for (let i = 0; i < n; i++) { V.field.hp = 100; __frame(); } }; o.shut = [V.pillars(), V.columns().filter(c => c.z > 300).length]; F.unlock(true); o.open = [V.pillars(), V.columns().filter(c => c.z > 300).length]; clear();
+    at(8, 150); hold(3600); o.meadow = V.rain.rains.length + V.rain.wet.size; /* 첫 들판에서 1분 */
+    const t = F.SPOTS.find(s => s.id === 'terrace'); at(t.x + 14, t.z); hold(30); clear(); o.awake = V.awake; o.posts = V.rain.pillars.length; let first = -1, poured = 0, soft = 0, lean = 0;
+    for (let i = 0; i < 3600; i++) { V.field.hp = 100; __frame(); if (V.rain.raining(t.x, t.z)) { poured++; if (first < 0) first = i / 60; } soft = Math.max(soft, V.rain.softAt(t.x - 0.6, t.z)); for (const q of V.rain.pillars) lean = Math.max(lean, q.a * 180 / Math.PI); }
+    o.first = +first.toFixed(1); o.poured = +(poured / 60).toFixed(1); o.soft = +soft.toFixed(2); o.lean = +lean.toFixed(2); o.standing = V.pillars(); return o;
+  });
+  console.log('      ' + JSON.stringify(r)); assert.equal(r.meadow, 0, '첫 들판에 비가 저절로 왔다'); assert.deepEqual([r.shut, r.open], [[17, 0], [30, 13]], '닫힌 동안에는 골짜기의 기둥을 세지 않는다'); assert.equal(r.awake, 'terrace'); assert.equal(r.posts, 5);
+  assert.ok(r.first > 0 && r.first < 20, '첫 비 ' + r.first); assert.ok(r.poured >= 12, '내린 시간 ' + r.poured); assert.ok(r.soft > 0.5, '땅이 무르지 않았다 ' + r.soft); assert.ok(r.lean > 0.3, '기둥이 기울지 않았다 ' + r.lean);
+});
+test('나무다리와 무리: 다리 위에 설 수 있고, 골짜기의 무리는 다가가면 알아채고 덤빈다', PC, async (p) => {
+  await enter(p);
+  const r = await p.evaluate(() => {
+    const o: any = {}; F.unlock(true); const b = F.SPOTS.find(s => s.id === 'bridge'); player.pos.set(b.x, 3, b.z); player.vel.set(0, 0, 0); for (let i = 0; i < 120; i++) { V.field.hp = 100; __frame(); }
+    o.feet = +(player.pos.y - 1.7).toFixed(2); o.bed = +F.groundY(b.x, b.z).toFixed(2); o.logs = pieces.filter(q => q.den && q.den.kind === 'log' && q.cell === 'bridge' && !q.disturbed).length;
+    const pack = V.field.packs.find(q => q.z > 380 && q.z < 390), f = pack.foes[0]; o.pack = pack.foes.map(q => q.kind); at(f.x + 6, f.z + 6); let woke = -1; for (let i = 0; i < 1500 && woke < 0; i++) { V.field.hp = 100; __T.aim(f.x, 1, f.z); __T.look(); __frame(); if (pack.foes.some(q => q.act !== 'idle')) woke = i; } o.woke = woke; o.acts = pack.foes.map(q => q.act); return o;
+  });
+  console.log('      ' + JSON.stringify(r)); assert.ok(r.feet > 0.3 && r.feet < 0.9, '다리 위가 아니다 ' + r.feet); assert.ok(r.bed < -0.4); assert.equal(r.logs, 10); assert.deepEqual(r.pack, ['horn', 'horn', 'fox']); assert.ok(r.woke >= 0, '무리가 알아채지 못했다');
+});
 test('열 번 오가도 그림의 메모리(도형·텍스처·장면의 물건)가 늘지 않는다', PC, async (p) => {
   await enter(p); const r = await p.evaluate(() => { F.unlock(true); FieldLand.pass.visible = false; clear(); const look = () => { const g = renderer.info.memory; return [g.geometries, g.textures, scene.children.length, pieces.length]; }, hop = () => { for (const [x, z, yaw] of [[8, 250, Math.PI], [8, 300, Math.PI], [0, 380, Math.PI], [4, 450, Math.PI], [13, 560, Math.PI], [0, 380, 0], [8, 300, 0], [8, 200, 0]]) { at(x, z, yaw); clear(); for (let i = 0; i < 12; i++) __frame(); __draw(); } };
     hop(); hop(); const a = look(); for (let i = 0; i < 10; i++) hop(); return { a, b: look(), heap: (performance as any).memory ? Math.round((performance as any).memory.usedJSHeapSize / 1e6) : -1 }; });
