@@ -1,4 +1,4 @@
-/* 지형 싸움과 직접 사격을 견준다: node docs/rain.bots.mts [판 수] [무리]   무리: 기본(여섯 마리) · 단단(뿔멧 다섯과 여우) · 거인(이끼거인 하나) · 숫자(그만큼 섞어서)
+/* 지형 싸움과 직접 사격을 견준다: node docs/rain.bots.mts [판 수] [무리]   판이 적으면 크게 흔들린다. 견줄 때는 48판 넘게 돌린다. 무리: 기본(여섯 마리) · 단단(뿔멧 다섯과 여우) · 거인(이끼거인 하나) · 숫자(그만큼 섞어서)
  * 실제 게임 페이지의 기둥 터에서 봇 둘이 같은 무리를 상대한다. 재는 것은 마력 1에 준 피해다 (로드맵 F3의 조건: 1.5~2.5배).
  *   사격: 첫 자리의 불탄을 꽉 채워 가장 가까운 적에게 쏜다. 적의 빠르기만큼 앞을 겨눈다
  *   비 속 사격: 같은 불탄을, 싸움 내내 비가 오는 곳에서 쏜다 (비에 든 마력은 세지 않는다)
@@ -48,5 +48,8 @@ const play = (p, kind: string, seed: number) => p.evaluate(([kind, seed, FOES, T
   const KINDS = ['terrain', 'shoot', 'wet', 'rock'], mean = (k: string, f: string) => out[k].reduce((n, r) => n + +r[f], 0) / N, row = (t: string, f: string, d = 1) => console.log(`| ${t} | ${KINDS.map(k => mean(k, f).toFixed(d)).join(' | ')} |`), all = (k: string) => mean(k, 'dealt') / mean(k, 'mana');
   console.log(`무리 ${PACK}: 적 ${FOES.length}마리, 체력 합 ${mean('terrain', 'total').toFixed(0)}, 같은 씨앗 ${N}판씩\n\n| | 지형만 | 불탄만 | 비 속의 불탄 | 바위만 |\n| --- | ---: | ---: | ---: | ---: |\n| **마력 1에 준 피해** | ${KINDS.map(k => `**${all(k).toFixed(2)}**`).join(' | ')} |`);
   row('처음 마력 80으로 준 피해', 'first'); row('쓴 마력', 'mana'); row('준 피해', 'dealt'); row('그 가운데 깔린 피해', 'crush'); row('깔린 횟수', 'under'); row('걸린 시간(초)', 't'); console.log(`| 다 쓰러뜨린 판 | ${KINDS.map(k => out[k].filter(r => r.won).length + '/' + N).join(' | ')} |`); row('비', 'rain'); row('돌기둥', 'stone'); row('떠밀기', 'push'); row('쏜 수', 'shot'); row('넘어간 기둥', 'fell');
+  // 판마다 다시 뽑아(2000번) 배율이 얼마나 흔들리는지 본다. 90%가 드는 폭. 지형과 견줄 쪽의 같은 씨앗을 함께 뽑는다
+  let q = 1; const draw = () => (q = q * 48271 % 2147483647) / 2147483647, sum = (k: string, f: string, at: number[]) => at.reduce((n, i) => n + out[k][i][f], 0), span = (k: string) => { const l = Array.from({ length: 2000 }, () => { const at = Array.from({ length: N }, () => Math.floor(draw() * N)), per = (j: string) => sum(j, 'dealt', at) / sum(j, 'mana', at); return per('terrain') / per(k); }).sort((a, b) => a - b); return `${l[100].toFixed(2)}~${l[1899].toFixed(2)}`; };
+  console.log(`\n배율이 흔들리는 폭(90%): 불탄 ${span('shoot')}, 비 속의 불탄 ${span('wet')}, 바위 ${span('rock')}`);
   console.log(`\n지형 / 불탄 = ${(all('terrain') / all('shoot')).toFixed(2)}배, 지형 / 비 속의 불탄 = ${(all('terrain') / all('wet')).toFixed(2)}배, 지형 / 바위 = ${(all('terrain') / all('rock')).toFixed(2)}배. 미리 보인 시간의 최소 ${Math.min(...out.terrain.map(r => r.shown)).toFixed(2)}초, 어긋난 각의 최대 ${Math.max(...out.terrain.map(r => r.off)).toFixed(1)}도`);
 })();
