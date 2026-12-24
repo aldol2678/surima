@@ -16,6 +16,21 @@ const enter = (p) => p.evaluate(() => {
   window.tank = () => { V.field.hp = 100; };
 });
 
+test('여우 자기 자리에서 29.87 m 밖에 서서 짧게 쏜 불꽃탄 한 발을 맞히고 가만히 있으면, 여우가 닿기 전에 돌아가 다 낫는다', { vp: { width: 390, height: 844 }, touch: true, gfx: PHONE }, async (p) => {
+  await enter(p);
+  const r = await p.evaluate(() => {
+    const out = [];
+    for (let k = 0; k < 24 && out.length < 3; k++) {
+      leaveInvasion(); enterField(); locked = false; playing = started = true; const f = only('fox', 1), a = k * Math.PI / 12, x = f.hx + Math.sin(a) * 29.87, z = f.hz + Math.cos(a) * 29.87; if (F.edge(x, z) > -3 || F.trace(f.x, 1, f.z, x, 1.4, z, 0.5) >= 0) continue;
+      at(x, z); __T.frames(5); f.wander = 99; f.tx = f.x; f.tz = f.z; const hp = f.hp; V.field.hp = 100; __T.aim(f.x, f.y + 0.5, f.z); __T.look(); charging = false; charge = 0; mana = 100; craftRest = 0; pickCraft(0); release(0.1);
+      let hit = false, back = false, near = 99, low = 100; for (let n = 0; n < 60 * 25; n++) { __frame(); hit = hit || f.hp < hp; back = back || f.act === 'back'; near = Math.min(near, Math.hypot(f.x - player.pos.x, f.z - player.pos.z)); low = Math.min(low, V.field.hp); }
+      if (hit) out.push({ k, back, low, near: +near.toFixed(2), act: f.act, full: f.hp === f.max, stood: +Math.hypot(player.pos.x - f.hx, player.pos.z - f.hz).toFixed(2) });
+    }
+    return out;
+  });
+  console.log('      ' + JSON.stringify(r)); assert.ok(r.length >= 2, '맞힌 판이 모자란다'); for (const o of r) { assert.equal(o.low, 100, '물렸다'); assert.ok(o.back && o.full && o.act === 'idle', JSON.stringify(o)); assert.ok(Math.abs(o.stood - 29.87) < 0.1); }
+});
+
 test('마을에서 선돌 터까지 걸어서: 로딩 없이 이어지고, 끼거나 떨어지지 않는다', {}, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => {
@@ -137,7 +152,11 @@ for (const [name, how] of [['약속이 거절됨', 'reject'], ['오류 신호만
   const look = () => p.evaluate(() => { __frame(); return { menu: !startOverlay.classList.contains('hidden'), pause: !pauseOverlay.classList.contains('hidden'), playing, locked }; });
   await p.click('#start-btn'); await p.waitForTimeout(60); assert.deepEqual(await look(), { menu: false, pause: false, playing: true, locked: false });
   await p.keyboard.press('Escape'); await p.waitForTimeout(30); assert.deepEqual(await look(), { menu: false, pause: true, playing: false, locked: false });
-  await p.click('#resume-btn'); await p.waitForTimeout(60); assert.equal((await look()).playing, true); await p.reload(); await B.wait(p, () => typeof physReady !== 'undefined' && physReady);
+  // 다시 시작하는지 본다. CI에서 한 번, 60 ms 뒤에 시작되어 있지 않았다(까닭 모름). 늦으면 그때의 상태를 남기고, 5초 안에 시작하지 않으면 실패다
+  await p.evaluate(() => { const w = window as any, t = Date.now(); w.trace = []; for (const [on, k] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange'], [document, 'pointerlockerror'], [document, 'pointerlockchange'], [document, 'keydown'], [document, 'click']] as [EventTarget, string][]) on.addEventListener(k, () => w.trace.push([k, Date.now() - t, playing]), true); });
+  await p.click('#resume-btn'); await p.waitForTimeout(60); const back = await look();
+  if (!back.playing) { const why = () => p.evaluate(() => JSON.stringify({ trace: (window as any).trace, focus: document.hasFocus(), busy: Journey.busy, tries: (window as any).tries })), at = await why(), late = await p.waitForFunction(() => playing, null, { polling: 50, timeout: 5000 }).then(() => true, () => false); console.log('      계속하기를 눌렀는데 바로 시작되지 않음: ' + JSON.stringify(back) + ' ' + at + ' → ' + (late ? '늦게 시작됨 ' : '5초 뒤에도 그대로 ') + await why()); assert.ok(late, '계속하기를 눌러도 시작되지 않는다'); }
+  await p.reload(); await B.wait(p, () => typeof physReady !== 'undefined' && physReady);
   await p.evaluate(() => { canvas.requestPointerLock = () => Promise.reject(new DOMException('거절', 'NotAllowedError')); }); await p.click('#field-btn'); await p.waitForTimeout(60); const s = await look(); assert.deepEqual(s, { menu: false, pause: false, playing: true, locked: false });
   const t = await p.evaluate(() => { const y = player.yaw, x = player.pos.x, z = player.pos.z; document.dispatchEvent(new MouseEvent('mousemove', { movementX: 120, movementY: 0, clientX: 400, clientY: 180, bubbles: true })); const turned = player.yaw !== y; keys.KeyW = true; for (let i = 0; i < 30; i++) __frame(); keys.KeyW = false; return { turned, moved: Math.hypot(player.pos.z - z, player.pos.x - x) > 0.5, on: FieldView.on }; }); assert.deepEqual(t, { turned: true, moved: true, on: true });
   const again = await p.evaluate(() => { let n = 0; delete canvas.requestPointerLock; const real = canvas.requestPointerLock; canvas.requestPointerLock = function () { n++; Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => canvas }); document.dispatchEvent(new Event('pointerlockchange')); }; for (let i = 0; i < 120; i++) __frame(); canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, clientX: 300, clientY: 150 })); return { n, locked, playing }; }); assert.deepEqual(again, { n: 1, locked: true, playing: true });

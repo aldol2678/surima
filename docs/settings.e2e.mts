@@ -70,6 +70,11 @@ test('공방의 코드 칸: 설정까지 담기고, 다른 주소의 공방에�
   await p.evaluate(() => { Settings.set('sound.music', 30); Settings.set('hud.size', 'big'); }); const code = await go(), now = () => p.evaluate(() => [Settings.get('sound.music'), Settings.get('hud.size')]); await p.evaluate(() => localStorage.clear()); await again(p); assert.deepEqual(await now(), [100, 'mid']); assert.equal(await go(code), '불러왔어요'); assert.deepEqual(await now(), [30, 'big']); await again(p); assert.deepEqual(await now(), [30, 'big'], '새로고침해도 남는다');
   const n = await go(await p.evaluate(() => CR.toCode(shopSave()))); assert.ok(n.includes('의뢰 진행과 설정은 그대로'), n); assert.deepEqual(await now(), [30, 'big']);
 });
+test('깨진 저장이 거듭 생겨도 먼저 남긴 것을 지우지 않고 모두 남긴다: 공방과 그래픽', TALL, async (p) => {
+  const keys = await p.evaluate(() => [SHOP_KEY, GFX_STORE_KEY]); await p.addInitScript((keys) => { const bad = sessionStorage.getItem('bad'); if (bad) for (const k of keys) localStorage.setItem(k, bad); }, keys);
+  for (const bad of ['{하나', '{둘', '{둘', '{셋']) { await p.evaluate((bad) => sessionStorage.setItem('bad', bad), bad); await p.reload(); await B.wait(p, () => typeof physReady !== 'undefined' && physReady); await p.evaluate(() => { shopSave(); }); }
+  for (const k of keys) assert.deepEqual(await p.evaluate((k) => ['', '2', '3', '4'].map(n => localStorage.getItem(k + ':broken' + n)), k), ['{하나', '{둘', '{셋', null], k);
+});
 for (const [name, opt] of [['폰', TALL], ['PC', PC]] as [string, any][]) test('그래픽 저장이 깨지면 마지막으로 저장한 값으로 돌아가고, 깨진 것은 따로 남긴다: ' + name, opt, async (p) => {
   await p.evaluate(() => setGfx({ particles: 0.65, fpsCap: 30 })); const key = await p.evaluate(() => GFX_STORE_KEY), look = () => p.evaluate((k) => [gfx.preset, gfx.particles, gfx.fpsCap, localStorage.getItem(k + ':broken'), gfxStoreOk], key);
   await p.addInitScript((k) => { if (sessionStorage.getItem('bad')) { localStorage.setItem(k, sessionStorage.getItem('bad')!); if (sessionStorage.getItem('gone')) localStorage.removeItem(k + ':last'); } }, key);

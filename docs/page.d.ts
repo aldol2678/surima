@@ -3,7 +3,7 @@
 declare const FieldRules: any, canvas: any, enterField: any, enterDungeon: any, startInvasion: any, closeShop: any, startOverlay: HTMLElement, pauseOverlay: HTMLElement, pressReset: any, release: any, stepPlayer: any, HUD: any;
 declare let locked: boolean, touchJump: boolean;
 declare const __T: any, __seed: any, __frame: any, __draw: any;
-declare const JourneyRules: any, MinimapRules: any, DungeonView: any, HeroView: any, HV: any, FieldLand: any, setGfx: any, GFX_STORE_KEY: any, gfxStoreOk: any, openSettings: any, shopSave: any, saveShop: any, leaveInvasion: any;
+declare const JourneyRules: any, MinimapRules: any, DungeonView: any, HeroView: any, HV: any, FieldLand: any, setGfx: any, GFX_STORE_KEY: any, SHOP_KEY: any, gfxStoreOk: any, openSettings: any, shopSave: any, saveShop: any, leaveInvasion: any;
 declare let wantPlay: boolean;
 declare const clear: any, spot: any, info: any, pick: any, page: any, back: any, box: any;
 declare const RainRules: any, R: any, go: any, wild: any, pillar: any, ups: any, selectSpell: any, CLEAVE_IDX: number, cleaveBegin: any, cleaveMove: any, cleaveEnd: any, cleaveTip: any;
