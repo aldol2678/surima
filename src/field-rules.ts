@@ -10,6 +10,7 @@
  * 적이 무엇을 보고 듣는지는 enemy-sense.ts가 정하고(field.sense), 여기서는 알아챈 뒤의 움직임을 정한다. 설명은 docs/SENSE_MAP.md
  */
 import Rain from './rain-rules.ts';
+import MageTowerRules from './mage-tower-rules.ts';
 import D from '../dungeon-rules.js';
 import I from '../invasion-rules.js';
 import E, { type Eye, type Gait, type Foe, type Mind } from './enemy-sense.ts';
@@ -161,8 +162,8 @@ const FieldRules = (() => {
   let solid = null;
   function solids() {
     if (solid) return solid;
-    const { trees, rocks } = scenery(), list = [[TREE.x, TREE.z, TREE.r, 14], [TOWER.x, TOWER.z, TOWER.r, TOWER.h], [GATE.x - GATE.half, GATE.z, 0.45, 5], [GATE.x + GATE.half, GATE.z, 0.45, 5], [STALL.x, STALL.z, 1.5, 2.6]];
-    for (const t of trees) if (t.solid) list.push([t.x, t.z, 0.36 * t.s, 6 * t.s]); for (const r of rocks) if (r.solid) list.push([r.x, r.z, 0.82 * r.s, 0.9 * r.s]);
+    const { trees, rocks } = scenery(), list = [[TREE.x, TREE.z, TREE.r, 14], [TOWER.x, TOWER.z, TOWER.r, TOWER.h], [GATE.x - GATE.half, GATE.z, 0.45, 5], [GATE.x + GATE.half, GATE.z, 0.45, 5], [STALL.x, STALL.z, 1.5, 2.6], ...MageTowerRules.posts()]; // 끝의 둘은 마탑 층계 문의 기둥
+    for (const t of trees) if (t.solid && !MageTowerRules.hides(t.x, t.z)) list.push([t.x, t.z, 0.36 * t.s, 6 * t.s]); for (const r of rocks) if (r.solid) list.push([r.x, r.z, 0.82 * r.s, 0.9 * r.s]);
     const grid = new Map(); for (const c of list) for (let a = Math.floor((c[0] - c[2] - 1.6) / 8); a <= Math.floor((c[0] + c[2] + 1.6) / 8); a++) for (let b = Math.floor((c[1] - c[2] - 1.6) / 8); b <= Math.floor((c[1] + c[2] + 1.6) / 8); b++) { const k = a * 4096 + b; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); }
     return solid = { list, near: (x, z) => grid.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || [] };
   }

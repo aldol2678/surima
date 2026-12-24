@@ -78,6 +78,7 @@ const GLYPH: Record<string, readonly string[]> = {
   ruin: ['.kk.kkk..', '.ksksdk..', '.kssddk..', '..ksdk...', '..kbdk...', '..ksdk...', '..ksdk...', '.kssddk..', '.kkkkkk..'],
   ring: ['....kkk..', 'kkk.ksk..', 'ksk.ksdkk', 'ksk.ksdsk', 'kskkkkksk', 'ksk.ksksk', 'kkk.kskkk', '....ksk..', '....kkk..'],
   flag: ['.k.......', '.knkkkk..', '.knrrrrk.', '.knrrrrrk', '.knrrrrk.', '.knkkkk..', '.kn......', '.kn......', '.kk......'],
+  tower: ['....b....', '...kbk...', '..kkkkk..', '...ksk...', '.kkkkkkk.', '..kssdk..', 'kkkkkkkkk', '.kssssdk.', '.kkkkkkk.'], // 마탑이 선 뒤의 마을 표시
   stall: ['.kkkkkkk.', 'krwrwrwrk', 'krwrwrwrk', '.kkkkkkk.', '.kn...nk.', '.kn.b.nk.', '.knbbbnk.', '.knkkknk.', '.kk...kk.'],
 };
 
