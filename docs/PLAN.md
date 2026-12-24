@@ -23,6 +23,7 @@
 | **서클과 전직** | 9서클, 다섯 직업, 열 갈래, 숨은 전직 하나. 스탯과 장비 | [PLAN_CLASSES.md](PLAN_CLASSES.md) |
 | **3인칭 액션** | 카메라, 블링크, 앞만 보는 적, 미니맵, 단추 자리 | [PLAN_ACTION.md](PLAN_ACTION.md) |
 | **두 공방** | 연금술 공방에서 촉매를 달이고, 마법 공방에서 마법을 만들고 벼린다. 핵심 재미다 | [PLAN_BREW.md](PLAN_BREW.md), 지금 게임의 규칙은 [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) |
+| **마탑** | 마을 뒤 산자락의 300 m 탑. 어느 구역에서나 마을 쪽을 알려 주는 이정표이고, 서클 시험과 직업, 던전 입구가 모인다 | [PLAN_TOWER.md](PLAN_TOWER.md) |
 | 던전과 레이드 | 들판 다음에 이어 만든다. 첫 방은 끝났다 | [PLAN_DUNGEON.md](PLAN_DUNGEON.md) |
 
 ```mermaid
@@ -45,6 +46,7 @@ flowchart LR
 | **F4** | **지금 만드는 중.** 번개 화살과 낙뢰(PR #25)까지 나왔다 |
 | B0~B3 | [두 공방](PLAN_BREW.md): 연금술 공방에서 촉매를 달이고 마법 공방에서 마법을 만든다. F4의 새 속성 앞. 새 재료 넷(B3)은 그 뒤 |
 | T1~T5 [제안] | [마을로 모으기](PLAN_TOWN.md). 공방 새 화면은 F4 중간, 훈련장·마을 사람·던전 계단은 F5 전 |
+| 마1~마6 | [마탑](PLAN_TOWER.md#만드는-차례). 겉은 T3 뒤, 아치는 T5, 스승과 시험은 F6, 안은 F8, 꼭대기는 F10 |
 | F5 | 날씨 넷과 얼음, 땅 파임 → **두 번째 들판 구역** |
 | F6 → F7 | 서클·스탯·중력술사와 **탈것** → 셋 섞기와 깃든 장비 |
 | F8 → F10 | 나머지 직업 → 열 갈래 → 7~9서클 |
@@ -79,6 +81,7 @@ flowchart LR
 | [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) | 지금 게임의 공방. 부품, 벼리기, 재료, 시험판에서 잰 값 |
 | [PLAN_BREW.md](PLAN_BREW.md) | **두 공방.** 촉매를 달이는 연금술 공방, 마법을 만드는 마법 공방, 재료 열둘, 대장간의 자리, 불 수치를 잰 값 |
 | [PLAN_TOWN.md](PLAN_TOWN.md) | **마을로 모으기.** 모드 통합, 공방 새 화면, 건물과 NPC, 옛 모드를 지울 때 |
+| [PLAN_TOWER.md](PLAN_TOWER.md) | **마탑.** 300 m 탑의 겉과 안, 자리, 거리마다 보이는 크기, 층계 문, 폰의 부담, 만드는 차례 |
 | [PLAN_SPELLS.md](PLAN_SPELLS.md) | 차지, 구조 피해, 예전 반응과의 관계 |
 | [PLAN_RPG.md](PLAN_RPG.md) | 마을 거점, **월드와 탈것**, 화면, 저장, 넘지 않을 선 |
 | [PLAN_DUNGEON.md](PLAN_DUNGEON.md) · [PLAN_SCENES.md](PLAN_SCENES.md) | 던전과 레이드 · 세 장면의 연출 |
