@@ -65,6 +65,8 @@ do
   cmp "$F3_OUT/$f" "results/$f"
 done
 cmp "$DATA/analysis.json" "$F3_OUT/analysis.json"
+node explore.mjs
+cmp "$DATA/overview.html" "$F3_OUT/overview.html"
 node replay.mjs search/P00/standard6/1005/terrain --events
 node replay.mjs chain/P00/dense6/1008/terrain/1 chain/P00/dense6/1008/terrain/1.5
 node trace.mjs search/P00/standard6/1005/terrain chain/P00/dense6/1008/terrain/1 chain/P00/dense6/1008/terrain/1.5
@@ -72,6 +74,8 @@ node tracecheck.mjs
 ```
 
 `verify.mjs` 시험 안의 가상 행은 일정 검사에만 쓴다. `plan.mjs`는 전달받은 일정과 결과의 범위·필드·중복을 검사한다. `lock.mjs`는 기존 잠금을 덮어쓰지 않는다. 잠금이 있으면 실제 실행기·규칙 해시와 ID 순으로 정렬한 탐색 결과, 재계산한 선정 ID를 대조한다. `audit.mjs`는 ID별 압축 상세 로그와 색인을 1대1로 읽어 전투 시작·입력·피해·종료·물리 예고를 다시 검사한다. `replay.mjs`는 기록된 이동 목적지와 조준 입력을 원본 페이지에 순서대로 넣어 행, 입력, 사건 로그 전체 일치를 요구한다. `failures.csv`의 `replay` 열에는 각 실패의 명령이 있다.
+
+`overview.html`에서 단계·장면·전략·비교 무기와 그래프의 설정을 고른 뒤 **직접 해 볼 배치 찾기**를 펼친다. 마력을 아끼면서 시간과 받은 피해가 늘지 않은 배치, 사격만 한 배치, 사망·시간 초과가 있었던 배치 등을 찾을 수 있다. 필터는 아래의 개별 쌍에만 적용한다. 실패한 판에는 실제 종료 시간을 표시하며 위의 실패 포함 평균에만 150초를 적용한다. 비교판에서 같은 장면과 배치 번호를 입력하면 전투의 시작점을 재현할 수 있다.
 
 `trace.mjs` 뒤에 원하는 경기 ID들을 쓰면 해당 경기로 시작하는 `$F3_OUT/trace.html`을 다시 만든다. 이 파일에서 ‘다른 경기 파일 열기’를 누르고 ZIP 안의 `data/detail`에서 꺼낸 경기 파일을 고르면 인터넷 없이 시점별 피해·마력과 명중·조준·대기·기둥 기록을 볼 수 있다. Chromium에서 압축 파일을 직접 연다. 이 화면은 저장한 입력과 결과를 보여 준다. 실제 게임 판정의 동등성은 `replay.mjs`에서 다시 실행해 검증한다.
 

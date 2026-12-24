@@ -29,7 +29,7 @@ try {
         el.selectedIndex = i
         el.dispatchEvent(new Event('change'))
       }
-      let seen = 0
+      let seen = 0, inspected = 0
       for (let p = 0; p < 2; ++p) {
         select('phase', p)
         const n = p === 0 ? 4 : 16
@@ -48,6 +48,25 @@ try {
             const [pairs, a, b, neither, both] = Array.from(document.querySelectorAll('#paired tbody tr > *'),
               e => parseInt(e.textContent, 10))
             if (pairs !== a + b + neither + both) throw Error('pair totals')
+            const ids = () => Array.from(document.querySelectorAll('#pairs tbody th'), e => Number(e.textContent))
+            const counts = Array.from(document.querySelector('#paired p').textContent.matchAll(/(\d+)쌍/g), m => +m[1])
+            const checkFilter = (i, count) => {
+              select('match', i)
+              const numbers = ids()
+              if (count != null && numbers.length !== count) throw Error('filtered pair count ' + i)
+              if (!numbers.every((v, j) => Number.isInteger(v) && (!j || v > numbers[j - 1]))) throw Error('seed order')
+              const display = document.getElementById('pairCount').textContent
+              if (display !== numbers.length + ' / ' + pairs + '쌍') throw Error('filter summary')
+              ++inspected
+            }
+            checkFilter(0, pairs)
+            checkFilter(1, counts[2] ?? 0)
+            checkFilter(2, counts[1] ?? 0)
+            checkFilter(3)
+            checkFilter(4)
+            checkFilter(5, s === 0 || sc === 3 ? 0 : null)
+            checkFilter(6, s === 0 ? 0 : sc === 3 ? pairs : null)
+            checkFilter(7, a + b + neither)
             if (document.documentElement.scrollWidth > innerWidth + 1) throw Error('overflow ' + innerWidth)
             ++seen
           }
@@ -59,23 +78,27 @@ try {
           if (current !== b.dataset.key) throw Error('chart key')
         }
       }
-      return seen
+      return { views: seen, filters: inspected }
     })
-    assert.equal(views, 32)
+    assert.deepEqual(views, { views: 32, filters: 256 })
     await page.locator('#reset').click()
     assert.equal(await rows.count(), 4)
     assert.equal(await page.locator('#chart [aria-pressed=true]').getAttribute('data-key'), 'P00')
     assert(!/NaN|Infinity|undefined/.test(await page.locator('body').innerText()))
     for (const summary of await page.locator('summary').all()) await summary.click()
-    assert.equal(await page.locator('details[open]').count(), 3)
+    assert.equal(await page.locator('details[open]').count(), 4)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+    if (pics) {
+      await page.locator('#picker').evaluate(el => el.scrollIntoView({ block: 'start' }))
+      await page.screenshot({ path: join(pics, width + '-pairs.png') })
+    }
     const response = page.waitForEvent('download')
     await page.locator('#csv').click()
     const download = await response
     const sha = hash(readFileSync(await download.path()))
     assert.equal(sha, hash(readFileSync(csv)))
     assert.deepEqual(errors, [])
-    console.log(JSON.stringify({ width, height, views, csvSha256: sha, errors }))
+    console.log(JSON.stringify({ width, height, ...views, csvSha256: sha, errors }))
     await page.close()
   }
 } finally {

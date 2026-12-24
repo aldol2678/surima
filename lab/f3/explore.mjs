@@ -2,10 +2,30 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { hash, presets, read } from './base.mjs'
+import { hash, jsonl, presets, read } from './base.mjs'
+import { strategies } from './plan.mjs'
 import { atomic, file, json, verifiedLock } from './protocol.mjs'
 
-function show({ data, audit, presets, csv }) {
+// Keep the per-seed observations beside the aggregates for an offline reader.
+// No trajectory, game asset, or date from the execution is needed here.
+export function compareSeeds(rows) {
+  const out = {}
+  for (const [key, group] of Map.groupBy(rows, r => [r.phase, r.preset, r.scene].join('/'))) {
+    const bySeed = Map.groupBy(group, r => r.seed)
+    out[key] = [...bySeed].sort(([a], [b]) => a - b).map(([seed, same]) => {
+      assert.equal(new Set(same.map(r => r.initialSha256)).size, 1, key)
+      assert.deepEqual(same.map(r => r.strategy).sort(), [...strategies].sort())
+      const pairs = { seed }
+      for (const { strategy, outcome, mana, ticks, taken, rain, stone, push, shot } of same) {
+        pairs[strategy] = { outcome, mana, ticks, taken, terrain: rain + stone + push, shot }
+      }
+      return pairs
+    })
+  }
+  return out
+}
+
+function show({ data, audit, presets, csv, records }) {
   const $ = id => document.getElementById(id)
   const { bootstrap, alias } = data
   const names = { terrain: '지형', mixed: '혼합', shoot: '불탄', rock: '바위' }
@@ -69,6 +89,38 @@ function show({ data, audit, presets, csv }) {
       chart.append(button)
     }
   }
+  function listPairs() {
+    const phase = $('phase').value, scene = $('scene').value, s = $('strategy').value, w = $('weapon').value
+    const pairs = records[[phase, active, scene].join('/')]
+    const visible = pairs.filter(pair => {
+      const a = pair[s], b = pair[w]
+      const win = a.outcome === 'win' && b.outcome === 'win'
+      switch ($('match').value) {
+        case 'strong': return win && a.mana < b.mana && a.ticks <= b.ticks && a.taken <= b.taken
+        case 'mana': return win && a.mana < b.mana
+        case 'time': return win && a.ticks < b.ticks
+        case 'taken': return win && a.taken < b.taken
+        case 'both': return a.terrain && a.shot
+        case 'shot': return !a.terrain && a.shot
+        case 'loss': return !win
+        default: return true
+      }
+    })
+    const name = $('scene').selectedOptions[0].textContent
+    $('pairCount').textContent = result(visible.length, pairs.length) + '쌍'
+    $('pairHelp').textContent = title(active) + ' · ' + name + '. 왼쪽은 ' + names[s] + ', 오른쪽은 ' + names[w] +
+      '입니다. ' + (alias[active] ? '비교판에서 이 장면과 배치 번호를 선택하세요.' :
+        '이 탐색 설정은 비교판에 없습니다. 원본 또는 A·B·C에서 같은 배치 번호를 쓸 수 있습니다.')
+    const outcome = { win: '성공', death: '사망', timeout: '시간 초과' }
+    $('pairs').innerHTML = visible.length ? table(
+      ['배치', '결과', '마력', '시간(초)', '받은 피해', '지형 횟수', '사격 횟수'],
+      visible.map(pair => {
+        const a = pair[s], b = pair[w]
+        const both = fn => [fn(a), fn(b)].join(' / ')
+        return [pair.seed, both(r => outcome[r.outcome]), both(r => r.mana), both(r => fmt(r.ticks / 60)),
+          both(r => fmt(r.taken, 1)), a.terrain, a.shot]
+      })) : '<p class="reading">이 조건에 맞는 배치가 없습니다.</p>'
+  }
   function update() {
     const phase = $('phase').value, scene = $('scene').value, s = $('strategy').value, w = $('weapon').value
     const ids = Object.keys(data[phase])
@@ -109,6 +161,7 @@ function show({ data, audit, presets, csv }) {
         rate(b.winRate80), fmt(t.healed / b.n, 1), fmt(t.overkill / b.n, 1), fmt(t.refund / b.n, 1)])
     const paired = w === 'shoot' ? a.pairedFire : a.pairedRock
     $('pairedTitle').textContent = '같은 배치에서 ' + names[s] + '과 ' + names[w] + ' 비교'
+    listPairs()
     const sign = (x, unit = '') => (x > 0 ? '+' : '') + fmt(x, 1, unit)
     $('paired').innerHTML = table(['기준', names[s] + '만 성공', names[w] + '만 성공', '둘 다 실패', '둘 다 성공',
       '마력 차이', '시간 차이', '받은 피해 차이'], [
@@ -182,7 +235,8 @@ function show({ data, audit, presets, csv }) {
     for (const el of document.querySelectorAll('select')) el.selectedIndex = 0
     update()
   }
-  for (const select of document.querySelectorAll('select')) select.onchange = update
+  for (const select of document.querySelectorAll('nav select')) select.onchange = update
+  $('match').onchange = listPairs
   $('csv').onclick = () => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
@@ -193,14 +247,22 @@ function show({ data, audit, presets, csv }) {
   update()
 }
 
-export function explorer(data, audit, csv) {
-  const payload = JSON.stringify({ data, audit, presets, csv }).replaceAll('<', '\\u003c')
+export function explorer(data, audit, csv, rows) {
+  const records = compareSeeds(rows)
+  const payload = JSON.stringify({ data, audit, presets, csv, records }).replaceAll('<', '\\u003c')
   return read('explore.html').replace('/*__F3_REPORT__*/', () => '(' + show + ')(' + payload + ')')
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const data = json('analysis.json'), audit = json('audit.json')
   assert.deepEqual(data.lock, verifiedLock())
-  const html = explorer(data, audit, readFileSync(file('groups.csv'), 'utf8'))
+  const rows = ['search', 'holdout'].flatMap(phase => {
+    const path = file(phase + '.jsonl')
+    assert.equal(hash(readFileSync(path)), audit.phases[phase].indexSha256)
+    const group = jsonl(path)
+    assert.equal(group.length, audit.phases[phase].rows)
+    return group
+  })
+  const html = explorer(data, audit, readFileSync(file('groups.csv'), 'utf8'), rows)
   atomic(file('overview.html'), html)
   console.log('overview.html', hash(html))
 }
