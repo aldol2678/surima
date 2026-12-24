@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수리마 F3 · 기둥 터 플레이 기록표</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #edf2ee; color: #152d32; word-break: keep-all;
+    font: 14px/1.55 "Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif; letter-spacing: -.025em }
+  nav, article { width: min(100%, 210mm); margin: auto }
+  nav { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 0; color: #47605b }
+  button { padding: 12px 18px; background: #145452; border: 0; font: inherit; color: white; border-radius: 6px; cursor: pointer }
+  article { margin-bottom: 16px; background: #fff; padding: 14mm; box-shadow: 0 3px 20px #2349490b }
+  header, footer { display: flex; justify-content: space-between; align-items: baseline; gap: 10px }
+  header { padding: 0 0 8px; border-bottom: 2px solid #155956; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #155956 }
+  h1 { margin: 14px 0 5px; font-size: 30px; line-height: 1.3; letter-spacing: -.06em }
+  p { margin: 0; color: #415d61 }
+  h2 { margin: 24px 0 8px; font-size: 16px; letter-spacing: -.04em }
+  h2 span { font-size: 13px; font-weight: 500; color: #617575; margin-left: 12px }
+  .fields { margin: 20px 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 25px }
+  .fields div { display: flex; gap: 10px; align-items: center }
+  .fields span { border-bottom: 1px solid #9babac; min-height: 26px; flex: 1; min-width: 0; padding: 2px 4px }
+  b { color: #195554; font-weight: 650 }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px }
+  th, td { padding: 7px 8px; border: 1px solid #b3c2c1; text-align: center }
+  thead th { background: #ecf3f1; color: #155956; font-size: 12px }
+  tbody th { font-weight: 600 }
+  td { height: 43px }
+  .notes tbody th { text-align: left; padding: 10px 13px; font-size: 13px; line-height: 1.55 }
+  .notes td { height: 93px; text-align: left; vertical-align: top }
+  [contenteditable] { overflow-wrap: anywhere; word-break: normal; white-space: pre-wrap }
+  [contenteditable]:focus { background: #fffcf1; outline: 2px solid #408e88; outline-offset: -2px }
+  footer { font-size: 11px; margin-top: 18px; color: #607675; border-top: 1px solid #d2dedd; padding: 10px 0 0 }
+  @media (max-width: 830px) { nav, article { padding: 18px } .table { overflow: auto } table { min-width: 650px } }
+  @media (max-width: 520px) { .fields { grid-template-columns: 1fr } }
+  @page { size: A4; margin: 13mm 14mm }
+  @media print {
+    html, body { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+    nav { display: none }
+    article { box-shadow: none; margin: 0; padding: 0; break-after: page }
+    article:last-of-type { break-after: auto }
+    .fields { grid-template-columns: repeat(2,minmax(0,1fr)) }
+    table { min-width: 0 } .table { overflow: visible }
+  }
+</style>
+<nav><span>빈칸에 직접 적을 수 있습니다. 창을 닫기 전에 인쇄하거나 PDF로 보관하세요.</span><button onclick="window.print()">기록표 인쇄</button></nav>
+<template>
+  <article>
+    <header><span>수리마　/　F3</span><span>기우는 기둥 터　·　참여자 <strong></strong></span></header>
+    <h1>플레이 기록표</h1>
+    <p>장면과 배치 번호를 고정하고 네 설정으로 플레이해 보세요. 변경점과 봇 결과는 기록을 마친 뒤 펼쳐 보세요.</p>
+    <div class="fields"></div>
+    <h2>전투 기록<span>진행한 순서와 화면에서 본 결과를 적어 주세요.</span></h2>
+    <div class="table"><table>
+      <thead><tr><th>설정</th><th>순서</th><th>처치 수</th><th>남은 체력</th><th>전투 시간</th><th style="width:30%">기억나는 순간</th></tr></thead>
+      <tbody class="rounds"></tbody>
+    </table></div>
+    <h2>전술을 고른 이유<span>직접 본 것과 느낀 점을 설정별로 적어 주세요.</span></h2>
+    <div class="table"><table class="notes">
+      <thead><tr><th style="width:27%">질문</th><th>원본</th><th>A</th><th>B</th><th>C</th></tr></thead>
+      <tbody class="answers"></tbody>
+    </table></div>
+    <footer><span>같은 장면에서 배치 번호를 유지하면 적이 같은 자리에서 시작합니다.</span><span>사람이 작성하는 평가표</span></footer>
+  </article>
+</template>
+<script>
+  const questions = ['일부러 기둥을 쓸 상황이 있었나', '기다림이 길었나', '왜 맞거나 빗나갔는지 보였나', '다시 고를 전술은 무엇인가']
+  const choices = ['원본','A','B','C']
+  function field(label, tag = 'td') {
+    const el = document.createElement(tag)
+    el.setAttribute('aria-label', label)
+    el.contentEditable = 'plaintext-only'
+    return el
+  }
+  for (let i = 1; i <= 3; i++) {
+    const sheet = document.querySelector('template').content.cloneNode(true)
+    sheet.querySelector('strong').textContent = i
+    for (const name of ['기기와 조작 방식','날짜','장면','배치 번호']) {
+      const line = document.createElement('div')
+      const title = document.createElement('b')
+      title.textContent = name
+      line.append(title,field(name,'span'))
+      sheet.querySelector('.fields').append(line)
+    }
+    for (const [group, texts, headers] of [
+      ['rounds', choices, ['순서','처치 수','남은 체력','전투 시간','기억나는 순간']],
+      ['answers', questions, choices],
+    ]) for (const text of texts) {
+      const row = document.createElement('tr')
+      const title = document.createElement('th')
+      title.scope = 'row'
+      title.textContent = text
+      row.append(title, ...headers.map(h => field(text + ' ' + h)))
+      sheet.querySelector('.' + group).append(row)
+    }
+    document.body.append(sheet)
+  }
+</script>
+</html>
