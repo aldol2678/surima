@@ -17,7 +17,8 @@ import E, { type Eye, type Gait, type Foe, type Mind } from './enemy-sense.ts';
 
 // 바깥에 부탁하는 일 (위의 설명). 모두 없어도 된다
 type IO = {
-  walk?(x: number, y: number, z: number, dx: number, dz: number, r: number, h: number): { x: number; z: number; floor: number; bump: boolean } | null;
+  walk?(x: number, y: number, z: number, dx: number, dz: number, r: number, h: number): { x: number; z: number; floor: number; bump: boolean; land?: boolean } | null; // land: 파인 땅을 딛는다
+  low?(x: number, z: number): number; // 파인 땅의 높이
   smash?(x: number, y: number, z: number, r: number, damage: number, power: number): void;
   topple?(x: number, z: number, dx: number, dz: number): boolean;
   stone?(x: number, z: number, dx: number, dz: number, far: number): { x: number; z: number } | null;
@@ -300,9 +301,9 @@ const FieldRules = (() => {
 
     /* --- 움직임 --- */
     function shift(f, dx, dz) {
-      const k = KINDS[f.kind]; let x = f.x + dx, z = f.z + dz, bump = null;
+      const k = KINDS[f.kind], stood = f.y <= (f.floor || 0); let x = f.x + dx, z = f.z + dz, bump = null;
       const o = field.io.walk && field.io.walk(f.x, f.y, f.z, dx, dz, k.radius * 0.95, k.height);
-      if (o) { x = o.x; z = o.z; f.floor = Math.min(o.floor, 1.2); if (o.bump) bump = 'piece'; } else f.floor = 0;
+      if (o) { x = o.x; z = o.z; f.floor = Math.min(o.floor, 1.2); if (o.bump) bump = 'piece'; if (o.land && stood && f.y > f.floor && f.y - f.floor < 0.5) f.y = f.floor; } else f.floor = 0;
       const s = slide(x, z, k.radius); f.x = s.x; f.z = s.z; return bump || s.bump;
     }
     // 주문에 밀려날 때 본편 규칙이 부른다
@@ -486,7 +487,7 @@ const FieldRules = (() => {
       for (const d of field.drops.slice()) {
         d.t += dt; const dx = me.x - d.x, dy = me.y + 1 - d.y, dz = me.z - d.z, l = Math.hypot(dx, dy, dz);
         if (d.t > 0.7 && (l < 7 || d.t > 45)) { const v = d.t > 45 ? 40 : 6 + Math.min(16, d.pull = (d.pull || 0) + dt * 22); if (l < 0.9 + v * dt) { take(d); continue; } d.x += dx / l * v * dt; d.y += dy / l * v * dt; d.z += dz / l * v * dt; continue; }
-        d.vy -= 15 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.y < 0.35) { d.y = 0.35; d.vy = Math.abs(d.vy) > 1.5 ? -d.vy * 0.4 : 0; d.vx *= 0.7; d.vz *= 0.7; } const s = slide(d.x, d.z, 0.2, 0); d.x = s.x; d.z = s.z;
+        d.vy -= 15 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; const low = 0.35 + (field.io.low ? field.io.low(d.x, d.z) : 0); if (d.y < low) { d.y = low; d.vy = Math.abs(d.vy) > 1.5 ? -d.vy * 0.4 : 0; d.vx *= 0.7; d.vz *= 0.7; } const s = slide(d.x, d.z, 0.2, 0); d.x = s.x; d.z = s.z;
       }
     }
 

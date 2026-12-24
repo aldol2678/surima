@@ -4,6 +4,8 @@
 //! docs/regression.test.js(덩어리 강체 33개)와 docs/regression.e2e.js(가르기 장면)가 저장된 기준값으로 확인한다.
 //! 그래서 여기 식은 정리하지 말 것: 더하는 순서만 바꿔도 마지막 자리가 달라지고, 붕괴 모양이 바뀐다.
 
+use crate::terrain::Land;
+
 pub type V3 = [f64; 3];
 pub type Quat = [f64; 4]; // x y z w
 
@@ -273,14 +275,14 @@ impl Body {
         }
     }
 
-    /// 한 서브스텝
-    pub fn step(&mut self, h: f64) -> Outcome {
+    /// 한 서브스텝. `land`: 파인 땅 (비어 있으면 y = 0)
+    pub fn step(&mut self, h: f64, land: &Land) -> Outcome {
         self.age += h;
         self.v[1] -= GRAV * h;
         let r = quat_mat(self.q);
         let mut con: Vec<Contact> = Vec::new();
         self.cut_contacts(&r, &mut con);
-        if let Some(speed) = self.ground_contacts(&r, &mut con) {
+        if let Some(speed) = self.ground_contacts(&r, land, &mut con) {
             self.impact = speed;
             return Outcome::Impact;
         }
@@ -359,17 +361,17 @@ impl Body {
     }
 
     /// 땅에 닿은 꼭짓점의 바깥 껍질만 쓴다. 충돌 속도가 한계를 넘으면 그 속도를 돌려준다.
-    fn ground_contacts(&self, r: &[f64; 9], con: &mut Vec<Contact>) -> Option<f64> {
+    fn ground_contacts(&self, r: &[f64; 9], land: &Land, con: &mut Vec<Contact>) -> Option<f64> {
         let x = self.x;
         let mut low: Vec<V3> = Vec::new();
         for p in &self.verts {
             let y = x[1] + r[3] * p[0] + r[4] * p[1] + r[5] * p[2];
-            if y < 0.02 {
-                low.push([
-                    x[0] + r[0] * p[0] + r[1] * p[1] + r[2] * p[2],
-                    x[2] + r[6] * p[0] + r[7] * p[1] + r[8] * p[2],
-                    y,
-                ]);
+            let top = if land.is_empty() { 0.02 } else { 0.02 + f64::from(crate::terrain::STEEP) / f64::from(crate::terrain::UNIT) };
+            if y < top {
+                let q = [x[0] + r[0] * p[0] + r[1] * p[1] + r[2] * p[2], x[2] + r[6] * p[0] + r[7] * p[1] + r[8] * p[2], y];
+                if land.is_empty() || y < 0.02 + land.height(q[0], q[1]) {
+                    low.push(q);
+                }
             }
         }
         let low = if low.len() > 3 { hull2d(&low) } else { low };
@@ -380,7 +382,8 @@ impl Body {
             if vy < worst {
                 worst = vy;
             }
-            con.push(Contact::new(at, [0.0, 1.0, 0.0], -q[2], MU_GROUND));
+            let pen = if land.is_empty() { -q[2] } else { land.height(q[0], q[1]) - q[2] };
+            con.push(Contact::new(at, [0.0, 1.0, 0.0], pen, MU_GROUND));
         }
         (worst < -IMPACT).then_some(-worst)
     }
@@ -476,7 +479,7 @@ mod tests {
     fn run(b: &mut Body, t: f64) -> (Outcome, f64) {
         let (mut now, mut low) = (0.0, f64::INFINITY);
         while now < t {
-            let r = b.step(SUBSTEP);
+            let r = b.step(SUBSTEP, &Land::default());
             now += SUBSTEP;
             assert!(b.x.iter().chain(&b.v).chain(&b.q).all(|v| v.is_finite()), "강체 상태가 유한하지 않음");
             low = low.min(b.x[1]);
@@ -499,7 +502,7 @@ mod tests {
         let mut b = top_of_five([2.4, 0.0, 0.0]);
         let mut low = 9.0f64;
         while b.sup.is_some() && b.x[0] < 0.9 {
-            b.step(SUBSTEP);
+            b.step(SUBSTEP, &Land::default());
             low = low.min(b.x[1]);
         }
         assert!(low > 6.95, "받침을 뚫고 내려감 {low}");
