@@ -45,6 +45,9 @@ try {
             if (!document.getElementById('choice').textContent.includes(id)) throw Error('selection')
             if (document.querySelectorAll('#mainTable tbody tr').length !== 4) throw Error('table')
             if (document.querySelectorAll('#falls tbody tr').length !== 6) throw Error('falls')
+            const [pairs, a, b, neither, both] = Array.from(document.querySelectorAll('#paired tbody tr > *'),
+              e => parseInt(e.textContent, 10))
+            if (pairs !== a + b + neither + both) throw Error('pair totals')
             if (document.documentElement.scrollWidth > innerWidth + 1) throw Error('overflow ' + innerWidth)
             ++seen
           }

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { distance, efficiency, rank, ratio } from './select.mjs'
-import { analyzePhase, bootstrap, draws, interval, quantile, summarize } from './statistics.mjs'
+import { analyzePhase, bootstrap, draws, interval, pairedResults, quantile, summarize } from './statistics.mjs'
 import { scenes, strategies } from './plan.mjs'
 import { schedule } from './protocol.mjs'
 
@@ -92,4 +92,18 @@ test('control and chain jobs have disjoint IDs outside the main search', () => {
   assert.equal(chain.filter(j => j.factor === 1.5).length, 48)
   assert.equal(controls.filter(j => j.hpRefill).length, 18)
   assert(chain.every(j => j.preset === 'P00' && j.seed <= 1012 && ['terrain', 'mixed'].includes(j.strategy)))
+})
+
+test('paired savings condition on two wins, preserve one-sided wins and reject incompatible layouts', () => {
+  const left = [sample(1, 'win', 3), sample(2, 'death', 7), sample(3, 'win', 4),
+    sample(4, 'death', 1), { ...sample(5, 'win', 4), mana: 5 }]
+  const right = [sample(5, 'win', 3), sample(4, 'timeout', 150), sample(3, 'death', 1), sample(2, 'win', 2),
+    { ...sample(1, 'win', 4), taken: 10, mana: 15 }]
+  assert.deepEqual(pairedResults(left, right), { winOnly: 1, refOnly: 1, neither: 1, both: 2,
+    lessMana: 2, faster: 1, lessTaken: 1, lessManaNoTradeoff: 1,
+    meanManaDiff: -5, meanSecondsDiff: 0, meanTakenDiff: -2.5 })
+  assert.equal(pairedResults([left[1]], [right[3]]).meanManaDiff, null)
+  assert.throws(() => pairedResults([left[0]], [right[0]]))
+  assert.throws(() => pairedResults([left[0]], [{ ...right[4], initialSha256: 'other' }]))
+  assert.throws(() => pairedResults([left[0], left[0]], [right[4], right[3]]))
 })

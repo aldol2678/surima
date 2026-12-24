@@ -107,6 +107,16 @@ function show({ data, audit, presets, csv }) {
     $('mana').innerHTML = all(['유효 피해 / 판', '소비 / 판', '유효 피해 ÷ 소비', '첫 80 / 판', '80 이내 성공', '적 회복 / 판', '과잉 / 판', '마력 환급 / 판'],
       (b, t) => [fmt(b.meanEffective, 1), fmt(b.meanMana, 1), fmt(b.efficiency), fmt(b.meanFirst80, 1),
         rate(b.winRate80), fmt(t.healed / b.n, 1), fmt(t.overkill / b.n, 1), fmt(t.refund / b.n, 1)])
+    const paired = w === 'shoot' ? a.pairedFire : a.pairedRock
+    $('pairedTitle').textContent = '같은 배치에서 ' + names[s] + '과 ' + names[w] + ' 비교'
+    const sign = (x, unit = '') => (x > 0 ? '+' : '') + fmt(x, 1, unit)
+    $('paired').innerHTML = table(['기준', names[s] + '만 성공', names[w] + '만 성공', '둘 다 실패', '둘 다 성공',
+      '마력 차이', '시간 차이', '받은 피해 차이'], [
+      [a.n + '쌍', paired.winOnly, paired.refOnly, paired.neither, paired.both,
+        sign(paired.meanManaDiff), sign(paired.meanSecondsDiff, '초'), sign(paired.meanTakenDiff)],
+    ]) + (paired.both ? '<p>둘 다 이긴 ' + paired.both + '쌍 중 ' + names[s] + '이 마력을 덜 쓴 경우는 ' +
+      paired.lessMana + '쌍입니다. 이 중 시간과 받은 피해도 늘지 않은 경우는 ' + paired.lessManaNoTradeoff + '쌍입니다.</p>' :
+      '<p>둘 다 이긴 배치가 없어 성공 시의 차이를 계산할 수 없습니다.</p>')
     const m = block.mixed
     $('mix').textContent = m.n + '판 중 두 전술을 모두 쓴 경기는 ' + m.use.both + '판입니다. ' +
       '사격만 ' + m.use.shotOnly + '판, 지형만 ' + m.use.terrainOnly + '판, 둘 다 쓰지 못한 경기는 ' +

@@ -86,6 +86,37 @@ export function summarize(rows) {
   }
 }
 
+// Descriptive comparison only. A win on one side is not a resource saving
+// on a shared victory. Keep asymmetric failures visible alongside the latter.
+export function pairedResults(group, reference) {
+  assert.equal(group.length, reference.length)
+  const bySeed = new Map(reference.map(r => [r.seed, r]))
+  assert.equal(bySeed.size, group.length)
+  const shared = []
+  let winOnly = 0, refOnly = 0, neither = 0
+  for (const row of group) {
+    const ref = bySeed.get(row.seed)
+    assert(ref, 'missing or repeated pair ' + row.seed)
+    assert.equal(row.initialSha256, ref.initialSha256)
+    bySeed.delete(row.seed)
+    if (win(row) && win(ref)) shared.push({
+      mana: row.mana - ref.mana, ticks: row.ticks - ref.ticks, taken: row.taken - ref.taken,
+    })
+    else if (win(row)) ++winOnly
+    else if (win(ref)) ++refOnly
+    else ++neither
+  }
+  assert.equal(winOnly + refOnly + shared.length + neither, group.length)
+  const count = fn => sum(shared, d => +fn(d))
+  return {
+    winOnly, refOnly, neither, both: shared.length,
+    lessMana: count(d => d.mana < 0), faster: count(d => d.ticks < 0), lessTaken: count(d => d.taken < 0),
+    lessManaNoTradeoff: count(d => d.mana < 0 && d.ticks <= 0 && d.taken <= 0),
+    meanManaDiff: mean(shared, d => d.mana), meanSecondsDiff: mean(shared, d => d.ticks / 60),
+    meanTakenDiff: mean(shared, d => d.taken),
+  }
+}
+
 function sample(group, indices) {
   let effective = 0, mana = 0, wins = 0
   for (const i of indices) {
@@ -130,6 +161,10 @@ export function analyzePhase(phase, rows, ids) {
         d.vsRock = result('rock')
         d.winChange = delta('P00', s)
         d.winVsFire = delta(id, 'shoot')
+        const rowsOf = key => groups.get([id, scene, key].join('/'))
+        d.pairedFire = pairedResults(rowsOf(s), rowsOf('shoot'))
+        d.pairedRock = pairedResults(rowsOf(s), rowsOf('rock'))
+        assert.equal(d.winVsFire.estimate, (d.pairedFire.winOnly - d.pairedFire.refOnly) / n)
       }
     }
   }
