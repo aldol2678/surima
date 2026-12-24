@@ -24,7 +24,9 @@
     { "id": "whirl", "name": "회오리", "radius": [2, 1], "mana": 1.5, "damage": 0.47, "does": "돌아다니며 갉는다", "good": "크고 단단한 적", "bad": "급한 순간", "unlock": null,
       "way": { "none": "돌아다니며", "stone": "커다란 기둥으로 돌아다니며", "wood": "작은 기둥 셋으로 돌아다니며", "tile": "한 자리를 갉고 다음 적에게 옮겨 가며", "tooth": "적을 쫓아다니며" } },
     { "id": "erupt", "name": "솟음", "radius": [2, 1.3], "mana": 1.1, "damage": 0.85, "does": "겨눈 땅에서 솟는다", "good": "벽 뒤의 적", "bad": "빠르게 움직이는 적", "unlock": null,
-      "way": { "none": "겨눈 땅에서 솟아", "stone": "겨눈 땅에서 크게 솟아", "wood": "나란히 세 줄기로 솟아", "tile": "솟고 나서 다음 적 밑에서 또 솟아", "tooth": "가까운 적 밑을 찾아 솟아" } }
+      "way": { "none": "겨눈 땅에서 솟아", "stone": "겨눈 땅에서 크게 솟아", "wood": "나란히 세 줄기로 솟아", "tile": "솟고 나서 다음 적 밑에서 또 솟아", "tooth": "가까운 적 밑을 찾아 솟아" } },
+    { "id": "wall", "name": "벽", "radius": [2.6, 0.6], "mana": 1.3, "damage": 0.5, "does": "겨눈 자리에 서서 길을 막는다", "good": "길목으로 몰려오는 적", "bad": "빨리 잡아야 하는 적", "unlock": null,
+      "way": {"none": "겨눈 자리에 벽으로 서서", "stone": "길고 두꺼운 벽으로 서서", "wood": "세 토막 울타리로 서서", "tile": "섰다가 스러지면 다음 적 앞에 한 번 더 서서", "tooth": "가까운 적 앞을 찾아 서서"} }
   ],
   "materials": [
     { "id": "stone", "swap": true, "pathShort": "크게", "endShort": "돌무더기", "pathHint": "묵직해질 것 같다", "endHint": "무언가 쌓일 것 같다", "name": "석재", "css": "#a9b0b6", "start": 6, "path": "크고 묵직하게", "end": "돌무더기가 남는다", "cost": "시전이 1.3배 느리다",
@@ -45,6 +47,16 @@
     "fire": { "name": "불씨", "life": 1, "slow": 1 }, "water": { "name": "젖은 자리", "life": 1, "slow": 0.8 }, "wind": { "name": "맴도는 바람", "life": 1, "slow": 1 }, "earth": { "name": "자갈밭", "life": 1, "slow": 0.7 },
     "steam": { "name": "김", "life": 1, "slow": 1 }, "storm": { "name": "도는 불티", "life": 1, "slow": 1 }, "lava": { "name": "웅덩이", "life": 1.5, "slow": 1 }
   },
+  "walls": { "about": "벽 형태. 겨눈 자리에 진행 방향과 직각으로 선다. 길이는 반경의 두 배. block: 적이 지나가지 못하고 옆으로 돌아간다. move: 앞으로 밀려가는 빠르기(m/s). shove: 막지는 않고 뒤로 떠미는 빠르기(m/s). slow: 닿은 적에게 남는 속도. life: 서 있는 시간의 배율. damage: 서 있는 내내 닿아 있을 때 주는 피해의 합(형태의 한 대에 곱한다). max: 한꺼번에 서 있는 벽의 수, 넘으면 가장 오래된 것이 스러진다. giant: 반지름이 이보다 큰 적은 막지 못하고 벽이 부서진다", "life": 8, "thick": 0.55, "height": 2.5, "rise": 0.35, "max": 2, "giant": 1.5,
+    "props": {
+      "fire": {"name": "불담", "block": false, "life": 0.75, "damage": 1.8, "does": "막지 않고 지나가는 적을 태운다"},
+      "water": {"name": "물벽", "block": true, "move": 5, "life": 0.25, "damage": 0.6, "does": "앞으로 밀려가며 적을 쓸어 간다"},
+      "wind": {"name": "바람벽", "block": false, "shove": 6, "slow": 0.5, "damage": 0.5, "does": "막지 않고 뒤로 떠민다"},
+      "earth": {"name": "돌담", "block": true, "damage": 0.6, "does": "단단히 막는다"},
+      "steam": {"name": "김 장막", "block": false, "slow": 0.5, "damage": 1.2, "does": "막지 않고 늦추며 데운다"},
+      "storm": {"name": "불바람벽", "block": false, "shove": 4.5, "life": 0.75, "damage": 1.5, "does": "태우며 뒤로 떠민다"},
+      "lava": {"name": "용암 둑", "block": true, "life": 0.75, "damage": 1.4, "does": "막고, 닿은 적을 태운다"}
+    } },
   "secrets": [
     { "id": "chimney", "name": "굴뚝", "path": "stone", "end": "wood", "heat": "high", "does": "한자리에서 세 번 잇달아 터진다", "weak": "첫 번이 약하다", "tell": "한자리에서 세 번 잇달아 터진다. 갈수록 세다.", "shots": [0.24, 0.34, 0.42] },
     { "id": "foxes", "name": "여우 떼", "path": "tooth", "end": "tooth", "heat": "low", "does": "작은 것 다섯이 적의 둘레를 돌다 하나씩 덤빈다", "weak": "급할 때 느리다", "tell": "작은 것 다섯으로 갈라져 적의 둘레를 돌다 하나씩 덤빈다.", "shots": [0.2, 0.2, 0.2, 0.2, 0.2] },

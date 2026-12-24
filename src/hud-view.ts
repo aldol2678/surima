@@ -36,7 +36,7 @@ const HUD = (() => {
   function baseOf(s) {
     const key = [s.form, s.n, s.look, s.pic, s.on ? 1 : 0, s.gems || '', s.twin || '', s.dim ? 1 : 0].join('|'); if (bases.has(key)) return bases.get(key); if (bases.size > 90) bases.clear();
     const [base, deep] = s.colors, pl = U.plate(s.form, s.n, { base, deep, on: s.on, dim: s.dim }), P = { W: pl.W, px: pl.rgba, face: pl.face, rim: pl.rim }, c = P.W / 2, k = s.n / 32;
-    if (typeof s.pic === 'number') { const z = { whirl: 0.62, erupt: 0.62, blade: 0.62, cleave: 0.74 }[s.form] || 0.72; picture(P, s.pic, c, c + (s.form === 'erupt' ? 2.4 * k : 0), Math.round(s.n * z), s.form === 'cleave' && pl.inside); } else if (s.pic) art(P, U.ART[s.pic], c, c, null, s.pic !== 'eye' && s.n > 38 ? 1.5 : 1);
+    if (typeof s.pic === 'number') { const z = { whirl: 0.62, erupt: 0.62, blade: 0.62, wall: 0.6, cleave: 0.74 }[s.form] || 0.72; picture(P, s.pic, c, c + (s.form === 'erupt' ? 2.4 * k : 0), Math.round(s.n * z), s.form === 'cleave' && pl.inside); } else if (s.pic) art(P, U.ART[s.pic], c, c, null, s.pic !== 'eye' && s.n > 38 ? 1.5 : 1);
     if (U.GLYPH[s.glyph]) { const d = s.n * 0.355; art(P, U.GLYPH[s.glyph], c - d, c - d, badge); }
     if (s.gems) s.gems.split(',').forEach((g, i) => { if (!g) return; const x = Math.round(c + (i ? 1 : -1) * s.n * 0.2), y = Math.round(c + s.n * 0.36), G = GEM[g] || [255, 236, 200]; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const m = Math.abs(a) + Math.abs(b); if (m <= 3) put(P, x + a, y + b, m === 3 ? DARK : m === 0 || (a < 0 && b < 0) ? [255, 255, 255] : G); } });
     if (s.twin) art(P, U.DIGIT[s.twin], c + s.n * 0.34, c + s.n * 0.32, () => [255, 250, 240]); bases.set(key, P); return P;

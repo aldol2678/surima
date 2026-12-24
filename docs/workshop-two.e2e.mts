@@ -25,7 +25,7 @@ const range = (p) => p.evaluate(() => { openShop(); shop.fire = 0; physEngine.st
 const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
   /* 2,044가지(보통 불 700 + 약한 불 672 + 센 불 672)를 사격장에서 한 번씩 쏜다. 오류가 없고, 모두 무언가를 맞히고, 끝나면 남는 것이 없다 */
   async cast(url, browser) {
-    const all = W.allHeats(); assert.equal(all.length, 2044); const miss: string[] = []; let done = 0;
+    const all = W.allHeats().filter((r: any) => r.form !== 'wall'); assert.equal(all.length, 2044); /* 벽 511가지는 오래 서 있어 docs/workshop-wall.e2e.mts가 따로 본다 */ const miss: string[] = []; let done = 0;
     await Promise.all([0, 1, 2, 3].map(async w => {
       const p = await B.open(browser, url, { vp: { width: 320, height: 180 } }), mine = all.filter((_, i) => i % 4 === w); await tools(p); await range(p);
       const first = await p.evaluate(() => { previewShot(); __T.frames(200); clearSpells(); standDummies(); __T.frames(120); return scene.children.length; });
@@ -41,15 +41,15 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
   async secret(url, browser) {
     const p = await B.open(browser, url, { vp: { width: 640, height: 360 } }); await tools(p); await range(p); const notes: string[] = [];
     for (const id of Object.keys(W.SECRETS)) { const S = W.SECRETS[id], list = Object.keys(W.PROPS).flatMap(prop => Object.keys(W.FORMS).map(form => ({ prop, form, path: S.path, end: S.end, forge: null, name: '', heat: S.heat })));
-      assert.equal(list.length, 28); for (const r of list) assert.equal(W.compile(r).secret, id);
+      assert.equal(list.length, 7 * Object.keys(W.FORMS).length); for (const r of list) assert.equal(W.compile(r).secret, id);
       const out = await p.evaluate(list => list.map(r => { const bare = fire1({ ...r, path: null, end: null, heat: undefined }, 900, true), o = fire1(r, 900, true); /* 쓰러지지 않게 해 두고 받은 피해를 다 센다 */ return { ...o, bare: bare.hurt }; }), list);
       out.forEach((o, i) => { const r = list[i], tag = `${S.name} ${r.prop} ${r.form}`; assert.ok(o.hurt >= 8, tag + ' 못 맞힘'); assert.equal(o.left, 0, tag + ' 안 끝남'); assert.ok(o.wait > 0 || o.t > 60, tag + ' 한 번에 끝났다'); });
-      const ratio = out.map(o => o.hurt / o.bare).sort((a, c) => a - c); notes.push(`${S.name}: 촉매 없는 같은 마법의 ${ratio[0].toFixed(1)}~${ratio[27].toFixed(1)}배(가운데 ${ratio[14].toFixed(1)})`);
+      const ratio = out.map(o => o.hurt / o.bare).sort((a, c) => a - c); notes.push(`${S.name}: 촉매 없는 같은 마법의 ${ratio[0].toFixed(1)}~${ratio[ratio.length - 1].toFixed(1)}배(가운데 ${ratio[ratio.length >> 1].toFixed(1)})`);
       if (process.env.SHOT_DIR) for (const form of Object.keys(W.FORMS)) { await p.evaluate(([r, n]) => { clearSpells(); standDummies(); shop.mix = r; drawShop(); previewShot(); __T.frames(n); }, [{ prop: 'fire', form, path: S.path, end: S.end, forge: null, name: '', heat: S.heat }, id === 'chimney' ? 50 : 70] as const); await shot(p, `secret-${id}-${form}`); }
     }
     // 재료나 불이 하나 다르면 비법이 아니다 (보통 촉매로 나간다)
     assert.equal(W.compile({ prop: 'fire', form: 'bolt', path: 'stone', end: 'wood', forge: null, name: '' }).secret, null); assert.equal(W.compile({ prop: 'fire', form: 'bolt', path: 'wood', end: 'stone', forge: null, name: '', heat: 'high' }).secret, null);
-    await clean(p); await p.context().close(); return `84발 모두 맞히고 끝났다. 사격장에 서 있는 허수아비 다섯이 받은 피해의 합 — ${notes.join(', ')}`;
+    await clean(p); await p.context().close(); return `${3 * 7 * Object.keys(W.FORMS).length}발 모두 맞히고 끝났다. 사격장에 서 있는 허수아비 다섯이 받은 피해의 합 — ${notes.join(', ')}`;
   },
 
   /* 세 불이 다르게 보이고 다르게 듣는다: 약한 불만 자취를 남기고(4초), 센 불은 폭이 좁고 한 대가 세다 */
