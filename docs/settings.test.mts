@@ -7,7 +7,7 @@ const box = (o: Record<string, string> = {}) => ({ o, getItem: (k: string) => k 
 
 test('id는 저장에 남으니 바꾸지 않는다. 쪽마다 항목이 있고, 처음 값은 제 범위 안이다', () => {
   assert.deepEqual(R.ITEMS.map(o => o.id), ['sound.all', 'sound.music', 'sound.sfx', 'sound.mute', 'eyes.shake', 'eyes.flash', 'eyes.slow', 'eyes.freeze', 'eyes.words', 'hud.size', 'hud.text', 'hud.see', 'hud.map', 'look.touch', 'look.mouse', 'look.flip', 'aim.help', 'hand.left', 'buzz']);
-  assert.deepEqual(R.KEYS.map(o => o.id), ['front', 'back', 'left', 'right', 'jump', 'blink', 'sneak', 's1', 's2', 's3', 's4', 'cleave', 'rain', 'stone', 'push', 'reset', 'use', 'bag', 'book', 'quest', 'map', 'me', 'skip']); assert.equal(new Set(R.KEYS.map(k => k.base)).size, R.KEYS.length);
+  assert.deepEqual(R.KEYS.map(o => o.id), ['front', 'back', 'left', 'right', 'jump', 'blink', 'sneak', 's1', 's2', 's3', 's4', 'cleave', 'rain', 'stone', 'push', 'bolt', 'thunder', 'reset', 'use', 'bag', 'book', 'quest', 'map', 'me', 'skip']); assert.equal(new Set(R.KEYS.map(k => k.base)).size, R.KEYS.length);
   for (const o of R.ITEMS) assert.equal(R.fit(o, o.def), o.def, o.id); for (const touch of [true, false]) for (const p of ['sound', 'eyes', 'hud', 'ctl']) assert.ok(R.itemsOf(touch).some(o => o.page === p), p);
 });
 test('폰에만 있는 것과 PC에만 있는 것을 가른다', () => {
