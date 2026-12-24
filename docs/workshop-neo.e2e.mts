@@ -138,6 +138,12 @@ test('입구: 시작 화면·결과·일시정지·마을 가판대가 새 화�
   assert.deepEqual(r.field, [true, false, 'field', true, true]); assert.ok(r.fieldShots > 0); assert.equal(r.broke, 0, '들판의 미리 보기가 마을을 부순다'); assert.deepEqual(r.back, [false, false, true]);
 });
 
+test('새 브라우저의 처음 화면에서 바로 열어도 메달에 속성 그림이 그려진다 (들판에 들어간 적이 없어도)', TALL, async (p) => {
+  await p.evaluate(() => { document.getElementById('shop-btn')!.click(); for (let i = 0; i < 10; i++) __frame(); });
+  // 그림 파일은 늦게 온다. 온 뒤에는 이미 그려 둔 메달도 다시 그려져야 한다
+  await p.waitForFunction(() => { const c = document.querySelector<HTMLCanvasElement>('#ws-card canvas.hud-cv'); if (!c) return false; const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, m = new Set<number>(); for (let i = 0; i < d.length; i += 4) if (d[i + 3]) m.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return m.size > 40; }, null, { timeout: 8000 });
+});
+
 const s = await B.serve(), b = await B.launch(); let bad = 0;
 for (const [name, opt, f] of tests) { if (only && !name.includes(only)) continue; const t = Date.now(), p = await B.open(b, s.url, opt);
   try { await f(p); assert.deepEqual(p.logs, []); assert.equal(await p.evaluate(() => document.getElementById('error-box').textContent), ''); console.log(`확인  ${name} (${Math.round((Date.now() - t) / 1000)}초)`); }

@@ -36,4 +36,10 @@ test('형태마다 시안의 특징이 있다', () => {
   let teeth = 0, was = S.whirl(0.95, 0); for (let a = 0; a <= 720; a++) { const t = a / 360 * Math.PI, v = S.whirl(Math.cos(t) * 0.95, Math.sin(t) * 0.95); if (v && !was) teeth++; was = v; } assert.equal(teeth, 6, '회오리 톱니'); const area = (f) => mask(f).reduce((a, b) => a + b); assert.ok(area('empty') < area('bolt') * 0.9, '빈 칸');
 });
 test('단추 안쪽은 비고, 테는 끊기지 않고, 고른 칸은 테가 속성 색으로 밝아진다', () => { for (const form in U.SHAPE) for (const px of [48, 76]) { const n = U.dots(px), a = U.plate(form, n, { base: '#ff7a26', deep: '#4a1f0d' }), b = U.plate(form, n, { base: '#4cb2ff', deep: '#12304e', on: true }), face = a.face.reduce((x, y) => x + y), rim = a.rim.reduce((x, y) => x + y); assert.equal(a.W, n + U.PAD * 2); assert.ok(face > n * n * (form === 'cleave' ? 0.1 : 0.22), form + ' 안쪽이 좁다 ' + face); assert.ok(rim > n * 3, form); let r = 0, bl = 0, k = 0; for (let i = 0; i < b.rim.length; i++) if (b.rim[i]) { r += b.rgba[i * 4]; bl += b.rgba[i * 4 + 2]; k++; } assert.ok(bl > r * 1.15, form + ' 물빛 테가 아니다'); } });
+test('조이스틱을 옮기면 엄지가 닿는 자리도 따라간다 (닿는 자리가 조이스틱을 품는다)', () => { for (const [w, h] of VIEWS) for (const seat of [[0, -120], [60, -200], [-10, -40]] as [number, number][]) { const L = U.layout(w, h, {}, { seats: { joy: seat }, raw: true }), z = L.zone, j = L.joy; assert.ok(j.x >= z.x && j.x <= z.x + z.w && j.y >= z.y && j.y <= z.y + z.h, w + '×' + h + ' ' + seat + ': 조이스틱 ' + [j.x, j.y] + '이 닿는 자리 ' + JSON.stringify(z) + ' 밖'); } });
+test('지형 묶음은 마법 하나를 따라 찬다: 셋을 다 못 쓰면 쓸 수 있게 보이지 않는다', () => {
+  const pick = (g: number[][]) => { const w = U.soonest(g.map(([need, rest]) => ({ need, rest }))); return [w.need, w.rest]; }, usable = ([need, rest]: number[]) => need >= 1 && rest === 0;
+  assert.ok(!usable(pick([[1, 0.5], [0.4, 0], [0.2, 0]])), '마력이 되는 것은 쉬는 중이고 안 쉬는 것은 마력이 모자라다'); assert.deepEqual(pick([[1, 0.5], [0.4, 0], [1, 0.2]]), [1, 0.2], '마력이 되는 것 가운데 덜 쉬는 것');
+  assert.deepEqual(pick([[0.3, 0], [0.7, 0.9], [0.5, 0]]), [0.7, 0.9], '마력이 다 모자라면 가장 가까운 것'); assert.ok(usable(pick([[0.3, 0], [1, 0], [1, 0.4]])), '하나라도 쓸 수 있으면 쓸 수 있다');
+});
 console.log('모두 확인 ' + n + '가지');
