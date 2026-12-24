@@ -98,8 +98,18 @@ const HudRules = (() => {
     const gapL = stat.x + stat.w + 6, gapR = goods.x - 6, nameW = Math.min(wide ? 132 : 116, gapR - gapL); L.top = { stat, goods, menu, tight, name: { x: gapR - nameW, y: top, w: nameW, h: H } };
     const map = wide && !tiny ? 104 : 88, under = top + H + 8; L.map = { x: S.l + 8, y: under, w: map, h: map };
     /* 엄지가 닿은 곳이 조이스틱의 가운데가 되는 자리 */
-    const zoneTop = Math.round(Math.max(wide ? under + map + 8 : h * 0.6, h * 0.5)); L.zone = { x: 0, y: zoneTop, w: Math.round(Math.min(arcLeft - 8, wide ? w * 0.42 : w)), h: h - zoneTop }; if (!wide && L.zone.w < L.joy.x + joy / 2 + 6) { const low = Math.round(L.land.y + L.land.d / 2 + 5); L.zone.w = Math.round(Math.min(edge(L.slots[0]), edge(L.slots[1])) - 8); if (low > zoneTop) { L.zone.y = low; L.zone.h = h - low; } } // 폭이 좁으면 지형 묶음의 아래쪽만
-    if (moved && (moved.joy || L.zone.w < L.joy.x + joy / 2)) L.zone = { x: L.joy.x - joy / 2 - 8, y: L.joy.y - joy / 2 - 8, w: joy + 16, h: joy + 16 };
+    const zoneTop = Math.round(Math.max(wide ? under + map + 8 : h * 0.6, h * 0.5));
+    L.zone = { x: 0, y: zoneTop, w: Math.round(Math.min(arcLeft - 8, wide ? w * 0.42 : w)), h: h - zoneTop };
+    // 폭이 좁으면 지형 묶음의 아래쪽만 쓴다.
+    if (!wide && L.zone.w < L.joy.x + joy / 2 + 6) {
+      const low = Math.round(L.land.y + L.land.d / 2 + 5);
+      L.zone.w = Math.round(Math.min(edge(L.slots[0]), edge(L.slots[1])) - 8);
+      if (low > zoneTop) { L.zone.y = low; L.zone.h = h - low; }
+    }
+    // 조이스틱을 옮겼거나 다른 단추를 옮겨 자리가 좁아졌으면 터치 영역도 조이스틱을 따라간다.
+    if (moved && (moved.joy || L.zone.w < L.joy.x + joy / 2)) {
+      L.zone = { x: L.joy.x - joy / 2 - 8, y: L.joy.y - joy / 2 - 8, w: joy + 16, h: joy + 16 };
+    }
     /* 공방 열기와 마법 이름 */
     const over = Math.min(...[L.land, L.slots[4]].map(d => d.y - d.d / 2)), mid = Math.round((L.joy.x + joy / 2 + arcLeft) / 2);
     L.act = wide && tiny ? { x: sl + 8, y: under + map + 4, at: 'start' } : wide ? { x: mid, y: h - S.b - 12 - 44, at: 'mid' } : over < h / 2 + 98 ? { x: sl + 8, y: Math.max(Math.round(h / 2 - 76), under + 100), at: 'start' } : { x: sl + 14, y: Math.round(h / 2 + 50), at: 'start' };
