@@ -5,6 +5,8 @@
  */
 import T from './tall-grass.ts';
 import F from './field-rules.ts';
+import MageTowerRules from './mage-tower-rules.ts';
+import MageTower from './mage-tower.ts';
 import WEATHER from './shaders/weather.glsl';
 import WET from './shaders/wet-ground.glsl';
 import MARK from './shaders/ground-mark.glsl';
@@ -218,7 +220,7 @@ const FieldLand = (() => {
     };
     const long = (x, z, h, trunk, crown, k) => { const L = h * 1.9; for (let t = 0; t < L * 0.55; t += 0.6) shade(x + CAST[0] * t, z + CAST[1] * t, trunk + 0.55, 0.72 * k); for (let t = L * 0.42; t < L; t += 0.8) { const u = (t / L - 0.71) / 0.29; shade(x + CAST[0] * t, z + CAST[1] * t, Math.max(0.8, crown * Math.sqrt(Math.max(0, 1 - u * u))), 0.8 * k); } shade(x, z, trunk * 2 + 1.2, 0.6); };
     const { trees, rocks } = F.scenery();
-    for (const t of trees) if (F.edge(t.x, t.z) < 16) long(t.x, t.z, (t.kind === 'pine' ? 10.5 : 7.5) * t.s, 0.3 * t.s, (t.kind === 'pine' ? 1.7 : 2.5) * t.s, 1);
+    for (const t of trees) if (F.edge(t.x, t.z) < 16 && !covered(t)) long(t.x, t.z, (t.kind === 'pine' ? 10.5 : 7.5) * t.s, 0.3 * t.s, (t.kind === 'pine' ? 1.7 : 2.5) * t.s, 1);
     for (const r of rocks) { shade(r.x, r.z, r.s * 1.7, 0.6); shade(r.x + CAST[0] * r.s * 1.3, r.z + CAST[1] * r.s * 1.3, r.s * 1.2, 0.75); }
     long(F.TREE.x, F.TREE.z, 24, 2.4, 9.5, 0.9); long(F.TOWER.x, F.TOWER.z, 17, 2.6, 2.8, 1);
     for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) {
@@ -322,7 +324,7 @@ const FieldLand = (() => {
     const plain = solidMat({ INST: 1 }), mossy = solidMat({ INST: 1, MOSS: 1 }), sets = {}, set = (name, cap, mat?) => { const src = SHAPES[name]().build(), s = kit.inst(src, cap, [['iP', 4], ['iR', 4]], mat || plain); s.g.setAttribute('aC', src.attributes.aC); s.g.setAttribute('aK', src.attributes.aK); group.add(s.m); return sets[name] = s; };
     const { trees, rocks } = F.scenery(), n = (k) => trees.filter(t => t.kind === k).length;
     set('oak', 70); set('pine', 90); set('birch', 40); set('oakFar', n('oak')); set('pineFar', n('pine')); set('birchFar', n('birch')); set('bush', 150); set('fern', 170); set('rock', rocks.length, mossy); set('slabrock', rocks.length, mossy);
-    const list = trees.map((t, i) => ({ x: t.x, y: t.y, z: t.z, s: t.s, c: Math.cos(t.ry), w: Math.sin(t.ry), v: ((i * 37) % 100) / 50 - 1, l: F.edge(t.x, t.z) > 4 ? 0.8 : 1, near: t.kind, far: t.kind + 'Far', lim: 235, r: 5 }));
+    const list = trees.map((t, i) => ({ x: t.x, y: t.y, z: t.z, s: t.s, c: Math.cos(t.ry), w: Math.sin(t.ry), v: ((i * 37) % 100) / 50 - 1, l: F.edge(t.x, t.z) > 4 ? 0.8 : 1, near: t.kind, far: t.kind + 'Far', lim: 235, r: 5 })).filter(t => !covered(t)); // 마탑이 선 자리의 나무는 그리지 않는다
     rocks.forEach((r, i) => list.push({ x: r.x, y: r.y, z: r.z, s: r.s, c: Math.cos(r.ry), w: Math.sin(r.ry), v: ((i * 53) % 100) / 100 - 0.5, l: 1, near: i % 2 ? 'rock' : 'slabrock', far: i % 2 ? 'rock' : 'slabrock', lim: 150, r: 2 }));
     R = F.rng(808); // 덤불과 고사리: 숲 가장자리와 나무 밑에 모여 난다. 부딪히지 않는다
     for (let i = 0; i < 5200; i++) { const x = rr(-90, 92), z = rr(24, 304), a = R(), d = F.edge(x, z); if (d > 4 || d > -0.6 && F.lakeAt(x, z) > 0.1 || F.pathD(x, z) < 2.6 || F.toLine(F.STREAM, x, z) < 2.8 || F.SPOTS.some(s => Math.hypot(x - s.x, z - s.z) < s.r * 0.9)) continue; const wood = F.noise(x * 0.07 + 3, z * 0.07) > 0.56; if (a > (d > -7 ? 0.42 : wood ? 0.2 : 0.02)) continue; const k = R() < 0.42 ? 'bush' : 'fern', ry = R() * 6; list.push({ x, y: d > 0 ? F.groundY(x, z) - 0.1 : 0, z, s: rr(0.7, 1.45), c: Math.cos(ry), w: Math.sin(ry), v: rr(-1, 1), l: 0.9, near: k, far: null, r: 1.5 }); }
@@ -441,12 +443,13 @@ const FieldLand = (() => {
   // 손에 든 지팡이: 던전의 모양을 이 풍경의 빛으로 그린다
   land.held = (kit) => { const g = kit.staffShape().build(), t = g.attributes.aT.array, n = t.length / 4, c = new Uint8Array(n * 4), k = new Uint8Array(n * 2); for (let i = 0; i < n; i++) { c[i * 4] = t[i * 4]; c[i * 4 + 1] = t[i * 4 + 1]; c[i * 4 + 2] = t[i * 4 + 2]; c[i * 4 + 3] = 255; if (t[i * 4 + 3] > 9) k[i * 2 + 1] = 150; } for (const a of ['aT', 'aB', 'aO']) g.deleteAttribute(a); g.setAttribute('aC', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('aK', new THREE.BufferAttribute(k, 2, true)); const m = new THREE.Mesh(g, solidMat({ HELD: 1 })); m.frustumCulled = false; m.scale.setScalar(1 / 8); return m; };
   land.plain = (c) => { const m = new THREE.MeshLambertMaterial({ flatShading: true }); m.color.setRGB(...c); m.userData.shared = true; return m; };
+  const covered = (t) => MageTowerRules.hides(t.x, t.z);
   land.build = (kit, phone) => {
     const group = new THREE.Group(), NEAR = phone ? [1900, 3400, 5200] : [5000, 9500, 15000], SIZE = phone ? [30, 36, 42] : [46, 58, 68]; let size = SIZE[1], lv = -1;
     R = F.rng(6061); U.uNoise.value = makeNoise(); U.uMap.value = makeMap(); U.uEye.value = new THREE.Vector3(); U.uSee.value = new THREE.Vector4(0, 0, 0, 0); U.uL = kit.U.uL; U.uLc = kit.U.uLc; land.patch.value = new THREE.Vector4(0, 0, size, 0);
-    makeGround(group); makeSky(group); makeWater(group); const statics = makeStatics(group); const blades = makeGrass(kit, group, NEAR[2], size, phone ? 260 : 900); const woods = makeWoods(kit, group, phone);
+    makeGround(group); makeSky(group); makeWater(group); const statics = makeStatics(group); const blades = makeGrass(kit, group, NEAR[2], size, phone ? 260 : 900); const woods = makeWoods(kit, group, phone); const tower = MageTower.make(group, phone, { common: COMMON, uniforms: U, edge: F.edge }); // 마을 뒤의 마탑
     const tall = T.makeTallGrass(group, { patches: F.GRASS, inside: F.grassIn, random: F.rng(1313), phone, uniforms: uni(), head: COMMON + GRASS_TONE, body: COMMON + SPELL, out: OUT }); // 숨는 풀숲
-    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; blades.geometry.instanceCount = NEAR[level]; }, step(dt, eye, yaw, fov, aspect, foot) { U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); tall.step(eye.x, eye.z, Math.max(0, lv)); } };
+    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; blades.geometry.instanceCount = NEAR[level]; }, step(dt, eye, yaw, fov, aspect, foot) { U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); tall.step(eye.x, eye.z, Math.max(0, lv)); return tower.step(eye, foot); }, tower };
   };
   return land;
 })();

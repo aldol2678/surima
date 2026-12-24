@@ -130,14 +130,16 @@ const Journey = (() => {
   const mats = (m: Record<string, number>) => CR.MATS.filter((k: string) => m[k]).map((k: string) => `<span class="jn-gift" aria-label="${CR.CATS[k].name} ${m[k]}개">${px(k, 2)}<b>${m[k]}</b></span>`).join('');
   // 어디서 얻는지는 규칙(CR.drop)에 물어본다. 떨어뜨리는 것이 바뀌면 글도 따라 바뀐다
   function whence(cat: string) {
-    const all = Object.keys(kinds).map(k => [k, CR.drop(k, null) as Record<string, number>] as const), one = all.filter(([, d]) => d[cat] && Object.keys(d).length === 1).map(([k, d]) => `${kinds[k].name} ${d[cat]}개`), lord = all.filter(([, d]) => d[cat] && Object.keys(d).length > 1).map(([k, d]) => `${kinds[k].name} ${d[cat]}개`);
-    const crush = CR.drop('fox', cat)[cat] && !CR.drop('fox', null)[cat] ? [cat === 'stone' ? '돌로 깔아뭉갠 적' : '나무로 깔아뭉갠 적'] : []; return [...one, ...crush, ...lord].map(t => `<span>${esc(t)}</span>`).join('');
+    const all = Object.keys(kinds).map(k => [k, CR.drop(k, null) as Record<string, number>] as const), one = all.filter(([k, d]) => d[cat] && k !== 'giant').map(([k, d]) => `${kinds[k].name} ${d[cat]}개`), lord = all.filter(([k, d]) => d[cat] && k === 'giant').map(([k, d]) => `${kinds[k].name} ${d[cat]}개`);
+    const crush = CR.drop('fox', cat)[cat] && !CR.drop('fox', null)[cat] ? [cat === 'stone' ? '돌로 깔아뭉갠 적' : '나무로 깔아뭉갠 적'] : []; const burn = cat === 'char' ? ['불에 타는 채로 쓰러진 적 1개'] : []; return [...one, ...crush, ...burn, ...lord].map(t => `<span>${esc(t)}</span>`).join('');
   }
   /* 가방과 마법책: 왼쪽(폰 세로는 위)은 물건, 오른쪽은 고른 것 하나를 적은 쪽지 */
   function drawBag() {
+    /* 새 재료(B3)는 달여 보기 전에는 연금술 공방처럼 귀띔만 보인다. 처음 넷은 전처럼 그대로 적는다 */
+    const does = (s: { known?: string[] }, k: string, slot: 'path' | 'end') => !CR.CATS[k].since || CR.knows(s, k, slot) ? CR.CATS[k][slot] : '? ' + (CR.CATS[k][slot + 'Hint'] || '달여 봐야 안다');
     const s = shopSave(); if (!CR.MATS.includes(state.mat)) state.mat = CR.MATS[0]; const k = state.mat;
     return '<div class="jn-sack jn-roll"><h3>재료</h3><div class="jn-mats">' + CR.MATS.map((k: string) => `<button type="button" class="jn-mat" data-do="look" data-val="${k}" aria-pressed="${state.mat === k}" aria-label="${CR.CATS[k].name} ${s.mats[k]}개">${px(k, 3)}<b>${s.mats[k]}</b></button>`).join('') + '</div></div>'
-      + `<aside class="jn-slip"><div class="jn-who"><span class="jn-face">${px(k, 3)}</span><div><h4>${CR.CATS[k].name}</h4><p>${s.mats[k]}개 있다</p></div></div><dl><dt>길에 넣으면</dt><dd>${esc(CR.CATS[k].path)}</dd><dt>끝에 넣으면</dt><dd>${esc(CR.CATS[k].end)}</dd><dt>얻는 곳</dt><dd>${whence(k)}</dd></dl><p class="jn-hint more">공방에서 마법 하나에 ${CR.MAKE}개씩 쓴다. 벼리기는 아무 재료나 ${CR.FORGE_COST}개.</p></aside>`;
+      + `<aside class="jn-slip"><div class="jn-who"><span class="jn-face">${px(k, 3)}</span><div><h4>${CR.CATS[k].name}</h4><p>${s.mats[k]}개 있다</p></div></div><dl><dt>길에 넣으면</dt><dd>${esc(does(s, k, 'path'))}</dd><dt>끝에 넣으면</dt><dd>${esc(does(s, k, 'end'))}</dd><dt>얻는 곳</dt><dd>${whence(k)}</dd></dl><p class="jn-hint more">촉매 한 자리에 ${CR.costOf(k)}개씩 쓴다. 벼리기는 아무 재료나 ${CR.FORGE_COST}개.</p></aside>`;
   }
   function drawBook() {
     const s = shopSave(); if (!CR.find(s, state.sel)) state.sel = (CR.find(s, s.slots[craftSel]) || s.spells[0] || { id: 0 }).id;
@@ -310,6 +312,7 @@ const Journey = (() => {
   @media (orientation: landscape) and (max-width: 960px) { #jn-tabs button { flex-direction: column; gap: 1px; font-size: 12px; line-height: 14px; } }
   @media (orientation: landscape) and (max-height: 600px) { #jn-set nav { flex-basis: 128px; padding: 6px 0 6px 6px; } }
   @media (orientation: landscape) and (max-height: 360px) { #jn-in.quest { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; } .quest header, .quest #jn-note { grid-column: 1 / 3; } #jn-win .quest #jn-foot:not(:empty) { grid-area: 2 / 2; flex-direction: column; width: 86px; padding: 0 0 0 6px; } #jn-win .quest #jn-foot .jn-btn { flex: 0 1 64px; font-size: 14px; word-break: keep-all; } } /* 낮은 화면의 의뢰: 아래 줄이 첫 의뢰를 가리지 않게 옆에 세운다. 다른 탭은 옆이 좁아 아래에 둔다 */
+  @media (max-height: 600px) and (max-width: 359px) { .jn-mats { gap: 4px 8px; } #jn-win .jn-mat { height: 46px; } #jn-win .jn-mat .px { zoom: .75; } } /* 재료 두 줄(B3)이 설명 쪽지에 가리지 않게 */
   @media (max-height: 600px) { .jn-stand .jn-pic { width: min(100%, 192px); } .jn-slip .jn-hint.more { display: none; } .jn-sack { padding-top: 8px; } .jn-sack h3:not(:first-child) { margin-top: 8px !important; } .jn-mats, .jn-belt { margin-top: 4px; } .jn-mat { height: 62px; } #jn-in header { padding-bottom: 5px; } #jn-foot:not(:empty) { padding-top: 5px; } }
   `;
   Object.defineProperty(state, 'busy', { get: () => state.open || HudSeat.open || !!(FieldView.on && FieldView.map && FieldView.map.open) }); // 메뉴·지도·단추 옮기기 가운데 하나라도 떠 있다

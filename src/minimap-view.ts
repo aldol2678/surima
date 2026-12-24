@@ -2,6 +2,7 @@
    땅은 처음 한 번만 그려 두고(chart) 돌려서 얹는다. 보이는 것이 바뀌지 않으면 다시 그리지 않는다 */
 import M, { type Box, type Land, type Sheet } from './minimap-rules.ts';
 import RouteRules, { type Flow, type Grid, type Spot } from './route-rules.ts';
+import MageTowerRules from './mage-tower-rules.ts';
 export type Dot = { x: number; z: number };
 export type Shot = {
   x: number; z: number; face: number; half: number; hidden: boolean; found: ReadonlySet<string>;
@@ -70,6 +71,7 @@ function makeMinimap(o: Host) {
   function leaf(c: Ctx, x: number, y: number) { c.save(); c.translate(x, y); round(c, 0, 0, 8.5, 'rgba(16,24,10,.88)', '#b9d95a', 1.4); c.beginPath(); c.moveTo(-4, 4); c.quadraticCurveTo(-5, -4, 4.5, -4.5); c.quadraticCurveTo(4.5, 4.500, -4, 4); c.fillStyle = '#b9d95a'; c.fill(); c.beginPath(); c.moveTo(-5, 5.4); c.lineTo(2, -2); c.lineWidth = 1.1; c.strokeStyle = '#2f3f12'; c.stroke(); c.restore(); }
   // 땅을 얹는다. 화면의 (cx, cy)에 세계의 (x, z)가 오고, face 쪽이 위다. scale: 1 m당 px
   function lay(c: Ctx, cx: number, cy: number, x: number, z: number, face: number, scale: number) { chart = chart || survey(); c.save(); c.translate(cx, cy); c.rotate(face - Math.PI); c.scale(scale / PX, scale / PX); c.imageSmoothingEnabled = true; c.drawImage(chart, -(x - M.AREA.x0) * PX, -(z - M.AREA.z0) * PX); c.restore(); }
+  const glyphOf = (id: string) => id === 'stall' && MageTowerRules.state.on ? 'tower' : id; // 마탑이 서면 마을 표시는 탑 그림이다
   const PLACES = () => [...Object.entries(land.MARKS).map(([id, m]) => ({ id, name: m.name, x: m.x, z: m.z })), { id: 'stall', name: '마을 공방', x: land.STALL.x, z: land.STALL.z }];
 
   /* --- 미니맵 --- */
@@ -81,7 +83,7 @@ function makeMinimap(o: Host) {
     c.beginPath(); c.moveTo(mid, mid); c.arc(mid, mid, mid * 0.62, -Math.PI / 2 - s.half, -Math.PI / 2 + s.half); c.closePath(); const glow = c.createRadialGradient(mid, mid, 2, mid, mid, mid * 0.62); glow.addColorStop(0, 'rgba(255,255,255,.42)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = glow; c.fill();
     if (trail) { c.beginPath(); trail.points.forEach((q, i) => { const p = at(q.x, q.z); if (i) c.lineTo(mid + p.right * mid, mid - p.up * mid); else c.moveTo(mid, mid); }); c.lineJoin = c.lineCap = 'round'; c.lineWidth = 4.4 * k; c.strokeStyle = '#3d2205'; c.stroke(); c.lineWidth = 2.2 * k; c.strokeStyle = '#ffd34d'; c.stroke(); }
     for (const b of s.breaks) { const p = at(b.x, b.z); if (!p.out) square(c, mid + p.right * mid, mid - p.up * mid, b.big, 0.82 * k); }
-    for (const m of PLACES()) { const p = at(m.x, m.z), q = M.pull(p, 0.87); c.globalAlpha = p.out ? 0.85 : 1; ink(c, m.id, mid + q.right * mid, mid - q.up * mid, (p.out ? 0.85 : 1.25) * k); c.globalAlpha = 1; }
+    for (const m of PLACES()) { const p = at(m.x, m.z), q = M.pull(p, 0.87); c.globalAlpha = p.out ? 0.85 : 1; ink(c, glyphOf(m.id), mid + q.right * mid, mid - q.up * mid, (p.out ? 0.85 : 1.25) * k); c.globalAlpha = 1; }
     for (const d of s.drops) { const p = at(d.x, d.z); if (!p.out) gem(c, mid + p.right * mid, mid - p.up * mid, d.color, 0.9 * k); }
     if (goal) { const q = M.pull(at(goal.x, goal.z), 0.84); ink(c, 'flag', mid + q.right * mid, mid - q.up * mid - 3 * k, 1.5 * k); }
     hero(c, mid, mid, 0, k); for (const f of s.foes) { const p = at(f.x, f.z); if (!p.out) foe(c, mid + p.right * mid, mid - p.up * mid, f.mark, k); }
@@ -100,7 +102,7 @@ function makeMinimap(o: Host) {
     for (const b of s.breaks) { const [x, y] = at(b.x, b.z); square(c, x, y, b.big, 0.75 * k); }
     for (const d of s.drops) { const [x, y] = at(d.x, d.z); gem(c, x, y, d.color, k); }
     c.font = '700 12px JnTitle, sans-serif'; const write = (t: string, x: number, y: number) => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = '#ecd09a'; c.strokeText(t, x, y); c.fillStyle = '#3b1d0a'; c.fillText(t, x, y); };
-    for (const p of PLACES()) { const [x, y] = at(p.x, p.z); ink(c, p.id, x, y, 1.9 * k); const t = nameOf(p, s), half = c.measureText(t).width / 2 + 4, mid = Math.max(m.x + half, Math.min(m.x + m.w - half, x)), low = y + 9 * k + 8, high = Math.max(m.y + 10, y - 9 * k - 8);
+    for (const p of PLACES()) { const [x, y] = at(p.x, p.z); ink(c, glyphOf(p.id), x, y, 1.9 * k); const t = nameOf(p, s), half = c.measureText(t).width / 2 + 4, mid = Math.max(m.x + half, Math.min(m.x + m.w - half, x)), low = y + 9 * k + 8, high = Math.max(m.y + 10, y - 9 * k - 8);
       const busy = (row: number) => [s, ...s.foes].filter(o => { const [a, b] = at(o.x, o.z); return Math.abs(a - mid) < half + 9 * k && Math.abs(b - row) < 8 + 9 * k; }).length; write(t, mid, busy(low) > busy(high) ? high : low); } // 나와 적이 이름을 덮으면 그림 위에 적는다
     for (const f of s.foes) { const [x, y] = at(f.x, f.z); foe(c, x, y, f.mark, 1.15 * k); }
     if (goal) { const [x, y] = at(goal.x, goal.z); ink(c, 'flag', x + 4 * k, y - 7 * k, 2.2 * k); }
