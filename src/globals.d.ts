@@ -13,7 +13,7 @@ declare const FieldView: any, Portrait: any;
 declare const renderer: any, scene: any, camera: any, sun: any, hemi: any, gfx: any, wandBase: any, wand: any, crystal: any, crystalMat: any, projGroup: any, MAT: any, IS_TOUCH: boolean, boxGeo: any, applyViewport: any, syncSettingsUI: any, defaultGfx: any, noiseBuffer: any, pauseOverlay: HTMLElement, SFX: any;
 declare let shadowDirty: boolean, shake: number, wandFlash: number, preStartDirty: boolean;
 // 주인공과 조작
-declare const player: any, keys: any, joyVec: any, joyEl: HTMLElement, joyKnob: HTMLElement, castBtn: HTMLElement, crossEl: HTMLElement, joyUpdate: any, joyReset: any, aimDir: any, wallAim: any, placeAt: any, beginPlay: any;
+declare const player: any, keys: any, joyVec: any, joyEl: HTMLElement, joyKnob: HTMLElement, castBtn: HTMLElement, crossEl: HTMLElement, joyUpdate: any, joyReset: any, aimDir: any, release: any, touchLook: any, wallAim: any, placeAt: any, beginPlay: any;
 declare let touchJump: boolean, playing: boolean, started: boolean, charging: boolean, charge: number, joyId: any, lookId: any;
 // 부서지는 물건과 물리 코어
 declare class Piece { constructor(...args: any[]); [key: string]: any }

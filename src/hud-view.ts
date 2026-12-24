@@ -3,10 +3,10 @@
 import U from './hud-rules.ts';
 
 const HUD = (() => {
-  const { DOT, PAD, SIZE } = U, view: any = { on: false, L: null, drawn: 0, under: 0 };
+  const { DOT, PAD } = U, view: any = { on: false, L: null, drawn: 0, under: 0, fan: false };
   const PROP = { fire: ['#ff7a26', '#4a1f0d', 0], water: ['#4cb2ff', '#12304e', 1], wind: ['#98e36a', '#213a1a', 2], earth: ['#dba85e', '#3b2816', 3], steam: ['#e6eef2', '#3a4149', 4], storm: ['#ffc23c', '#4d3410', 5], lava: ['#ff4a2a', '#480f0c', 6] };
   const CUT = ['#a06bff', '#2a1a4a', 7], NONE = ['#6b5338', '#140b07'], WOOD = ['#c9a063', '#35241a'], COLD = ['#7cc6ff', '#17283f'];
-  const INK = { d: [66, 118, 170], m: [124, 198, 255], w: [240, 250, 255], g: [168, 172, 178], r: [234, 75, 56], p: [255, 190, 170], b: [92, 176, 255], c: [214, 240, 255], s: [226, 176, 112], S: [255, 224, 168], k: [120, 82, 48], y: [255, 226, 110] }, WILD = [['rain', 'sky', ['#7fb4e6', '#1b2b40'], '소나기'], ['stone', 'land', ['#dba85e', '#3b2816'], '돌기둥'], ['push', 'land', ['#a8dc8a', '#20351c'], '등 떠밀기'], ['bolt', 'bolt', ['#ffe27a', '#2b2a4a'], '번개 화살'], ['thunder', 'sky', ['#cfe0ff', '#23264a'], '낙뢰']] as const, DARK = [21, 10, 5];
+  const INK = { d: [66, 118, 170], m: [124, 198, 255], w: [240, 250, 255], g: [168, 172, 178], r: [234, 75, 56], p: [255, 190, 170], b: [92, 176, 255], c: [214, 240, 255], s: [226, 176, 112], S: [255, 224, 168], k: [120, 82, 48], y: [255, 226, 110] }, WILD = [['rain', 'sky', ['#7fb4e6', '#1b2b40'], '소나기'], ['stone', 'land', ['#dba85e', '#3b2816'], '돌기둥'], ['push', 'land', ['#a8dc8a', '#20351c'], '등 떠밀기'], ['bolt', 'bolt', ['#ffe27a', '#2b2a4a'], '번개 화살'], ['thunder', 'sky', ['#cfe0ff', '#23264a'], '낙뢰']] as const, DARK = [21, 10, 5], GROUND = 3; // WILD의 앞 셋(비, 돌기둥, 떠밀기)은 폰에서 지형 묶음 한 단추 안에 있다
   const el = (id) => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), step = (v, n) => Math.round(clamp(v, 0, 1) * n) / n;
   const make = (tag, cls?, at?) => { const e = document.createElement(tag); if (cls) e.className = cls; if (at) at.appendChild(e); return e; };
 
@@ -36,14 +36,14 @@ const HUD = (() => {
   function baseOf(s) {
     const key = [s.form, s.n, s.look, s.pic, s.on ? 1 : 0, s.gems || '', s.twin || '', s.dim ? 1 : 0].join('|'); if (bases.has(key)) return bases.get(key); if (bases.size > 90) bases.clear();
     const [base, deep] = s.colors, pl = U.plate(s.form, s.n, { base, deep, on: s.on, dim: s.dim }), P = { W: pl.W, px: pl.rgba, face: pl.face, rim: pl.rim }, c = P.W / 2, k = s.n / 32;
-    if (typeof s.pic === 'number') { const z = s.big ? 0.74 : { whirl: 0.62, erupt: 0.62, blade: 0.62, cleave: 0.74 }[s.form] || 0.72; picture(P, s.pic, c, c + (s.form === 'erupt' && !s.big ? 2.4 * k : 0), Math.round(s.n * z), s.form === 'cleave' && pl.inside); } else if (s.pic) art(P, U.ART[s.pic], c, c, null, s.pic === 'eye' && s.n > 44 ? 2 : s.n > 32 && s.pic !== 'pause' ? (s.n > 44 ? 3 : 1.5) : 1);
-    if (U.GLYPH[s.glyph]) { const g = U.GLYPH[s.glyph], q = s.big ? 2 : 1, d = s.n * 0.355; art(P, g, c - d, c - d, badge, q); }
+    if (typeof s.pic === 'number') { const z = { whirl: 0.62, erupt: 0.62, blade: 0.62, cleave: 0.74 }[s.form] || 0.72; picture(P, s.pic, c, c + (s.form === 'erupt' ? 2.4 * k : 0), Math.round(s.n * z), s.form === 'cleave' && pl.inside); } else if (s.pic) art(P, U.ART[s.pic], c, c, null, s.pic !== 'eye' && s.n > 38 ? 1.5 : 1);
+    if (U.GLYPH[s.glyph]) { const d = s.n * 0.355; art(P, U.GLYPH[s.glyph], c - d, c - d, badge); }
     if (s.gems) s.gems.split(',').forEach((g, i) => { if (!g) return; const x = Math.round(c + (i ? 1 : -1) * s.n * 0.2), y = Math.round(c + s.n * 0.36), G = GEM[g] || [255, 236, 200]; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const m = Math.abs(a) + Math.abs(b); if (m <= 3) put(P, x + a, y + b, m === 3 ? DARK : m === 0 || (a < 0 && b < 0) ? [255, 255, 255] : G); } });
     if (s.twin) art(P, U.DIGIT[s.twin], c + s.n * 0.34, c + s.n * 0.32, () => [255, 250, 240]); bases.set(key, P); return P;
   }
   // 색 대신 글자: 속성의 첫 글자를 단추 아래에 적는다
   const WORD = { fire: '불', water: '물', wind: '바', earth: '흙', steam: '증', storm: '폭', lava: '용' };
-  function letter(x, t, W, big) { const n = big ? 13 : 11, y = W - PAD - (big ? 7 : 4); x.font = '900 ' + n + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = '#150a05'; x.strokeText(t, W / 2, y); x.fillStyle = '#fff'; x.fillText(t, W / 2, y); }
+  function letter(x, t, W) { const n = W > 46 ? 13 : 11, y = W - PAD - (W > 46 ? 6 : 4); x.font = '900 ' + n + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = '#150a05'; x.strokeText(t, W / 2, y); x.fillStyle = '#fff'; x.fillText(t, W / 2, y); }
   /* 바탕 위에 지금의 상태를 얹는다. need: 마력이 찬 만큼(0~1), rest: 남은 재사용 시간(0~1), ring: 테의 게이지(0~1) */
   function draw(b, s) {
     const key = [s.form, s.look, s.pic, s.on ? 1 : 0, s.gems || '', s.twin || '', s.dim ? 1 : 0, s.need, s.rest, s.ring, s.hold, icons[s.pic] ? 1 : 0].join('|'); if (b.key === key) return; b.key = key; view.drawn++;
@@ -55,12 +55,12 @@ const HUD = (() => {
         if (s.rest > 0 && U.turn(i, j, W) < s.rest) to([10, 8, 10], 0.62); }
       else if (P.rim[k] && s.ring < 1) { if (U.turn(i, j, W) >= s.ring) to([24, 16, 14], 0.74); else to(L, 0.55); }
     }
-    b.x.putImageData(img, 0, 0); if (WORD[s.look] && Settings.get('eyes.words')) letter(b.x, WORD[s.look], W, s.big);
+    b.x.putImageData(img, 0, 0); if (WORD[s.look] && Settings.get('eyes.words')) letter(b.x, WORD[s.look], W);
     if (s.hold > 0) { const x = b.x, r = b.n / 2 + 3.2; x.lineWidth = 2.4; x.strokeStyle = 'rgba(16,8,4,.7)'; x.beginPath(); x.arc(W / 2, W / 2, r, 0, 7); x.stroke(); x.lineWidth = 1.6; x.strokeStyle = s.hold >= 1 ? '#fff6d8' : lit; x.beginPath(); x.arc(W / 2, W / 2, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * s.hold); x.stroke(); }
   }
   /* ---------------- 단추에 그림을 얹고 자리를 옮긴다 ---------------- */
   let B = null, zone = null, tag = null, kept = [], fixed = null;
-  const all = () => B ? [B.cast, B.blink, B.jump, B.pause, ...B.slots, ...(B.wild || [])].filter(Boolean) : [];
+  const all = () => B ? [B.blink, B.jump, B.land, ...B.slots, ...(B.wild || [])].filter(Boolean) : [];
   function fit(b, px) { const n = U.dots(px), W = n + PAD * 2; if (b.n === n) return b; b.n = n; b.img = null; b.key = ''; b.c.width = b.c.height = W; b.c.style.cssText = 'width:' + W * DOT + 'px;height:' + W * DOT + 'px;margin:' + -W * DOT / 2 + 'px 0 0 ' + -W * DOT / 2 + 'px'; b.o = ''; return b; }
   function button(e, px): any { const c = make('canvas', 'hud-cv', e); return fit({ e, n: 0, c, x: c.getContext('2d'), key: '' }, px); }
   const set = (e, o) => { for (const k in o) e.style.setProperty(k, typeof o[k] === 'number' ? o[k] + 'px' : o[k], 'important'); };
@@ -72,7 +72,7 @@ const HUD = (() => {
     if (safe !== undefined) fixed = safe; if (!view.on) return; const w = innerWidth, h = innerHeight, S = fixed || safeArea(), L = view.L = U.layout(w, h, S, view.want(w, h)), T = L.top; document.body.classList.toggle('hud-tight', T.tight); document.body.classList.toggle('hud-left', L.left);
     if (!IS_TOUCH) L.map = { x: 12, y: 70, w: 148, h: 148 }; if (FieldView.map) FieldView.map.place(L.map, S, !Settings.get('hud.map')); rect(el('field-boss'), L.boss); view.under = L.under; set(el('den-say'), { left: L.say.x, top: L.say.y, 'max-width': L.say.w }); rect(el('den-stat'), T.stat); rect(el('field-goods'), T.goods); rect(el('den-room'), T.name);
     if (IS_TOUCH) {
-      fit(B.cast, L.cast.d); fit(B.blink, L.blink.d); fit(B.jump, L.jump.d); B.slots.forEach((b, i) => fit(b, L.slots[i].d)); disc(B.cast.e, L.cast); disc(B.blink.e, L.blink); disc(B.jump.e, L.jump); B.slots.forEach((b, i) => disc(b.e, L.slots[i])); B.wild.forEach((b, i) => { const d = L.wild[i], show = d ? '' : 'none'; if (b.e.style.display !== show) b.e.style.display = b.c.style.display = show; if (!d) return; fit(b, d.d); disc(b.e, d); }); rect(B.pause.e, T.pause); disc(joyEl, L.joy); set(joyKnob, { width: Math.round(L.joy.d * 0.44), height: Math.round(L.joy.d * 0.44), margin: -Math.round(L.joy.d * 0.22) + 'px 0 0 ' + -Math.round(L.joy.d * 0.22) + 'px' }); joyArt(L.joy.d); zoneAt();
+      fit(B.blink, L.blink.d); fit(B.jump, L.jump.d); B.slots.forEach((b, i) => fit(b, L.slots[i].d)); fit(B.land, L.land.d); disc(B.land.e, L.land); disc(B.blink.e, L.blink); disc(B.jump.e, L.jump); B.slots.forEach((b, i) => disc(b.e, L.slots[i])); B.wild.forEach((b, i) => { fit(b, L.wild[i].d); disc(b.e, L.wild[i]); }); disc(joyEl, L.joy); set(joyKnob, { width: Math.round(L.joy.d * 0.44), height: Math.round(L.joy.d * 0.44), margin: -Math.round(L.joy.d * 0.22) + 'px 0 0 ' + -Math.round(L.joy.d * 0.22) + 'px' }); joyArt(L.joy.d); zoneAt();
       const anchor = (e, q, y) => { set(e, { left: q.x, top: y, right: 'auto', bottom: 'auto', transform: q.at === 'mid' ? 'translateX(-50%)' : q.at === 'end' ? 'translateX(-100%)' : 'none' }); }; anchor(el('field-act'), L.act, L.act.y); anchor(tag, L.tag, L.tag.y);
     } else { // PC는 단추를 누르지 않으니 아래 가운데에 한 줄로 놓는다
       rect(el('den-stat'), { x: 12, y: 12, w: 236, h: 50 }); rect(el('field-goods'), { x: w - 12 - 196, y: 12, w: 196, h: 44 }); rect(el('den-room'), { x: w - 12 - 196 - 8 - 132, y: 12, w: 132, h: 44 }); rect(el('field-boss'), { x: Math.round(w / 2 - Math.min(210, w * 0.2)), y: 14, w: Math.round(Math.min(420, w * 0.4)), h: 44 }); view.under = 62; set(el('den-say'), { left: '50%', top: '19%', 'max-width': '60vw' }); set(tag, { left: '50%', top: 'auto', bottom: 118, transform: 'translateX(-50%)' }); set(el('field-act'), { left: '50%', bottom: 164, transform: 'translateX(-50%)' });
@@ -89,16 +89,52 @@ const HUD = (() => {
   const lift = (e?) => { if (e && e.pointerId !== joyId) return; joyReset(); home(); }, home = () => { if (joyEl.classList.contains('held')) { joyEl.classList.remove('held'); set(joyEl, { transform: 'none' }); } };
   // 누르는 순간 나가야 하는 것들: 본편의 단추는 떼는 순간에 듣는다
   const now = (f) => (e) => { if (view.on && playing && e.pointerType !== 'mouse') f(e); };
+  const hold = (e, v) => { v.preventDefault(); e.classList.add('held'); try { e.setPointerCapture(v.pointerId); } catch (err) {} };
+
+  /* ---------------- 마법 단추: 누르면 모으고, 끌면 겨누고, 떼면 쏜다 ----------------
+     가르기 단추는 누르면 가르기로 바뀐다. 화면을 끄는 것이 선 긋기가 되므로, 둘러보기는 이 단추를 끌어서 한다. 끌지 않고 다시 누르면 가르기를 그만둔다.
+     먼저 누른 손가락이 끝날 때까지 다른 마법 단추는 듣지 않는다. 뛰기와 블링크와 조이스틱은 함께 쓸 수 있다 */
+  const SLACK = 10; let aim = null; // 엄지가 떨리는 정도(px)는 끈 것으로 치지 않는다
+  const press = (i) => now((v) => {
+    if (aim) return; const e = B.slots[i].e, was = cleaveMode(); hold(e, v); fold(); if (i === 4 ? !was : was || craftSel !== i) pickCraft(i); // 같은 마법을 이어 쏠 때는 고르는 소리를 내지 않는다
+    if (i < 4 && loadout[i]) { charging = true; charge = 0; } aim = { i, e, pid: v.pointerId, x: v.clientX, y: v.clientY, far: false, was };
+  });
+  function drag(v) {
+    if (!aim || v.pointerId !== aim.pid || !playing || cleave.on) return; const dx = v.clientX - aim.x, dy = v.clientY - aim.y; if (!aim.far) { if (Math.hypot(dx, dy) < SLACK) return; aim.far = true; aim.x = v.clientX; aim.y = v.clientY; return; }
+    aim.x = v.clientX; aim.y = v.clientY; const k = touchLook(); player.yaw -= dx * k; player.pitch = clamp(player.pitch - dy * (Settings.get('look.flip') ? -k : k), -1.45, 1.45);
+  }
+  function letGo(v) {
+    if (!aim || v.pointerId !== aim.pid) return; const a = aim, c = charge; aim = null; a.e.classList.remove('held'); if (a.i === 4) { if (a.was && !a.far && playing && cleaveMode()) pickCraft(craftSel); return; }
+    if (!charging) return; charging = false; if (playing) release(Math.max(0.12, c)); charge = 0;
+  }
+  // 전화가 오거나 브라우저가 손가락을 가져가면 쏘지 않고 거둔다. 손가락이 화면 가장자리에서 떨어진 것은 뗀 것이다(letGo)
+  view.stop = (v?) => { if (!aim || v && v.pointerId !== aim.pid) return; const a = aim; aim = null; a.e.classList.remove('held'); if (a.i < 4) { charging = false; charge = 0; } };
+  const halt = () => { if (!view.on || !IS_TOUCH) return; view.stop(); lift(); touchJump = false; el('btn-jump').classList.remove('held'); FieldView.wild.cancel(); for (const b of B.wild) b.e.classList.remove('held'); };
+  window.addEventListener('blur', halt); document.addEventListener('visibilitychange', () => { if (document.hidden) halt(); });
+
+  /* ---------------- 지형 묶음: 누르면 비·돌기둥·떠밀기가 펼쳐진다 ----------------
+     고른 것은 예전처럼 누르는 동안 자리가 보이고 끌어서 옮기고 떼면 쓴다. 쓰거나, 묶음을 다시 누르거나, 다른 단추를 누르면 접힌다. 걷거나 둘러보는 동안은 펼쳐 둔다 */
+  function spread(on) { if (view.fan === on) return; view.fan = on; for (const b of B.wild.slice(0, GROUND)) { b.e.style.setProperty('display', on ? 'block' : 'none', 'important'); b.key = ''; } B.land.e.setAttribute('aria-expanded', String(on)); }
+  const fold = () => { if (view.fan && !B.wild.slice(0, GROUND).some(b => b.e.classList.contains('held'))) spread(false); }; // 셋 가운데 하나를 겨누는 중이면 그것이 끝날 때까지 둔다
+  function landButton() {
+    const e = make('button', 'tc-btn hud-land', castBtn.parentNode) as any; e.type = 'button'; e.setAttribute('aria-label', '지형 마법 펼치기'); e.setAttribute('aria-expanded', 'false');
+    e.addEventListener('pointerdown', now((v) => { v.preventDefault(); if (view.fan) fold(); else spread(true); })); return button(e, 47);
+  }
+  function wildButton([id, , , name], i) {
+    const e = make('button', 'tc-btn hud-wild', castBtn.parentNode) as any, W = FieldView.wild; e.type = 'button'; e.setAttribute('aria-label', name); if (i < GROUND) e.style.setProperty('display', 'none', 'important');
+    e.addEventListener('pointerdown', now((v) => { v.preventDefault(); if (i >= GROUND) fold(); if (W.down(id, v.pointerId, v.clientX, v.clientY)) hold(e, v); })); e.addEventListener('pointermove', (v) => W.move(v.pointerId, v.clientX, v.clientY));
+    e.addEventListener('pointerup', (v) => { e.classList.remove('held'); if (W.up(v.pointerId)) fold(); }); e.addEventListener('pointercancel', (v) => { e.classList.remove('held'); W.cancel(v.pointerId); }); return button(e, 47);
+  }
 
   /* ---------------- 켜고 끄기 ---------------- */
   view.enter = () => {
     if (view.on) return; view.on = true; loadIcons(); if (!el('hud-css')) { const s = make('style', '', document.head); s.id = 'hud-css'; s.textContent = CSS.replace(/BOARD/g, board()); const p = make('div', '', document.body); p.id = 'hud-safe'; }
-    const slots = [...craftBar.children], keep = (e) => kept.push([e, e.getAttribute('style')]); kept = []; for (const id of ['field-boss', 'den-say', 'den-stat', 'field-goods', 'den-room', 'field-act', 'btn-cast', 'btn-reset', 'btn-jump', 'btn-pause', 'joystick', 'joy-knob']) keep(el(id)); for (const e of slots) keep(e);
-    if (!tag) { tag = make('div', 'hud-board', el('den')); tag.id = 'hud-tag'; tag.setAttribute('role', 'status'); } B = { slots: slots.map((e, i) => button(e, IS_TOUCH ? SIZE.slot : 57)) };
+    const slots = [...craftBar.children], keep = (e) => kept.push([e, e.getAttribute('style')]); kept = []; for (const id of ['field-boss', 'den-say', 'den-stat', 'field-goods', 'den-room', 'field-act', 'btn-reset', 'btn-jump', 'joystick', 'joy-knob']) keep(el(id)); for (const e of slots) keep(e);
+    if (!tag) { tag = make('div', 'hud-board', el('den')); tag.id = 'hud-tag'; tag.setAttribute('role', 'status'); } B = { slots: slots.map((e, i) => button(e, 57)) };
     if (IS_TOUCH) {
-      B.cast = button(castBtn, SIZE.cast); B.blink = button(el('btn-reset'), SIZE.blink); B.jump = button(el('btn-jump'), SIZE.jump); B.pause = button(el('btn-pause'), SIZE.pause); B.wild = WILD.map(([id, , , name]) => { const e = make('button', 'tc-btn hud-wild', castBtn.parentNode) as any; e.type = 'button'; e.setAttribute('aria-label', name); const W = FieldView.wild; e.addEventListener('pointerdown', now((v) => { v.preventDefault(); if (W.down(id, v.pointerId, v.clientX, v.clientY)) { e.classList.add('held'); try { e.setPointerCapture(v.pointerId); } catch (err) {} } })); e.addEventListener('pointermove', (v) => W.move(v.pointerId, v.clientX, v.clientY)); e.addEventListener('pointerup', (v) => { e.classList.remove('held'); W.up(v.pointerId); }); e.addEventListener('pointercancel', (v) => { e.classList.remove('held'); W.cancel(v.pointerId); }); return button(e, SIZE.slot); });
-      el('btn-reset').setAttribute('aria-label', '블링크'); el('btn-pause').setAttribute('aria-label', '멈춤');
-      if (!zone) { zone = make('div'); zone.id = 'joy-zone'; zone.addEventListener('pointerdown', thumb); zone.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyUpdate(e); }); zone.addEventListener('pointerup', lift); zone.addEventListener('pointercancel', lift); el('btn-reset').addEventListener('pointerdown', now(() => FieldView.roll())); slots.forEach((e, i) => e.addEventListener('pointerdown', now(() => pickCraft(i)))); } joyEl.parentNode.insertBefore(zone, joyEl);
+      B.blink = button(el('btn-reset'), 63); B.jump = button(el('btn-jump'), 49); B.land = landButton(); B.wild = WILD.map(wildButton); view.fan = false; aim = null;
+      el('btn-reset').setAttribute('aria-label', '블링크');
+      if (!zone) { zone = make('div'); zone.id = 'joy-zone'; zone.addEventListener('pointerdown', thumb); zone.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyUpdate(e); }); zone.addEventListener('pointerup', lift); zone.addEventListener('pointercancel', lift); el('btn-reset').addEventListener('pointerdown', now(() => { fold(); FieldView.roll(); })); el('btn-jump').addEventListener('pointerdown', now(fold)); slots.forEach((e, i) => { e.addEventListener('pointerdown', press(i)); e.addEventListener('pointermove', drag); e.addEventListener('pointerup', letGo); e.addEventListener('pointercancel', view.stop); e.addEventListener('lostpointercapture', view.stop); }); } joyEl.parentNode.insertBefore(zone, joyEl);
     } else { const e = make('div', 'cslot hud-dash', craftBar); e.innerHTML = '<span class="key"></span>'; B.blink = button(e, 57); B.dash = e; B.wild = WILD.map(() => { const w = make('div', 'cslot hud-wild', craftBar); w.innerHTML = '<span class="key"></span>'; return button(w, 57); }); }
     joyBg = null; cutting = null; was = ''; tagT = 0; keyNames(); view.place();
   };
@@ -106,7 +142,7 @@ const HUD = (() => {
   function keyNames() { if (!B || !B.dash) return; B.dash.firstChild.textContent = Settings.key('blink'); B.wild.forEach((b, i) => { b.e.firstChild.textContent = Settings.key(WILD[i][0]); }); B.slots.forEach((b, i) => { b.e.firstChild.textContent = Settings.key(i < 4 ? 's' + (i + 1) : 'cleave'); }); }
   Settings.hear((id) => { if (!view.on) return; if (id === 'keys' || id === 'all') keyNames(); if (/^(hud\.|hand|seats|all)/.test(id)) view.place(); if (id === 'eyes.words' || id === 'all') for (const b of all()) b.key = ''; });
   view.exit = () => {
-    if (!view.on) return; view.on = false; if (FieldView.map) FieldView.map.place(null); lift(); for (const b of all()) b.c.remove(); if (joyBg) joyBg.c.remove(); joyBg = null; for (const b of B.wild) b.e.remove(); if (B.dash) { B.dash.remove(); [...craftBar.children].forEach((e, i) => { e.firstChild.textContent = String(i + 1); }); } if (zone) zone.remove(); tag.classList.remove('on'); for (const [e, s] of kept) if (s === null) e.removeAttribute('style'); else e.setAttribute('style', s); for (const id of ['btn-reset', 'btn-pause']) el(id).removeAttribute('aria-label'); kept = []; B = null; document.body.classList.remove('hud-tight', 'hud-left'); craftHud(true);
+    if (!view.on) return; if (IS_TOUCH) halt(); view.on = false; view.fan = false; if (FieldView.map) FieldView.map.place(null); lift(); for (const b of all()) b.c.remove(); if (joyBg) joyBg.c.remove(); joyBg = null; for (const b of B.wild) b.e.remove(); if (B.land) B.land.e.remove(); if (B.dash) { B.dash.remove(); [...craftBar.children].forEach((e, i) => { e.firstChild.textContent = String(i + 1); }); } if (zone) zone.remove(); tag.classList.remove('on'); for (const [e, s] of kept) if (s === null) e.removeAttribute('style'); else e.setAttribute('style', s); el('btn-reset').removeAttribute('aria-label'); kept = []; B = null; document.body.classList.remove('hud-tight', 'hud-left'); craftHud(true);
   };
   window.addEventListener('resize', () => { if (view.on) view.place(); }); window.addEventListener('orientationchange', () => setTimeout(() => { if (view.on) view.place(); }, 250));
 
@@ -115,14 +151,16 @@ const HUD = (() => {
   function spell(q, plan, on): any { if (!q) return { form: 'empty', colors: NONE, look: 'none', pic: null, on, dim: true, need: 1, rest: 0, ring: 1 }; const c = PROP[q.prop] || PROP.fire; return { form: q.form, colors: c, look: q.prop, pic: c[2], glyph: q.form, gems: (q.path || q.end) ? (q.path || '') + ',' + (q.end || '') : '', on, need: plan && mana < plan.mana ? step(mana / plan.mana, 16) : 1, rest: 0, ring: 1 }; }
   view.update = (dt, F) => {
     if (!view.on) return; const field = FieldView.field, s = shopSave(), cut = cleaveMode(), sel = cut ? 4 : craftSel, q = [0, 1, 2, 3].map(i => CR.find(s, s.slots[i])), full = !rule.cleaveGauge || !run ? 1 : clamp(run.gauge, 0, 1), aiming = charging || cleave.on; if (craftRest > restOf || craftRest <= 0) restOf = Math.max(craftRest, 0.001); const rest = craftRest > 0 ? step(craftRest / restOf, 14) : 0;
-    for (let i = 0; i < 4; i++) { const o = spell(q[i], loadout[i], i === sel); if (i === sel) o.rest = rest; if (q[i] && q.some((p, j) => j !== i && p && p.prop === q[i].prop && p.form === q[i].form)) o.twin = i + 1; draw(B.slots[i], o); }
-    draw(B.slots[4], { form: 'cleave', colors: CUT, look: 'cut', pic: 7, glyph: null, on: cut, dim: full < 1, need: full < 1 ? step(full, 20) : 1, rest: 0, ring: full < 1 ? step(full, 28) : 1 });
-    const fade = aiming ? '0.45' : '1'; B.slots.forEach((b, i) => { const v = i === sel ? '1' : fade; if (b.o !== v) { b.o = v; b.c.style.opacity = v; } });
+    const mine = IS_TOUCH ? cut ? 4 : aim && charging ? aim.i : -1 : sel; // 폰에서는 누르는 동안만 밝다. 고르는 단추가 아니라 바로 쏘는 단추다
+    for (let i = 0; i < 4; i++) { const o = spell(q[i], loadout[i], i === mine); if (q[i] && (IS_TOUCH || i === sel)) o.rest = rest; if (IS_TOUCH && i === mine) o.hold = step(charge, 40); if (q[i] && q.some((p, j) => j !== i && p && p.prop === q[i].prop && p.form === q[i].form)) o.twin = i + 1; draw(B.slots[i], o); }
+    draw(B.slots[4], { form: 'cleave', colors: CUT, look: IS_TOUCH && cut ? 'eye' : 'cut', pic: IS_TOUCH && cut ? 'eye' : 7, glyph: null, on: cut, dim: full < 1, need: full < 1 ? step(full, 20) : 1, rest: 0, ring: full < 1 ? step(full, 28) : 1 });
+    const fade = aiming ? '0.45' : '1'; B.slots.forEach((b, i) => { const v = i === (IS_TOUCH ? mine : sel) ? '1' : fade; if (b.o !== v) { b.o = v; b.c.style.opacity = v; } });
     const poor = mana < F.BLINK.mana, wait = field.dodgeRest > 0 ? 1 - field.dodgeRest / (field.dodgeFull || 1) : 1; draw(B.blink, { form: 'bolt', colors: poor ? ['#b9bcc2', '#23242a'] : COLD, look: poor ? 'step' : 'blink', pic: poor ? 'step' : 'blink', on: false, dim: poor, need: 1, rest: 0, ring: step(wait, 28) });
-    B.wild.forEach((b, i) => { if (IS_TOUCH && !view.L.wild[i]) return; const [id, form, colors] = WILD[i], w = FieldView.wildState(id), v = w.on ? '1' : fade; draw(b, { form, colors, look: id, pic: id, glyph: null, on: w.on, dim: w.off, need: w.off ? 0 : step(w.need, 16), rest: step(w.rest, 28), ring: 1, hold: step(w.cast, 24) }); if (b.o !== v) { b.o = v; b.c.style.opacity = v; } });
-    if (B.cast) {
-      const o = cut ? { form: 'bolt', colors: CUT, look: 'eye', pic: 'eye', on: false, need: 1, rest: 0, ring: 1 } : spell(q[craftSel], loadout[craftSel], false); draw(B.cast, { ...o, form: o.form === 'empty' ? 'empty' : 'bolt', big: true, gems: '', rest: cut ? 0 : rest, hold: charging && !cut ? step(charge, 40) : 0 });
-      draw(B.jump, { form: 'bolt', colors: WOOD, look: 'jump', pic: 'jump', on: false, need: 1, rest: 0, ring: 1 }); draw(B.pause, { form: 'bolt', colors: WOOD, look: 'pause', pic: 'pause', on: false, need: 1, rest: 0, ring: 1 }); if (cutting !== cut) zoneAt(); if (joyId === null) home();
+    const states = WILD.map(([id]) => FieldView.wildState(id)); B.wild.forEach((b, i) => { if (IS_TOUCH && i < GROUND && !view.fan) return; const [id, form, colors] = WILD[i], w = states[i], v = w.on ? '1' : fade; draw(b, { form, colors, look: id, pic: id, glyph: null, on: w.on, dim: w.off, need: w.off ? 0 : step(w.need, 16), rest: step(w.rest, 28), ring: 1, hold: step(w.cast, 24) }); if (b.o !== v) { b.o = v; b.c.style.opacity = v; } });
+    if (B.land) {
+      const g = states.slice(0, GROUND), busy = g.some(w => w.on), v = busy ? '1' : fade, off = g[0].off; if (view.fan && !playing) spread(false); // 묶음은 셋 가운데 가장 먼저 쓸 수 있는 것을 따라 찬다
+      draw(B.land, { form: 'land', colors: ['#dba85e', '#3b2816'], look: 'ground', pic: 'ground', glyph: null, on: view.fan, dim: off, need: off ? 0 : step(Math.max(...g.map(w => w.need)), 16), rest: step(Math.min(...g.map(w => w.rest)), 28), ring: 1, hold: step(Math.max(...g.map(w => w.cast)), 24) }); if (B.land.o !== v) { B.land.o = v; B.land.c.style.opacity = v; }
+      draw(B.jump, { form: 'bolt', colors: WOOD, look: 'jump', pic: 'jump', on: false, need: 1, rest: 0, ring: 1 }); if (cutting !== cut) zoneAt(); if (joyId === null) home();
     }
     /* 마법 이름: 단추에는 쓰지 않고, 바꿀 때만 잠깐 띄운다 */
     const name = cut ? '가르기' : q[craftSel] ? CR.nameOf(q[craftSel]) : '빈 칸', id = sel + name; if (was !== id) { if (was !== '') { tag.textContent = name; const c = cut ? CUT[0] : q[craftSel] ? PROP[q[craftSel].prop][0] : '#dcbf90'; tag.style.setProperty('--c', c); tag.classList.add('on'); tagT = 1.2; } was = id; } if (tagT > 0 && (tagT -= dt) <= 0) tag.classList.remove('on');
@@ -142,9 +180,9 @@ const HUD = (() => {
   #hud-safe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   .hud-cv { position: absolute; left: 50%; top: 50%; image-rendering: pixelated; pointer-events: none; transition: transform .08s; }
   body.field .cslot, body.field .tc-btn { background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow: visible !important; padding: 0; opacity: var(--hud-see, 1) !important; transform: none; } body.field .tc-btn { font-size: 13px; }
-  body.field .cslot > i, body.field .cslot > .nm, body.field.touch .tc-btn > span { position: absolute; opacity: 0; pointer-events: none; font-size: 11px; } body.field.touch #btn-jump, body.field.touch #btn-pause, body.field.touch #btn-reset { color: transparent !important; }
+  body.field .cslot > i, body.field .cslot > .nm, body.field.touch .tc-btn > span { position: absolute; opacity: 0; pointer-events: none; font-size: 11px; } body.field.touch #btn-cast, body.field.touch #btn-pause { display: none !important; } body.field.touch .cslot { border-radius: 50%; touch-action: none; } body.field.touch :is(.hud-land, .hud-wild) { border-radius: 50%; } body.field.touch #btn-jump, body.field.touch #btn-reset { color: transparent !important; }
   body.field.touch .cslot::after, body.field.touch .tc-btn::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; } body.field .held > .hud-cv, body.field.touch .cslot:active > .hud-cv, body.field.touch .tc-btn:active > .hud-cv { transform: scale(.93); }
-  body.field #btn-cast.held { transform: none; } body.field #joystick { background: none !important; border: 0 !important; box-shadow: none !important; pointer-events: none; opacity: calc(.72 * var(--hud-see, 1)); } body.field #joystick.held { opacity: 1; } body.field #joystick .stick-label { display: none; } body.field #joy-knob { border: 3px solid #2a180e !important; background: radial-gradient(circle at 40% 32%, #ffe6ae, #c98f3e 52%, #7a4c1c) !important; box-shadow: 0 2px 0 rgba(8,4,2,.5); z-index: 1; }
+  body.field #joystick { background: none !important; border: 0 !important; box-shadow: none !important; pointer-events: none; opacity: calc(.72 * var(--hud-see, 1)); } body.field #joystick.held { opacity: 1; } body.field #joystick .stick-label { display: none; } body.field #joy-knob { border: 3px solid #2a180e !important; background: radial-gradient(circle at 40% 32%, #ffe6ae, #c98f3e 52%, #7a4c1c) !important; box-shadow: 0 2px 0 rgba(8,4,2,.5); z-index: 1; }
   #joy-zone { position: fixed; z-index: 14; touch-action: none; -webkit-tap-highlight-color: transparent; }
   .hud-board, body.field #den-stat, body.field #den-room, body.field #field-goods { box-sizing: border-box; background: none; border: 9px solid transparent; border-image: BOARD 54 fill / 9px stretch; border-radius: 0; box-shadow: none; image-rendering: pixelated; }
   #hud-tag { position: absolute; padding: 0 8px; height: 34px; line-height: 16px; white-space: nowrap; font-size: 14px; font-weight: 800; color: #ffeccb; text-shadow: 0 1px 0 #150a05; opacity: 0; transition: opacity .15s; pointer-events: none; z-index: 2; } #hud-tag.on { opacity: 1; } #hud-tag::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; background: var(--c); transform: rotate(45deg); box-shadow: 0 0 0 1.5px #150a05; }
@@ -153,6 +191,8 @@ const HUD = (() => {
   #hud-cost { background: rgba(255,255,255,.42) !important; transition: none; } body.field .den-bar.mp.low > span { border-color: #ff9d7a; } body.field .den-bar.mp.gain > span { box-shadow: 0 0 9px 1px #7fc4ff; }
   body.field #den-room { padding: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; line-height: 13.5px; font-weight: 800; color: #ffeccb; word-break: keep-all; } body.field.hud-tight #den-room { font-size: 11.5px; line-height: 13px; border-width: 6px; } body.field.touch #den-say { font-size: 14px; padding: 7px 14px; z-index: 2; box-sizing: border-box; } body.field .fsign, body.field .fp { z-index: 0; } body.field #den-stat, body.field #den-room, body.field #field-goods, body.field #field-boss, body.field #den-say { z-index: 1; } body.field.touch #den-say { z-index: 2; }
   body.field #field-goods { padding: 0 2px; flex-direction: row; align-items: center; justify-content: space-around; gap: 6px; font-size: 13px; } body.field #field-goods span { gap: 5px; } body.field.hud-tight #field-goods { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3px; font-size: 11.5px; line-height: 13px; } body.field.hud-tight #field-goods span { gap: 4px; } body.field.hud-tight #field-goods span::before { width: 7px; height: 7px; } body.field #field-goods.gain { box-shadow: 0 0 14px 1px #ffd98a; }
+  /* 폰: 지역 이름은 들어설 때, 재료는 주웠을 때만 잠깐 (field-view.ts가 see를 붙인다) */
+  body.field.touch :is(#den-room, #field-goods) { opacity: 0; transition: opacity .3s; } body.field.touch :is(#den-room, #field-goods).see { opacity: 1; }
   body.field #field-boss { display: block; } body.field:not(.shopping) #field-boss { min-width: 0; }
   body.field:not(.touch) #craftbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: none; border: 0; box-shadow: none; padding: 0; gap: 14px; bottom: 34px; display: flex; } body.field:not(.touch) .cslot { width: 57px; height: 57px; margin: 0; } body.field:not(.touch) .cslot.cut { margin-left: 12px; } body.field .cslot .key { z-index: 1; left: 50%; top: auto; bottom: -23px; transform: translateX(-50%); font-size: 11.5px; line-height: 15px; padding: 0 6px; color: #ffeccb; background: rgba(28,16,10,.85); border: 1px solid #8a6a3c; } body.field.touch .cslot .key { display: none; }
   body.field #den-key { bottom: 6px !important; bottom: 124px !important; } body.shopping .hud-dash, body.shopping #joy-zone, body.shopping #hud-tag { display: none !important; } body:not(.playing) #joy-zone { display: none; }

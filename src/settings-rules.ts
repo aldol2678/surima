@@ -61,10 +61,11 @@ const SettingsRules = (() => {
   const word = (code: string) => WORDS[code] || code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
 
   /* ---------------- 폰 단추의 자리 ---------------- */
-  const SEATS = ['cast', 'blink', 'jump', 'slots', 'joy'], MOST = 2000;
-  function cleanSeats(d: unknown): Seats {
+  const SEATS = ['blink', 'jump', 'slots', 'joy'], MOST = 2000, PLAN = 2; // PLAN: 처음 자리의 배치를 크게 바꿀 때마다 올린다
+  // 옮긴 만큼(px)은 그때의 처음 자리에서 잰 것이다. 배치가 바뀌기 전에 저장한 것은 새 배치에서 뜻이 없어, 자리가 그대로인 조이스틱만 이어받는다
+  function cleanSeats(d: unknown, plan = PLAN): Seats {
     const o: Seats = { port: {}, land: {} }; if (!d || typeof d !== 'object') return o;
-    for (const way of ['port', 'land'] as const) { const m = (d as Record<string, unknown>)[way]; if (m && typeof m === 'object') for (const k of SEATS) { const v = (m as Record<string, unknown>)[k]; if (Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= MOST)) o[way][k] = [Math.round(v[0]), Math.round(v[1])]; } } return o;
+    for (const way of ['port', 'land'] as const) { const m = (d as Record<string, unknown>)[way]; if (m && typeof m === 'object') for (const k of plan === PLAN ? SEATS : ['joy']) { const v = (m as Record<string, unknown>)[k]; if (Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= MOST)) o[way][k] = [Math.round(v[0]), Math.round(v[1])]; } } return o;
   }
 
   /* ---------------- 저장 ---------------- */
@@ -76,7 +77,7 @@ const SettingsRules = (() => {
   };
   function take(o: Book, both: Record<string, unknown> | null, mine: Record<string, unknown> | null) {
     for (const i of itemsOf(o.touch)) { const from = own(i) ? mine : both, set = from && from.set as Record<string, unknown>; if (set && set[i.id] !== undefined) o.values[i.id] = fit(i, set[i.id]); }
-    if (mine) { o.bind = cleanBind(mine.keys); o.seats = cleanSeats(mine.seats); }
+    if (mine) { o.bind = cleanBind(mine.keys); o.seats = cleanSeats(mine.seats, mine.plan === undefined ? 1 : mine.plan as number); }
   }
   // old: 이 설정이 생기기 전에 흩어져 저장된 값. 새 저장이 아직 없을 때만 이어받는다
   function open(store: Store | null, touch: boolean, old?: Values): Book {
@@ -84,7 +85,7 @@ const SettingsRules = (() => {
     if (old) for (const i of itemsOf(touch)) if (old[i.id] !== undefined) o.values[i.id] = fit(i, old[i.id]);
     try { take(o, read(store, KEY.both), read(store, touch ? KEY.touch : KEY.pc)); } catch (e) { o.ok = false; } return o;
   }
-  const dump = (o: Book, mine: boolean) => { const set: Values = {}; for (const i of itemsOf(o.touch)) if (own(i) === mine) set[i.id] = o.values[i.id]; return mine ? { v: 1, set, keys: o.bind, seats: o.seats } : { v: 1, set }; };
+  const dump = (o: Book, mine: boolean) => { const set: Values = {}; for (const i of itemsOf(o.touch)) if (own(i) === mine) set[i.id] = o.values[i.id]; return mine ? { v: 1, set, keys: o.bind, plan: PLAN, seats: o.seats } : { v: 1, set }; };
   function keep(o: Book, store: Store | null) { try { if (!store) throw 0; store.setItem(KEY.both, JSON.stringify(dump(o, false))); store.setItem(o.touch ? KEY.touch : KEY.pc, JSON.stringify(dump(o, true))); o.ok = true; } catch (e) { o.ok = false; } return o.ok; }
   /* 백업 코드에 담기. 공통 값은 어느 기기에서나 읽고, 기기의 값은 같은 기기에서만 읽는다 */
   const pack = (o: Book) => ({ a: dump(o, false), [o.touch ? 't' : 'p']: dump(o, true) });
