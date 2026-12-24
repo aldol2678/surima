@@ -103,7 +103,8 @@
   const drop = (kind, by) => { const d = DROP[kind]; if (d && !Array.isArray(d)) return { ...d }; return d ? { [by === 'stone' || by === 'wood' ? by : d[0]]: d[1] } : {}; };
   // 판이 끝났을 때 무너져 있는 석탑과 나무에서 6개까지. 집은 묻지도 않는다. tower: 무너진 비율, trees: 넘어간 그루 수
   const salvage = (tower, trees) => ({ stone: Math.min(6, Math.round(6 * tower)), wood: Math.min(6, trees * 2) });
-  function add(mats, more) { for (const k of MATS) if (more[k]) mats[k] += more[k]; return mats; }
+  // 이 판이 모르는 재료(새 판에서 온 것)도 이름 그대로 더한다
+  function add(mats, more) { for (const k of Object.keys(more)) if (more[k]) mats[k] = (mats[k] || 0) + more[k]; return mats; }
   // 만드는 값: 촉매 한 자리에 6. 모자란 것은 다른 재료 2개로 1개를 바꿔 채운다 → { need, pay, swap } 또는 pay가 null(못 냄)
   function quote(mats, need) {
     const pay = {}, left = { ...mats }; let lack = 0;
@@ -124,7 +125,29 @@
   const spend = (mats, pay) => { for (const k of MATS) mats[k] -= pay[k] || 0; };
 
   /* ---------------- 저장 ----------------
-     save = { v: 1, mats, spells: [{ id, ...마법, paid(벼리는 데 낸 재료) }], slots: [마법 id 또는 0 × 4], next, locked?(이 판이 모르는 부품이 든 마법) } */
+     save = { v: 1, mats, spells: [{ id, ...마법, paid(벼리는 데 낸 재료) }], slots: [마법 id 또는 0 × 4], next, locked?(이 판이 모르는 부품이 든 마법) }
+     저장 그릇(B0): 이 판이 모르는 것은 버리지 않고 읽은 그대로 들고 있다가 다시 적는다.
+       모르는 재료 → mats에 이름과 개수 그대로 (MAT_KINDS가지까지)      모르는 칸 → 저장과 마법에 그대로 (carry)
+     새 판이 재료, 책, 선반, 장비 칸을 더해도 옛 판에서 한 번 열었다고 사라지지 않는다 */
+  const MAT_KINDS = 64, TOP = ['v', 'mats', 'spells', 'slots', 'next', 'locked'], SPELL = ['id', 'prop', 'form', 'path', 'end', 'forge', 'name', 'paid', 'slot'];
+  const EXTRA = /^[a-z][A-Za-z0-9_-]{0,23}$/;
+  // from에서 known에 없는 칸을 to로 옮긴다. 망가진 저장이 부풀지 않게 칸은 most개, 하나는 JSON으로 size 글자까지
+  function carry(to, from, known, most, size) {
+    let n = 0;
+    for (const k of Object.keys(from)) {
+      if (n >= most) break; if (known.includes(k) || !EXTRA.test(k)) continue;
+      let t; try { t = JSON.stringify(from[k]); } catch (e) { continue; }
+      if (t === undefined || t.length > size) continue;
+      to[k] = JSON.parse(t); n++;
+    }
+    return to;
+  }
+  // 낸 재료(벼리기): 아는 것부터, 모르는 재료도 이름 그대로. 합쳐서 most개까지
+  function paidOf(p, most) {
+    if (!p || typeof p !== 'object') return null; let out = null, n = 0;
+    for (const k of [...MATS, ...Object.keys(p).filter(k => !has(CATS, k) && PART.test(k))]) { const x = Math.min(count(p[k]), most - n); if (x) { (out = out || {})[k] = x; n += x; } }
+    return out;
+  }
   function fresh() {
     const s = { v: 1, mats: { ...START }, spells: [], slots: [0, 0, 0, 0], next: 1 };
     [0, 1, 2, 3].forEach(i => { s.slots[i] = put(s, PRESETS[i]).id; });
@@ -170,14 +193,13 @@
   /* 이 판이 모르는 부품이 든 마법 (새 판에서 만든 저장을 옛 판이 읽을 때 생긴다). 버리면 다음 저장 때 영영 사라지므로 잠가서 그대로 들고 있는다.
      s.locked = [{ id, prop, form, path, end, forge, name, paid, slot(끼워 두었던 칸 또는 -1) }]. 잠긴 것이 없으면 locked 자체가 없다 (옛 저장과 모양이 같다).
      잠긴 마법은 spells에도 slots에도 없어서 쏘거나 끼우거나 벼릴 수 없다. 부품을 아는 판이 다시 읽으면 제자리로 돌아온다 */
-  const PART = /^[a-z][a-z0-9-]{0,23}$/, LOCK_PAID = 8;
+  const PART = /^[a-z][a-z0-9-]{0,23}$/;
   const partId = (x) => (x === null || x === undefined || x === 0 || x === '' ? null : typeof x === 'string' && PART.test(x) ? x : undefined);
   function lockOf(q, name, slot) {
     const prop = partId(q.prop), form = partId(q.form), path = partId(q.path), end = partId(q.end), fg = partId(q.forge);
     if (!prop || !form || path === undefined || end === undefined || fg === undefined) return null; // 부품의 이름으로 볼 수 없는 것은 망가진 값이다
-    let paid = null;
-    if (q.paid && typeof q.paid === 'object') for (const k of Object.keys(q.paid).slice(0, LOCK_PAID)) { const n = count(q.paid[k]); if (PART.test(k) && n) (paid = paid || {})[k] = n; }
-    return { id: q.id, prop, form, path, end, forge: fg, name, paid, slot: Number.isInteger(slot) && slot >= 0 && slot < SLOTS ? slot : -1 };
+    // 벼리는 데 낸 재료는 모두 적는다 (열 가지를 하나씩 냈어도 다 돌려받게)
+    return carry({ id: q.id, prop, form, path, end, forge: fg, name, paid: paidOf(q.paid, FORGE_COST), slot: Number.isInteger(slot) && slot >= 0 && slot < SLOTS ? slot : -1 }, q, SPELL, 8, 200);
   }
   const lockedOf = (s) => (s && Array.isArray(s.locked) ? s.locked : []);
   const held = (s) => s.spells.length + lockedOf(s).length;      // 보관 12개에는 잠긴 것도 센다. 풀렸을 때 넘치지 않게
@@ -190,6 +212,9 @@
     if (!d || typeof d !== 'object' || d.v !== 1 || !Array.isArray(d.spells) || !Array.isArray(d.slots) || !d.mats || typeof d.mats !== 'object') return null;
     const s = { v: 1, mats: {}, spells: [], slots: [0, 0, 0, 0], next: 1 }, ids = new Set(), locked = [], back = [];
     for (const k of MATS) s.mats[k] = count(d.mats[k]);
+    let kinds = MATS.length;
+    for (const k of Object.keys(d.mats)) { if (kinds >= MAT_KINDS) break; const n = has(CATS, k) || !PART.test(k) ? 0 : count(d.mats[k]); if (n) { s.mats[k] = n; kinds++; } }
+    carry(s, d, TOP, 16, 8192);
     const was = Array.isArray(d.locked) ? d.locked : [];
     for (const q of [...d.spells, ...was]) {
       if (s.spells.length + locked.length >= KEEP || !q || typeof q !== 'object' || !Number.isInteger(q.id) || q.id < 1 || ids.has(q.id)) continue;
@@ -198,9 +223,8 @@
         const lock = lockOf(q, r.name, old ? q.slot : d.slots.indexOf(q.id)); if (!lock) continue;
         ids.add(q.id); locked.push(lock); s.next = Math.max(s.next, q.id + 1); continue;
       }
-      let paid = null;
-      if (r.forge) { paid = {}; let n = 0; for (const k of MATS) { const x = Math.min(count(q.paid && q.paid[k]), FORGE_COST - n); if (x) paid[k] = x; n += x; } }
-      ids.add(q.id); s.spells.push({ id: q.id, ...r, paid }); s.next = Math.max(s.next, q.id + 1);
+      const paid = r.forge ? paidOf(q.paid, FORGE_COST) || {} : null;
+      ids.add(q.id); s.spells.push(carry({ id: q.id, ...r, paid }, q, SPELL, 8, 200)); s.next = Math.max(s.next, q.id + 1);
       if (old) back.push(q); // 잠겨 있다가 풀린 마법
     }
     const open = new Set(s.spells.map(q => q.id));
@@ -215,10 +239,19 @@
      j에는 공방 밖의 진행(의뢰와 첫 안내)을 그대로 싣는다. 옛 코드에는 j가 없고, 옛 게임은 j를 읽지 않고 지나간다.
      설정 창에서 만든 코드에는 k에 설정도 싣는다 (src/settings-rules.ts) */
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  // 재료 적는 법: 처음 넷은 옛 코드처럼 차례로만, 그 뒤는 이름과 함께. 표의 차례가 바뀌거나 재료가 늘어도 개수가 엉뚱한 재료로 가지 않는다
+  const FOUR = ['stone', 'wood', 'tile', 'tooth'];
+  const four = (m) => FOUR.map(k => m[k] || 0), named = (m) => { const o = {}; for (const k of Object.keys(m)) if (!FOUR.includes(k) && m[k]) o[k] = m[k]; return o; };
+  const unfour = (a) => { const m = {}; FOUR.forEach((k, i) => { m[k] = a[i]; }); return Object.assign(m, a[4] && typeof a[4] === 'object' ? a[4] : null); };
+  const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
   const sum = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
   function toCode(s, more, set) {
-    const pack = { m: MATS.map(k => s.mats[k]), l: s.slots.map(id => s.spells.findIndex(q => q.id === id)), s: s.spells.map(q => [q.prop, q.form, q.path || 0, q.end || 0, q.forge || 0, q.name, q.paid ? MATS.map(k => q.paid[k] || 0) : 0]) };
-    if (lockedOf(s).length) pack.x = s.locked.map(q => [q.prop, q.form, q.path || 0, q.end || 0, q.forge || 0, q.name, q.paid || 0, q.slot]); // 잠긴 마법도 함께 옮긴다. 없으면 옛 코드와 글자가 같다
+    const tail = (row, more) => (Object.keys(more).length ? [...row, more] : row), paid = (p) => (p ? tail(four(p), named(p)) : 0), extra = (q) => carry({}, q, SPELL, 8, 200);
+    const pack = { m: four(s.mats), l: s.slots.map(id => s.spells.findIndex(q => q.id === id)), s: s.spells.map(q => tail([q.prop, q.form, q.path || 0, q.end || 0, q.forge || 0, q.name, paid(q.paid)], extra(q))) };
+    const n = named(s.mats), u = carry({}, s, TOP, 16, 8192);
+    if (Object.keys(n).length) pack.n = n;                     // 처음 넷 뒤의 재료는 이름과 함께. 없으면 옛 코드와 글자가 같다
+    if (Object.keys(u).length) pack.u = u;                     // 이 판이 모르는 칸
+    if (lockedOf(s).length) pack.x = s.locked.map(q => tail([q.prop, q.form, q.path || 0, q.end || 0, q.forge || 0, q.name, q.paid || 0, q.slot], extra(q))); // 잠긴 마법도 함께 옮긴다. 없으면 옛 코드와 글자가 같다
     if (more !== undefined) pack.j = more; if (set !== undefined) pack.k = set;
     const raw = unescape(encodeURIComponent(JSON.stringify(pack))); let t = '';
     for (let i = 0; i < raw.length; i += 3) {
@@ -238,10 +271,10 @@
   }
   function fromCode(code) {
     try {
-      const d = unpack(code), mats = {}; if (!d) return null;
-      MATS.forEach((k, i) => { mats[k] = d.m[i]; });
-      return clean({ v: 1, mats, slots: d.l.map(i => i + 1), spells: d.s.map(([prop, form, path, end, fg, name, paid], i) => ({ id: i + 1, prop, form, path: path || null, end: end || null, forge: fg || null, name, paid: paid ? Object.fromEntries(MATS.map((k, j) => [k, paid[j]])) : null })),
-        locked: Array.isArray(d.x) ? d.x.map(([prop, form, path, end, fg, name, paid, slot], i) => ({ id: d.s.length + i + 1, prop, form, path: path || null, end: end || null, forge: fg || null, name, paid: paid || null, slot })) : [] });
+      const d = unpack(code); if (!d) return null;
+      const mats = Object.assign(unfour(d.m), obj(d.n));
+      return clean({ ...obj(d.u), v: 1, mats, slots: d.l.map(i => i + 1), spells: d.s.map(([prop, form, path, end, fg, name, paid, more], i) => ({ ...obj(more), id: i + 1, prop, form, path: path || null, end: end || null, forge: fg || null, name, paid: paid ? unfour(paid) : null })),
+        locked: Array.isArray(d.x) ? d.x.map(([prop, form, path, end, fg, name, paid, slot, more], i) => ({ ...obj(more), id: d.s.length + i + 1, prop, form, path: path || null, end: end || null, forge: fg || null, name, paid: paid || null, slot })) : [] });
     } catch (e) { return null; }
   }
   // 코드에 함께 실린 진행. 없으면 null
@@ -251,5 +284,5 @@
 
   return { ELEMENTS, PROPS, FORMS, CATS, FORGE, PATH, END, STACK, DULL, LAVA_POOL, MANA, REACH, RISE, WHIRL_WEAR, REST, CHARGE, MAX_EMIT, MATS, MAKE, FORGE_COST, SWAP, KEEP, SLOTS, NAME_MAX, START, PRESETS,
     mixOf, pickElement, valid, recipe, all, compile, radiusAt, bodyAt, structAt, interval, mixName, nameOf, partsOf, describe, priceOf,
-    drop, salvage, add, quote, makeNeed, forgeQuote, listMats, fresh, find, cleanName, make, forge, unforge, drain, equip, unequip, clean, lockedOf, held, unknownOf, forget, load, toCode, fromCode, moreOf, setOf };
+    drop, salvage, add, quote, makeNeed, forgeQuote, listMats, fresh, find, cleanName, make, forge, unforge, drain, equip, unequip, clean, lockedOf, held, unknownOf, forget, load, toCode, fromCode, moreOf, setOf, unpack };
 });
