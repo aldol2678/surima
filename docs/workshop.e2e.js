@@ -15,7 +15,7 @@ const enter = async (p) => { await p.evaluate(() => { started = locked = playing
 const GROUPS = {
   /* 700가지를 사격장에서 한 번씩 쏜다. 오류가 없고, 모두 무언가를 맞히고, 끝나면 남는 것이 없다 */
   async cast(url, browser) {
-    const all = W.all().filter(r => r.form !== 'wall' && W.PROPS[r.prop].look === r.prop && !W.PROPS[r.prop].fx); let miss = [], done = 0; // 벽은 docs/workshop-wall.e2e.mts가, 새 속성은 docs/workshop-elements.e2e.mts가 따로 본다
+    const all = W.all().filter(r => r.form !== 'wall' && W.PROPS[r.prop].look === r.prop && !W.PROPS[r.prop].fx && (!r.path || W.FIRST.includes(r.path)) && (!r.end || W.FIRST.includes(r.end))); /* 새 재료(B3)는 docs/workshop-mats.e2e.mts가 본다 */ let miss = [], done = 0; // 벽은 docs/workshop-wall.e2e.mts가, 새 속성은 docs/workshop-elements.e2e.mts가 따로 본다
     await Promise.all([0, 1, 2, 3].map(async w => {
       const p = await B.open(browser, url, { vp: { width: 320, height: 180 } }), mine = all.filter((_, i) => i % 4 === w);
       await p.evaluate(() => { openShop(); shop.fire = 0; physEngine.stepPieces = () => {}; }); // 멀리 있는 마을은 움직이지 않으므로 물리 걸음은 건너뛴다
@@ -39,7 +39,7 @@ const GROUPS = {
       for (let i = 0; i < (r.form === 'wall' ? 460 : r.form === 'whirl' ? 330 : 150); i++) { __frame(); most = Math.max(most, crafts.length); run.foes.forEach((f, k) => { if (f.hp < 60) hit.add(k); }); if (i % 5 === 0) out.push(crafts.map(c => c.mesh ? [...c.mesh.position.toArray(), c.mesh.children[0] ? c.mesh.children[0].scale.x * 2 : c.mesh.scale.x * 6].map(x => Math.round(x)).join() : '').join(';')); }
       return { path: out.join('|'), most, hurt: hit.size, zone: run.zones.length }; }, r);
     const rows = [];
-    for (const form of Object.keys(W.FORMS)) for (const k of W.MATS) {
+    for (const form of Object.keys(W.FORMS)) for (const k of W.FIRST) { /* 새 재료(B3)는 docs/workshop-mats.e2e.mts가 본다: 뿔은 뒤에 적이 있을 때만 길이 달라진다 */
       const a = await trace(W.recipe('fire', form, k)), b = await trace(W.recipe('fire', form, null, k)); assert.notEqual(a.path, b.path, form + ' ' + k); rows.push(1);
     }
     if (process.env.SHOT_DIR) for (const k of W.MATS) for (const [way, r, at] of [['path', W.recipe('fire', 'bolt', k), k === 'tile' ? 30 : 12], ['end', W.recipe('fire', 'bolt', null, k), k === 'stone' ? 75 : k === 'wood' ? 32 : 24]]) {
@@ -60,7 +60,7 @@ const GROUPS = {
     }, wreck);
     await p.evaluate(() => { window.breakForTest = (q) => { q.pos.y += 40; q.state = 'active'; q.disturbed = true; }; });
     const a = await play(false), b = await play(true);
-    assert.equal(a.phase, 'won'); assert.ok(b.house < a.house - 0.1, '집이 부서지지 않았다 ' + b.house); assert.equal(a.kills, b.kills); assert.deepEqual(b.loot, a.loot); assert.deepEqual(a.gain, a.loot);
+    assert.equal(a.phase, 'won'); assert.ok(b.house < a.house - 0.1, '집이 부서지지 않았다 ' + b.house); assert.equal(a.kills, b.kills); assert.deepEqual(b.loot, a.loot); assert.deepEqual(Object.fromEntries(Object.keys(a.loot).map(k => [k, a.gain[k]])), a.loot); assert.ok(Object.keys(a.gain).every(k => k in a.loot || a.gain[k] === 0)); /* 침략에서는 새 재료(B3)가 나오지 않는다 */
     // 깔림의 출처: 조각을 적 위에 두고 묻는다
     const src = await p.evaluate(() => { startCraftInvasion(5); const f = run.place('swarm', 0, 40), out = {};
       for (const [name, test] of [['탑', q => q.struct === 2], ['바위', q => q.baseMat === MAT.rock], ['나무', q => TREE_TAGS.includes(q.struct)], ['집', q => q.struct === 1]]) { const q = pieces.find(test), was = q.pos.clone(), st = q.state; q.pos.set(0, 0.5, 40); q.vel.set(0, -8, 0); q.state = 'active'; out[name] = crusherOf(f); q.pos.copy(was); q.vel.set(0, 0, 0); q.state = st; }
@@ -78,7 +78,7 @@ const GROUPS = {
   async save(url, browser) {
     const p = await B.open(browser, url, PC); await p.evaluate(() => openShop());
     await p.click(act('el', 'water')); await p.click(act('form', 'erupt')); await p.click(act('path', 'stone')); await p.click(act('end', 'wood')); await p.fill('#shop-name', '굴뚝'); await p.click(act('make'));
-    await p.click(act('equip', '1')); const a = await saved(p); assert.deepEqual([a.spells.at(-1).name, a.slots, a.mats], ['굴뚝', [1, 5, 3, 4], { stone: 0, wood: 0, tile: 6, tooth: 6 }]);
+    await p.click(act('equip', '1')); const a = await saved(p); assert.deepEqual([a.spells.at(-1).name, a.slots, a.mats], ['굴뚝', [1, 5, 3, 4], { stone: 0, wood: 0, tile: 6, tooth: 6, horn: 0, spore: 0, moss: 0, char: 0 }]);
     await p.reload(); await B.wait(p, () => typeof physReady !== 'undefined' && physReady); await p.evaluate(() => openShop()); await p.click(act('tab', 'mine'));
     assert.ok((await text(p, '#shop-body')).includes('굴뚝')); assert.deepEqual(await saved(p), a); assert.equal(await p.evaluate(() => loadout[1].form), 'erupt');
     await p.click(act('tab', 'code')); const code = await p.inputValue('#shop-out');

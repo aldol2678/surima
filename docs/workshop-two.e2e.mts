@@ -25,7 +25,7 @@ const range = (p) => p.evaluate(() => { openShop(); shop.fire = 0; physEngine.st
 const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
   /* 2,044가지(보통 불 700 + 약한 불 672 + 센 불 672)를 사격장에서 한 번씩 쏜다. 오류가 없고, 모두 무언가를 맞히고, 끝나면 남는 것이 없다 */
   async cast(url, browser) {
-    const all = W.allHeats().filter((r: any) => r.form !== 'wall' && W.PROPS[r.prop].look === r.prop && !W.PROPS[r.prop].fx); assert.equal(all.length, 2044); /* 새 속성은 docs/workshop-elements.e2e.mts가 따로 본다. */ /* 벽 511가지는 오래 서 있어 docs/workshop-wall.e2e.mts가 따로 본다 */ const miss: string[] = []; let done = 0;
+    const all = W.allHeats().filter((r: any) => r.form !== 'wall' && W.PROPS[r.prop].look === r.prop && !W.PROPS[r.prop].fx && (!r.path || W.FIRST.includes(r.path)) && (!r.end || W.FIRST.includes(r.end))); assert.equal(all.length, 2044); /* 새 속성은 docs/workshop-elements.e2e.mts가 따로 본다. */ /* 벽 511가지는 오래 서 있어 docs/workshop-wall.e2e.mts가 따로 본다 */ const miss: string[] = []; let done = 0;
     await Promise.all([0, 1, 2, 3].map(async w => {
       const p = await B.open(browser, url, { vp: { width: 320, height: 180 } }), mine = all.filter((_, i) => i % 4 === w); await tools(p); await range(p);
       const first = await p.evaluate(() => { previewShot(); __T.frames(200); clearSpells(); standDummies(); __T.frames(120); return scene.children.length; });
@@ -76,14 +76,14 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
     const taps: Record<string, number> = {};
     // ① 촉매 없이: 속성 → 만들기 → 끼우기. 재료가 하나도 없어도 된다
     await fresh(0); let steps = ['[data-do=prop][data-val=storm]', '[data-do=make]', '[data-do=equip]'], r = await run1(steps); taps['촉매 없이'] = steps.length;
-    assert.equal(r.q.prop, 'storm'); assert.equal(r.q.path, null); assert.ok(r.slots.includes(r.q.id), '칸에 끼워졌다'); assert.deepEqual(r.mats, { stone: 0, wood: 0, tile: 0, tooth: 0 });
+    assert.equal(r.q.prop, 'storm'); assert.equal(r.q.path, null); assert.ok(r.slots.includes(r.q.id), '칸에 끼워졌다'); assert.deepEqual(r.mats, { stone: 0, wood: 0, tile: 0, tooth: 0, horn: 0, spore: 0, moss: 0, char: 0 });
     // ② 새 촉매를 달여 1번 마법에: 연금술 공방으로 → 재료 → 불 → 달이기 → 이 촉매로 마법 만들기 → 만들기 → 끼우기
     await fresh(30); const first = await p.evaluate(() => CR.find(shopSave(), shopSave().slots[0]));
     const ask = await p.evaluate(() => { tap('[data-do=room]'); const pane = document.getElementById('ws-pane').textContent, title = document.getElementById('ws-title').textContent, mats = document.getElementById('ws-mats').textContent; tap('[data-do=room]'); return { q: (pane.match(/\?/g) || []).length, title, mats, back: document.getElementById('ws-title').textContent, mats2: document.getElementById('ws-mats').textContent }; });
     assert.equal(ask.title, '연금술 공방'); assert.equal(ask.back, '마법 공방'); assert.ok(ask.q >= 4, '처음 넣는 재료는 ?로 보인다'); assert.ok(ask.mats.includes('30')); assert.equal(ask.mats2, '', '마법 공방의 윗줄에는 재료 개수가 없다');
     steps = ['[data-do=room]', '[data-do=mat][data-val=stone]', '[data-do=heat][data-val=low]', '[data-do=brew]', '[data-do=tomagic]', '[data-do=make]', '[data-do=equip]']; r = await run1(steps); taps['새 촉매를 달여 1번 마법에 (불도 고름)'] = steps.length;
     assert.equal(r.q.prop, first.prop); assert.equal(r.q.form, first.form); assert.equal(r.q.path, 'stone'); assert.equal(r.q.heat, 'low'); assert.equal(r.room, 'magic'); assert.deepEqual(r.shelf, {}, '끼우면 선반에서 하나가 없어진다');
-    assert.deepEqual(r.mats, { stone: 30 - W.MAKE, wood: 30, tile: 30, tooth: 30 }); assert.deepEqual(r.book, ['stone.-.low']); assert.deepEqual(r.known, ['stone:path']);
+    assert.deepEqual(r.mats, { stone: 30 - W.MAKE, wood: 30, tile: 30, tooth: 30, horn: 30, spore: 30, moss: 30, char: 30 }); assert.deepEqual(r.book, ['stone.-.low']); assert.deepEqual(r.known, ['stone:path']);
     // ③ 아는 촉매로: 속성 → 형태 → 촉매 칸 → 촉매 → 만들기 → 칸 → 끼우기. 선반이 비었으면 재료를 내고 바로 만든다
     steps = ['[data-do=prop][data-val=water]', '[data-do=part][data-val=form]', '[data-do=form][data-val=blade]', '[data-do=part][data-val=cat]', '[data-do=cat][data-val="stone.-.low"]', '[data-do=make]', '[data-do=equip]'];
     const label = await p.evaluate(() => { tap('[data-do=part][data-val=cat]'); const t = document.querySelector('#ws-pane [data-do=cat][data-val="stone.-.low"]').textContent; tap('[data-do=part][data-val=prop]'); return t; }); assert.ok(label.includes('재료') && label.includes('석재'), label);
@@ -98,12 +98,12 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
     // 달이기와 풀기: 쓰지 않은 촉매를 풀면 낸 재료가 그대로 돌아온다. 책에는 남는다
     await fresh(30); const un = await p.evaluate(() => { tap('[data-do=room]'); tap('[data-do=mat][data-val=wood]'); tap('[data-do=mat][data-val=tooth]'); tap('[data-do=brew]'); __T.frames(200); const s = shopSave(), mid = { mats: { ...s.mats }, n: CR.shelfCount(s), card: document.getElementById('ws-card').textContent, foot: document.getElementById('ws-foot').textContent };
       tap('[data-do=unbrew]'); __T.frames(30); return { mid, mats: { ...s.mats }, n: CR.shelfCount(s), book: s.book.slice(), note: document.getElementById('ws-note').textContent, stored: JSON.parse(localStorage.getItem('wizard-sandbox:workshop:v1')) }; });
-    assert.deepEqual(un.mid.mats, { stone: 30, wood: 30 - W.MAKE, tile: 30, tooth: 30 - W.MAKE }); assert.equal(un.mid.n, 1); assert.ok(un.mid.card.includes('새로 알았다'), un.mid.card); assert.ok(un.mid.foot.includes('이 촉매로 마법 만들기'));
-    assert.deepEqual(un.mats, { stone: 30, wood: 30, tile: 30, tooth: 30 }); assert.equal(un.n, 0); assert.deepEqual(un.book, ['wood.tooth.mid']); assert.ok(un.note.includes('돌려받은'), un.note); assert.deepEqual(un.stored.mats, un.mats); assert.deepEqual(un.stored.shelf, {});
+    assert.deepEqual(un.mid.mats, { stone: 30, wood: 30 - W.MAKE, tile: 30, tooth: 30 - W.MAKE, horn: 30, spore: 30, moss: 30, char: 30 }); assert.equal(un.mid.n, 1); assert.ok(un.mid.card.includes('새로 알았다'), un.mid.card); assert.ok(un.mid.foot.includes('이 촉매로 마법 만들기'));
+    assert.deepEqual(un.mats, { stone: 30, wood: 30, tile: 30, tooth: 30, horn: 30, spore: 30, moss: 30, char: 30 }); assert.equal(un.n, 0); assert.deepEqual(un.book, ['wood.tooth.mid']); assert.ok(un.note.includes('돌려받은'), un.note); assert.deepEqual(un.stored.mats, un.mats); assert.deepEqual(un.stored.shelf, {});
     // 낌새: 재료 둘이 비법과 맞고 불만 다르면 언제나 말해 준다. 비법을 찾으면 그렇게 말한다
     const hint = await p.evaluate(() => { Workshop.act('clear', '', document.body); tap('[data-do=seat][data-val=path]'); tap('[data-do=mat][data-val=stone]'); tap('[data-do=mat][data-val=wood]'); tap('[data-do=brew]'); __T.frames(200); const a = document.querySelector('#ws-card .ws-hint')?.textContent || '';
       tap('[data-do=anew]'); tap('[data-do=heat][data-val=high]'); const est = document.getElementById('ws-card').textContent; tap('[data-do=brew]'); __T.frames(200); const b = document.getElementById('ws-card').textContent; tap('[data-do=tab][data-val=book]'); return { a, est, b, book: document.getElementById('ws-pane').textContent, hints: shopSave().hints.slice() }; });
-    assert.ok(hint.a.includes('불'), hint.a); assert.ok(!hint.est.includes('굴뚝'), '달이기 전에는 비법이 보이지 않는다'); assert.ok(hint.b.includes('굴뚝') && hint.b.includes('비법을 찾았다'), hint.b); assert.ok(hint.book.includes('비법 1/3'), hint.book); assert.ok(hint.hints.length >= 1);
+    assert.ok(hint.a.includes('불'), hint.a); assert.ok(!hint.est.includes('굴뚝'), '달이기 전에는 비법이 보이지 않는다'); assert.ok(hint.b.includes('굴뚝') && hint.b.includes('비법을 찾았다'), hint.b); assert.ok(hint.book.includes('비법 1/6'), hint.book); assert.ok(hint.hints.length >= 1);
     // 대신 내기는 석재·목재·기와끼리만: 석재만으로는 이빨 촉매를 못 달인다
     await fresh(0); const swap = await p.evaluate(() => { const s = shopSave(); s.mats.stone = 60; saveShop(); tap('[data-do=room]'); tap('[data-do=mat][data-val=tooth]'); const b = document.querySelector<any>('#ws-foot [data-do=brew]'), tooth = { off: b.disabled, text: b.textContent };
       tap('[data-do=seat][data-val=path]'); tap('[data-do=mat][data-val=wood]'); tap('[data-do=seat][data-val=end]'); tap('[data-do=mat][data-val=""]'); const c = document.querySelector<any>('#ws-foot [data-do=brew]'); return { tooth, wood: { off: c.disabled, text: c.textContent } }; });
@@ -121,7 +121,7 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
     const r = await p.evaluate(() => { const s = shopSave(); tap('[data-do=room]'); const pane = document.getElementById('ws-pane').textContent; tap('[data-do=mat][data-val=tooth]'); tap('[data-do=mat][data-val=tooth]'); const card = document.getElementById('ws-card').textContent;
       tap('[data-do=tab][data-val=book]'); const n = document.querySelectorAll('#ws-pane [data-do=page]').length; tap('[data-do=room]'); tap('[data-do=part][data-val=cat]'); const cats = document.querySelectorAll('#ws-pane [data-do=cat]').length; return { pane, card, n, cats, known: s.known.length, book: s.book.slice(), code: CR.toCode(s) }; });
     const want = [...new Set(old.save.spells.filter(q => q.path || q.end).map(q => `${q.path || '-'}.${q.end || '-'}.mid`))];
-    assert.ok(!r.pane.includes('?'), r.pane); assert.ok(!r.card.includes('?'), r.card); assert.equal(r.known, 8); assert.deepEqual(r.book.slice().sort(), want.slice().sort()); assert.equal(r.n, want.length); assert.equal(r.cats, want.length + 1); assert.equal(r.code, old.code, '열기만 해서는 공유 코드가 바뀌지 않는다');
+    assert.equal((r.pane.match(/\?/g) || []).length, 4, r.pane); /* 옛 재료 넷은 모두 알고, 새 재료 넷(B3)만 `?`다 */ assert.ok(!r.card.includes('?'), r.card); assert.equal(r.known, 8); assert.deepEqual(r.book.slice().sort(), want.slice().sort()); assert.equal(r.n, want.length); assert.equal(r.cats, want.length + 1); assert.equal(r.code, old.code, '열기만 해서는 공유 코드가 바뀌지 않는다');
     await shot(p, 'two-old'); await clean(p); await p.context().close(); return `옛 저장의 마법 ${old.save.spells.length}개, 책에 촉매 ${want.length}가지, ? 없음`;
   },
 };

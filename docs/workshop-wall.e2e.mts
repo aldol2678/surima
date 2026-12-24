@@ -52,7 +52,7 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
   },
   /* 벽 511가지(촉매의 불까지)를 한 번씩 세운다. 오류가 없고, 모두 허수아비를 다치게 하고, 끝나면 남는 것이 없다 */
   async cast(url, browser) {
-    const all = W.allHeats().filter((r: any) => r.form === 'wall' && W.PROPS[r.prop].look === r.prop && !W.PROPS[r.prop].fx); assert.equal(all.length, 511); /* 새 속성의 벽은 docs/workshop-elements.e2e.mts가 본다 */ const miss: string[] = [];
+    const all = W.allHeats().filter((r: any) => r.form === 'wall' && W.PROPS[r.prop].look === r.prop && !W.PROPS[r.prop].fx && (!r.path || W.FIRST.includes(r.path)) && (!r.end || W.FIRST.includes(r.end))); assert.equal(all.length, 511); /* 새 속성의 벽은 docs/workshop-elements.e2e.mts가 본다 */ const miss: string[] = [];
     await Promise.all([0, 1, 2, 3].map(async w => {
       const p = await B.open(browser, url, { vp: { width: 320, height: 180 } }), mine = all.filter((_: any, i: number) => i % 4 === w); await range(p);
       const first = await p.evaluate(() => { clearSpells(); standDummies(); __T.frames(120); return scene.children.length; });

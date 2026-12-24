@@ -2,12 +2,14 @@
 /* 공방 규칙(workshop-rules.js) 단위 시험. 브라우저 없이: node docs/workshop.test.js */
 const assert = require('node:assert'), W = require('../workshop-rules.js'), R = require('../invasion-rules.js');
 let n = 0;
+const NEW0 = { horn: 0, spore: 0, moss: 0, char: 0 }; /* 새 재료(B3)는 처음에 0개다 */
 const test = (name, f) => { f(); n++; console.log('확인  ' + name); };
 const rich = (k = 100) => { const s = W.fresh(); for (const m of W.MATS) s.mats[m] = k; return s; };
 const total = (m) => Object.values(m).reduce((a, b) => a + b, 0);
 
-test('조합은 2,625가지: 성질 21(새 속성까지) × 형태 5(벽까지) × 길 5 × 끝 5, 모두 수치가 되고 설명이 있다. 벽과 새 속성을 빼면 전과 같은 700가지다', () => {
-  const all = W.all(); assert.equal(all.length, 2625); assert.equal(new Set(all.map(r => JSON.stringify(r))).size, 2625); assert.equal(all.filter(r => r.form !== 'wall' && !W.PROPS[r.prop].fx && W.PROPS[r.prop].look === r.prop).length, 700);
+test('조합은 8,505가지: 성질 21(새 속성까지) × 형태 5(벽까지) × 길 9 × 끝 9(재료 여덟), 모두 수치가 되고 설명이 있다. 벽, 새 속성, 새 재료를 빼면 전과 같은 700가지다', () => {
+  const old4 = (r) => (!r.path || W.FIRST.includes(r.path)) && (!r.end || W.FIRST.includes(r.end));
+  const all = W.all(); assert.equal(all.length, 8505); assert.equal(new Set(all.map(r => JSON.stringify(r))).size, 8505); assert.equal(all.filter(r => r.form !== 'wall' && !W.PROPS[r.prop].fx && W.PROPS[r.prop].look === r.prop && old4(r)).length, 700);
   for (const r of all) for (const f of [null, 'big', 'swift']) {
     const p = W.compile({ ...r, forge: f }), nums = [p.mana, p.cast, p.damage, p.struct, ...p.radius, ...p.structRadius];
     assert.ok(nums.every(x => Number.isFinite(x) && x > 0), JSON.stringify(p)); assert.ok(p.emits <= W.MAX_EMIT && p.mana < W.MANA.max); assert.ok(W.describe(r).length > 8);
@@ -30,15 +32,15 @@ test('벼리기: 적에게만 +10%, 건물에는 그대로. 되돌리면 재료�
   assert.ok(Math.abs(b.damage / a.damage - 1.1) < 1e-9); assert.equal(b.struct, a.struct); assert.deepEqual(b.structRadius, a.structRadius); assert.ok(b.radius[1] > a.radius[1] && b.cast > a.cast);
   const s = rich(), before = { ...s.mats }; assert.ok(!W.forge(s, 1, 'swift').error); assert.equal(total(before) - total(s.mats), 10);
   assert.ok(W.forge(s, 1, 'big').error); assert.ok(W.unforge(s, 1)); assert.deepEqual(s.mats, before); assert.equal(W.find(s, 1).forge, null);
-  const poor = rich(2); assert.ok(W.forge(poor, 1, 'big').error); assert.equal(poor.mats.stone, 2);
+  const poor = rich(1); assert.ok(W.forge(poor, 1, 'big').error); assert.equal(poor.mats.stone, 1); /* 재료 여덟 × 1 = 8개로는 10개를 못 낸다 */
 });
 // 넷째 값 true: 달여 본 적이 없는 촉매도 그 자리에서 달여 끼운다 (예전 화면이 이렇게 만든다). 두 공방의 규칙은 docs/workshop-two.test.mts가 본다
 test('만들기: 재료 한 자리에 6. 모자라면 석재·목재·기와끼리 2개로 1개를 채우고, 그래도 모자라면 아무것도 쓰지 않는다', () => {
   const s = W.fresh(), r = W.recipe('steam', 'erupt', 'stone', 'wood');
-  const q = W.make(s, r, '  굴뚝\n불  ', true); assert.equal(q.spell.name, '굴뚝 불'); assert.deepEqual(s.mats, { stone: 0, wood: 0, tile: 6, tooth: 6 });
+  const q = W.make(s, r, '  굴뚝\n불  ', true); assert.equal(q.spell.name, '굴뚝 불'); assert.deepEqual(s.mats, { ...W.fresh().mats, stone: 0, wood: 0 });
   assert.ok(W.make(s, r, '', true).error); const m = JSON.stringify(s.mats); assert.ok(W.make(s, W.recipe('fire', 'bolt', 'stone', 'stone'), '', true).error); assert.equal(JSON.stringify(s.mats), m);
-  const t = W.fresh(); assert.ok(W.make(t, W.recipe('fire', 'bolt', 'tile', 'tile'), '', true).spell); assert.deepEqual(t.mats, { stone: 0, wood: 0, tile: 0, tooth: 6 }); // 기와 6 + 부족 6 × 2는 석재와 목재로. 이빨은 건드리지 않는다
-  const u = W.fresh(); u.mats = { stone: 40, wood: 40, tile: 40, tooth: 5 }; const e = W.make(u, W.recipe('fire', 'bolt', 'tooth'), '', true); assert.ok(/이빨/.test(e.error), '이빨은 다른 재료로 대신 낼 수 없다'); assert.equal(u.mats.stone, 40);
+  const t = W.fresh(); assert.ok(W.make(t, W.recipe('fire', 'bolt', 'tile', 'tile'), '', true).spell); assert.deepEqual(t.mats, { ...NEW0, stone: 0, wood: 0, tile: 0, tooth: 6 }); // 기와 6 + 부족 6 × 2는 석재와 목재로. 이빨은 건드리지 않는다
+  const u = W.fresh(); u.mats = { ...NEW0, stone: 40, wood: 40, tile: 40, tooth: 5 }; const e = W.make(u, W.recipe('fire', 'bolt', 'tooth'), '', true); assert.ok(/이빨/.test(e.error), '이빨은 다른 재료로 대신 낼 수 없다'); assert.equal(u.mats.stone, 40);
   assert.ok(W.make(W.fresh(), W.recipe('wind', 'whirl')).spell, '촉매가 없으면 공짜');
 });
 test('보관은 12개까지, 이름은 10글자까지. 지우면 벼린 재료 전부와 촉매 절반', () => {

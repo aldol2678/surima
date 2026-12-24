@@ -10,7 +10,7 @@ let n = 0; const test = (name: string, f: () => void) => { f(); n++; console.log
 
 // 지어낸 재료 스무 가지를 더하고 차례를 섞는다 (처음 넷이 맨 앞에 있지 않다)
 const made = Array.from({ length: 20 }, (_, i) => ({ ...DATA.materials[i % 4], id: 'herb' + i, name: '풀' + i, start: 0 }));
-const mixed = [...made.slice(0, 7), DATA.materials[2], ...made.slice(7, 12), DATA.materials[0], DATA.materials[3], ...made.slice(12), DATA.materials[1]];
+const mixed = [...made.slice(0, 7), DATA.materials[2], ...made.slice(7, 12), DATA.materials[0], DATA.materials[3], ...made.slice(12), DATA.materials[1], ...DATA.materials.slice(4)]; /* 처음 넷 뒤의 진짜 재료(B3)도 함께 */
 const NEW = W.withParts({ ...DATA, materials: mixed });
 const rich = () => { const s = NEW.fresh(); NEW.MATS.forEach((k: string, i: number) => { s.mats[k] = 3 + i * 7; }); return s; };
 const viaSave = (R: any, s: any) => R.load(JSON.stringify(s)), viaCode = (R: any, s: any, T: any) => R.fromCode(T.toCode(s));
