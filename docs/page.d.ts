@@ -10,3 +10,4 @@ declare const RainRules: any, R: any, go: any, wild: any, pillar: any, ups: any,
 declare const F: any, V: any, at: any, only: any, aim: any, shoot: any, tank: any, onlyFoe: any, stuck: any, ways: any, ready: any, front: any;
 interface Window { [key: string]: any }
 declare const BoltRules: any, hold: any, line: any, aimFoe: any, key: any, roll: any, said: any, heard: any; // bolt.e2e.mts와 bolt.bots.mts의 도우미
+declare const tap: any, rich: any, fit: any, WorkshopBrew: any, WorkshopMotion: any; // workshop-neo.e2e.mts의 도우미와 공방 새 화면의 무대
