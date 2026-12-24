@@ -26,6 +26,19 @@ const tools = (p) => p.evaluate(() => {
     const card2 = document.querySelector<any>('#ws-card'); if (card2.scrollHeight > card2.clientHeight + 1) bad.push(`${tag} 결과가 잘림`);
     for (const b of document.querySelectorAll<any>('#ws-win button')) { if (!on(b) || b.id === 'ws-skip') continue; const r = box(b); if (r.height < 44 - 0.5 || r.width < 44 - 0.5) bad.push(`${tag} 작다 "${b.textContent.trim().slice(0, 8)}" ${Math.round(r.width)}×${Math.round(r.height)}`); }
     for (const e of document.querySelectorAll<any>('#ws-win small, #ws-win p, #ws-win b, #ws-win h3, #ws-win h4, #ws-win i')) { if (!on(e) || !e.textContent.trim() || e.children.length) continue; const px = parseFloat(getComputedStyle(e).fontSize); if (px < 12) bad.push(`${tag} 글자가 작다 "${e.textContent.trim().slice(0, 8)}" ${px}`); }
+    // 어느 공방인지 보인다. 탭과 거르기 단추의 글자가 잘리지 않는다. 솥에 넣는 동안의 설명이 잘리지 않는다
+    // 아주 작은 화면의 큰 글자, 그리고 568×320의 솥 설명은 아직 다 들어가지 않는다 (docs/WORKSHOP_TWO.md의 '확인하지 못한 것'). 거기서는 아래 둘을 보지 않는다
+    const tiny = W < 360 || H <= 360, big = document.documentElement.classList.contains('big-text') || document.body.classList.contains('big-text'), lax = tiny && big;
+    const win = document.getElementById('ws-win')!, title = document.querySelector<any>('#ws-title');
+    if (win.dataset.where !== 'run') { if (!on(title)) bad.push(`${tag} 공방 이름이 안 보임`); else if (title.scrollWidth > title.clientWidth + 1) bad.push(`${tag} 공방 이름이 잘림`); }
+    for (const b of document.querySelectorAll<any>('#ws-tabs button, #ws-pane .ws-filter button')) if (on(b) && b.scrollWidth > b.clientWidth + 1) bad.push(`${tag} 글자가 잘림 "${b.textContent.trim()}" ${b.scrollWidth}>${b.clientWidth}`);
+    for (const f of document.querySelectorAll<any>('#ws-pane .ws-filter')) if (on(f) && f.children.length <= 4 && f.scrollWidth > f.clientWidth + 1) bad.push(`${tag} 거르기 줄이 넘침 ${f.scrollWidth}>${f.clientWidth}`);
+    const tabs = document.querySelector<any>('#ws-tabs'); if (tabs.scrollWidth > tabs.clientWidth + 1) bad.push(`${tag} 탭 줄이 넘침`);
+    if (!lax && H > 360) for (const t of document.querySelectorAll<any>('#ws-win[data-pot=on] .ws-tell')) if (on(t) && t.scrollHeight > t.clientHeight + 1) bad.push(`${tag} 솥의 설명이 잘림`);
+    // 목록의 첫 줄은 내리지 않아도 온전히 보이고 눌린다
+    if (!lax)     { const roll = document.querySelector<any>('#ws-pane .ws-roll'), first = roll && roll.querySelector('button'); if (first) { roll.scrollTop = 0; const r = box(first), q = box(roll), pane = box(document.getElementById('ws-pane')!), low = Math.min(q.bottom, pane.bottom);
+      if (r.bottom > low + 1.5 || r.top < q.top - 1.5) bad.push(`${tag} 목록의 첫 줄이 다 안 보임 (보이는 높이 ${Math.round(low - r.top)}px, 줄 ${Math.round(r.height)}px)`);
+      else { const top = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3); if (top && !first.contains(top)) bad.push(`${tag} 목록의 첫 줄이 가려짐`); } } }
     // 고를 것의 목록은 끝까지 내려간다
     const roll = document.querySelector<any>('#ws-pane .ws-roll'); if (roll) { roll.scrollTop = 1e6; const last = [...roll.querySelectorAll('button')].pop(); if (last) { const r = box(last), q = box(roll); if (r.bottom > q.bottom + 1.5) bad.push(`${tag} 목록 끝이 안 보인다`); } roll.scrollTop = 0; }
     return bad;
