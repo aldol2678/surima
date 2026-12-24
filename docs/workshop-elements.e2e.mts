@@ -41,7 +41,7 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
   },
   /* 새 속성 14가지 × 형태 넷 × 촉매 25가지(보통 불) 1,400발과 벽 350가지를 한 번씩 쏜다. 오류가 없고, 모두 맞히고, 끝나면 남는 것이 없다 */
   async cast(url, browser) {
-    const all = W.all().filter((r: any) => NEW.includes(r.prop)); assert.equal(NEW.length, 14); assert.equal(all.length, 1750); const miss: string[] = [];
+    const all = W.all().filter((r: any) => NEW.includes(r.prop) && (!r.path || W.FIRST.includes(r.path)) && (!r.end || W.FIRST.includes(r.end))); assert.equal(NEW.length, 14); assert.equal(all.length, 1750); const miss: string[] = [];
     await Promise.all([0, 1, 2, 3].map(async w => {
       const p = await B.open(browser, url, { vp: { width: 320, height: 180 } }), mine = all.filter((_: any, i: number) => i % 4 === w); await range(p);
       const first = await p.evaluate(() => { clearSpells(); standDummies(); __T.frames(120); return scene.children.length; });

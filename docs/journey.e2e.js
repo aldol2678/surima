@@ -57,7 +57,7 @@ test('가방과 마법책: 재료 수와 쓰임과 얻는 곳, 마법 끼우기�
     pick('sel', id); { const p = CR.compile(CR.find(s, id)), t = document.querySelector('.jn-nums').textContent; o.nums = t.includes(Math.round(p.damage)) && t.includes('마력' + p.mana); } pick('equip', 1); o.swap = s.slots.slice(0, 2).join() === [other, id].join(); pick('unequip'); o.empty = s.slots[1]; o.kept = s.spells.some(q => q.id === id); o.load = loadout[1]; o.saved = JSON.parse(localStorage.getItem('wizard-sandbox:workshop:v1')).slots[1]; for (const q of s.spells) if (s.slots.includes(q.id)) { CR.unequip(s, q.id); } saveShop(); Journey.close(); __T.frames(10); shoot(0); __T.frames(10); o.none = loadout.every(x => !x);
     Journey.show('book'); pick('equip', 2); Journey.close(); o.sel = craftSel; at(1.2, 90); __T.frames(3); Journey.show('book'); o.far = !!document.querySelector('[data-do=equip]'); o.farText = b.textContent.includes('칸은 마을에서'); return o;
   });
-  assert.ok(r.mats[0].includes('37') && r.mats.length === 4); assert.ok(r.counts.startsWith('37,')); assert.deepEqual([r.medals, r.spellsInBag, r.matsInBook, r.nums], [4, 0, 0, true]); assert.ok(r.mats[1].includes('떠돌이 홀씨 2개') && r.mats[1].includes('나무로 깔아뭉갠 적'), r.mats[1]); assert.ok(r.swap); assert.equal(r.empty, 0); assert.ok(r.kept); assert.equal(r.load, null); assert.equal(r.saved, 0); assert.ok(r.none, '네 칸을 모두 비워도 멈추지 않는다'); assert.equal(r.sel, 2); assert.equal(r.far, false); assert.ok(r.farText);
+  assert.ok(r.mats[0].includes('37') && r.mats.length === 8); /* 재료 여덟 (B3) */ assert.ok(r.counts.startsWith('37,')); assert.deepEqual([r.medals, r.spellsInBag, r.matsInBook, r.nums], [4, 0, 0, true]); assert.ok(r.mats[1].includes('떠돌이 홀씨 1개') && r.mats[1].includes('나무로 깔아뭉갠 적'), r.mats[1]); assert.ok(r.swap); assert.equal(r.empty, 0); assert.ok(r.kept); assert.equal(r.load, null); assert.equal(r.saved, 0); assert.ok(r.none, '네 칸을 모두 비워도 멈추지 않는다'); assert.equal(r.sel, 2); assert.equal(r.far, false); assert.ok(r.farText);
 });
 test('사냥 의뢰: 마을에서 받고, 여우를 잡으면 오르고, 돌아와 보상을 한 번 받는다', TALL, async (p) => {
   await enter(p); const r = await p.evaluate(() => {
@@ -67,7 +67,7 @@ test('사냥 의뢰: 마을에서 받고, 여우를 잡으면 오르고, 돌아�
 });
 test('재료 의뢰: 주운 목재만큼 오른다', TALL, async (p) => {
   await enter(p); const r = await p.evaluate(() => { stand(); J.accept(Journey.save(), Journey.data.quests[1]); only('spore', 3); const m = shopSave().mats.wood; hunt(60 * 50); for (let i = 0; i < 60 * 40 && V.field.drops.length; i++) { const d = V.field.drops[0]; if (Math.hypot(d.x - player.pos.x, d.z - player.pos.z) > 8) at(d.x + 3, d.z); __T.walk(d.x - player.pos.x, d.z - player.pos.z); __frame(); } __T.walk(0, 0); const s = Journey.save().quests['q.gather.wood']; return { got: s.got[0], wood: shopSave().mats.wood - m, phase: phase('q.gather.wood') }; });
-  assert.equal(r.got, Math.min(6, r.wood)); assert.ok(r.wood >= 6, '주운 목재 ' + r.wood); assert.equal(r.phase, 'ready');
+  assert.equal(r.got, Math.min(3, r.wood)); assert.ok(r.wood >= 3, '주운 목재 ' + r.wood); /* 홀씨 셋이 목재를 하나씩 준다 (B3: 홀씨주머니가 주된 것이 되어 6 → 3) */ assert.equal(r.phase, 'ready');
 });
 test('의뢰 알림: 큰 지명이 떠 있으면 사라진 뒤에 나온다', TALL, async (p) => {
   await enter(p); const r = await p.evaluate(() => {

@@ -30,7 +30,7 @@
     look: x.look || x.id, fx: x.fx || null, ignite: !!x.ignite, extinguish: !!x.extinguish, cast: x.cast || 1, dense: x.dense || null, over: x.over || null }));
   // radius [r0, r1]: 차지 c일 때 r0 + r1·c (범위 배율을 곱하기 전)
   const FORMS = table(D.forms, (x) => ({ name: x.name, radius: x.radius.slice(), mana: x.mana, damage: x.damage, does: x.does, good: x.good, bad: x.bad, unlock: x.unlock }));
-  const CATS = table(D.materials, (x) => ({ name: x.name, css: x.css, path: x.path, end: x.end, cost: x.cost, swap: x.swap !== false, pathShort: x.pathShort || x.path, endShort: x.endShort || x.end, pathHint: x.pathHint || '', endHint: x.endHint || '' }));
+  const CATS = table(D.materials, (x) => ({ name: x.name, css: x.css, path: x.path, end: x.end, cost: x.cost, swap: x.swap !== false, pathShort: x.pathShort || x.path, endShort: x.endShort || x.end, pathHint: x.pathHint || '', endHint: x.endHint || '', since: x.since || null, make: x.make || 0 })); /* since: 두 공방 뒤에 생긴 재료, make: 한 자리의 값(없으면 6) */
   // 불 세기. 보통 불은 표에 없다 (마법에 heat가 없다). 건물에 주는 피해와 건물에 닿는 폭은 보통 불을 넘지 않는다
   const HEATS = table(D.heats || [], (x) => ({ name: x.name, level: x.level, flames: x.flames, short: x.short, does: x.does, tell: x.tell, cost: x.cost, good: x.good, range: x.range, damage: x.damage, mana: x.mana, trail: x.trail ? { ...x.trail } : null }));
   const MID = { name: '보통 불', flames: 2, does: '지금 그대로', good: '두루', ...(D.mid || {}) };
@@ -110,6 +110,8 @@
       damage: P.damage * F.damage * (way.damage || 1) * (r.forge ? FORGE_DAMAGE : 1) * (H.damage || 1) * (r.form === 'wall' && WALLS.props[P.look] && WALLS.props[P.look].damage || 1),
       struct: P.struct * (way.damage || 1) * Math.min(1, H.damage || 1),
       push: P.push, lift: P.lift, count, bounce: !!way.bounce, homing: !!way.homing,
+      /* 사냥 재료(B3)를 먼저 넣었을 때. pierce: 첫 적을 꿰뚫는다(뿔). wait: 이만큼(초) 기다리는 덫이 된다(홀씨주머니). stick: 들러붙어 이만큼(초) 늦게 터진다(거인이끼). ember: 지나간 길에 자취가 남는다(숯) */
+      pierce: !!way.pierce, wait: way.wait || 0, stick: way.stick || 0, ember: way.ember ? { ...way.ember, life: way.ember.life * (T.life || 1), slow: T.slow || 1, name: T.name || '자취' } : null,
       radius: F.radius.map(x => x * wide * (forge.range || 1) * (H.range || 1)),
       structRadius: F.radius.map(x => x * wide * Math.min(1, H.range || 1)),   // 벼려서 커져도 건물에는 벼리기 전만큼만 닿는다. 약한 불로 넓어져도 같다
       frags, fragDamage: frags ? END.wood.damage * END.wood.n / frags : 0, // 상한에 걸려 개수가 줄어도 피해의 합은 같다
@@ -162,13 +164,19 @@
   const priceOf = (r) => [secretOf(catOf(r)) ? secretOf(catOf(r)).weak : null, r.path && CATS[r.path].cost, r.heat && HEATS[r.heat].cost, r.forge && FORGE[r.forge].does].filter(Boolean).join(' · ');
 
   /* ---------------- 재료 ---------------- */
-  const MATS = Object.keys(CATS);
+  const MATS = Object.keys(CATS), FIRST = MATS.filter(k => !CATS[k].since); /* FIRST: 두 공방 전부터 있던 재료 넷. 옛 저장은 이것만 안다 */
   const MAKE = 6, FORGE_COST = 10, SWAP = 2, KEEP = 12, SLOTS = 4, NAME_MAX = 10;
   const START = table(D.materials, (x) => x.start);
-  const DROP = { swarm: ['tooth', 1], rammer: ['tile', 3], den: ['tooth', 1], // den: 던전의 떼
-    fox: ['tooth', 2], horn: ['tile', 3], spore: ['wood', 2], giant: { stone: 5, wood: 5, tile: 5, tooth: 5 } }; // 필드의 사냥감. 우두머리는 무엇으로 잡아도 네 가지를 모두 준다
+  const DROP = { swarm: { tooth: 1 }, rammer: { tile: 3 }, den: { tooth: 1 }, // den: 던전의 떼
+    /* 필드의 사냥감은 자기 재료를 준다 (B3). 우두머리는 무엇으로 잡아도 모두 준다 */
+    fox: { tooth: 2 }, horn: { horn: 2, tile: 1 }, spore: { spore: 2, wood: 1 }, giant: { moss: 4, stone: 5, wood: 5, tile: 5, tooth: 5 } };
   // 쓰러뜨린 적이 주는 것. by: 'stone'(석탑·바위에 깔림) | 'wood'(나무에 깔림) | null(주문, 또는 우리 집 조각) → 종류만 바뀌고 개수는 그대로다
-  const drop = (kind, by) => { const d = DROP[kind]; if (d && !Array.isArray(d)) return { ...d }; return d ? { [by === 'stone' || by === 'wood' ? by : d[0]]: d[1] } : {}; };
+  /* by 'burn'(불에 타는 채로 쓰러짐): 하나만 숯으로 바뀐다. 모두 바뀌면 불을 주로 쓰는 사람은 다른 재료를 영영 못 얻는다 */
+  const drop = (kind, by) => {
+    const d = DROP[kind]; if (!d) return {}; if (kind === 'giant') return { ...d };
+    if (by === 'stone' || by === 'wood') return { [by]: Object.keys(d).reduce((n, k) => n + d[k], 0) };
+    const out = { ...d }; if (by === 'burn' && CATS.char) { const k = Object.keys(out)[0]; out[k]--; if (!out[k]) delete out[k]; out.char = (out.char || 0) + 1; } return out;
+  };
   // 판이 끝났을 때 무너져 있는 석탑과 나무에서 6개까지. 집은 묻지도 않는다. tower: 무너진 비율, trees: 넘어간 그루 수
   const salvage = (tower, trees) => ({ stone: Math.min(6, Math.round(6 * tower)), wood: Math.min(6, trees * 2) });
   // 이 판이 모르는 재료(새 판에서 온 것)도 이름 그대로 더한다
@@ -177,7 +185,7 @@
   // 대신 내기는 표에 swap이 켜진 재료(석재, 목재, 기와)끼리만 된다. 이빨처럼 사냥해야 나오는 것은 그 재료로만 낸다
   function quote(mats, need) {
     const pay = {}, left = { ...mats }, pool = MATS.filter(k => CATS[k].swap); let lack = 0, stuck = null;
-    for (const k of MATS) { const n = need[k] || 0, own = Math.min(n, left[k]); if (own) pay[k] = own; left[k] -= own; if (n > own && !CATS[k].swap) stuck = stuck || k; lack += n - own; }
+    for (const k of MATS) { left[k] = left[k] || 0; const n = need[k] || 0, own = Math.min(n, left[k]); if (own) pay[k] = own; left[k] -= own; if (n > own && !CATS[k].swap) stuck = stuck || k; lack += n - own; }
     if (stuck) return { need, pay: null, swap: 0, lack: stuck };
     let swap = lack * SWAP;
     // 많이 남은 재료부터 하나씩 덜어 낸다. 바꿔서 채우는 재료 자신은 이미 바닥났으므로 섞이지 않는다
@@ -185,7 +193,8 @@
     return { need, pay, swap: lack * SWAP };
   }
   const lackSay = (q) => (q.lack ? CATS[q.lack].name + '이(가) 모자라요. 다른 재료로 대신 낼 수 없어요' : '재료가 모자라요');
-  const makeNeed = (r) => { const n = {}; for (const k of [r.path, r.end]) if (k) n[k] = (n[k] || 0) + MAKE; return n; };
+  const costOf = (k) => (CATS[k] && CATS[k].make) || MAKE; /* 재료 한 자리의 값. 처음 넷은 6, 사냥 재료(B3)는 4 */
+  const makeNeed = (r) => { const n = {}; for (const k of [r.path, r.end]) if (k) n[k] = (n[k] || 0) + costOf(k); return n; };
   // 벼리기 10: 종류를 가리지 않고 많이 가진 것부터
   function forgeQuote(mats) {
     const pay = {}, left = { ...mats };
@@ -193,7 +202,7 @@
     return pay;
   }
   const listMats = (m) => MATS.filter(k => m[k]).map(k => CATS[k].name + ' ' + m[k]).join(' · ');
-  const spend = (mats, pay) => { for (const k of MATS) mats[k] -= pay[k] || 0; };
+  const spend = (mats, pay) => { for (const k of MATS) mats[k] = (mats[k] || 0) - (pay[k] || 0); };
 
   /* ---------------- 저장 ----------------
      save = { v: 1, mats, spells: [{ id, ...마법, paid(벼리는 데 낸 재료) }], slots: [마법 id 또는 0 × 4], next, locked?(이 판이 모르는 부품이 든 마법) }
@@ -286,7 +295,7 @@
   function drain(s, id) {
     const q = find(s, id); if (!q) return null;
     const back = table(D.materials, () => 0);
-    add(back, q.paid || {}); for (const k of [q.path, q.end]) if (k) back[k] += MAKE / 2;
+    add(back, q.paid || {}); for (const k of [q.path, q.end]) if (k) back[k] += costOf(k) / 2;
     add(s.mats, back); s.spells.splice(s.spells.indexOf(q), 1); s.slots = s.slots.map(x => (x === id ? 0 : x));
     return back;
   }
@@ -340,7 +349,7 @@
     if (locked.length) s.locked = locked;
     /* 책과 선반. known이 없는 저장은 두 공방 전의 것이다: 지금 있는 재료를 모두 아는 것으로 치고, 가진 마법에 든 촉매를 책에 적어 준다 */
     const uniq = (list, re, most) => [...new Set((Array.isArray(list) ? list : []).filter(x => typeof x === 'string' && re.test(x)))].slice(0, most);
-    s.known = Array.isArray(d.known) ? uniq(d.known, /^[a-z][a-z0-9-]{0,23}:(path|end)$/, 128) : MATS.flatMap(k => [k + ':path', k + ':end']);
+    s.known = Array.isArray(d.known) ? uniq(d.known, /^[a-z][a-z0-9-]{0,23}:(path|end)$/, 128) : FIRST.flatMap(k => [k + ':path', k + ':end']);
     s.book = uniq(d.book, KEY, 1024); s.shelf = {}; s.hints = uniq(d.hints, /^[a-z][a-z0-9-]{0,23}:(path|end|heat)$/, 64);
     let jars = 0;
     for (const key of Object.keys(obj(d.shelf))) { if (!KEY.test(key) || !Array.isArray(d.shelf[key])) continue; for (const pay of d.shelf[key]) { const p = paidOf(pay, 2 * MAKE * SWAP); if (p && jars < SHELF) { (s.shelf[key] = s.shelf[key] || []).push(p); jars++; } } }
@@ -369,7 +378,7 @@
     if (Object.keys(u).length) pack.u = u;                     // 이 판이 모르는 칸
     // 책과 선반: [아는 재료, 달여 본 촉매, 선반(촉매마다 낸 재료들), 낌새]. 옛 코드에는 b가 없고, 없으면 모두 아는 것으로 읽는다
     // 다만 두 공방 전의 저장을 열기만 한 것(재료를 모두 알고, 책에는 가진 마법의 촉매만 있고, 선반과 낌새가 빈 것)은 b를 적지 않는다: 옛 코드와 글자가 같다
-    const asOld = Array.isArray(s.known) && s.known.join() === MATS.flatMap(k => [k + ':path', k + ':end']).join() && !Object.keys(s.shelf || {}).length && !(s.hints || []).length
+    const asOld = Array.isArray(s.known) && s.known.join() === FIRST.flatMap(k => [k + ':path', k + ':end']).join() && !Object.keys(s.shelf || {}).length && !(s.hints || []).length
       && (s.book || []).join() === [...new Set((s.spells || []).map(q => catOf(q)).filter(Boolean).map(catKey))].join();
     if (Array.isArray(s.known) && !asOld) pack.b = [s.known.join(','), (s.book || []).join(','), Object.fromEntries(Object.keys(s.shelf || {}).map(k => [k, s.shelf[k].map(paid)])), (s.hints || []).join(',')];
     if (lockedOf(s).length) pack.x = s.locked.map(q => tail([q.prop, q.form, q.path || 0, q.end || 0, q.forge || 0, q.name, q.paid || 0, q.slot], extra(q))); // 잠긴 마법도 함께 옮긴다. 없으면 옛 코드와 글자가 같다
@@ -405,7 +414,7 @@
 
   const setOf = (code) => { const d = unpack(code); return d && d.k !== undefined ? d.k : null; };
 
-  return { ELEMENTS, PROPS, FORMS, CATS, FORGE, HEATS, MID, TRAILS, WALLS, wallOf, wallOut, SECRETS, SHELF, PATH, END, STACK, DULL, LAVA_POOL, MANA, REACH, RISE, WHIRL_WEAR, REST, CHARGE, MAX_EMIT, MATS, MAKE, FORGE_COST, SWAP, KEEP, SLOTS, NAME_MAX, START, PRESETS,
+  return { ELEMENTS, PROPS, FORMS, CATS, FORGE, HEATS, MID, TRAILS, WALLS, wallOf, wallOut, SECRETS, SHELF, PATH, END, STACK, DULL, LAVA_POOL, MANA, REACH, RISE, WHIRL_WEAR, REST, CHARGE, MAX_EMIT, MATS, FIRST, MAKE, costOf, FORGE_COST, SWAP, KEEP, SLOTS, NAME_MAX, START, PRESETS,
     mixOf, pickElement, valid, recipe, all, allHeats, compile, budget, catOf, catKey, catFrom, catValid, cats, secretOf, nearSecrets, catName, catShort, heatName, tellOf,
     knows, onShelf, shelfCount, brew, unbrew, makeQuote, lackSay, hintsOf, radiusAt, bodyAt, structAt, interval, mixName, nameOf, partsOf, describe, priceOf,
     drop, salvage, add, quote, makeNeed, forgeQuote, listMats, fresh, find, cleanName, make, forge, unforge, drain, equip, unequip, clean, lockedOf, held, unknownOf, forget, load, toCode, fromCode, moreOf, setOf, unpack };

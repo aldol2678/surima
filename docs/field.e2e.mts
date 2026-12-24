@@ -107,7 +107,7 @@ test('쓰러지면 마을에서 다시 일어나고 주운 것은 남는다', {}
   assert.equal(r.ph, 'down'); assert.ok(r.hits >= 4, '맞은 횟수 ' + r.hits); assert.deepEqual([r.now, r.hp, r.village], ['play', 100, true]); assert.deepEqual(r.mats, r.had); assert.equal(r.got, 2);
 });
 
-test('우두머리: 예고하고, 선돌 뒤로 피하면 들이받고 어질어질하며, 잡으면 재료 넷을 모두 준다', {}, async (p) => {
+test('우두머리: 예고하고, 선돌 뒤로 피하면 들이받고 어질어질하며, 잡으면 마을 재료 셋, 이빨, 거인이끼를 준다', {}, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => {
     const f = only('giant', 1), moves = new Set(), S = F.STONES; at(f.x, f.z - 15); let stun = 0, i = 0;
@@ -115,7 +115,7 @@ test('우두머리: 예고하고, 선돌 뒤로 피하면 들이받고 어질어
     const weak = V.weak(f), hurt = f.max - f.hp; at(f.x + 2, f.z + 5); __T.frames(3); for (i = 0; i < 60 * 30 && !moves.has('slam'); i++) { tank(); at(f.x + Math.sin(f.face) * 5, f.z + Math.cos(f.face) * 5); __frame(); if (f.act === 'windup') moves.add(f.move); }
     f.hp = 1; at(f.x + 7, f.z); for (i = 0; i < 60 * 6 && run.foes.length; i++) { tank(); aim(f); if (i % 50 === 0) shoot(0); __frame(); } const drops = new Set(V.field.drops.map(d => d.cat)); return { moves: [...moves].sort(), stun, weak, hurt, dead: !run.foes.length, drops: [...drops].sort(), boss: V.field.stats.boss };
   });
-  assert.deepEqual(r.moves, ['charge', 'slam', 'throw']); assert.ok(r.stun >= 4, '어질어질 ' + r.stun); assert.ok(r.weak > 1); assert.ok(r.hurt >= 60); assert.ok(r.dead); assert.deepEqual(r.drops, ['stone', 'tile', 'tooth', 'wood']); assert.equal(r.boss, 1);
+  assert.deepEqual(r.moves, ['charge', 'slam', 'throw']); assert.ok(r.stun >= 4, '어질어질 ' + r.stun); assert.ok(r.weak > 1); assert.ok(r.hurt >= 60); assert.ok(r.dead); assert.deepEqual(r.drops, ['moss', 'stone', 'tile', 'tooth', 'wood']); /* 거인이끼(B3)까지 */ assert.equal(r.boss, 1);
 });
 
 test('명중·빗나감·처치가 다르게 보이고, 마력은 천천히 차다가 잡으면 돌아온다', {}, async (p) => {

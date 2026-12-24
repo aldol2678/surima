@@ -32,8 +32,8 @@ test('새 속성마다 하는 일이 다르다: 번개는 옮아가고, 식물�
   const sig = Object.keys(P).map(k => [P[k].damage, P[k].mana, P[k].range, P[k].struct, P[k].push, P[k].lift, P[k].look, JSON.stringify(P[k].fx), P[k].cast].join()); assert.equal(new Set(sig).size, 21);
   for (const k of Object.keys(P)) { assert.ok(OLD.includes(P[k].look), k); assert.ok(P[k].does.length > 4); }
 });
-test('새 속성은 모든 형태·촉매·불과 섞인다: 7,665가지가 모두 수치가 되고 글이 있다. 자취와 벽의 성질은 look의 것을 빌린다', () => {
-  const all = W.allHeats(); assert.equal(all.length, 21 * 5 * 73);
+test('새 속성은 모든 형태·촉매·불과 섞인다: 25,305가지(재료 여덟)가 모두 수치가 되고 글이 있다. 자취와 벽의 성질은 look의 것을 빌린다', () => {
+  const all = W.allHeats(); assert.equal(all.length, 21 * 5 * 241);
   for (const r of all) { const p = W.compile(r); assert.ok([p.mana, p.cast, p.damage, p.struct, ...p.radius].every((x: number) => Number.isFinite(x) && x > 0), JSON.stringify(r)); assert.ok(p.mana < W.MANA.max, JSON.stringify(r) + ' 마력 ' + p.mana); assert.ok(W.describe(r).length > 8); }
   assert.equal(W.compile(W.recipe('cloud', 'wall')).wall.name, W.compile(W.recipe('steam', 'wall')).wall.name); assert.ok(W.compile(W.recipe('magnet', 'wall')).wall.block);
   assert.equal(W.compile(W.recipe('plant', 'bolt', 'stone', null, null, '', 'low')).trail.name, W.compile(W.recipe('earth', 'bolt', 'stone', null, null, '', 'low')).trail.name);

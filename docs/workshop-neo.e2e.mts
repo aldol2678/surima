@@ -126,7 +126,7 @@ test('미리 보기는 고른 마법을 허수아비에게 되풀이해 쏜다. 
 test('옛 저장과 공유 코드가 새 화면에서 그대로 열린다. 모르는 부품이 든 마법은 잠겨 보이고, 지우기는 두 번 눌러야 한다', TALL, async (p) => {
   const old = BASE.saves[0]; await reopen(p, JSON.stringify(old.save));
   const a = await p.evaluate(() => { tap('[data-do=tab][data-val=mine]'); return { save: structuredClone(shopSave()), cells: document.querySelectorAll('#ws-pane .ws-cell:not(.hole)').length, code: CR.toCode(shopSave()), tab: document.querySelector('#ws-tabs [data-val=mine]').textContent }; });
-  const OLD = (s: any) => ({ v: 1, mats: s.mats, spells: s.spells, slots: s.slots, next: s.next }); // 두 공방 전의 저장에 있던 칸
+  const OLD = (s: any) => ({ v: 1, mats: Object.fromEntries(['stone', 'wood', 'tile', 'tooth'].map(k => [k, s.mats[k]])), spells: s.spells, slots: s.slots, next: s.next }); // 두 공방 전의 저장에 있던 칸
   assert.deepEqual(OLD(a.save), OLD(old.save)); assert.equal(a.save.known.length, 8, '옛 저장에는 ?가 없다'); assert.deepEqual(a.save.shelf, {}); assert.equal(a.cells, old.save.spells.length); assert.equal(a.code, old.code); assert.ok(a.tab.includes(`${old.save.spells.length}/12`));
   // 공유 코드로 들여온 것도 같다
   const b = await p.evaluate((code) => { takeShop(CR.fromCode(code)); Workshop.draw(); return document.querySelectorAll('#ws-pane .ws-cell:not(.hole)').length; }, BASE.saves[1].code); assert.equal(b, BASE.saves[1].save.spells.length);
