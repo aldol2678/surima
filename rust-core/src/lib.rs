@@ -477,7 +477,7 @@ pub extern "C" fn tw_pillars_step(dt: f64) -> u32 {
 
 /* ---- dug ground (field) ---- */
 
-/// Dig once. buf: ax az bx bz radius depth(negative swells) deepest rim kind soot soot_radius worn worn_radius, then `keep` circles
+/// Dig once. buf: ax az bx bz radius depth(negative piles up) deepest(or highest) rim kind soot soot_radius worn worn_radius, then `keep` circles
 /// (x z radius) that must stay as they are. kind: 0 by depth, 1 dirt, 2 stone, 3 mud, 4 cooled lava.
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_dig(keep: u32) {

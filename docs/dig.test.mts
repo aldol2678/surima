@@ -9,7 +9,7 @@ import CR from '../workshop-rules.js';
 let n = 0; const test = (name: string, f: () => void) => { f(); n++; console.log('확인  ' + name); };
 const { exports: x } = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(import.meta.dirname, '../house.wasm'))), {});
 const fresh = () => { const w = (Core as any).makeFacade(x); w.clearDig(); w.digDirty(); return w; };
-const GOLDEN = 0x04ED288A; // terrain.rs의 GOLDEN과 같은 값
+const GOLDEN = 0x1E39BBE9; // terrain.rs의 GOLDEN과 같은 값
 function rng(s: number) { return () => (s = s * 48271 % 2147483647) / 2147483647; }
 function storm(w: any, times: number, seed: number, wide: number, keep: Keep[]) {
   const g = rng(seed);
@@ -59,4 +59,20 @@ test('겨누기: 평평하면 예전 식 그대로, 구덩이에서는 바닥까
   const pit = (_: number, z: number) => Math.abs(z) < 3 ? -1 : 0, q = D.meet(pit, o, d, 0, 60); assert.ok(o.z + d.z * q > 2.9 && o.z + d.z * q < 3.1, '구덩이의 먼 벽에 닿는다');
 });
 test('알돌이 정한 둘: 마을에 돌아갈 때 메우고, 가장 깊은 곳은 1.25 m다', () => { assert.equal(D.T.fill, 'home'); assert.equal(D.T.deep, 1.25); });
+const heap = (w: any, prop: string, form: string, times = 1, at = { x: 0, z: 0 }, r = form === 'wall' ? 1.6 : 1.7) => { for (let i = 0; i < times; i++) for (const d of D.scars(plan(prop, form), { x: at.x, y: 0.5, z: at.z }, r, form === 'wall' ? 0.5 : 1, { x: 0, z: 1 }, w.digHeight(at.x, at.z))) w.dig(d, []); return w; };
+test('쌓기: 흙의 솟음·벽·회오리는 평지에 쌓고, 던지는 흙은 여전히 판다. 다른 속성은 쌓지 않는다', () => {
+  for (const id of Object.keys(D.HEAP)) { for (const f of ['erupt', 'wall', 'whirl']) { const w = heap(fresh(), id, f); assert.ok(w.digHeight(0, 0) > 0.1 && w.digHeight(0, 0) < 0.8, id + f + w.digHeight(0, 0)); assert.equal(w.digLook(0, 0) >> 16, D.KIND.dirt); } assert.equal(D.heapOf(plan(id, 'bolt').plan), 0); assert.equal(D.heapOf(plan(id, 'blade').plan), 0); }
+  assert.ok(heap(fresh(), 'earth', 'erupt').digHeight(0, 0) > 0.4); assert.ok(cut('earth').digHeight(0, -0.8) < -0.4);
+  for (const id of Object.keys((CR as any).PROPS)) if (!D.HEAP[id]) assert.equal(D.heapOf(plan(id).plan), 0, id);
+  const w = heap(fresh(), 'earth', 'wall'); assert.ok(w.digHeight(1.5, 0) > 0.3 && w.digHeight(-1.5, 0) > 0.3 && w.digHeight(0, 1.3) < 0.1, '벽은 옆으로 길다');
+});
+test('쌓기: 아무리 거듭해도 1.25 m를 넘지 않고, 흘러내리는 규칙은 같다', () => {
+  for (const f of ['erupt', 'wall', 'whirl']) { const w = heap(fresh(), 'dense-earth', f, 30); let top = 0; for (let z = -8; z <= 8; z += 0.25) for (let q = -8; q <= 8; q += 0.25) top = Math.max(top, w.digHeight(q, z)); assert.equal(top, D.T.heap.high, f); assert.ok(w.digSteepest() <= 32); }
+  const w = heap(fresh(), 'lava', 'erupt', 30); assert.ok(w.digHeight(0, 0) <= D.T.heap.high && w.digSteepest() <= 32);
+});
+test('메우기: 불꽃탄이 판 구덩이는 흙 솟음 두 번이면 평평하고, 평평해질 때까지는 솟지 않는다', () => {
+  const w = cut('fire', 4.5), deep = w.digHeight(0, 0); assert.ok(deep < -0.7); heap(w, 'earth', 'erupt'); assert.ok(w.digHeight(0, 0) > deep + 0.4 && w.digHeight(0, 0) <= 0); let n = 1; while (w.digHeight(0, 0) < -D.T.heap.pit && n++ < 9) heap(w, 'earth', 'erupt'); assert.ok(n <= 2, n + ''); heap(w, 'earth', 'erupt'); assert.ok(w.digHeight(0, 0) > 0.3, '그다음부터 쌓인다');
+  const m = fresh(); heap(m, 'earth', 'erupt', 5); assert.equal(m.digHeight(0, 0), 1.25); for (const d of one('fire', 4.5)) m.dig(d, []); assert.ok(m.digHeight(0, 0) < 0.8, '쌓은 흙도 다시 파인다'); m.clearDig(); assert.equal(m.digHeight(0, 0), 0);
+});
+test('쌓기의 값은 제안이다. 한곳(T.heap)에 있다', () => { assert.equal(D.T.heap.high, 1.25); assert.ok(D.T.heap.rise > 0 && D.T.heap.fill > 0); });
 console.log(n + '가지 확인');

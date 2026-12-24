@@ -113,16 +113,20 @@ const FieldView = (() => {
   let earth: any = null; const low = (x, z) => earth ? earth.at(x, z) : 0;
   const ZONE = { closed: (x, z) => Math.hypot(x - F.VILLAGE.x, z - F.VILLAGE.z) < F.VILLAGE.r + 1 || F.edge(x, z) > -1.2 || F.toLine(F.STREAM, x, z) < F.STREAM_HALF + 1.2 || F.grassIn(x, z) > -0.8, solids: F.solids };
   // 서 있는 물건의 밑은 파이지 않는다. 이미 떨어져 나온 조각은 구덩이로 굴러든다
-  function standingOn() { const out = []; for (const l of [...Object.keys(cells).filter(id => id !== 'village').map(id => id === awake ? [] : cells[id].list), pieces]) for (const p of l) if (!p.disturbed && !p.chunk && p.pos.y > -10 && p.pos.y - p.half.y < 0.4) out.push([p.pos.x, p.pos.z, Math.hypot(p.half.x, p.half.z) + 0.1]); return out; }
-  function scar(cast, at, r, size, dir) { const list = DigRules.scars(cast, at, r, size, dir, low(at.x, at.z)); if (!list.length) return; earth.dig(list, standingOn()); refloor(); }
+  function standingOn(heap?) { const top = heap ? DigRules.T.heap.arch : 0.4, out = []; for (const l of [...Object.keys(cells).filter(id => id !== 'village').map(id => id === awake ? [] : cells[id].list), pieces]) for (const p of l) if (!p.disturbed && !p.chunk && p.pos.y > -10 && p.pos.y - p.half.y < top) out.push([p.pos.x, p.pos.z, Math.hypot(p.half.x, p.half.z) + 0.1]); return out; }
+  function scar(cast, at, r, size, dir) { const list = DigRules.scars(cast, at, r, size, dir, low(at.x, at.z)); if (!list.length) return; const heap = list[0].deep < 0; earth.dig(list, standingOn(heap)); refloor(); if (heap) unbury((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < r * 2 + 5); }
   // 바람칼과 회오리가 땅을 스치면 지나간 줄을 따라 풀이 눕는다 (1.2 m마다 한 번)
   view.skim = (cast, at, r) => { if (!field) return; const was = cast.skim, l = was ? Math.hypot(at.x - was.x, at.z - was.z) : 0; if (was && l < 1.2) return; cast.skim = { x: at.x, z: at.z }; const d = was && l < 4 ? DigRules.skim(cast, was, at, r) : null; if (d) earth.dig([d], []); };
   // 땅이 바뀌면 가만히 서 있던 적도 새 높이를 딛는다
   function refloor() { for (const f of run.foes) if (!f.dead) field.move(f, 0, 0, 0); }
   // 메우기: 땅에 묻힌 조각은 평평해진 땅 위로 올린다
   function refill() {
-    if (!earth.fill()) return; refloor(); const up = (p, live) => { const e = _m.makeRotationFromQuaternion(p.mesh.quaternion).elements, y = Math.abs(e[1]) * p.half.x + Math.abs(e[5]) * p.half.y + Math.abs(e[9]) * p.half.z; if (p.pos.y < -10 || p.pos.y >= y - 0.01) return; p.pos.y = y; if (live) sendPiece(p); };
-    for (const id in cells) if (id !== 'village') { for (const p of id === awake ? pieces : cells[id].list) up(p, id === awake); cells[id].stamp++; }
+    if (!earth.fill()) return; refloor(); unbury(() => true);
+  }
+  // 땅이 올라와 묻힌 조각을 땅 위로 올린다
+  function unbury(near) {
+    const up = (p, live) => { const e = _m.makeRotationFromQuaternion(p.mesh.quaternion).elements, y = low(p.pos.x, p.pos.z) + Math.abs(e[1]) * p.half.x + Math.abs(e[5]) * p.half.y + Math.abs(e[9]) * p.half.z; if (p.pos.y < -10 || p.pos.y >= y - 0.01) return; p.pos.y = y; if (live) sendPiece(p); };
+    for (const id in cells) if (id !== 'village') { for (const p of id === awake ? pieces : cells[id].list) if (near(p)) up(p, id === awake); cells[id].stamp++; }
   }
   // 바닥 표시의 높이: 그림자는 땅에 붙고, 위험을 알리는 표시는 구덩이 위로 떠서 둔덕에도 묻히지 않는다
   function over(x, z, len, w, rot, kind) { if (!earth || !earth.any) return 0; const y = low(x, z); if (kind < 1) return y; let top = Math.max(0, y); const s = Math.sin(rot), c = Math.cos(rot); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, u = kind === 1 || kind > 2 && kind !== 5 ? [s * len * i / 11, c * len * i / 11] : [Math.sin(a) * len, Math.cos(a) * len]; top = Math.max(top, low(x + u[0], z + u[1])); } return top; }
@@ -486,7 +490,7 @@ const FieldView = (() => {
     walk(x, y, z, dx, dz, r, h) { const dug = earth.near(x + dx, z + dz); if (!dug && (!pieces.length || !nearPieces(x, z))) return null; const o = physEngine.walk(x, y, z, dx, 0, dz, r, h, 0.45); return { x: o[0], z: o[2], floor: o[3], bump: !!o[4], land: dug && o[3] === low(o[0], o[2]) }; }, low,
     smash(x, y, z, r, damage, power) { if (pieces.length) physEngine.damageSphere(x, y, z, r, damage, power, false); }, topple, stone, ram: (x, z, dx, dz, r) => rain.ram(x, z, dx, dz, r), rain: (x, z) => rain.raining(x, z), mud: (x, z) => Math.min(earth.slow(x, z), mix(1, RainRules.T.soft.foe, rain.softAt(x, z))),
     wall: (ax, ay, az, bx, by, bz) => pieces.length > 0 && physEngine.ray(ax, ay, az, bx, by, bz, 0.1)[0] >= 0,
-    hide: (ax, ay, az, bx, by, bz) => { if (!pieces.length) return false; const h = physEngine.ray(ax, ay, az, bx, by, bz, 0.02); return h[0] >= 0 && h[0] < 0.98; }, // 적의 눈을 가리는 조각
+    hide: (ax, ay, az, bx, by, bz) => { if (earth.any && DigRules.land(low, ax, ay, az, bx, by, bz, 0) >= 0) return true; if (!pieces.length) return false; const h = physEngine.ray(ax, ay, az, bx, by, bz, 0.02); return h[0] >= 0 && h[0] < 0.98; }, // 적의 눈을 가리는 조각과 쌓은 흙
     drop: (kind, cause) => WorkshopRules.drop(kind, cause === 'crush' && dying ? crusherOf(dying) : dying && dying.burn > 0 ? 'burn' : null), /* 불에 타는 채로 쓰러지면 하나가 숯으로 바뀐다 */
   };
 

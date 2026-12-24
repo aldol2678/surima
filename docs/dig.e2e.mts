@@ -109,6 +109,91 @@ test('구덩이 속의 적도 땅에서 솟는 마법에 평지와 같이 아프
   console.log('      ' + JSON.stringify(r)); for (const k of Object.keys(r)) { const [[a], [b, y]] = r[k]; assert.ok(a > 2 && y < -1, k + a + ',' + y); assert.ok(Math.abs(b / a - 1) < 0.1, `${k} ${a} → ${b}`); }
 });
 
+/* ---------------- 메우기와 쌓기 ---------------- */
+// 진짜 주문으로 쌓는다. 바로 앞에서 보고 있는 것처럼 흙 솟음을 n번 놓는다
+const heaps = (p: any) => p.evaluate(() => { window.pile = (x, z, n = 1, form = 'erupt', prop = 'earth') => { for (let i = 0; i < n; i++) { boom(prop, form, x, z); for (let k = 0; k < 50; k++) { tank(); __frame(); } } return E.at(x, z); }; window.heap = (x, z, n = 1, r = 1.7) => { for (let i = 0; i < n; i++) V.splash({ plan: CR.compile(CR.recipe('earth', 'erupt')), c: 1 }, new THREE.Vector3(x, 0.5, z), r, 1, new THREE.Vector3(0, 0, 1)); return E.at(x, z); }; });
+
+test('흙 솟음을 쏘면 구덩이가 평평하게 메워지고, 더 쏘면 1.25 m까지 쌓인다. 흙벽은 길게 쌓인다. 마을에 돌아가면 함께 돌아간다', {}, async (p) => {
+  await enter(p); await heaps(p);
+  const r = await p.evaluate(() => {
+    const flat = physEngine.digHash(); boom('fire', 'bolt', 8, 201); for (let i = 0; i < 60; i++) __frame(); let spot = [8, 201]; for (let z = 196; z < 206; z += 0.25) for (let x = 4; x < 12; x += 0.25) if (E.at(x, z) < E.at(spot[0], spot[1])) spot = [x, z];
+    const line: any[] = [E.at(spot[0], spot[1])]; for (let i = 0; i < 8; i++) line.push(pile(spot[0], spot[1])); go(20, 192, 20, 201); const wall = pile(20, 201, 1, 'wall'), side = [E.at(18.8, 201), E.at(21.2, 201), E.at(20, 203)], kind = E.look(20, 201) >> 16;
+    const save = JSON.stringify(localStorage); at(0, 20); __T.frames(30); return { flat, line, wall, side, kind, back: physEngine.digHash(), h: E.at(20, 201), any: E.any, saved: /digHash|terrain|heap/.test(save), steep: physEngine.digSteepest() };
+  });
+  console.log('      깊이와 높이: ' + r.line.map((v: number) => v.toFixed(2)).join(' → ') + ' m'); assert.ok(r.line[0] < -0.5); const k = r.line.findIndex((v: number) => v >= -0.06); assert.ok(k > 0 && k <= 3 && r.line[k] <= 0, '먼저 평평해진다'); assert.equal(r.line.at(-1), 1.25); assert.equal(Math.max(...r.line), 1.25);
+  assert.ok(r.wall > 0.3 && r.side[0] > 0.2 && r.side[1] > 0.2 && r.side[2] < 0.1, JSON.stringify(r)); assert.equal(r.kind, 1); assert.equal(r.back, r.flat); assert.deepEqual([r.h, r.any, r.saved], [0, false, false]);
+});
+
+test('발밑에 쌓아도 주인공과 적이 묻히거나 갇히지 않는다: 위로 올라서고, 여덟 방향으로 걸어 내려온다', {}, async (p) => {
+  await enter(p, true); await heaps(p);
+  const r = await p.evaluate(() => {
+    const out: any = { hero: [], walk: [], foe: [] }, f = only('horn', 1), rest = () => { f.act = 'idle'; f.t = 0; f.vx = f.vz = f.kx = f.kz = 0; }; go(8, 200, 8, 210);
+    for (let i = 0; i < 6; i++) { heap(8, 200); f.x = 8; f.z = 214; rest(); for (let k = 0; k < 6; k++) { tank(); __frame(); out.hero.push(Math.abs(player.pos.y - 1.7 - E.at(player.pos.x, player.pos.z))); } } const top = player.pos.y - 1.7;
+    for (let k = 0; k < 8; k++) { at(8, 200); __T.frames(2); player.yaw = k * Math.PI / 4; let i = 0; for (; i < 360; i++) { tank(); f.x = 8; f.z = 240; rest(); __T.walk(0, -1); __frame(); if (Math.hypot(player.pos.x - 8, player.pos.z - 200) > 6) break; } __T.walk(0, 0); __T.frames(2); out.walk.push([i, player.pos.y - 1.7]); }
+    at(8, 185); for (let i = 0; i < 6; i++) { f.x = 20; f.z = 200; rest(); heap(20, 200); for (let k = 0; k < 6; k++) { f.x = 20; f.z = 200; rest(); tank(); __frame(); out.foe.push(Math.abs(f.y - E.at(f.x, f.z))); } } const up = f.y;
+    for (let i = 0; i < 240; i++) { rest(); V.field.move(f, 0.06, 0, 0); __frame(); } return { ...out, top, up, end: [f.x, f.y] };
+  });
+  assert.ok(Math.abs(r.top - 1.25) < 1e-6); assert.ok(Math.max(...r.hero) < 0.06, '주인공이 묻힘 ' + Math.max(...r.hero)); for (const [i, y] of r.walk) assert.ok(i < 200 && Math.abs(y) < 0.3, JSON.stringify(r.walk));
+  assert.ok(Math.abs(r.up - 1.25) < 0.02 && Math.max(...r.foe.slice(-3)) < 0.06, r.up + ' ' + Math.max(...r.foe)); assert.ok(r.end[0] > 26 && Math.abs(r.end[1]) < 0.05, r.end + '');
+});
+
+test('쌓은 흙을 딛고도 들판을 막은 비탈을 넘지 못한다: 걷기, 달려 뛰기, 블링크. 끝과 마을과 물가에는 쌓이지 않는다', {}, async (p) => {
+  await enter(p); await heaps(p);
+  const r = await p.evaluate(() => {
+    const spots: any[] = [], seenAt = new Set(); for (let z = 40; z < 320 && spots.length < 26; z += 7) for (const s of [-1, 1]) { let x = 0; if (F.edge(x, z) > -3) continue; while (F.edge(x, z) < -1.6 && Math.abs(x) < 90) x += s * 0.25; if (Math.abs(x) < 90 && Math.hypot(x, z) > 30) spots.push([x, z, s]); }
+    let worst = -99, made = 0; const why: any[] = [], over = (how) => { const e = F.edge(player.pos.x, player.pos.z); if (e > worst) worst = e; if (e > 0) why.push([how, player.pos.x, player.pos.z, e]); };
+    for (const [x, z, s] of spots) {
+      E.off(); for (let i = 0; i < 8; i++) for (const d of [0, 1.5, 3]) heap(x - s * d, z); if (E.at(x - s * 1.5, z) > 0.8 || E.at(x - s * 3, z) > 0.8) made++;
+      for (const how of ['walk', 'jump', 'blink']) { at(x - s * 3, z); player.yaw = -s * Math.PI / 2; __T.frames(2); for (let i = 0; i < 70; i++) { tank(); mana = 100; __T.walk(0, -1); if (how === 'jump' && player.onGround) { player.vel.y = 8; player.onGround = false; } if (how === 'blink' && i === 5) { V.field.dodgeRest = 0; V.roll(); } __frame(); over(how); } __T.walk(0, 0); }
+    }
+    E.off(); const S = F.STREAM[2], shut = [[0, 40], [0, 10], [2, -44], [2, -47], [2, -50], [S[0], S[1]]].map(([x, z]) => heap(x, z, 6)); return { n: spots.length, made, worst, why: why.slice(0, 5), shut };
+  });
+  console.log(`      끝 ${r.n}곳 가운데 ${r.made}곳에 쌓고 넘어 보기, 가장 가까이 간 거리 ${(-r.worst).toFixed(2)} m`); assert.ok(r.n >= 15 && r.made >= r.n * 0.6, JSON.stringify(r)); assert.ok(r.worst <= 0, JSON.stringify(r.why)); assert.deepEqual(r.shut.map(Math.abs), [0, 0, 0, 0, 0, 0], '마을, 마탑 층계 문의 앞뒤, 개울');
+});
+
+test('서 있는 돌의 밑과 떠 있는 돌 밑에는 쌓이지 않고, 떨어진 조각은 흙에 묻히지 않는다', {}, async (p) => {
+  await enter(p); await heaps(p);
+  const r = await p.evaluate(() => {
+    const out: any = { stand: [], arch: [] }; for (const [px, pz] of [[-13, 184], [8, 264]]) {
+      go(px, pz - 12, px, pz); __T.frames(60); const up = pieces.filter(q => !q.disturbed && !q.chunk && q.pos.y > -10), foot = up.filter(q => q.pos.y - q.half.y < 0.3), was = foot.map(q => q.pos.y); for (let x = px - 9; x <= px + 9; x += 3) for (let z = pz - 9; z <= pz + 9; z += 3) heap(x, z, 4); __T.frames(30);
+      foot.forEach((q, i) => out.stand.push(Math.max(Math.abs(E.at(q.pos.x, q.pos.z)), Math.abs(q.pos.y - was[i])))); for (const q of up) { const b = q.pos.y - q.half.y; if (b > 0.4 && b < 3.3) out.arch.push(E.at(q.pos.x, q.pos.z)); }
+    }
+    E.off(); go(8, 190, 8, 200); __T.frames(30); const box = pieces.filter(q => q.pos.y > 1 && !q.den?.hide).slice(-3); box.forEach((q, i) => { q.pos.set(7 + i, 1.2, 200); q.vel.set(0, 0, 0); q.disturbed = true; q.state = 'active'; sendPiece(q); }); __T.frames(240); const flat = box.map(q => q.pos.y - q.half.y * 0); heap(8, 200, 5, 2.4); const now = box.map(q => q.pos.y - E.at(q.pos.x, q.pos.z)); __T.frames(240);
+    return { ...out, n: box.length, flat, now, end: box.map(q => q.pos.y - E.at(q.pos.x, q.pos.z)), top: E.at(8, 200) };
+  });
+  console.log(`      받침 ${r.stand.length}개, 떠 있는 돌 ${r.arch.length}개, 흙 위의 조각 ${r.end.map((v: number) => v.toFixed(2))}`); assert.ok(r.stand.length >= 6); assert.ok(Math.max(0, ...r.stand) < 0.02, '받침이 들림 ' + Math.max(...r.stand)); assert.ok(Math.max(0, ...r.arch) === 0, '떠 있는 돌 밑 ' + r.arch);
+  assert.equal(r.n, 3); assert.ok(r.top > 1); for (const v of [...r.now, ...r.end]) assert.ok(v > 0.03, '묻힌 조각 ' + JSON.stringify(r));
+});
+
+test('둔덕에는 돌기둥이 서지 않고, 이미 선 돌기둥은 밑에 흙을 쌓아도 그대로 서 있다', {}, async (p) => {
+  await enter(p); await heaps(p);
+  const r = await p.evaluate(() => {
+    const wild = (x, z) => { mana = 100; V.rain.rest.stone = 0; __T.look(); V.rain.cast('stone', { x: player.pos.x, z: player.pos.z, ux: 0, uz: 1, px: x, pz: z }); __T.frames(120); return V.rain.pillars.filter(q => q.tag >= 3000).length; };
+    go(8, 194, 8, 200, -0.32); heap(8, 200, 6); const on = wild(8, 200), flat = wild(8, 206), q = V.rain.pillars.find(o => o.tag >= 3000), was = q && [q.x, q.z, q.foot, q.state]; if (q) for (const [a, b] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) heap(q.x + a, q.z + b, 5); __T.frames(120);
+    return { on, flat, was, now: q && [q.x, q.z, q.foot, q.state], under: q && E.at(q.x, q.z), beside: q && Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map(k => E.at(q.x + Math.sin(k * 0.785) * 2.2, q.z + Math.cos(k * 0.785) * 2.2))) };
+  });
+  console.log('      ' + JSON.stringify(r)); assert.equal(r.on, 0, '둔덕에 돌기둥이 섬'); assert.equal(r.flat, 1); assert.deepEqual(r.now, r.was); assert.equal(Math.abs(r.under), 0); assert.ok(r.beside > 0.3, '곁에는 쌓인다');
+});
+
+test('쌓은 흙은 적의 눈을 가린다. 낮으면 보이고, 거인은 넘겨다본다. 알아챈 적은 흙을 넘어와 문다', {}, async (p) => {
+  await enter(p, true); await heaps(p);
+  const r = await p.evaluate(() => {
+    const out: any = {}; for (const kind of ['fox', 'horn', 'giant']) { let f = run.foes.find(q => q.kind === kind); if (!f) { f = run.place(kind, 8, 210); f.pack = 0; }
+      const sees = () => { const w = V.field.io.hide; f.y = E.at(f.x, f.z); return !w(f.x, f.y + { fox: 0.75, horn: 1.1, giant: 4.4 }[kind], f.z, 8, E.at(8, 200) + 1.1, 200); }; f.x = 8; f.z = 210; const row: any[] = []; E.off(); row.push(sees()); heap(8, 202.4); row.push(sees()); for (const x of [5, 6.5, 8, 9.5, 11]) heap(x, 202.4, 6); row.push(sees()); out[kind] = row; }
+    const f = only('fox', 1); E.off(); for (const x of [2, 3.5, 5, 6.5, 8, 9.5, 11, 12.5, 14]) heap(x, 203, 6); go(8, 200, 8, 210); f.x = 8; f.z = 207; f.y = 0; f.hx = 8; f.hz = 207; /* 제 무리의 자리를 옮겨 놓는다: 멀면 싸우지 않고 돌아간다 */ V.field.hp = 100; run.hurt(8, 0.5, 207, 1, 1, 'craft', 0, null, {}); let low = 100, top = 0; for (let i = 0; i < 60 * 12 && low === 100; i++) { __frame(); low = Math.min(low, V.field.hp); top = Math.max(top, f.y); } return { out, low, top };
+  });
+  console.log('      ' + JSON.stringify(r)); for (const k of ['fox', 'horn']) assert.deepEqual(r.out[k], [true, true, false], k); assert.deepEqual(r.out.giant, [true, true, true]); assert.ok(r.low < 100 && r.top > 0.8, '흙벽을 넘지 못함');
+});
+
+test('쌓은 흙 위도 안전하지 않다: 땅을 치는 공격은 발밑의 흙에서 뜬 높이로 가린다', {}, async (p) => {
+  await enter(p, true); await heaps(p);
+  const r = await p.evaluate(() => {
+    const one = (n) => { E.off(); if (n) heap(8, 200, n, 2.4); go(8, 200, 8, 210); run.foes.forEach(f => { f.x = 8; f.z = 260; }); const out: any[] = []; for (const kind of ['ring', 'rock']) { V.field.hp = 100; V.field.hurtRest = V.field.safe = 0; V.field.shots.length = 0; V.field.shots.push(kind === 'ring' ? { kind, x: 8, y: 0, z: 206, r: 1, grow: 11, end: 17, damage: 14, life: 2, who: '이끼거인' } : { kind, x: 8, y: 5, z: 206, vx: 0, vy: 2, vz: -8, g: 22, r: 0.8, damage: 22, life: 0.4, full: 0.4, tx: 8, tz: 200, boom: 3.4, who: '이끼거인' }); for (let i = 0; i < 90; i++) { run.foes.forEach(f => { f.x = 8; f.z = 260; f.act = 'idle'; }); __frame(); } out.push(V.field.hp < 100); } return [E.at(8, 200), ...out]; };
+    return [one(0), one(6)];
+  });
+  assert.deepEqual(r, [[0, true, true], [1.25, true, true]]);
+});
+
 test('들판을 나가면 다른 모드의 땅은 평평하다. 저장에는 아무것도 남지 않는다', {}, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => { const keys = () => JSON.stringify(Object.keys(localStorage).sort()), a = keys(); hit('fire', 8, 200, 9, 8); __T.frames(60); const n = physEngine.digCount(), b = keys(), dug = JSON.stringify(localStorage).includes('dig'); V.exit(); return { n, left: physEngine.digCount(), same: a === b, dug, h: physEngine.digHeight(8, 200) }; });

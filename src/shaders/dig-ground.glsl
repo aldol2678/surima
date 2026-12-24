@@ -18,12 +18,14 @@ float cracks(vec2 p) {
 }
 // path: 본디 풀이 없는 길의 몫. 길에는 누울 풀이 없다
 vec3 dugSoil(vec3 c, vec2 p, float path) {
+  p += max(vLow, 0.0) * vec2(1.5, 1.2); // 쌓은 흙의 가파른 옆면에서 무늬가 세로로 늘어지지 않게 한다
   vec4 a = texture2D(uNoise, p * 0.23), b = texture2D(uNoise, p * 0.9);
   float ragged = (a.r - 0.5) * 0.5 + (b.b - 0.5) * 0.3, damp = smoothstep(0.1, -1.0, vLow);
   // 누운 풀: 속이 드러나 옅은 빛으로 결이 진다
   c = mix(c, vec3(0.235, 0.205, 0.075) * (0.7 + 0.6 * texture2D(uNoise, vec2(p.x + p.y, (p.x - p.y) * 0.16) * 0.8).b), smoothstep(0.1, 0.95, vMark.y + ragged * 0.7) * 0.6 * (1.0 - path));
   vec3 dirt = mix(vec3(0.27, 0.165, 0.085), vec3(0.155, 0.088, 0.047), damp) * (0.72 + 0.56 * b.b);
-  dirt = mix(dirt, vec3(0.33, 0.29, 0.24), smoothstep(0.80, 0.86, b.a) * 0.5); // 흙에 박힌 잔돌
+  dirt *= mix(vec3(1.0), vec3(0.86, 0.66, 0.42), smoothstep(0.08, 0.5, vLow)); // 갓 쌓은 흙은 붉고 짙다. 그늘의 푸른 빛에 돌처럼 보이지 않는다
+  dirt = mix(dirt, vec3(0.33, 0.29, 0.24), smoothstep(0.80, 0.86, b.a) * 0.5 * (1.0 - 0.7 * smoothstep(0.08, 0.5, vLow))); // 흙에 박힌 잔돌
   float slab = cracks(p * 1.35);
   vec3 stone = mix(vec3(0.20, 0.19, 0.185), vec3(0.37, 0.335, 0.29), a.b) * (0.7 + 0.5 * b.r) * mix(0.42, 1.0, smoothstep(0.02, 0.12, slab));
   float bare = smoothstep(0.28, 0.55, dot(vSoil, vec4(1.0)) + ragged * 0.55);

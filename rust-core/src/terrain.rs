@@ -6,7 +6,7 @@
 //! 높이는 1/64 m를 하나로 세는 **정수**다. 들어온 자리와 크기도 먼저 1/256 m 정수로 바꾸고 정수로만 셈하므로,
 //! 같은 순서로 파면 어느 기계에서나 같은 땅이 된다(`hash`).
 //!
-//!   1) 파기       — 그릇 모양으로 낮추고(선분을 주면 홈), 파낸 흙의 일부를 가장자리에 쌓는다. 깊이가 음수면 솟는다
+//!   1) 파기       — 그릇 모양으로 낮추고(선분을 주면 홈), 파낸 흙의 일부를 가장자리에 쌓는다. 깊이가 음수면 그만큼 쌓인다(`most`까지. 0이면 구덩이만 메운다)
 //!   2) 흘러내리기 — 이웃한 점의 높이 차가 `STEEP`을 넘으면 높은 쪽에서 낮은 쪽으로 옮긴다. 넘는 곳이 없을 때까지 한다
 //!   3) 드러나기   — 풀이 사라지고 흙이, 더 깊으면 돌이 드러난다. 그을음과 눕거나 뽑힌 풀은 따로 센다
 //!   4) 지키기     — 건물·나무·바위 밑(`keep`)은 파이지도 쌓이지도 않는다
@@ -23,8 +23,9 @@ pub const SIDE: i32 = 32;
 const N: usize = (SIDE * SIDE) as usize;
 /// 이보다 깊으면 흙 대신 돌이 드러난다
 const ROCK: i32 = -52;
-/// 둔덕과 솟은 땅의 한계
-const TOP: i32 = STEEP;
+/// 쌓을 수 있는 한계. 얼마까지 쌓을지는 부르는 쪽이 `Dig::most`로 이보다 낮게 정한다
+pub const HIGH: i32 = 2 * UNIT;
+/// 파낸 흙이 만드는 둔덕의 한계
 const RIM_TOP: i32 = 24;
 const SWEEPS: usize = 20_000;
 /// 들어온 길이를 셈하는 정수의 눈금: 1/256 m
@@ -57,7 +58,7 @@ pub struct Dig {
     pub r: f64,
     /// 가운데의 깊이. 음수면 솟는다
     pub deep: f64,
-    /// 이보다 깊어지지 않는다
+    /// 이보다 깊어지지 않는다. 쌓을 때는 이보다 높아지지 않는다
     pub most: f64,
     /// 파낸 흙에서 둔덕이 되는 몫 (0~1)
     pub rim: f64,
@@ -166,14 +167,15 @@ impl Patch {
             if by == 0 {
                 continue;
             }
-            let to = if by > 0 { h.min((h - by).max(-most)) } else { h.max((h - by).min(TOP)) };
+            let to = if by > 0 { h.min((h - by).max(-most)) } else { h.max((h - by).min(most.min(HIGH))) };
             dug += (h - to) as i64;
             o.h = to as i16;
-            if by.abs() >= 2 {
+            // 쌓을 때는 이미 찬 자리의 겉면을 바꾸지 않는다
+            if by >= 2 || by <= -2 && (to > h || d.kind == LAVA) {
                 o.kind = if d.kind != GRASS { d.kind } else if to < ROCK { STONE } else { DIRT };
                 o.worn = 255;
-                if d.kind == MUD {
-                    o.soot /= 3;
+                if d.kind == MUD || by < 0 && soot == 0 {
+                    o.soot /= 3; // 진흙과 새로 덮인 흙은 그을음을 가린다
                 }
             }
         }
@@ -505,7 +507,7 @@ mod tests {
             assert!(l.steepest() <= STEEP, "{} > {STEEP}", l.steepest());
         }
         let (lo, hi) = l.chunks.values().flat_map(|c| c.iter()).fold((0, 0), |(a, b), o| (a.min(o.h), b.max(o.h)));
-        assert!(lo == -80 && hi <= TOP as i16, "{lo}~{hi}");
+        assert!(lo == -80 && hi <= 80, "{lo}~{hi}");
     }
 
     #[test]
@@ -538,8 +540,27 @@ mod tests {
         assert_ne!(run(9), run(10));
         assert_eq!(run(2026), GOLDEN, "땅의 지문이 달라졌다: 0x{:08X}", run(2026));
     }
+    #[test]
+    fn heaping_fills_a_hole_level_then_piles_up_to_the_given_height() {
+        let mut l = Land::default();
+        for _ in 0..4 {
+            l.dig(&hit(3.0, 0.8), &[]);
+        }
+        assert_eq!(l.height(0.0, 0.0), -1.25);
+        let soil = |deep, most| Dig { r: 4.0, deep, most, kind: DIRT, ..Dig::default() };
+        for _ in 0..4 {
+            l.dig(&soil(-1.1, 0.0), &[]);
+        }
+        assert!(l.height(0.0, 0.0) == 0.0 && l.look(0.0, 0.0).kind == DIRT, "평평하게만 메운다: {}", l.height(0.0, 0.0));
+        for _ in 0..12 {
+            l.dig(&soil(-0.5, 1.25), &[[2.0, 0.0, 0.5]]);
+        }
+        assert!(l.height(-1.0, 0.0) == 1.25 && l.height(2.0, 0.0) == 0.0 && l.steepest() <= STEEP);
+        l.dig(&soil(-9.0, 9.0), &[]);
+        assert!(l.chunks.values().flat_map(|c| c.iter()).all(|o| o.h as i32 <= HIGH));
+    }
     /// docs/dig.test.mts의 GOLDEN과 같은 값
-    const GOLDEN: u32 = 0x04ED_288A;
+    const GOLDEN: u32 = 0x1E39_BBE9;
 
     #[test]
     fn healing_goes_back_to_flat_without_getting_steeper() {
