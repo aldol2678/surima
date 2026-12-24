@@ -35,7 +35,7 @@ test('몸이 닿는 것은 층계 문의 기둥 둘뿐이다', () => {
   const mid = F.slide(R.GATE.x, R.GATE.z, 0.4); assert.ok(Math.abs(mid.x - R.GATE.x) < 1e-6 && Math.abs(mid.z - R.GATE.z) < 1e-6, '기둥 사이는 지나간다');
 });
 test('나무 목록은 그대로이고, 탑·층계·문이 덮는 자리의 나무만 그리지도 부딪히지도 않는다', () => {
-  const { trees, rocks } = F.scenery(); assert.equal(trees.length, 844); const hid = trees.filter((t: { x: number; z: number }) => R.covers(t.x, t.z));
+  const { trees, rocks } = F.scenery(); assert.equal(trees.length, 1571); /* 첫 들판 859그루에 골짜기가 더해졌다 */ const hid = trees.filter((t: { x: number; z: number }) => R.covers(t.x, t.z));
   console.log('      가리는 나무 ' + hid.length + '그루, 그 가운데 부딪히던 것 ' + hid.filter((t: { solid?: boolean }) => t.solid).length + '그루, 바위 ' + rocks.filter((r: { x: number; z: number }) => R.covers(r.x, r.z)).length);
   assert.ok(hid.length >= 28 && hid.length < 60); assert.equal(rocks.filter((r: { x: number; z: number }) => R.covers(r.x, r.z)).length, 0);
   for (const t of hid) assert.ok(!F.solids().list.some((c: number[]) => c[0] === t.x && c[1] === t.z));

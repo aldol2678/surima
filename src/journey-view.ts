@@ -25,7 +25,7 @@ const Journey = (() => {
   let win: HTMLElement | null = null, ui: Record<string, HTMLElement> | null = null, after: (() => void) | null = null, endT = 0, flashT = 0, walked = 0, last: number[] | null = null, base = -1, cell: unknown = 0, tick = 0, look = 0, seat = '';
 
   /* ---------------- 일어난 일을 듣는다 ---------------- */
-  function tell(type: string, of?: string | number, n?: number) { const news = J.tell(save(), data, type, of, n); if (!news.length) return; keep(); for (const e of news) hear(e); }
+  function tell(type: string, of?: string | number, n?: number) { const news = J.tell(save(), data, type, of, n); if (!news.length) { if (type === 'kill' && of === 'giant') keep(); return; } keep(); /* 거인을 이긴 것은 곧바로 남긴다: 골짜기로 가는 길이 이 기록으로 열린다 */ for (const e of news) hear(e); }
   function hear(e: News) {
     flashT = 0.7;
     if (e.type === 'ready') { K.bell(784, 0.08, 0.05); K.bell(1175, 0.08, 0.17); if (playing) FieldView.tell('의뢰를 마쳤다 · 마을에서 보상을 받자', 2.6, true); }

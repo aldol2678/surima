@@ -41,29 +41,45 @@ const FieldRules = (() => {
 
   /* ---------------- 땅 ----------------
      CELL: 나중에 구역을 붙이는 단위. 땅·나무·풀 지도를 모두 이 칸으로 나눠 만든다 */
-  const CELL = 40, BOUNDS = { x0: -120, z0: -120, x1: 120, z1: 320 };
-  // 걸을 수 있는 땅: 원 여러 개를 매끄럽게 이은 모양 [x, z, 반지름]. 첫 원이 마을이다
-  const SHAPE = [[0, 0, 55], [4, 62, 21], [2, 100, 34], [-16, 142, 44], [30, 142, 42], [54, 150, 30], [-32, 166, 28], [10, 188, 40], [8, 226, 19], [8, 264, 30]];
+  const CELL = 40, BOUNDS = { x0: -120, z0: -120, x1: 120, z1: 640 };
+  /* 구역: 마을과 첫 들판, 그 남쪽의 골짜기. 이름은 임시다 (알돌이 정한다). from: 이 z부터 그 구역이다
+     골짜기는 선돌 터 뒤의 목(PASS)으로 이어지고, 거인을 한 번 이기기 전에는 돌무더기가 목을 막는다 (unlock) */
+  const ZONES = [{ id: 'meadow', small: '첫 번째 들판', name: '해 지는 들녘', from: -1e9 }, { id: 'valley', small: '두 번째 들판', name: '비 젖은 골짜기', from: 297 }];
+  const zoneOf = (z: number) => ZONES[z >= ZONES[1].from ? 1 : 0];
+  // 걸을 수 있는 땅: 원 여러 개를 매끄럽게 이은 모양 [x, z, 반지름]. 첫 원이 마을이다. VALLEY: 목, 윗들, 서쪽 비탈밭, 동쪽 물가, 가운데 여울, 서쪽 숲, 동쪽 둔덕, 아랫들, 못가
+  const MEADOW = [[0, 0, 55], [4, 62, 21], [2, 100, 34], [-16, 142, 44], [30, 142, 42], [54, 150, 30], [-32, 166, 28], [10, 188, 40], [8, 226, 19], [8, 264, 30]];
+  const VALLEY = [[8, 301, 7], [9, 324, 15], [-2, 358, 34], [-28, 398, 28], [26, 402, 30], [0, 444, 36], [-30, 486, 26], [30, 492, 30], [4, 532, 34], [2, 572, 22]];
+  const SHAPE = [...MEADOW, ...VALLEY];
+  const PASS = { x: 8, z: 303, rocks: [-4, 0, 4, 8, 12, 16, 20].map((x, i) => [x, 303 + (i % 2 ? 0.7 : -0.4), 2.4, 5 + (i * 7 % 3)]) }; // 목을 막은 돌무더기 [x, z, 반지름, 높이]
+  const HAND = [[0, 307, 30, 4.2, 0.1], [15.5, 309.5, 24, 3.4, -0.12], [-8, 303, 20, 3.0, 0.2], [23, 303, 15, 2.6, -0.2]]; // 선돌 터 뒤의 큰 바위 손 [x, z, 높이, 굵기, 기울기]. 가운데 두 손가락 사이가 목이다
+  const world = { open: false };
+  function unlock(on: boolean) { world.open = !!on; }
   const VILLAGE = { x: 0, z: 0, r: 52 };
   function edge(x, z) { // 끝까지의 거리. 안쪽이 음수
     let d = 1e9;
-    for (const [a, b, r] of SHAPE) { const e = Math.hypot(x - a, z - b) - r, h = clamp(0.5 + 0.5 * (e - d) / 9, 0, 1); d = mix(e, d, h) - 9 * h * (1 - h); }
+    for (const [a, b, r] of MEADOW) { const e = Math.hypot(x - a, z - b) - r, h = clamp(0.5 + 0.5 * (e - d) / 9, 0, 1); d = mix(e, d, h) - 9 * h * (1 - h); }
+    for (const [a, b, r] of VALLEY) { const e = Math.hypot(x - a, z - b) - r, h = clamp(0.5 + 0.5 * (e - d) / 9, 0, 1); if (h < 1) d = mix(e, d, h) - 9 * h * (1 - h); } // 닿지 않는 원은 셈에 넣지 않는다: 첫 들판의 값이 끝자리까지 전과 같다
     return d + (noise(x * 0.09 + 40, z * 0.09 + 90) - 0.5) * 6;
   }
   // 서쪽은 호수, 나머지는 바위 비탈과 숲이다
-  const lakeAt = (x, z) => S(-34, -52, x) * S(88, 106, z) * (1 - S(200, 222, z));
+  // 골짜기의 남쪽 끝은 못이다
+  const lakeAt = (x, z) => z < 560 ? S(-34, -52, x) * S(88, 106, z) * (1 - S(200, 222, z)) : S(586, 600, z) * (1 - S(44, 62, Math.abs(x - 2)));
   const WATER = -0.32;
   const STREAM = [[92, 96], [66, 108], [44, 105], [24, 113], [2, 118], [-18, 113], [-38, 120], [-62, 122]], STREAM_HALF = 2.1;
-  const PATHS = [[[0, 15], [2, 32], [3, 52], [6, 72], [3, 92], [2, 118], [6, 138], [14, 160], [10, 186], [6, 208], [8, 232], [8, 250]], [[4, 126], [-10, 132], [-24, 142], [-33, 148]], [[8, 142], [26, 146], [42, 143]], [[0, 15], [4, 11], [9, 10]]];
+  // 골짜기를 따라 못으로 흘러드는 내. 개울보다 넓다
+  const RIVER = [[86, 338], [62, 350], [42, 366], [24, 384], [10, 406], [2, 428], [-2, 446], [4, 468], [12, 490], [12, 512], [6, 532], [2, 556], [2, 580], [2, 606]], RIVER_HALF = 3.2;
+  const PATHS = [[[0, 15], [2, 32], [3, 52], [6, 72], [3, 92], [2, 118], [6, 138], [14, 160], [10, 186], [6, 208], [8, 232], [8, 250]], [[4, 126], [-10, 132], [-24, 142], [-33, 148]], [[8, 142], [26, 146], [42, 143]], [[0, 15], [4, 11], [9, 10]], [[8, 292], [8, 304], [9, 322], [2, 342], [-10, 362], [-22, 384], [-26, 404], [-18, 426], [-8, 442], [6, 452], [20, 470], [28, 490], [26, 510], [23, 528], [19, 546], [15, 562], [13, 576]]];
   function toLine(list, x, z) {
     let best = 1e9;
     for (let i = 0; i + 1 < list.length; i++) { const [ax, az] = list[i], [bx, bz] = list[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); }
     return best;
   }
   const pathD = (x, z) => Math.min(...PATHS.map(p => toLine(p, x, z)));
+  // 물줄기까지의 거리. 내는 개울의 폭으로 고쳐 잰다 (내의 가장자리가 개울의 가장자리와 같은 값이 된다)
+  const streamD = (x, z) => z < 300 ? toLine(STREAM, x, z) : Math.min(toLine(STREAM, x, z), toLine(RIVER, x, z) * STREAM_HALF / RIVER_HALF);
   // 보이는 땅의 높이. 걷는 땅은 0이고 개울 바닥만 조금 파여 있다
   function groundY(x, z) {
-    const d = edge(x, z), s = toLine(STREAM, x, z); let y = 0;
+    const d = edge(x, z), s = streamD(x, z); let y = 0;
     if (d > 0) {
       const n = noise(x * 0.05 + 7, z * 0.05 + 3), m = noise(x * 0.16, z * 0.16), low = 1 - 0.62 * Math.exp(-((x + 34) ** 2 + (z - 78) ** 2) / 900);
       const hill = (S(0, 5, d) * (3.4 + 3.2 * m) + Math.min(34, Math.max(0, d - 3) * (0.32 + 0.5 * n)) + S(4, 20, d) * (n - 0.4) * 9) * low;
@@ -118,6 +134,7 @@ const FieldRules = (() => {
     { x: -34, z: 142, kinds: ['fox', 'fox', 'fox'] }, { x: 22, z: 164, kinds: ['horn', 'horn'] }, { x: 60, z: 158, kinds: ['spore', 'spore', 'fox'] }, { x: -12, z: 186, kinds: ['horn', 'fox', 'spore'] },
     { x: MARKS.ring.x, z: MARKS.ring.z + 4, kinds: ['giant'], boss: true },
   ];
+  const VALLEY_GROVES = [[-16, 368, 9], [34, 428, 9], [-30, 456, 8], [-20, 516, 8], [24, 552, 8], [16, 340, 6]];
   const GROVES = [[-6, 160, 11], [38, 172, 10], [20, 128, 7], [-40, 118, 8], [32, 98, 8], [-24, 84, 8], [-24, 198, 9], [34, 200, 9], [66, 138, 7]];
   /* 숨을 곳: 무리마다 큰 바위 둘과 풀숲. 바위 [x, z, 크기]는 높이가 1.8 m를 넘어 거인 말고는 넘겨다보지 못한다 (높이 = 0.9 × 크기, 반지름 = 0.82 × 크기).
      무리의 가운데에서 12~15 m라 걷는 소리(4 m)도 뛰는 소리(8 m)도 닿지 않는다. 풀숲 [x, z, 반지름]은 바위 곁, 무리에서 12~14 m에 있다. 그 안에서는 적이 반만큼 가까워야 본다.
@@ -140,7 +157,7 @@ const FieldRules = (() => {
     const put = (list, o) => { list.push(o); const k = key(o.x, o.z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(o); };
     // 처음 보는 자리에서 길잡이 셋이 가리지 않게 비워 둔다
     const eye = [2, 34], seen = (x, z) => Object.values(MARKS).some(m => toLine([eye, [m.x, m.z]], x, z) < 5.5 + Math.hypot(x - eye[0], z - eye[1]) * 0.028);
-    const clear = (x, z) => pathD(x, z) < 4.2 || toLine(STREAM, x, z) < 4 || SPOTS.some(s => Math.hypot(x - s.x, z - s.z) < s.r) || PACKS.some(p => Math.hypot(x - p.x, z - p.z) < 6) || Math.hypot(x - TREE.x, z - TREE.z) < 15 || Math.hypot(x, z) < 38;
+    const clear = (x, z) => pathD(x, z) < 4.2 || streamD(x, z) < 4 || SPOTS.some(s => Math.hypot(x - s.x, z - s.z) < s.r) || PACKS.some(p => Math.hypot(x - p.x, z - p.z) < 6) || Math.hypot(x - TREE.x, z - TREE.z) < 15 || Math.hypot(x, z) < 38;
     for (let i = 0; i < 9000; i++) {
       const x = mix(-112, 112, R()), z = mix(-100, 314, R()), pick = R(), kind = R(), size = R(), d = edge(x, z), wood = GROVES.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
       if (d > 46 || lakeAt(x, z) > 0.12 && d > -1 || clear(x, z) || d < 8 && seen(x, z)) continue;
@@ -155,6 +172,20 @@ const FieldRules = (() => {
       const s = near ? 0.6 + size * 1.5 : 0.35 + size * 0.8; put(rocks, { x, z, y: d > 0 ? groundY(x, z) - 0.2 : 0, s, ry: pick * 60, solid: d < 2 && s > 0.6 });
     }
     HIDES.forEach(([x, z, s], i) => rocks.push({ x, z, y: 0, s, ry: i * 2.4, solid: true }));
+    /* 골짜기: 첫 들판의 난수를 건드리지 않게 씨앗을 따로 쓴다. 소나무가 많고, 물가와 들 안에도 바위가 흩어져 있다 */
+    const V = rng(5151), hand = (x, z) => HAND.some(h => Math.hypot(x - h[0], z - h[1]) < h[3] + 3) || Math.abs(z - PASS.z) < 5 && Math.abs(x - PASS.x) < 16;
+    for (let i = 0; i < 7200; i++) {
+      const x = mix(-112, 112, V()), z = mix(314, 634, V()), pick = V(), kind = V(), size = V(), d = edge(x, z), wood = VALLEY_GROVES.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
+      if (d > 46 || lakeAt(x, z) > 0.12 && d > -1 || clear(x, z) || hand(x, z)) continue;
+      const want = d > 3 ? 0.55 * (1 - S(26, 46, d) * 0.6) : d > -1.5 ? 0 : wood ? 0.9 : d > -9 ? 0.24 : 0.02;
+      if (pick > want || !free(x, z, d > 3 ? 4 : 3.3)) continue;
+      put(trees, { x, z, y: d > 0 ? groundY(x, z) - 0.25 : 0, kind: kind < (d > 3 ? 0.72 : 0.5) ? 'pine' : kind < 0.84 ? 'oak' : 'birch', s: 0.85 + size * 0.6, ry: kind * 40, solid: d < 3 });
+    }
+    for (let i = 0; i < 1500; i++) {
+      const x = mix(-100, 100, V()), z = mix(304, 628, V()), pick = V(), size = V(), d = edge(x, z), near = d > -5, wet = streamD(x, z) < 9;
+      if (d > 7 || clear(x, z) || hand(x, z) || pick > (near ? 0.46 : wet ? 0.16 : 0.035) || !free(x, z, 2.6)) continue;
+      const s = near ? 0.6 + size * 1.6 : 0.35 + size * 0.9; put(rocks, { x, z, y: d > 0 ? groundY(x, z) - 0.2 : 0, s, ry: pick * 60, solid: d < 2 && s > 0.6 });
+    }
     return made = { trees, rocks };
   }
   /* 부딪히는 둥근 것: 나무줄기, 바위, 큰나무, 마을 문기둥 [x, z, 반지름, 높이] */
@@ -162,10 +193,11 @@ const FieldRules = (() => {
   let solid = null;
   function solids() {
     if (solid) return solid;
-    const { trees, rocks } = scenery(), list = [[TREE.x, TREE.z, TREE.r, 14], [TOWER.x, TOWER.z, TOWER.r, TOWER.h], [GATE.x - GATE.half, GATE.z, 0.45, 5], [GATE.x + GATE.half, GATE.z, 0.45, 5], [STALL.x, STALL.z, 1.5, 2.6], ...MageTowerRules.posts()]; // 끝의 둘은 마탑 층계 문의 기둥
+    const { trees, rocks } = scenery(), list = [[TREE.x, TREE.z, TREE.r, 14], [TOWER.x, TOWER.z, TOWER.r, TOWER.h], [GATE.x - GATE.half, GATE.z, 0.45, 5], [GATE.x + GATE.half, GATE.z, 0.45, 5], [STALL.x, STALL.z, 1.5, 2.6], ...MageTowerRules.posts(), ...HAND.map(h => [h[0], h[1], h[3] * 0.8, h[2]])]; // 끝의 둘은 마탑 층계 문의 기둥
     for (const t of trees) if (t.solid && !MageTowerRules.hides(t.x, t.z)) list.push([t.x, t.z, 0.36 * t.s, 6 * t.s]); for (const r of rocks) if (r.solid) list.push([r.x, r.z, 0.82 * r.s, 0.9 * r.s]);
     const grid = new Map(); for (const c of list) for (let a = Math.floor((c[0] - c[2] - 1.6) / 8); a <= Math.floor((c[0] + c[2] + 1.6) / 8); a++) for (let b = Math.floor((c[1] - c[2] - 1.6) / 8); b <= Math.floor((c[1] + c[2] + 1.6) / 8); b++) { const k = a * 4096 + b; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); }
-    return solid = { list, near: (x, z) => grid.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || [] };
+    // 목의 돌무더기는 길이 열리면 없다. 적의 눈을 가리는 것(list)에는 넣지 않는다
+    return solid = { list, near: (x, z) => { const l = grid.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []; return !world.open && Math.abs(z - PASS.z) < 9 && Math.abs(x - PASS.x) < 22 ? l.concat(PASS.rocks) : l; } };
   }
   const STALL = { x: 10.5, z: 11.5, r: 4.2 }; // 마을 공방
   // 몸을 나무·바위 밖으로, 구역 안으로 밀어 넣는다
@@ -555,7 +587,7 @@ const FieldRules = (() => {
     return field;
   }
 
-  return { CELL, BOUNDS, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
+  return { CELL, BOUNDS, ZONES, zoneOf, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
     rng, noise, edge, lakeAt, groundY, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
 })();
 export default FieldRules;

@@ -36,6 +36,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/hud-rules.ts', global: 'HudRules' },
   { file: 'src/hud-view.ts', global: 'HUD' },
   { file: 'src/hud-seat.ts', global: 'HudSeat' },
+  { file: 'src/world-rules.ts', global: 'WorldRules' },
   { file: 'src/route-rules.ts', global: 'RouteRules' },
   { file: 'src/minimap-rules.ts', global: 'MinimapRules' },
   { file: 'src/minimap-view.ts', global: 'MinimapView' },
