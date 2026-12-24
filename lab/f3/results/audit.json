@@ -1,0 +1,1381 @@
+{
+  "base": "c7d9c60ee4807dfd5f7b0a9733aa1d5b4bac4106",
+  "gameHash": "a2d297295ab66c0ecd6ae3c5b98b994a2d115e1160065004cae7cc206461d5f9",
+  "runnerSha256": "1a49546c5e9bfef20057ef61da1bc717537cb3de70759e7de9428cf959eac915",
+  "rulesSha256": "1e8994fbf68cc1bf3b83afbf91211991e625abc2da08bbf7e18651b50c219c9d",
+  "phases": {
+    "search": {
+      "phase": "search",
+      "scheduled": 6400,
+      "rows": 6400,
+      "missing": 0,
+      "duplicates": 0,
+      "indexSha256": "24e4b9e1199091a08b262eb42541f841d1117d0b391ade9c1922cdb67a747dcc",
+      "errors": 0,
+      "verifiedInputs": 345692,
+      "ticks": 5143512,
+      "maxJitterAxis": 0.3445239812717773,
+      "cancelled": 1475,
+      "unfinishedCasts": 179,
+      "worldHits": 20963,
+      "worldWrites": 20963,
+      "shots": 24761,
+      "shotsWithLoss": 23223,
+      "missedShots": 1466,
+      "unresolvedShots": 72,
+      "hpWrites": 115364,
+      "hpLoss": 2286624.0873326235,
+      "unknownWrites": 443,
+      "unknownLoss": 4677.28613486511,
+      "unknownWorld": 443,
+      "first80DuringHeal": 0,
+      "simultaneous": 0,
+      "cells": {
+        "dense6": {
+          "layouts": 25,
+          "adjusted": 11,
+          "moved": 16,
+          "maxAngle": 0.31,
+          "minGap": 0.004730060388562662,
+          "minObstacle": 0.0026129402057141204,
+          "minPair": 1.1447300603885626,
+          "minPlayer": 9.006128835671682,
+          "maxPlayer": 14.965626690411636,
+          "maxRange": 9.430279719910475,
+          "awayTicks": 0,
+          "awayGames": 0,
+          "pillarsCreated": 2517,
+          "initialPosts": 8,
+          "rows": 1600
+        },
+        "horn1": {
+          "layouts": 25,
+          "adjusted": 19,
+          "moved": 19,
+          "maxAngle": 0.24,
+          "minGap": null,
+          "minObstacle": 0.002519857596074093,
+          "minPair": null,
+          "minPlayer": 14.912531876719763,
+          "maxPlayer": 16.875686648396336,
+          "maxRange": 9,
+          "awayTicks": 0,
+          "awayGames": 0,
+          "pillarsCreated": 835,
+          "initialPosts": 8,
+          "rows": 1600
+        },
+        "spread6": {
+          "layouts": 25,
+          "adjusted": 11,
+          "moved": 14,
+          "maxAngle": 0.09,
+          "minGap": 0.01487800934196043,
+          "minObstacle": 0.0014773195064075595,
+          "minPair": 1.1548780093419604,
+          "minPlayer": 5.005128987746025,
+          "maxPlayer": 18.992691195174377,
+          "maxRange": 9.379569802077508,
+          "awayTicks": 0,
+          "awayGames": 0,
+          "pillarsCreated": 2567,
+          "initialPosts": 8,
+          "rows": 1600
+        },
+        "standard6": {
+          "layouts": 25,
+          "adjusted": 22,
+          "moved": 30,
+          "maxAngle": 0.24,
+          "minGap": 0.0023398757726025288,
+          "minObstacle": 0.002519857596074093,
+          "minPair": 1.1423398757726024,
+          "minPlayer": 7.013125385627156,
+          "maxPlayer": 16.938876424232344,
+          "maxRange": 9.410249804917804,
+          "awayTicks": 0,
+          "awayGames": 0,
+          "pillarsCreated": 2501,
+          "initialPosts": 8,
+          "rows": 1600
+        }
+      },
+      "falls": {
+        "lean": {
+          "count": 1155,
+          "minSeconds": 0.6000000000000434,
+          "maxDegrees": 1.1630912201124017
+        },
+        "push": {
+          "count": 6182,
+          "minSeconds": 0.6000000000000434,
+          "maxDegrees": 6.895282483235901
+        },
+        "crack": {
+          "count": 10724,
+          "minSeconds": 0.6000000000000005,
+          "maxDegrees": 6.374606093460646
+        },
+        "ram": {
+          "count": 1617,
+          "minSeconds": 0.6000000000000076,
+          "maxDegrees": 6.827747058642718
+        },
+        "chain": {
+          "count": 1400,
+          "minSeconds": 0.600000000000027,
+          "maxDegrees": 6.374406402150722
+        },
+        "old": {
+          "count": 338,
+          "minSeconds": 0.6000000000000434,
+          "maxDegrees": 6.423337596966891
+        }
+      },
+      "byPreset": {
+        "P00": {
+          "lean": {
+            "count": 65,
+            "minSeconds": 0.7666666666667217,
+            "maxDegrees": 0.4190220596220357
+          },
+          "push": {
+            "count": 387,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.886685676157648
+          },
+          "crack": {
+            "count": 672,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 123,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.6130859155248585
+          },
+          "chain": {
+            "count": 84,
+            "minSeconds": 0.600000000000027,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 32,
+            "minSeconds": 0.6000000000001742,
+            "maxDegrees": 0.2684907820026705
+          }
+        },
+        "P01": {
+          "lean": {
+            "count": 83,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 0.4190220596220357
+          },
+          "push": {
+            "count": 418,
+            "minSeconds": 0.616666666666644,
+            "maxDegrees": 6.886685676157648
+          },
+          "crack": {
+            "count": 674,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 102,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 5.950955642397769
+          },
+          "chain": {
+            "count": 87,
+            "minSeconds": 0.600000000000027,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 19,
+            "minSeconds": 0.6000000000001742,
+            "maxDegrees": 2.8765659711617295
+          }
+        },
+        "P02": {
+          "lean": {
+            "count": 80,
+            "minSeconds": 0.7666666666667217,
+            "maxDegrees": 0.4190220596220357
+          },
+          "push": {
+            "count": 411,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.886685676157648
+          },
+          "crack": {
+            "count": 672,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 113,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 5.855419664068211
+          },
+          "chain": {
+            "count": 89,
+            "minSeconds": 0.600000000000027,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 9,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 3.498610149609868e-14
+          }
+        },
+        "P03": {
+          "lean": {
+            "count": 65,
+            "minSeconds": 0.7666666666667217,
+            "maxDegrees": 0.4190220596220357
+          },
+          "push": {
+            "count": 387,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.886685676157648
+          },
+          "crack": {
+            "count": 672,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 123,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.6130859155248585
+          },
+          "chain": {
+            "count": 84,
+            "minSeconds": 0.600000000000027,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 32,
+            "minSeconds": 0.6000000000001742,
+            "maxDegrees": 0.2684907820026705
+          }
+        },
+        "P04": {
+          "lean": {
+            "count": 60,
+            "minSeconds": 1.283333333333288,
+            "maxDegrees": 0.3396517395973048
+          },
+          "push": {
+            "count": 357,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.886685676157648
+          },
+          "crack": {
+            "count": 671,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 99,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 5.777324434236148
+          },
+          "chain": {
+            "count": 86,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 26,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 9.54166404439055e-15
+          }
+        },
+        "P05": {
+          "lean": {
+            "count": 70,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 0.30059030288791316
+          },
+          "push": {
+            "count": 379,
+            "minSeconds": 0.616666666666644,
+            "maxDegrees": 6.885290919204637
+          },
+          "crack": {
+            "count": 668,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 93,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.041534482344491
+          },
+          "chain": {
+            "count": 92,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 38,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.423337596966891
+          }
+        },
+        "P06": {
+          "lean": {
+            "count": 65,
+            "minSeconds": 0.7666666666667217,
+            "maxDegrees": 0.9838770139325963
+          },
+          "push": {
+            "count": 374,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.886685676157648
+          },
+          "crack": {
+            "count": 669,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 113,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.6130859155248585
+          },
+          "chain": {
+            "count": 78,
+            "minSeconds": 0.600000000000027,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 31,
+            "minSeconds": 0.6000000000001742,
+            "maxDegrees": 0.26150373704431057
+          }
+        },
+        "P07": {
+          "lean": {
+            "count": 69,
+            "minSeconds": 1.199999999999957,
+            "maxDegrees": 0.5398015304532475
+          },
+          "push": {
+            "count": 331,
+            "minSeconds": 0.616666666666644,
+            "maxDegrees": 5.964599221910404
+          },
+          "crack": {
+            "count": 667,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 77,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.381095783233612
+          },
+          "chain": {
+            "count": 85,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 20,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 4.673318958454232
+          }
+        },
+        "P08": {
+          "lean": {
+            "count": 73,
+            "minSeconds": 1.199999999999957,
+            "maxDegrees": 0.5398015304532475
+          },
+          "push": {
+            "count": 339,
+            "minSeconds": 0.616666666666644,
+            "maxDegrees": 5.964599221910404
+          },
+          "crack": {
+            "count": 666,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 76,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.381095783233612
+          },
+          "chain": {
+            "count": 84,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 12,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 3.180554681463517e-14
+          }
+        },
+        "P09": {
+          "lean": {
+            "count": 91,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 0.4190220596220357
+          },
+          "push": {
+            "count": 429,
+            "minSeconds": 0.616666666666644,
+            "maxDegrees": 6.886685676157648
+          },
+          "crack": {
+            "count": 674,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 100,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.127000056717492
+          },
+          "chain": {
+            "count": 86,
+            "minSeconds": 0.600000000000027,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 6,
+            "minSeconds": 0.6000000000001742,
+            "maxDegrees": 0
+          }
+        },
+        "P10": {
+          "lean": {
+            "count": 65,
+            "minSeconds": 0.7666666666667217,
+            "maxDegrees": 0.4190220596220357
+          },
+          "push": {
+            "count": 387,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.886685676157648
+          },
+          "crack": {
+            "count": 672,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 123,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.6130859155248585
+          },
+          "chain": {
+            "count": 84,
+            "minSeconds": 0.600000000000027,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 32,
+            "minSeconds": 0.6000000000001742,
+            "maxDegrees": 0.2684907820026705
+          }
+        },
+        "P11": {
+          "lean": {
+            "count": 86,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 1.1630912201124017
+          },
+          "push": {
+            "count": 429,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.886685676157648
+          },
+          "crack": {
+            "count": 676,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 104,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.827747058642718
+          },
+          "chain": {
+            "count": 93,
+            "minSeconds": 0.600000000000027,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 10,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 9.54166404439055e-15
+          }
+        },
+        "P12": {
+          "lean": {
+            "count": 60,
+            "minSeconds": 0.7666666666667217,
+            "maxDegrees": 0.29477816909202004
+          },
+          "push": {
+            "count": 364,
+            "minSeconds": 0.616666666666644,
+            "maxDegrees": 6.886685676157648
+          },
+          "crack": {
+            "count": 668,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 97,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.302535746438823
+          },
+          "chain": {
+            "count": 86,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 25,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 5.72499842663433e-14
+          }
+        },
+        "P13": {
+          "lean": {
+            "count": 81,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 1.1630912201124017
+          },
+          "push": {
+            "count": 406,
+            "minSeconds": 0.616666666666644,
+            "maxDegrees": 6.895282483235901
+          },
+          "crack": {
+            "count": 668,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 89,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 5.855419664068211
+          },
+          "chain": {
+            "count": 95,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 7,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 5.247915224414803e-14
+          }
+        },
+        "P14": {
+          "lean": {
+            "count": 61,
+            "minSeconds": 0.7666666666667217,
+            "maxDegrees": 0.29477816909202004
+          },
+          "push": {
+            "count": 378,
+            "minSeconds": 0.616666666666644,
+            "maxDegrees": 6.886685676157648
+          },
+          "crack": {
+            "count": 667,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 96,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.041534482344491
+          },
+          "chain": {
+            "count": 92,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 32,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 0.37880166101105445
+          }
+        },
+        "P15": {
+          "lean": {
+            "count": 81,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 1.1630912201124017
+          },
+          "push": {
+            "count": 406,
+            "minSeconds": 0.616666666666644,
+            "maxDegrees": 6.895282483235901
+          },
+          "crack": {
+            "count": 668,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 89,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 5.855419664068211
+          },
+          "chain": {
+            "count": 95,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 6.374406402150722
+          },
+          "old": {
+            "count": 7,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 5.247915224414803e-14
+          }
+        }
+      },
+      "depth": {
+        "0": {
+          "rise": {
+            "count": 6915,
+            "loss": 159411.94448686126
+          },
+          "direct": {
+            "count": 35292,
+            "loss": 1447913.934851992
+          },
+          "burn": {
+            "count": 35407,
+            "loss": 85451.20753132353
+          },
+          "push": {
+            "count": 7379,
+            "loss": 73.78999999999267
+          },
+          "crush": {
+            "count": 16256,
+            "loss": 288469.4287332327
+          },
+          "shock": {
+            "count": 8856,
+            "loss": 214145.93004103095
+          },
+          "debris": {
+            "count": 3088,
+            "loss": 56895.75497446705
+          },
+          "unknown": {
+            "count": 11,
+            "loss": 58.09951743770822
+          }
+        },
+        "1": {
+          "crush": {
+            "count": 953,
+            "loss": 12078.209869898774
+          },
+          "shock": {
+            "count": 533,
+            "loss": 13864.312395469704
+          },
+          "debris": {
+            "count": 185,
+            "loss": 2417.1369973330625
+          }
+        },
+        "2": {
+          "shock": {
+            "count": 19,
+            "loss": 260.8913074811462
+          }
+        },
+        "unknown": {
+          "unknown": {
+            "count": 432,
+            "loss": 4619.186617427402
+          },
+          "crush": {
+            "count": 38,
+            "loss": 964.2600086509352
+          }
+        }
+      },
+      "comparisons": 0
+    },
+    "holdout": {
+      "phase": "holdout",
+      "scheduled": 4096,
+      "rows": 4096,
+      "missing": 0,
+      "duplicates": 0,
+      "indexSha256": "5de6e225e18331603c6e2247186b4db726b389f417bb0fbc777456ce216bb6a0",
+      "errors": 0,
+      "verifiedInputs": 212252,
+      "ticks": 3155926,
+      "maxJitterAxis": 0.3462874933728017,
+      "cancelled": 1157,
+      "unfinishedCasts": 111,
+      "worldHits": 12813,
+      "worldWrites": 12813,
+      "shots": 15744,
+      "shotsWithLoss": 14691,
+      "missedShots": 1036,
+      "unresolvedShots": 17,
+      "hpWrites": 70676,
+      "hpLoss": 1460622.5439936088,
+      "unknownWrites": 259,
+      "unknownLoss": 2689.3406554011485,
+      "unknownWorld": 259,
+      "first80DuringHeal": 1,
+      "simultaneous": 0,
+      "cells": {
+        "dense6": {
+          "layouts": 64,
+          "adjusted": 38,
+          "moved": 47,
+          "maxAngle": 0.35000000000000003,
+          "minGap": 0.00043985610025054633,
+          "minObstacle": 0.00010475285321037697,
+          "minPair": 0.8422907221914556,
+          "minPlayer": 9.006316218610595,
+          "maxPlayer": 14.96788181178362,
+          "maxRange": 9.389561836011751,
+          "awayTicks": 0,
+          "awayGames": 0,
+          "pillarsCreated": 1466,
+          "initialPosts": 8,
+          "rows": 1024
+        },
+        "horn1": {
+          "layouts": 64,
+          "adjusted": 40,
+          "moved": 40,
+          "maxAngle": 0.26,
+          "minGap": null,
+          "minObstacle": 0.0002583429225103684,
+          "minPair": null,
+          "minPlayer": 14.906296855079106,
+          "maxPlayer": 16.875685836066562,
+          "maxRange": 9,
+          "awayTicks": 0,
+          "awayGames": 0,
+          "pillarsCreated": 535,
+          "initialPosts": 8,
+          "rows": 1024
+        },
+        "spread6": {
+          "layouts": 64,
+          "adjusted": 30,
+          "moved": 32,
+          "maxAngle": 0.12,
+          "minGap": 0.019280744439515052,
+          "minObstacle": 0.0009010543501464796,
+          "minPair": 0.866182704554325,
+          "minPlayer": 5.026467374716139,
+          "maxPlayer": 18.99963861773734,
+          "maxRange": 9.405391760184504,
+          "awayTicks": 0,
+          "awayGames": 0,
+          "pillarsCreated": 1591,
+          "initialPosts": 8,
+          "rows": 1024
+        },
+        "standard6": {
+          "layouts": 64,
+          "adjusted": 49,
+          "moved": 72,
+          "maxAngle": 0.28,
+          "minGap": 0.0026800852684910614,
+          "minObstacle": 0.0002583429225103684,
+          "minPair": 0.842680085268491,
+          "minPlayer": 7.013526434636656,
+          "maxPlayer": 16.93768504508604,
+          "maxRange": 9.398270079850203,
+          "awayTicks": 0,
+          "awayGames": 0,
+          "pillarsCreated": 1431,
+          "initialPosts": 8,
+          "rows": 1024
+        }
+      },
+      "falls": {
+        "lean": {
+          "count": 701,
+          "minSeconds": 0.6000000000000434,
+          "maxDegrees": 5.276043339887503
+        },
+        "push": {
+          "count": 3659,
+          "minSeconds": 0.6000000000000103,
+          "maxDegrees": 6.908262837076958
+        },
+        "crack": {
+          "count": 6765,
+          "minSeconds": 0.6000000000000005,
+          "maxDegrees": 6.804586825049385
+        },
+        "ram": {
+          "count": 975,
+          "minSeconds": 0.6000000000000076,
+          "maxDegrees": 6.999764834144185
+        },
+        "chain": {
+          "count": 969,
+          "minSeconds": 0.6000000000000233,
+          "maxDegrees": 6.9290722579927
+        },
+        "old": {
+          "count": 224,
+          "minSeconds": 0.6000000000000434,
+          "maxDegrees": 5.360944141736864
+        }
+      },
+      "byPreset": {
+        "P00": {
+          "lean": {
+            "count": 179,
+            "minSeconds": 0.616666666666644,
+            "maxDegrees": 5.276043339887503
+          },
+          "push": {
+            "count": 983,
+            "minSeconds": 0.6000000000000103,
+            "maxDegrees": 6.908262837076958
+          },
+          "crack": {
+            "count": 1706,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.804586825049385
+          },
+          "ram": {
+            "count": 302,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.999764834144185
+          },
+          "chain": {
+            "count": 256,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 6.626301936784681
+          },
+          "old": {
+            "count": 101,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 5.360944141736864
+          }
+        },
+        "P07": {
+          "lean": {
+            "count": 161,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 5.276043339887503
+          },
+          "push": {
+            "count": 851,
+            "minSeconds": 0.6000000000000103,
+            "maxDegrees": 6.800703679079434
+          },
+          "crack": {
+            "count": 1680,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.804586825049385
+          },
+          "ram": {
+            "count": 204,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.999764834144185
+          },
+          "chain": {
+            "count": 230,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 6.9290722579927
+          },
+          "old": {
+            "count": 34,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 2.1387155118866237
+          }
+        },
+        "P08": {
+          "lean": {
+            "count": 179,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 5.276043339887503
+          },
+          "push": {
+            "count": 873,
+            "minSeconds": 0.6000000000000103,
+            "maxDegrees": 6.800703679079434
+          },
+          "crack": {
+            "count": 1680,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.804586825049385
+          },
+          "ram": {
+            "count": 204,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.999764834144185
+          },
+          "chain": {
+            "count": 231,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 6.9290722579927
+          },
+          "old": {
+            "count": 14,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 2.5444437451708134e-14
+          }
+        },
+        "P14": {
+          "lean": {
+            "count": 182,
+            "minSeconds": 0.616666666666644,
+            "maxDegrees": 5.276043339887503
+          },
+          "push": {
+            "count": 952,
+            "minSeconds": 0.6000000000000103,
+            "maxDegrees": 6.800703679079434
+          },
+          "crack": {
+            "count": 1699,
+            "minSeconds": 0.6000000000000005,
+            "maxDegrees": 6.804586825049385
+          },
+          "ram": {
+            "count": 265,
+            "minSeconds": 0.6000000000000076,
+            "maxDegrees": 6.999764834144185
+          },
+          "chain": {
+            "count": 252,
+            "minSeconds": 0.6000000000000233,
+            "maxDegrees": 6.626301936784681
+          },
+          "old": {
+            "count": 75,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 0.3306353464192543
+          }
+        }
+      },
+      "depth": {
+        "0": {
+          "rise": {
+            "count": 4086,
+            "loss": 91341.74168028643
+          },
+          "direct": {
+            "count": 21937,
+            "loss": 909115.1525441926
+          },
+          "push": {
+            "count": 3964,
+            "loss": 39.63999999999508
+          },
+          "crush": {
+            "count": 10042,
+            "loss": 184331.81184863462
+          },
+          "burn": {
+            "count": 21857,
+            "loss": 52320.8469144139
+          },
+          "shock": {
+            "count": 5710,
+            "loss": 165570.61071093308
+          },
+          "debris": {
+            "count": 1838,
+            "loss": 34723.05072748177
+          },
+          "unknown": {
+            "count": 1,
+            "loss": 0.7599031509111569
+          }
+        },
+        "1": {
+          "shock": {
+            "count": 297,
+            "loss": 9329.4467167141
+          },
+          "crush": {
+            "count": 542,
+            "loss": 7636.877681060579
+          },
+          "debris": {
+            "count": 62,
+            "loss": 647.9108110606088
+          }
+        },
+        "2": {
+          "crush": {
+            "count": 13,
+            "loss": 181.27015237598465
+          },
+          "shock": {
+            "count": 12,
+            "loss": 386.89560273844353
+          },
+          "debris": {
+            "count": 5,
+            "loss": 59.46211215675857
+          }
+        },
+        "unknown": {
+          "unknown": {
+            "count": 258,
+            "loss": 2688.5807522502373
+          },
+          "crush": {
+            "count": 52,
+            "loss": 2248.485836159015
+          }
+        }
+      },
+      "comparisons": 0
+    },
+    "control": {
+      "phase": "control",
+      "scheduled": 36,
+      "rows": 36,
+      "missing": 0,
+      "duplicates": 0,
+      "indexSha256": "0e53c88f5f1c766d8712a37551d41adbc34cba3ad8cb6c6a34cc0ce24b200df8",
+      "errors": 0,
+      "verifiedInputs": 4599,
+      "ticks": 68694,
+      "maxJitterAxis": 0.3350113649386912,
+      "cancelled": 57,
+      "unfinishedCasts": 3,
+      "worldHits": 420,
+      "worldWrites": 420,
+      "shots": 0,
+      "shotsWithLoss": 0,
+      "missedShots": 0,
+      "unresolvedShots": 0,
+      "hpWrites": 1062,
+      "hpLoss": 15474.03,
+      "unknownWrites": 6,
+      "unknownLoss": 7.158831656484381,
+      "unknownWorld": 6,
+      "first80DuringHeal": 0,
+      "simultaneous": 0,
+      "cells": {
+        "standard6": {
+          "layouts": 6,
+          "adjusted": 5,
+          "moved": 7,
+          "maxAngle": 0.12,
+          "minGap": 0.03314357089259906,
+          "minObstacle": 0.002519857596074093,
+          "minPair": 1.173143570892599,
+          "minPlayer": 7.038315006627737,
+          "maxPlayer": 16.935186693561107,
+          "maxRange": 9.15716288796779,
+          "awayTicks": 0,
+          "awayGames": 0,
+          "pillarsCreated": 252,
+          "initialPosts": 8,
+          "rows": 36
+        }
+      },
+      "falls": {
+        "lean": {
+          "count": 30,
+          "minSeconds": 0.7666666666667217,
+          "maxDegrees": 0.20890125746386187
+        },
+        "push": {
+          "count": 132,
+          "minSeconds": 0.6000000000000434,
+          "maxDegrees": 2.11516441197077
+        },
+        "crack": {
+          "count": 6,
+          "minSeconds": 0.8666666666666348,
+          "maxDegrees": 3.1805546814635168e-15
+        },
+        "ram": {
+          "count": 63,
+          "minSeconds": 0.6000000000000179,
+          "maxDegrees": 5.244846897658538
+        },
+        "chain": {
+          "count": 12,
+          "minSeconds": 1.283333333333288,
+          "maxDegrees": 4.201690497625879
+        },
+        "old": {
+          "count": 18,
+          "minSeconds": 0.6166666666665769,
+          "maxDegrees": 1.2722218725854067e-14
+        }
+      },
+      "byPreset": {
+        "P00": {
+          "lean": {
+            "count": 30,
+            "minSeconds": 0.7666666666667217,
+            "maxDegrees": 0.20890125746386187
+          },
+          "push": {
+            "count": 132,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 2.11516441197077
+          },
+          "crack": {
+            "count": 6,
+            "minSeconds": 0.8666666666666348,
+            "maxDegrees": 3.1805546814635168e-15
+          },
+          "ram": {
+            "count": 63,
+            "minSeconds": 0.6000000000000179,
+            "maxDegrees": 5.244846897658538
+          },
+          "chain": {
+            "count": 12,
+            "minSeconds": 1.283333333333288,
+            "maxDegrees": 4.201690497625879
+          },
+          "old": {
+            "count": 18,
+            "minSeconds": 0.6166666666665769,
+            "maxDegrees": 1.2722218725854067e-14
+          }
+        }
+      },
+      "depth": {
+        "0": {
+          "rise": {
+            "count": 207,
+            "loss": 4667.719220994661
+          },
+          "crush": {
+            "count": 306,
+            "loss": 4750.206132894289
+          },
+          "push": {
+            "count": 204,
+            "loss": 2.040000000000063
+          },
+          "shock": {
+            "count": 231,
+            "loss": 4663.246397422593
+          },
+          "debris": {
+            "count": 84,
+            "loss": 891.2557275905432
+          }
+        },
+        "1": {
+          "crush": {
+            "count": 24,
+            "loss": 492.40368944144353
+          }
+        },
+        "unknown": {
+          "unknown": {
+            "count": 6,
+            "loss": 7.158831656484381
+          }
+        }
+      },
+      "comparisons": 6
+    },
+    "chain": {
+      "phase": "chain",
+      "scheduled": 96,
+      "rows": 96,
+      "missing": 0,
+      "duplicates": 0,
+      "indexSha256": "e83e8d87ff47db2b628830305542b08cc5aea94c051b8998ddde328cc090f320",
+      "errors": 0,
+      "verifiedInputs": 7494,
+      "ticks": 111762,
+      "maxJitterAxis": 0.3350113649386912,
+      "cancelled": 63,
+      "unfinishedCasts": 4,
+      "worldHits": 728,
+      "worldWrites": 728,
+      "shots": 238,
+      "shotsWithLoss": 234,
+      "missedShots": 4,
+      "unresolvedShots": 0,
+      "hpWrites": 2582,
+      "hpLoss": 41457.069940081456,
+      "unknownWrites": 10,
+      "unknownLoss": 57.08321875639487,
+      "unknownWorld": 10,
+      "first80DuringHeal": 0,
+      "simultaneous": 0,
+      "cells": {
+        "dense6": {
+          "layouts": 12,
+          "adjusted": 7,
+          "moved": 8,
+          "maxAngle": 0.31,
+          "minGap": 0.008381220052574523,
+          "minObstacle": 0.009094875131927527,
+          "minPair": 1.1483812200525745,
+          "minPlayer": 9.025240339883888,
+          "maxPlayer": 14.958453152289787,
+          "maxRange": 9.423477574544947,
+          "awayTicks": 0,
+          "awayGames": 0,
+          "pillarsCreated": 150,
+          "initialPosts": 8,
+          "rows": 48
+        },
+        "standard6": {
+          "layouts": 12,
+          "adjusted": 10,
+          "moved": 12,
+          "maxAngle": 0.23,
+          "minGap": 0.03314357089259906,
+          "minObstacle": 0.002519857596074093,
+          "minPair": 1.173143570892599,
+          "minPlayer": 7.038315006627737,
+          "maxPlayer": 16.938876424232344,
+          "maxRange": 9.385173161639743,
+          "awayTicks": 0,
+          "awayGames": 0,
+          "pillarsCreated": 160,
+          "initialPosts": 8,
+          "rows": 48
+        }
+      },
+      "falls": {
+        "lean": {
+          "count": 46,
+          "minSeconds": 0.7666666666667217,
+          "maxDegrees": 0.20890125746386187
+        },
+        "push": {
+          "count": 208,
+          "minSeconds": 0.6000000000000434,
+          "maxDegrees": 4.4950848879212595
+        },
+        "crack": {
+          "count": 122,
+          "minSeconds": 0.6000000000000103,
+          "maxDegrees": 6.374606093460646
+        },
+        "ram": {
+          "count": 58,
+          "minSeconds": 0.6000000000000103,
+          "maxDegrees": 5.777324434235584
+        },
+        "chain": {
+          "count": 22,
+          "minSeconds": 0.600000000000027,
+          "maxDegrees": 4.201690497625879
+        },
+        "old": {
+          "count": 8,
+          "minSeconds": 0.6000000000001742,
+          "maxDegrees": 1.2722218725854067e-14
+        }
+      },
+      "byPreset": {
+        "P00": {
+          "lean": {
+            "count": 46,
+            "minSeconds": 0.7666666666667217,
+            "maxDegrees": 0.20890125746386187
+          },
+          "push": {
+            "count": 208,
+            "minSeconds": 0.6000000000000434,
+            "maxDegrees": 4.4950848879212595
+          },
+          "crack": {
+            "count": 122,
+            "minSeconds": 0.6000000000000103,
+            "maxDegrees": 6.374606093460646
+          },
+          "ram": {
+            "count": 58,
+            "minSeconds": 0.6000000000000103,
+            "maxDegrees": 5.777324434235584
+          },
+          "chain": {
+            "count": 22,
+            "minSeconds": 0.600000000000027,
+            "maxDegrees": 4.201690497625879
+          },
+          "old": {
+            "count": 8,
+            "minSeconds": 0.6000000000001742,
+            "maxDegrees": 1.2722218725854067e-14
+          }
+        }
+      },
+      "depth": {
+        "0": {
+          "rise": {
+            "count": 260,
+            "loss": 5691.127765908537
+          },
+          "direct": {
+            "count": 456,
+            "loss": 15909.858987687508
+          },
+          "burn": {
+            "count": 484,
+            "loss": 1194.172034514203
+          },
+          "push": {
+            "count": 342,
+            "loss": 3.419999999999698
+          },
+          "crush": {
+            "count": 562,
+            "loss": 10146.23515414818
+          },
+          "shock": {
+            "count": 308,
+            "loss": 6166.21924335181
+          },
+          "debris": {
+            "count": 134,
+            "loss": 1820.0808793659578
+          }
+        },
+        "1": {
+          "crush": {
+            "count": 22,
+            "loss": 371.8726563488419
+          },
+          "shock": {
+            "count": 4,
+            "loss": 97
+          }
+        },
+        "unknown": {
+          "unknown": {
+            "count": 10,
+            "loss": 57.08321875639487
+          }
+        }
+      },
+      "comparisons": 48
+    }
+  },
+  "layouts": 356,
+  "gear": "9443bb402f0d2f82c068c3c0de6f4f1083ac955d7d0469a1b4d6f22325df07ac"
+}

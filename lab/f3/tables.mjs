@@ -67,7 +67,7 @@ export function tables(data, audit, selection, original) {
     return [groups.length, ...metrics.map(k => n(sum(groups, b => b[k].undefinedDraws)))]
   }
   write('단계마다 시드를 묶어 ' + n(bootstrap.iterations) + '회 복원추출했다. Mulberry32로 탐색 ' +
-    bootstrap.seeds.search + ', 독립 검증 ' + bootstrap.seeds.holdout + '을 사용했다. 각 비교에서 양끝 2.5%를 제외한 백분위 구간을 선형 보간했다. 모든 시드에서 두 전략 모두 이기면 관측된 성공률 차이의 구간이 0으로 좁아질 수 있다. 모집단에서 차이가 없다는 증거로 해석할 수 없다.',
+    bootstrap.seeds.search + ', 독립 검증 ' + bootstrap.seeds.holdout + '를 사용했다. 각 비교에서 양끝 2.5%를 제외한 백분위 구간을 선형 보간했다. 모든 시드에서 두 전략 모두 이기면 관측된 성공률 차이의 구간이 0으로 좁아질 수 있다. 모집단에서 차이가 없다는 증거로 해석할 수 없다.',
     '아래는 계산할 수 없었던 복원표본 횟수의 합이다. 각 행의 세부 횟수는 CSV의 undefinedDraws 열에 있다.',
     table(['단계', '집계 수', '÷ 불탄', '÷ 바위', '원본 대비 성공률 차이', '불탄 대비 성공률 차이'],
       [['탐색', ...countsOf(search)], ['검증', ...countsOf(holdout)]]),
