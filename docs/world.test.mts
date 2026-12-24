@@ -57,4 +57,20 @@ test('지도의 배치: 구역 지도와 월드맵 모두 단추가 화면 안�
   assert.deepEqual(M.sheet(390, 844).area, M.AREA); /* 구역을 주지 않으면 전과 같이 첫 들판이다 */
 });
 test('빠르기: 두 구역의 땅을 살피는 데 0.6초를 넘지 않는다', () => { F.unlock(true); const a = performance.now(), g = R.survey(G()), b = performance.now(); R.toward(g, END.x, END.z); const c = performance.now(); console.log('      땅 ' + (b - a).toFixed(0) + 'ms, 목적지 ' + (c - b).toFixed(1) + 'ms'); assert.ok(b - a < 600 && c - b < 150); });
+test('골짜기에만 있는 것 셋: 축대·나무다리·방앗간이 골짜기 안, 걷는 땅 위에 있고 넘길 기둥이 있다', () => {
+  const mine = F.SPOTS.filter(s => F.zoneOf(s.z).id === 'valley'); assert.deepEqual(mine.map(s => s.id), ['terrace', 'bridge', 'mill']);
+  for (const s of mine) { const list = F.pieces(s.id), posts = new Set(list.filter(q => q.tag).map(q => q.tag)); assert.ok(posts.size >= 4, s.id + ' 기둥 ' + posts.size); assert.ok(F.edge(s.x, s.z) < -4, s.id + ' 가장자리 ' + F.edge(s.x, s.z)); }
+  const b = F.SPOTS.find(s => s.id === 'bridge'), logs = F.pieces('bridge').filter(q => q.kind === 'log'); assert.ok(F.streamD(b.x, b.z) < 1.5, '다리가 내 위에 없다');
+  assert.ok(Math.min(...logs.map(q => q.x - q.half[2])) < b.x - F.RIVER_HALF && Math.max(...logs.map(q => q.x + q.half[2])) > b.x + F.RIVER_HALF, '다리가 내를 다 건너지 못한다');
+});
+test('골짜기의 무리: 다섯 무리가 골짜기 안에 있고, 물가와 물건에서 5 m 넘게 떨어져 있으며 첫 들판의 무리는 그대로다', () => {
+  const far = F.PACKS.filter(q => F.zoneOf(q.z).id === 'valley'); assert.equal(far.length, 5); assert.equal(F.PACKS.length - far.length, 8);
+  for (const q of far) { assert.ok(F.edge(q.x, q.z) < -5, '무리 ' + [q.x, q.z]); assert.ok(F.streamD(q.x, q.z) > 5, '물가 ' + [q.x, q.z]); for (const s of F.SPOTS) assert.ok(Math.hypot(q.x - s.x, q.z - s.z) > 5, '물건 위 ' + [q.x, q.z]); }
+  assert.deepEqual(F.PACKS.slice(0, 3).map(q => [q.x, q.z]), [[19, 106], [-24, 104], [38, 122]]);
+});
+test('잦은 비: 무너뜨릴 것이 가까우면 그 위로, 멀면 주인공 둘레로 내린다. 같은 씨앗이면 같은 자리다', () => {
+  const t = F.SPOTS.find(s => s.id === 'terrace'), R = F.rng(4646), a = F.showerAt(R, t.x + 20, t.z); assert.equal(a.spot, 'terrace'); assert.ok(Math.hypot(a.x - t.x, a.z - t.z) <= 3);
+  const b = F.showerAt(R, 28, 560); assert.equal(b.spot, ''); const l = Math.hypot(b.x - 28, b.z - 560); assert.ok(l >= 4 && l <= 4 + F.SHOWER.near, '거리 ' + l);
+  assert.deepEqual(F.showerAt(F.rng(4646), t.x + 20, t.z), a); assert.equal(F.showerAt(F.rng(1), 8, 150).spot, ''); /* 첫 들판의 물건 위로는 가지 않는다 */
+});
 console.log(n + '가지 확인');

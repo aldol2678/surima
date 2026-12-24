@@ -22,7 +22,7 @@ const FieldView = (() => {
   const TAU = Math.PI * 2, SUNROT = Math.atan2(L.CAST[0], L.CAST[1]), KIND = F.KINDS;
   const PLACE = F.ZONES[0]; // 임시 이름 (field-rules.ts의 ZONES)
   /* 가 본 곳은 따로 저장한다. 길이 열렸는지는 여정의 기록에서 읽는다: 거인을 이긴 적이 있는 옛 저장도 그대로 열린다 */
-  const worldStore = (() => { try { return window.localStorage; } catch (e) { return null; } })(); let worldSeen = WorldRules.open(worldStore), zoneNow = 'meadow';
+  const worldStore = (() => { try { return window.localStorage; } catch (e) { return null; } })(); let worldSeen = WorldRules.open(worldStore), zoneNow = 'meadow'; let showerT = F.SHOWER.first, showerR = F.rng(4646);
   const beaten = () => (Journey.save().foes.giant || 0) >= 1;
   function openPass(on) { F.unlock(on); if (L.pass) L.pass.visible = !on; if (set && set.map) set.map.redraw(); }
   let field = null, set = null, out = null, ui = null, clock = 0, eyeY = 0, hurtT = 0, titleT = 0, found = new Set<string>(), swell = 0;
@@ -188,8 +188,10 @@ const FieldView = (() => {
     swap('village'); for (const s of F.SPOTS) { const c = cells[s.id]; if (!c.fell.size) continue; for (const p of c.list) if (p.frag) { scene.remove(p.mesh); p.mesh.geometry.dispose(); } layCell(s.id, c.k); freshCell(c); for (const tag of c.posts.keys()) rain.leans.delete(tag); }
   };
   // 아직 서 있는 기둥과 선돌의 자리: 의뢰의 길 찾기가 가리킨다
-  view.columns = () => F.SPOTS.flatMap(s => cells[s.id].defs.filter(d => d.tag && d.floor === 0 && !(cells[s.id].fell && cells[s.id].fell.has(1000 + cells[s.id].k * 20 + d.tag))).map(d => ({ kind: d.kind, x: d.x, z: d.z })));
-  view.pillars = () => Object.values<any>(cells).reduce((n, c) => n + (c.posts ? c.posts.size - c.fell.size : 0), 0);
+  /* 길이 닫혀 있는 동안 골짜기의 기둥은 세지 않는다 (닿을 수 없는 기둥을 의뢰가 가리키거나 남은 수로 치지 않게) */
+  const within = (id) => { const s = F.SPOTS.find(o => o.id === id); return !s || F.world.open || F.zoneOf(s.z).id !== 'valley'; };
+  view.columns = () => F.SPOTS.filter(s => within(s.id)).flatMap(s => cells[s.id].defs.filter(d => d.tag && d.floor === 0 && !(cells[s.id].fell && cells[s.id].fell.has(1000 + cells[s.id].k * 20 + d.tag))).map(d => ({ kind: d.kind, x: d.x, z: d.z })));
+  view.pillars = () => Object.entries<any>(cells).reduce((n, [id, c]) => n + (c.posts && within(id) ? c.posts.size - c.fell.size : 0), 0);
   function freshCell(c) { c.all = c.list.slice(); c.stamp = (c.stamp || 0) + 1; for (const p of c.all) { p.shown = undefined; p.last = null; p.tint = undefined; p.worn = 0; } }
   // 이대로 곧게 len만큼 가면 들이받을 기둥의 자리. 마법으로 세운 돌기둥에도 부딪힌다
   function stone(x, z, dx, dz, len) { for (const p of rain.pillars) { if (p.state === 'fall' || p.foot > 1 || p.h < 1.6) continue; const a = p.x - x, b = p.z - z, on = a * dx + b * dz; if (on > 0 && on < len && Math.abs(a * dz - b * dx) < 2.6) return { x: p.x, z: p.z }; } return null; }
@@ -665,7 +667,7 @@ const FieldView = (() => {
     const p = curPlan(), max = WorkshopRules.MANA.max, hp = field.hp; width(ui.hpBar, hp); width(ui.hpLag, hp); setText(ui.hpText, Math.ceil(hp) + ' / ' + F.HERO.hp); ui.hp.classList.toggle('low', hp <= 30); width(ui.mpBar, mana / max * 100); setText(ui.mpText, Math.floor(mana) + ' / ' + max); ui.mp.classList.toggle('low', !!p && mana < p.mana);
     set.manaGlow = Math.max(0, (set.manaGlow || 0) - dt * 1.6); ui.mp.classList.toggle('gain', set.manaGlow > 0); { const at = where(); if (at !== set.place) { set.place = at; set.placeSee = SEE; } } setText(ui.room, set.place); if (playing) { set.placeSee = Math.max(0, set.placeSee - dt); set.lootSee = Math.max(0, (set.lootSee || 0) - dt); } ui.room.classList.toggle('see', set.placeSee > 0); ui.goodsBox.classList.toggle('see', set.lootSee > 0); { const m = shopSave().mats, four = lately(m); for (const c in ui.goods) { setText(ui.goods[c], String(m[c] || 0)); ui.goods[c].classList.toggle('off', !four.includes(c)); } } set.lootGlow = Math.max(0, (set.lootGlow || 0) - dt * 2); ui.goodsBox.classList.toggle('gain', set.lootGlow > 0);
     { const v = clamp((player.pos.z - 298) / 34, 0, 1), k = v * v * (3 - 2 * v); L.U.mood = 0.46 * k; L.U.uHaze.value = mix(0.0052, 0.0084, k); } /* 골짜기는 늘 흐리고 안개가 짙다. 목을 지나는 동안 천천히 바뀐다 */
-    if (field.phase === 'play') { const P = player.pos, z = F.zoneOf(P.z + (zoneNow === 'meadow' ? -6 : 6)); if (WorldRules.visit(worldSeen, P.x, P.z)) WorldRules.keep(worldSeen, worldStore);
+    if (field.phase === 'play') { const P = player.pos, z = F.zoneOf(P.z + (zoneNow === 'meadow' ? -6 : 6)); if (zoneNow === 'valley' && (showerT -= dt) <= 0) { const at = F.showerAt(showerR, P.x, P.z); rain.pour(at.x, at.z); showerT = F.SHOWER.every + showerR() * F.SHOWER.more; } if (WorldRules.visit(worldSeen, P.x, P.z)) WorldRules.keep(worldSeen, worldStore);
       if (z.id !== zoneNow) { zoneNow = z.id; if (playing && titleT <= 0) { banner(z.small, z.name, 3); bell(392, 0.06, 0); bell(587, 0.06, 0.18); } } } /* 경계에서 서성여도 거듭 뜨지 않게 6 m 더 들어가야 바뀐다 */
     for (const [id, m] of Object.entries(F.MARKS)) if (!found.has(id) && Math.hypot(player.pos.x - m.x, player.pos.z - m.z) < 24 && titleT <= 0 && field.phase === 'play' && playing) { found.add(id); if (id === 'ring') continue; banner('찾아냈다', m.name, 2); bell(523, 0.07, 0); bell(784, 0.07, 0.15); bell(1046, 0.06, 0.32); }
     if (IS_TOUCH && cleaveMode() && playing) once('cut', '가르기 단추를 누른 채 끌면 둘러보고, 한 번 더 누르면 그만둔다', 0.2);
@@ -757,7 +759,7 @@ const FieldView = (() => {
     view.on = true; setRule('field'); document.body.classList.add('den', 'field'); awake = 'village'; rain = makeRain(); bolt = makeBolt(); makeRaised(); loadPieces(); physEngine.setWalls([]);
     for (const s of F.SPOTS) { layCell(s.id, cells[s.id].k); cells[s.id].all = cells[s.id].list.slice(); } for (const id in cells) { cells[id].stamp = (cells[id].stamp || 0) + 1; for (const p of cells[id].all) { p.shown = undefined; p.last = null; p.tint = undefined; p.worn = 0; } }
     for (const id of [...views.keys()]) dropFoe(id); clearFoes(); run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); field = F.createField(); field.io = IO; field.fill(run); run.events.length = 0; runEnd = 0; hideResult();
-    casts = []; found = new Set<string>(); zoneNow = 'meadow'; worldSeen = WorldRules.open(worldStore); openPass(beaten()); hurtT = titleT = eyeY = cross = praise = 0; held = null; clock = 0; lastTick = 0; mana = WorkshopRules.MANA.max; towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); wasAt = null; HV.rise(); K.updateCap(); K.resetFov(); set.near = false; ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(Boolean))); Journey.enter(); set.keyHint = ui.key.innerHTML; ui.key.innerHTML = keyLine(); HUD.enter(); breaks = []; breakT = 0; set.place = ''; set.placeSee = set.lootSee = 0; set.toldSee = set.toldScout = set.toldMiss = false; aimReset();
+    casts = []; found = new Set<string>(); zoneNow = 'meadow'; worldSeen = WorldRules.open(worldStore); showerT = F.SHOWER.first; showerR = F.rng(4646); openPass(beaten()); hurtT = titleT = eyeY = cross = praise = 0; held = null; clock = 0; lastTick = 0; mana = WorkshopRules.MANA.max; towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); wasAt = null; HV.rise(); K.updateCap(); K.resetFov(); set.near = false; ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(Boolean))); Journey.enter(); set.keyHint = ui.key.innerHTML; ui.key.innerHTML = keyLine(); HUD.enter(); breaks = []; breakT = 0; set.place = ''; set.placeSee = set.lootSee = 0; set.toldSee = set.toldScout = set.toldMiss = false; aimReset();
     ambience(true); banner(PLACE.small, PLACE.name, 3); fade(ui.dark, 1); if (!Journey.guiding()) tell('문을 나서면 들판이다. 멀리 보이는 곳부터 골라 가 보자', 5); view.camera(0); drawPieces(true); try { renderer.compile(scene, camera); } catch (e) {} preStartDirty = true; return true;
   }
   // leaveInvasion이 부른다: 마을을 되돌리고 본체의 장면을 다시 놓는다

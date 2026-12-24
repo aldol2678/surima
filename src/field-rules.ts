@@ -95,7 +95,13 @@ const FieldRules = (() => {
     { id: 'camp', x: 13, z: 91, r: 9 }, { id: 'ruin', x: MARKS.ruin.x, z: MARKS.ruin.z, r: 15 },
     { id: 'tree', x: 47, z: 139, r: 16 }, { id: 'ring', x: MARKS.ring.x, z: MARKS.ring.z, r: 27 },
     { id: 'trial', x: MARKS.trial.x, z: MARKS.trial.z, r: 11.5 }, // 비와 무너짐을 시험하는 들판: 여섯째 무리가 기둥 사이에 산다
+    /* 골짜기에만 있는 것 셋 (이름은 임시). 축대: 비탈밭을 받친 돌담과 버팀 기둥, 다리: 내를 건너는 통나무 다리, 방앗간: 냇가의 돌집과 물레 */
+    { id: 'terrace', x: -37, z: 398, r: 10 }, { id: 'bridge', x: 12, z: 501, r: 6.5 }, { id: 'mill', x: -1, z: 479, r: 6.5 },
   ];
+  /* 골짜기의 잦은 비 (구역마다 다른 오늘의 날씨가 들어오기 전의 임시 규칙). first초 뒤 첫 줄기, 그 뒤로 every~every+more초마다 한 줄기.
+     무너뜨릴 것이 spot m 안에 있으면 그 위로 지나가고, 없으면 주인공 둘레 4~4+near m에 내린다 */
+  const SHOWER = { first: 14, every: 34, more: 22, spot: 36, near: 15 };
+  function showerAt(R, x, z) { let best = null, d = SHOWER.spot; for (const s of SPOTS) if (zoneOf(s.z).id === 'valley') { const l = Math.hypot(s.x - x, s.z - z); if (l < d) { d = l; best = s; } } const a = R() * TAU, l = best ? R() * 3 : 4 + R() * SHOWER.near; return { x: (best ? best.x : x) + Math.sin(a) * l, z: (best ? best.z : z) + Math.cos(a) * l, spot: best ? best.id : '' }; }
   const WAKE = 34, REST = 46, MAX_PIECES = 120; // 이만큼 가까우면 깨우고, 이만큼 멀어지면 재운다 (물건 무리의 가장자리에서 잰 거리)
   const TREE = { x: 52, z: 142, r: 3.1 };
   const TOWER = { x: -44.5, z: 146, r: 2.95, h: 17 }; // 무너지지 않고 남은 망루 몸통
@@ -125,6 +131,20 @@ const FieldRules = (() => {
       [[-8.4, 6.4, 5], [-4.2, 6.9, 5], [0, 7, 4], [4.2, 6.6, 5], [-9.2, -1.2, 4], [-5.4, -7.2, 5], [1.6, -5.6, 4], [7.4, 0.6, 5]].forEach(([x, z, n], k) => { for (let i = 0; i < n; i++) add('drum', at.x + x, 0.6 + i * 1.2, at.z + z, [0.62, 0.596, 0.62], { tag: 1 + k, floor: i, mass: 1.4, tough: i < 2 ? 34 : 90 }); });
       gem(at.x + 7.6, at.z + 6.2); gem(at.x - 9.6, at.z + 2.6); crate(at.x + 5.6, at.z - 6.8, 0.45);
     }
+    else if (id === 'terrace') { // 돌 축대: 비탈을 받친 돌담 한 줄과 그 앞의 버팀 기둥 다섯. 기둥은 서로 닿는 사이라 이어서 넘어간다
+      const h = 0.42, w = 0.62; for (let r = 0; r < 5; r++) for (let c = 0; c < 11; c++) { if (r === 4 && (c < 2 || c > 8) || r > 2 && c === 5) continue; add('brick', at.x - 3.4, h + r * h * 2, at.z - 6.8 + (c + (r % 2 ? 0.5 : 0)) * w * 2, [0.46, h - 0.004, w - 0.006], { tough: 55, mass: 1.3, floor: r }); }
+      for (let k = 0; k < 5; k++) for (let i = 0; i < 5; i++) add('drum', at.x - 0.6 + (k % 2) * 0.5, 0.6 + i * 1.2, at.z - 8 + k * 4.1, [0.62, 0.596, 0.62], { tag: 1 + k, floor: i, mass: 1.4, tough: i < 2 ? 34 : 90 });
+      gem(at.x + 3.2, at.z - 5); gem(at.x + 4, at.z + 6.4); crate(at.x + 2.2, at.z + 1, 0.45);
+    } else if (id === 'bridge') { // 나무다리: 내를 가로지른 통나무 열 개와 네 귀의 말뚝
+      for (let r = 0; r < 5; r++) for (const s of [-1, 1]) add('log', at.x + s * 1.72, 0.29, at.z - 1.3 + r * 0.65, [0.29, 0.29, 1.7], { mass: 1.2, tough: 40, ry: Math.PI / 2 });
+      [[-3.9, -2.1], [3.9, -2.1], [-3.9, 2.1], [3.9, 2.1]].forEach(([x, z], k) => { for (let i = 0; i < 3; i++) add('drum', at.x + x, 0.5 + i, at.z + z, [0.4, 0.496, 0.4], { tag: 1 + k, floor: i, mass: 1, tough: i < 1 ? 30 : 70 }); });
+      crate(at.x + 5.2, at.z + 0.6, 0.42); gem(at.x - 5.2, at.z - 0.4);
+    } else if (id === 'mill') { // 물레방앗간: 두 벽이 남은 돌집, 네 귀 기둥, 냇가 쪽에 쌓인 물레 통나무
+      const h = 0.42, w = 0.62; for (let r = 0; r < 7; r++) for (const side of [0, 1]) for (let c = 0; c < 4; c++) { if (r > 4 - side && c === 3 - side * 3 || !side && r > 0 && r < 4 && c === 1) continue; const u = -1.9 + (c + (r % 2 ? 0.5 : 0)) * w * 2; if (side) add('brick', at.x - 2.6, h + r * h * 2, at.z + u, [0.46, h - 0.004, w - 0.006], { tough: 55, mass: 1.3, floor: r }); else add('brick', at.x + u, h + r * h * 2, at.z - 2.6, [w - 0.006, h - 0.004, 0.46], { tough: 55, mass: 1.3, floor: r }); }
+      [[-2.7, -2.7], [2.9, -2.7], [-2.7, 2.9], [2.9, 2.9]].forEach(([x, z], k) => { for (let i = 0; i < 5; i++) add('drum', at.x + x, 0.6 + i * 1.2, at.z + z, [0.62, 0.596, 0.62], { tag: 1 + k, floor: i, mass: 1.4, tough: i < 2 ? 34 : 90 }); });
+      for (let i = 0; i < 6; i++) add('log', at.x + 4.6 + (i < 3 ? i : i < 5 ? i - 2.5 : 1) * 0.62, 0.3 + (i < 3 ? 0 : i < 5 ? 0.54 : 1.08), at.z + 0.4, [0.29, 0.29, 1.4], { mass: 1.2, tough: 40, floor: i < 3 ? 0 : i < 5 ? 1 : 2 });
+      crate(at.x + 0.4, at.z + 0.6, 0.48); crate(at.x + 1.3, at.z - 0.5, 0.42); gem(at.x - 0.8, at.z - 1); gem(at.x + 1.2, at.z + 4.4);
+    }
     return out;
   }
 
@@ -133,6 +153,8 @@ const FieldRules = (() => {
     { x: 19, z: 106, kinds: ['fox', 'fox'] }, { x: -24, z: 104, kinds: ['horn', 'horn'] }, { x: 38, z: 122, kinds: ['spore', 'spore'] },
     { x: -34, z: 142, kinds: ['fox', 'fox', 'fox'] }, { x: 22, z: 164, kinds: ['horn', 'horn'] }, { x: 60, z: 158, kinds: ['spore', 'spore', 'fox'] }, { x: -12, z: 186, kinds: ['horn', 'fox', 'spore'] },
     { x: MARKS.ring.x, z: MARKS.ring.z + 4, kinds: ['giant'], boss: true },
+    /* 골짜기의 무리 (새 종류는 아직 없다. 첫 들판의 셋을 섞어 둔다) */
+    { x: -29, z: 386, kinds: ['horn', 'horn', 'fox'] }, { x: 26, z: 408, kinds: ['spore', 'spore', 'fox'] }, { x: -14, z: 462, kinds: ['fox', 'fox', 'fox'] }, { x: 24, z: 503, kinds: ['horn', 'spore', 'spore'] }, { x: -8, z: 530, kinds: ['horn', 'horn', 'fox'] },
   ];
   const VALLEY_GROVES = [[-16, 368, 9], [34, 428, 9], [-30, 456, 8], [-20, 516, 8], [24, 552, 8], [16, 340, 6]];
   const GROVES = [[-6, 160, 11], [38, 172, 10], [20, 128, 7], [-40, 118, 8], [32, 98, 8], [-24, 84, 8], [-24, 198, 9], [34, 200, 9], [66, 138, 7]];
@@ -142,10 +164,12 @@ const FieldRules = (() => {
   const HIDES = [
     [10.2, 97.1, 2.2], [30.8, 102.4, 2], [-14.5, 95.8, 2.3], [-18.5, 118.2, 2], [34.8, 134.1, 2.2], [25.8, 119.4, 2.4], [-23.5, 135.3, 2.3], [-22.5, 146.8, 2.1],
     [29.3, 153.8, 2.3], [26.1, 175.8, 2.2], [49.3, 151.5, 2.4], [61.5, 145.6, 2.1], [0, 182.7, 2.3], [-5.5, 175.4, 2.1],
+    /* 골짜기 */ [-18.2, 394, 2.3], [-41.1, 380, 2.1], [36.3, 416.7, 2.1], [18.2, 419, 2.3], [-27.4, 463.8, 2.1], [-17, 448.8, 2.3], [36.9, 507, 2.2], [35, 495.2, 2.2], [-21.4, 528, 2.1], [-7.2, 516.5, 2.3],
   ];
   const GRASS = [
     [8.3, 100.6, 3.2], [29.4, 100, 3.2], [-13.2, 98.9, 3.2], [38.5, 134.5, 3.2], [24.5, 122.4, 3.4], [-25.6, 132.7, 3], [-24.2, 152, 3],
     [31.3, 156.4, 3.2], [22.7, 176, 3.2], [47, 154.3, 3.4], [65.1, 146.6, 3.2], [-0.2, 179.4, 3.2], [-8.1, 174.1, 3.2],
+    /* 골짜기 */ [-17.2, 390.8, 3.2], [37.5, 413.6, 3.2], [-25.9, 466.8, 3.2], [38, 504.4, 3.2], [-20.7, 531.3, 3.2],
   ];
   // 풀숲의 가장자리는 들쭉날쭉하다. 규칙과 그림이 같은 셈을 쓴다. 안쪽이 양수(m)
   function grassIn(x, z) { let d = -9; for (const [a, b, r] of GRASS) { const l = Math.hypot(x - a, z - b); if (l < r + 1) d = Math.max(d, r * (0.86 + 0.28 * noise(x * 0.7 + 11, z * 0.7 + 5)) - l); } return d; }
@@ -587,7 +611,7 @@ const FieldRules = (() => {
     return field;
   }
 
-  return { CELL, BOUNDS, ZONES, zoneOf, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
+  return { CELL, BOUNDS, ZONES, zoneOf, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
     rng, noise, edge, lakeAt, groundY, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
 })();
 export default FieldRules;

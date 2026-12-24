@@ -38,10 +38,12 @@ test('땅: 어디서 어디로 밀어도 구역 밖으로 나가거나 나무에
   for (const [cx, cz, r] of F.solids().list) if (F.edge(cx, cz) < -2) { const s = F.slide(cx + 0.01, cz, 0.35, 0); assert.ok(F.edge(s.x, s.z) < 0.05); }
 });
 test('길: 마을에서 세 길잡이까지 걸어서 이어진다', () => {
+  F.unlock(true); /* 골짜기의 무리는 목이 열려야 닿는다 */
   const C = 1, key = (x, z) => x * 4096 + z, ok = (x, z) => { const s = F.slide(x, z, F.BODY.r, 0); return Math.hypot(s.x - x, s.z - z) < 0.05; }, seen = new Set([key(1, 33)]), q = [[1, 33]];
   while (q.length) { const [x, z] = q.pop(); for (const [a, b] of [[C, 0], [-C, 0], [0, C], [0, -C]]) { const k = key(x + a, z + b); if (seen.has(k) || !ok(x + a, z + b)) continue; seen.add(k); q.push([x + a, z + b]); } }
   for (const [x, z] of [[-33, 157], [46, 143], [8, 264], [0, 10], [13, 100]]) assert.ok(seen.has(key(x, z)), [x, z] + '');
   for (const p of F.PACKS) assert.ok(seen.has(key(p.x, p.z)), '무리 ' + [p.x, p.z]);
+  F.unlock(false);
 });
 test('부서지는 물건: 무리마다 상한 안이고, 나무·바위와 겹치지 않는다', () => {
   for (const s of F.SPOTS) { const list = F.pieces(s.id); assert.ok(list.length > 5 && list.length <= F.MAX_PIECES, s.id + list.length); for (const p of list) { assert.ok(Math.hypot(p.x - s.x, p.z - s.z) < s.r + 2.5, s.id + p.kind); for (const c of F.solids().near(p.x, p.z)) assert.ok(Math.hypot(p.x - c[0], p.z - c[1]) > c[2] + 0.2, s.id + ' ' + p.kind); } }
