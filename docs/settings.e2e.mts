@@ -35,6 +35,28 @@ test('폰의 화면과 조작: 단추 크기, 진하기, 미니맵, 왼손잡이
 test('시점: 빠르기만큼 더 돌고, 위아래 뒤집기는 위아래만 뒤집는다', TALL, async (p) => {
   await enter(p); await tools(p); const H = await hands(p), drag = async () => { await p.evaluate(() => { player.yaw = 0; player.pitch = 0; V.ctl.help = false; }); await H.down(200, 420); await H.move(200, 440); await H.move(230, 460); await H.up(); return p.evaluate(() => [player.yaw, player.pitch]); }; const a = await drag(); assert.ok(a[0] && a[1], JSON.stringify(a)); await p.evaluate(() => { Settings.set('look.touch', 200); Settings.set('look.flip', true); }); const b = await drag(); assert.ok(Math.abs(b[0] / a[0] - 2) < 0.05 && Math.abs(b[1] / a[1] + 2) < 0.05, JSON.stringify([a, b]));
 });
+for (const [width, height, dx, dy] of [[390, 844, 0, -300], [844, 390, 330, 0]]) {
+  test(`조이스틱 자리 저장 ${width}×${height}: 새로고침 뒤 옮긴 자리에서 끌면 시점은 그대로이고 앞으로 걷는다`, { ...TALL, vp: { width, height } }, async (p) => {
+    await enter(p); await tools(p);
+    const H = await hands(p);
+    const [x, y] = await p.evaluate(() => { page('hud'); pick('seat'); return box('#hud-seat [data-id=joy]'); });
+    await H.down(x, y); await H.move(x + dx / 2, y + dy / 2); await H.move(x + dx, y + dy); await H.up();
+    const [okX, okY] = await p.evaluate(() => box('#hud-seat [data-seat=ok]'));
+    await p.touchscreen.tap(okX, okY); await p.evaluate(() => back());
+    await again(p);
+    const [cx, cy] = await p.evaluate(() => { at(1.2, 60, Math.PI); return box('#joystick'); });
+    assert.ok(Math.hypot(cx - x - dx, cy - y - dy) < 2, '옮긴 자리가 저장되지 않음');
+    await H.down(cx, cy); await H.move(cx + 60, cy - 75);
+    const result = await p.evaluate(() => {
+      __T.frames(30);
+      return { forward: player.pos.z - 60, turn: player.yaw - Math.PI, stick: joyVec.mag };
+    });
+    await H.up();
+    assert.ok(result.stick > 0 && result.forward > 1 && Math.abs(result.turn) < 0.001, JSON.stringify(result));
+    assert.deepEqual(await p.evaluate(() => [joyVec.mag, joyId]), [0, null]);
+  });
+}
+
 test('단추 옮기기: 끌어다 놓은 자리로 진짜 단추가 가고, 겹치면 돌아오고, 그만두면 그대로다', TALL, async (p) => {
   await enter(p); await tools(p); const H = await hands(p), at = await p.evaluate(() => box('#btn-jump')), open = () => p.evaluate(() => { page('hud'); pick('seat'); }), seat = () => p.evaluate(() => box('#hud-seat [data-id=jump]')), drag = async (dx: number, dy: number) => { const [x, y] = await seat(); await H.down(x, y); await H.move(x + dx / 2, y + dy / 2); await H.move(x + dx, y + dy); await H.up(); }, end = async (k: string) => { await p.touchscreen.tap(...(await p.evaluate((k) => box('#hud-seat [data-seat=' + k + ']').slice(0, 2), k))); await p.evaluate(() => back()); return p.evaluate(() => box('#btn-jump')); };
   await open(); const s = await seat(); assert.ok(Math.hypot(s[0] - at[0], s[1] - at[1]) < 2, '지금 자리가 그대로 보인다'); await drag(0, -225); const c = await seat(); await drag(at[0] - 60 - c[0], 700 - c[1]); const d = await seat(); assert.ok(Math.hypot(d[0] - c[0], d[1] - c[1]) < 90 && (await p.evaluate(() => HudSeat.bad.length)) === 0, '겹친 채로 놓이지 않는다'); const moved = await end('ok'); assert.ok(Math.hypot(moved[0] - d[0], moved[1] - d[1]) < 2, JSON.stringify([moved, d])); assert.ok(Math.hypot(moved[0] - at[0], moved[1] - at[1]) > 40);
