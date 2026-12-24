@@ -1,0 +1,165 @@
+/* The game keeps its own HUD. Hide the town/quest overlays in the isolated trial. */
+#start-overlay, #pause-overlay, #jn-card, #jn-mark, #jn-menu, #field-act,
+#den-key, #den-title, #field-goods, #den-fps { display: none !important; }
+#f3 { --ink: #f3f4e9; --dim: #a7bec1; --gold: #ffda91; --aqua: #88d7d0;
+  --line: #34505a; font: 15px/1.5 "Noto Sans KR", system-ui, sans-serif;
+  color: var(--ink); word-break: keep-all; letter-spacing: -.025em; }
+#f3 [hidden] { display: none !important; }
+#f3 .f3-layer { position: fixed; z-index: 200; display: flex; inset: 0; overflow: auto;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse 58% 65% at 17% 32%, #19404a99, transparent),
+    repeating-linear-gradient(112deg, transparent 0 35px, #8cd8e105 35px 36px), #0a171f;
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+#f3[data-screen="play"] .f3-layer { display: none; }
+#f3[data-screen="pause"] .f3-layer, #f3[data-screen="end"] .f3-layer { background: #07151cef; }
+#f3 .f3-sheet { width: min(840px, 100%); margin: auto; padding: clamp(24px, 4vw, 46px);
+  background: linear-gradient(115deg, #132b34, #10212a 62%); border: 1px solid #38545e;
+  box-shadow: 0 26px 80px #02080e66; border-radius: 22px; }
+#f3 header { padding-bottom: 22px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+#f3 .f3-kicker { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;
+  color: var(--gold); letter-spacing: .05em; }
+#f3 .f3-kicker i { height: 12px; width: 1px; background: #9b8659; margin: 0 3px; }
+#f3 h1 { margin: 12px 0 6px; font-weight: 800; font-size: clamp(29px, 4.4vw, 42px);
+  line-height: 1.24; letter-spacing: -.055em; }
+#f3 p, #f3 figure, #f3 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+#f3 p { color: var(--dim); }
+#f3 .f3-columns { display: grid; grid-template-columns: 4fr 5fr; gap: clamp(22px, 4vw, 44px); align-items: center; }
+#f3 .f3-options { display: flex; flex-direction: column; gap: 15px; min-width: 0; }
+#f3-grid { display: block; width: 100%; max-height: 310px; }
+#f3 figcaption { display: flex; gap: 18px; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+#f3 figcaption span:nth-child(1) { color: var(--aqua); }
+#f3 figcaption span:nth-child(2) { color: #ffa593; }
+#f3 figcaption span:nth-child(3) { color: var(--gold); }
+#f3 button, #f3 select, #f3 input { appearance: none; font: inherit; font-weight: 650;
+  border: 1px solid #425e67; border-radius: 9px; padding: 9px 12px; margin: 0;
+  min-height: 46px; color: var(--ink); background: #162f39; touch-action: manipulation;
+  min-width: 0; width: 100%; cursor: pointer; }
+#f3 input { font-variant-numeric: tabular-nums; letter-spacing: .03em; cursor: text; user-select: auto; }
+#f3 select { background: #162f39 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23b8d5d7' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center; padding-right: 32px; }
+#f3 button:hover, #f3 input:hover, #f3 select:hover { border-color: var(--aqua); }
+#f3 button:focus-visible, #f3 input:focus-visible, #f3 select:focus-visible,
+#f3 summary:focus-visible { outline: 3px solid #8aebe3; outline-offset: 3px; }
+#f3 button:disabled { opacity: .58; cursor: wait; }
+#f3 legend, #f3 label { color: #c6d9da; font-size: 13px; font-weight: 650; }
+#f3 label { display: grid; gap: 5px; min-width: 0; }
+#f3 label input, #f3 label select { font-size: 15px; }
+#f3 legend { margin-bottom: 6px; padding: 0; }
+#f3-slots, #f3 .f3-inputs, #f3 .f3-pair, #f3 .f3-actions { display: grid; gap: 8px; grid-template-columns: repeat(4, 1fr); }
+#f3 .f3-inputs { grid-template-columns: minmax(0, 1.6fr) minmax(95px, 1fr); margin-top: 14px; }
+#f3-slots button { font-size: 17px; }
+#f3-slots button[aria-pressed="true"] { background: #244849; color: #aff4e9; border: 2px solid var(--aqua); padding: 8px 7px; }
+#f3 .f3-help { font-size: 13px; line-height: 1.65; }
+#f3 .f3-help p:first-child { color: var(--ink); font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+#f3 .f3-pair { grid-template-columns: 1fr 1fr; }
+#f3 .f3-actions { grid-template-columns: 1fr; }
+#f3[data-screen="pause"] .f3-actions { grid-template-columns: 2fr 3fr; }
+#f3-play { background: var(--gold) !important; color: #282310 !important; border-color: #ffd383 !important;
+  font-weight: 800 !important; min-height: 50px !important; }
+#f3-play:hover { filter: brightness(1.08); }
+#f3-note { font-size: 12px; line-height: 1.45; text-align: center; margin-top: -6px; color: var(--dim); }
+#f3-score { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 14px; }
+#f3-score span { font-size: 13px; color: var(--dim); }
+#f3-score strong { color: var(--ink); font-size: 21px; display: block; font-variant-numeric: tabular-nums; }
+#f3 summary { color: var(--aqua); cursor: pointer; font-size: 14px; font-weight: 650; }
+#f3-info { margin: 9px 0 0; color: var(--dim); font-size: 13px; line-height: 1.65; }
+#f3-info b { color: var(--ink); }
+#f3-info ul { padding-left: 17px; margin: 4px 0 8px; }
+#f3-info p + p { margin-top: 7px; }
+#f3-live { position: fixed; top: calc(9px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  z-index: 12; color: #e9fdff; pointer-events: none; background: #07151eb8; padding: 4px 12px;
+  white-space: nowrap; border-radius: 20px; font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (max-width: 680px) and (min-height: 501px) {
+  #f3 .f3-layer { padding: max(env(safe-area-inset-top), 12px) 12px max(env(safe-area-inset-bottom), 12px); }
+  #f3 .f3-sheet { padding: 20px 18px; border-radius: 16px; max-width: 460px; }
+  #f3 header { padding-bottom: 12px; margin-bottom: 10px; }
+  #f3-sub { font-size: 13px; }
+  #f3 h1 { margin-top: 8px; }
+  #f3 .f3-columns { grid-template-columns: 1fr; gap: 14px; }
+  #f3-grid { height: clamp(110px, 23vh, 200px); }
+  #f3-slots button { padding-left: 5px; padding-right: 5px; }
+  #f3 .f3-options { gap: 12px; }
+  #f3 .f3-inputs { margin-top: 10px; }
+  #f3 label input, #f3 label select { font-size: 14px; }
+  #f3-live { top: calc(91px + env(safe-area-inset-top)); font-size: 11px; }
+  #f3:not([data-screen="intro"]) .f3-map { display:none; }
+}
+@media (max-height: 500px) {
+  #f3 .f3-layer { padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  #f3 .f3-sheet { width: min(730px, 100%); border: 0; box-shadow: none; padding: 0; background: transparent; display: grid; grid-template-columns: minmax(152px, 2fr) minmax(290px, 3fr); gap: 0 18px; align-items: center; }
+  #f3 header { border: 0; margin: 0; padding: 0; align-self: end; }
+  #f3 h1 { font-size: 22px; margin: 4px 0; }
+  #f3 .f3-kicker { font-size: 11px; gap: 5px; }
+  #f3 .f3-columns { display: contents; }
+  #f3 .f3-map { grid-area: 2 / 1; align-self: start; }
+  #f3-grid { height: min(48vh, 182px); }
+  #f3 .f3-options { grid-area: 1 / 2 / 3; gap: 8px; }
+  #f3 figcaption, #f3 label, #f3 legend, #f3-sub, #f3 .f3-help, #f3-note { font-size: 11.5px; }
+  #f3 legend { margin-bottom: 3px; }
+  #f3 label { gap: 3px; }
+  #f3 .f3-help { line-height: 1.45; }
+  #f3 .f3-help p:first-child { font-size: 12px; margin-bottom: 2px; }
+  #f3 .f3-inputs { margin-top: 6px; }
+  #f3 button, #f3 label input, #f3 label select { min-height: 44px; font-size: 13px; padding: 6px 8px; }
+  #f3 label select { padding-right: 23px; background-position: right 7px center; }
+  #f3-play { min-height: 44px !important; }
+  #f3-note { margin-top: -3px; }
+  #f3-live { display: none; }
+  #f3-score { margin-bottom: 6px; }
+  #f3-score strong { font-size: 17px; }
+  #f3:not([data-screen="intro"]) .f3-help { display: none; }
+}
+
+/* Retain hit boxes and the cooldown rings. Labels sit outside the icons. */
+#field-map { pointer-events: none !important; }
+#map-key { display: none !important; }
+body.field:not(.touch) #craftbar .cslot[data-f3-name] .key { width: max-content; white-space: nowrap; padding: 0 4px; }
+body.field.touch [data-f3-name]::before {
+  content: attr(data-f3-name); position: absolute; color: #fff7df; background: #170f0ae3;
+  text-shadow: none; border-radius: 4px; left: 50%; bottom: calc(100% - 2px); transform: translateX(-50%);
+  padding: 1px 4px; z-index: 1; white-space: nowrap; font: 650 11px/14px "Noto Sans KR", system-ui, sans-serif;
+  letter-spacing: -.035em; pointer-events: none;
+}
+body.field.touch [data-f3-name="소나기"]::before,
+body.field.touch [data-f3-name="불탄"]::before,
+body.field.touch #btn-cast[data-f3-name]::before { top: calc(100% - 4px); bottom: auto; }
+@media (max-height: 500px) {
+  body.field.touch #den-room { display: none !important; }
+  body.field.touch #f3-live { display: block; top: max(12px, env(safe-area-inset-top)); font-size: 11px; }
+  body.field.touch #btn-cast[data-f3-name]::before { top: auto; bottom: 2px; }
+}
+
+@media (orientation: portrait) {
+  body.field.touch [data-f3-name="바위"]::before { bottom: auto; top: calc(100% - 3px); }
+}
+
+#f3-info table { width: 100%; margin: 5px 0 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#f3-info table th, #f3-info table td { padding: 4px 0; border-top: 1px solid var(--line); text-align: right; }
+#f3-info table th:first-child { text-align: left; }
+#f3-info table + p { font-size: 12px; }
+#f3-info > div + p { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; color: var(--ink); }
+#f3 .f3-layer { touch-action: pan-y; }
+#f3 .f3-sheet { flex: none; min-width: 0; }
+#f3-info { overflow-wrap: anywhere; }
+#f3 summary { padding: 4px 0; }
+#f3-details[open] summary { margin: 0; }
+#f3-details[open] { scroll-margin-top: 12px; }
+@media (max-width: 680px) and (min-height: 501px) {
+  #f3-grid { height: clamp(105px, 22vh, 200px); }
+  #f3-live { top: calc(69px + env(safe-area-inset-top)); }
+}
+
+/* Give the unfolded numbers the width of the sheet. On a short landscape
+   screen keep a visible close action above the two columns. */
+#f3:has(#f3-details[open]) .f3-map, #f3:has(#f3-details[open]) .f3-help { display: none; }
+#f3:has(#f3-details[open]) .f3-columns { display: block; }
+#f3-info > div:first-child { display: grid; grid-template-columns: 4fr 5fr; gap: 16px; }
+@media (max-width: 680px) and (min-height: 501px) {
+  #f3-info > div:first-child { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (max-height: 500px) {
+  #f3:has(#f3-details[open]) .f3-sheet { display: block; }
+  #f3:has(#f3-details[open]) header, #f3:has(#f3-details[open]) .f3-options > :not(#f3-details) { display: none; }
+  #f3-info { font-size: 12px; }
+  #f3-details[open] summary { position: sticky; top: 0; background: #0c1c23; padding: 8px; }
+}

@@ -1,0 +1,18 @@
+{
+  "P00": {},
+  "P01": {"rain.last":18},
+  "P02": {"spells.rain.rest":25},
+  "P03": {"spells.stone.mana":8,"spells.push.mana":5},
+  "P04": {"topple.shock":45},
+  "P05": {"topple.wide":2},
+  "P06": {"stone.damage":36},
+  "P07": {"topple.shock":45,"topple.wide":2},
+  "P08": {"topple.shock":45,"topple.wide":2,"spells.stone.mana":8,"spells.push.mana":5,"spells.rain.rest":25},
+  "P09": {"rain.last":18,"spells.rain.rest":25},
+  "P10": {"spells.rain.mana":15,"spells.stone.mana":10,"spells.push.mana":7},
+  "P11": {"rain.last":16,"spells.rain.rest":30,"spells.stone.mana":10,"spells.push.mana":7},
+  "P12": {"topple.shock":32,"topple.wide":1.5,"stone.damage":32},
+  "P13": {"topple.shock":32,"topple.wide":1.5,"rain.last":16,"spells.rain.rest":30},
+  "P14": {"topple.shock":32,"topple.wide":1.5,"spells.stone.mana":8,"spells.push.mana":5},
+  "P15": {"topple.shock":32,"topple.wide":1.5,"spells.rain.mana":15,"spells.stone.mana":10,"spells.push.mana":7,"rain.last":16,"spells.rain.rest":30}
+}

@@ -1,0 +1,155 @@
+{
+  "picks": [
+    "P08",
+    "P07",
+    "P14"
+  ],
+  "fallback": false,
+  "noWins": false,
+  "table": [
+    {
+      "id": "P00",
+      "changes": 0,
+      "terrain": 0.84,
+      "mixed": 1,
+      "terrainTime": 47.06066666666667,
+      "mixedTime": 11.547333333333333,
+      "vsFire": 0.4317593989666244
+    },
+    {
+      "id": "P01",
+      "changes": 1,
+      "terrain": 1,
+      "mixed": 1,
+      "terrainTime": 26.051333333333332,
+      "mixedTime": 11.547333333333333,
+      "vsFire": 0.4621606008087811
+    },
+    {
+      "id": "P02",
+      "changes": 1,
+      "terrain": 0.88,
+      "mixed": 1,
+      "terrainTime": 40.73866666666667,
+      "mixedTime": 11.547333333333333,
+      "vsFire": 0.4010281687997718
+    },
+    {
+      "id": "P03",
+      "changes": 2,
+      "terrain": 0.84,
+      "mixed": 1,
+      "terrainTime": 47.06066666666667,
+      "mixedTime": 11.547333333333333,
+      "vsFire": 0.6316222175205296
+    },
+    {
+      "id": "P04",
+      "changes": 1,
+      "terrain": 0.96,
+      "mixed": 1,
+      "terrainTime": 32.848,
+      "mixedTime": 11.148666666666667,
+      "vsFire": 0.481949398972991
+    },
+    {
+      "id": "P05",
+      "changes": 1,
+      "terrain": 1,
+      "mixed": 1,
+      "terrainTime": 23.948,
+      "mixedTime": 11.277333333333333,
+      "vsFire": 0.497011638880151
+    },
+    {
+      "id": "P06",
+      "changes": 1,
+      "terrain": 0.8,
+      "mixed": 1,
+      "terrainTime": 50.529333333333334,
+      "mixedTime": 11.548,
+      "vsFire": 0.4427809535663075
+    },
+    {
+      "id": "P07",
+      "changes": 2,
+      "terrain": 1,
+      "mixed": 1,
+      "terrainTime": 21.426,
+      "mixedTime": 10.838666666666667,
+      "vsFire": 0.5385684503127172
+    },
+    {
+      "id": "P08",
+      "changes": 5,
+      "terrain": 1,
+      "mixed": 1,
+      "terrainTime": 20.790666666666667,
+      "mixedTime": 10.838666666666667,
+      "vsFire": 0.7665677546983186
+    },
+    {
+      "id": "P09",
+      "changes": 2,
+      "terrain": 1,
+      "mixed": 1,
+      "terrainTime": 25.38533333333333,
+      "mixedTime": 11.547333333333333,
+      "vsFire": 0.449564484405732
+    },
+    {
+      "id": "P10",
+      "changes": 3,
+      "terrain": 0.84,
+      "mixed": 1,
+      "terrainTime": 47.06066666666667,
+      "mixedTime": 11.547333333333333,
+      "vsFire": 0.5384747677727444
+    },
+    {
+      "id": "P11",
+      "changes": 4,
+      "terrain": 1,
+      "mixed": 1,
+      "terrainTime": 27.238,
+      "mixedTime": 11.547333333333333,
+      "vsFire": 0.507292327203551
+    },
+    {
+      "id": "P12",
+      "changes": 3,
+      "terrain": 0.92,
+      "mixed": 1,
+      "terrainTime": 35.41133333333333,
+      "mixedTime": 11.326,
+      "vsFire": 0.4912621353150315
+    },
+    {
+      "id": "P13",
+      "changes": 4,
+      "terrain": 1,
+      "mixed": 1,
+      "terrainTime": 24.582,
+      "mixedTime": 11.326,
+      "vsFire": 0.48490393412625804
+    },
+    {
+      "id": "P14",
+      "changes": 4,
+      "terrain": 0.92,
+      "mixed": 1,
+      "terrainTime": 36.09866666666667,
+      "mixedTime": 11.326,
+      "vsFire": 0.6873429473067049
+    },
+    {
+      "id": "P15",
+      "changes": 7,
+      "terrain": 1,
+      "mixed": 1,
+      "terrainTime": 24.582,
+      "mixedTime": 11.326,
+      "vsFire": 0.606638687523846
+    }
+  ]
+}

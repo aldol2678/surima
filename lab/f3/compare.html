@@ -1,0 +1,61 @@
+<div id="f3" data-screen="intro">
+  <div class="f3-layer">
+    <main class="f3-sheet" aria-labelledby="f3-title">
+      <header>
+        <div class="f3-kicker">
+          <svg width="30" height="22" viewBox="0 0 30 22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M2 19h26M5 16V4h4v12M13 16V2h4v14M20 16l5-11 3 1.5-5 10"/>
+          </svg>
+          수리마 <b>F3</b><i></i> 전투 비교판
+        </div>
+        <h1 id="f3-title">기우는 기둥 터</h1>
+        <p id="f3-sub">같은 자리에서 네 가지 설정으로 싸워 보세요.</p>
+      </header>
+      <div class="f3-columns">
+        <figure class="f3-map">
+          <svg id="f3-grid" role="img" aria-label="기둥 터의 시작 배치" viewBox="0 0 240 228"></svg>
+          <figcaption><span>▲ 나</span><span>◆ 적</span><span>▣ 기둥</span></figcaption>
+        </figure>
+        <div class="f3-options">
+          <div id="f3-pick">
+            <fieldset><legend>전투 설정</legend>
+              <div id="f3-slots" role="group" aria-label="전투 설정"></div>
+            </fieldset>
+            <div class="f3-inputs">
+              <label>장면
+                <select id="f3-scene">
+                  <option value="standard6">표준 무리 · 5m</option>
+                  <option value="dense6">밀집 무리 · 3m</option>
+                  <option value="spread6">분산 무리 · 7m</option>
+                  <option value="horn1">뿔멧 한 마리 · 5m</option>
+                </select>
+              </label>
+              <label>배치 번호 <input id="f3-seed" type="number" inputmode="numeric" min="1" max="999999" required></label>
+            </div>
+          </div>
+          <div id="f3-recap" hidden>
+            <div id="f3-score"></div>
+            <div class="f3-pair">
+              <button id="f3-original" type="button">원본으로</button>
+              <button id="f3-choose" type="button">설정 고르기</button>
+            </div>
+          </div>
+          <div class="f3-help">
+            <p id="f3-spells"></p>
+            <p id="f3-controls"></p>
+          </div>
+          <details id="f3-details" hidden>
+            <summary>변경점과 결과 보기</summary>
+            <div id="f3-info"></div>
+          </details>
+          <div class="f3-actions">
+            <button id="f3-continue" type="button" hidden>이어 하기</button>
+            <button id="f3-play" type="button" disabled>준비 중…</button>
+          </div>
+          <div id="f3-note" role="status">처음에는 수치를 숨깁니다. 기록은 이 창에만 남습니다.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div id="f3-live" hidden></div>
+</div>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수리마 F3 · 알돌 검토용 전투 실험 요약</title>
+<style>
+  @page { size:A4; margin:0 }
+  * { box-sizing:border-box }
+  body { margin:0; background:#e4eeec; font:10.3pt/1.56 "Noto Sans CJK KR","Malgun Gothic",sans-serif; color:#1b3539; letter-spacing:-.032em; font-variant-numeric:tabular-nums; word-break:keep-all }
+  main { width:210mm; margin:15px auto; background:white; min-height:297mm; padding:12.5mm 15mm 11mm; display:flex; flex-direction:column }
+  header, .line, footer { display:flex; justify-content:space-between; align-items:center; gap:8px }
+  header { padding-bottom:3.5mm; border-bottom:2.5px solid #155e5b; color:#166761; font-size:10pt; font-weight:750 }
+  header svg { vertical-align:middle; margin-right:5px }
+  .date { color:#577074; font-size:9pt; font-weight:550 }
+  h1, h2, h3, p, figure { margin:0 }
+  h1 { margin:5mm 0 2mm; font-size:22pt; line-height:1.29; letter-spacing:-.052em }
+  h2 { font-size:13pt; letter-spacing:-.042em }
+  .lead { font-size:11.1pt; line-height:1.58; color:#345054 }
+  strong, .num { color:#086963; font-weight:750 }
+  .num { font-size:10pt; margin-right:1.5mm; letter-spacing:0 }
+  .line { margin:6mm 0 3mm }
+  small { color:#526b6f; font-size:9pt }
+  .grid { display:grid; grid-template-columns:14% 38% 24% 12% 12%; text-align:right; align-items:center; padding:0 2mm; border-bottom:1px solid #dbe5e3 }
+  .grid > :first-child { text-align:left }
+  .grid b { font-weight:700 }
+  .grid em { font-style:normal; font-weight:450; color:#466569; margin-left:1mm; font-size:9.3pt }
+  .axis { padding-top:1.7mm; padding-bottom:1.7mm; border:0; background:#edf4f2; font-weight:650; color:#234c4e; font-size:9pt }
+  .plot { position:relative; height:10.2mm;
+    background:linear-gradient(to right,transparent 50%,#f8eac4 50% 83.3333%,transparent 83.3333%),
+      repeating-linear-gradient(to right, #dbe6e2 0 1px, transparent 1px 16.6666667%) }
+  .plot i, .plot u, .plot b { position:absolute; top:50%; display:block; transform:translateY(-50%) }
+  .plot i { background:#cfdbd7; left:0; right:0; height:1px }
+  .plot u { background:#086962; height:2px; text-decoration:none; border-radius:1px }
+  .plot u::before,.plot u::after { content:""; position:absolute; top:-4px; width:1px; height:10px; background:#086962 }
+  .plot u::before { left:-.5px }
+  .plot u::after { right:-.5px }
+  .plot b { width:4px; height:5px; border-radius:40%; background:#082e30; outline:.45px solid white; translate:-50% 0 }
+  .ticks { display:flex; justify-content:space-between; align-items:center; line-height:1; margin:auto 0; font-size:8pt }
+  .ticks span { width:0; display:flex; justify-content:center }
+  .goal { color:#875709 }
+  .footnote { font-size:8.8pt; color:#546b6e; margin-top:2.4mm; line-height:1.55 }
+  .takeaways { margin:0; display:grid; grid-template-columns:28mm auto; border-top:1px solid #cddbd8 }
+  dt,dd { margin:0; padding:2.4mm 0; border-bottom:1px solid #dee8e5 }
+  dt { font-weight:700; color:#185f5a }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:3.6mm }
+  .cards article { background:#eef6f4; padding:3.2mm 4mm; border-top:2px solid #327872; font-size:9.8pt; line-height:1.55 }
+  .cards article + article { background:#fbf6ec; border-top-color:#b78338 }
+  .cards h3 { margin-bottom:1.2mm; font-size:10.6pt }
+  .run { font-size:9pt; margin:2.5mm 0 0; color:#395b60 }
+  .bottom { margin-top:auto; padding-top:4mm }
+  footer { border-top:1.8px solid #175f5b; padding-top:2.5mm; font-size:8.9pt; color:#384f53 }
+  footer > b { color:#155e5b; white-space:nowrap }
+  .meta { font-size:8.6pt; margin-top:1mm; color:#506c70 }
+  @media print {
+    body { background:white; print-color-adjust:exact; -webkit-print-color-adjust:exact }
+    main { margin:0; min-height:296.5mm }
+  }
+  @media screen and (max-width:810px) {
+    main { width:auto; margin:0; padding:4vw; min-height:0 }
+    .grid { padding-left:0; padding-right:0; font-size:clamp(10.5px,2vw,14px) }
+    .grid em { font-size:inherit }
+    .line { flex-wrap:wrap }
+  }
+  @media screen and (max-width:600px) {
+    h1 { font-size:20pt }
+    header { flex-wrap:wrap }
+    .grid { grid-template-columns:22% 38% 19% 21%; padding:2mm 1mm }
+    .plot, .ticks { display:none }
+    .cards { grid-template-columns:1fr }
+    .takeaways { grid-template-columns:1fr }
+    dt { border:none; padding-bottom:0 }
+    footer { flex-wrap:wrap }
+  }
+</style>
+<main>
+  <header>
+    <div>
+      <svg width="30" height="20" viewBox="0 0 30 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 19h26M5 16V4h4v12M13 16V2h4v14M20 16l5-11 3 1.5-5 10"/></svg>
+      수리마　/　F3　·　기둥 터 전투 실험
+    </div>
+    <span class="date">알돌 검토용　　2026. 12. 24.</span>
+  </header>
+  <h1>원본을 유지하고 A로 혼합 전술을 시험하자</h1>
+  <p class="lead">표준 무리에서 A와 B는 지형만으로 64판 모두 이겼다. 마력 효율이 가장 높은 A도 불탄의 <strong>0.818배</strong>에 그쳤다. 세 후보 모두 95% 구간의 상한이 목표 하한인 1.5배에 못 미쳤다.</p>
+  <div class="line">
+    <h2><span class="num">01</span> 표준 무리에서 지형의 마력 효율은 불탄의 몇 배인가?</h2>
+    <small>독립 검증 · 각 64판</small>
+  </div>
+  <figure aria-label="마력 효율 배율과 95% 신뢰구간">
+    <div class="axis grid">
+      <span>설정</span>
+      <span class="ticks"><span>0</span><span>0.5</span><span>1</span><span class="goal">1.5</span><span class="goal">2</span><span class="goal">2.5</span><span>3</span></span>
+      <span>배율 [95% 구간]</span><span>지형 성공</span><span>지형 평균</span>
+    </div>
+    <div class="grid"><b>원본<em>P00</em></b><span class="plot"><i></i><u style="left:13.8636%;width:2.2195%"></u><b style="left:14.9109%"></b></span><span><strong>0.447</strong> [0.416–0.482]</span><span>53 / 64</span><span>48.2초</span></div>
+    <div class="grid"><b>A<em>P08</em></b><span class="plot"><i></i><u style="left:25.5325%;width:3.4276%"></u><b style="left:27.2683%"></b></span><span><strong>0.818</strong> [0.766–0.869]</span><span>64 / 64</span><span>18.9초</span></div>
+    <div class="grid"><b>B<em>P07</em></b><span class="plot"><i></i><u style="left:17.9297%;width:2.2076%"></u><b style="left:19.0336%"></b></span><span><strong>0.571</strong> [0.538–0.604]</span><span>64 / 64</span><span>19.1초</span></div>
+    <div class="grid"><b>C<em>P14</em></b><span class="plot"><i></i><u style="left:21.5702%;width:3.4882%"></u><b style="left:23.2423%"></b></span><span><strong>0.697</strong> [0.647–0.752]</span><span>54 / 64</span><span>44.1초</span></div>
+    <figcaption class="footnote">노란 띠가 목표 1.5~2.5배다. 효율은 유효 피해 합을 소비 마력 합으로 나눈 값이다. 95% 구간은 같은 시드의 전투를 묶어 5,000회 복원추출해 구했다. 평균 시간에는 사망과 시간 초과를 모두 150초로 넣었다.</figcaption>
+  </figure>
+  <div class="line"><h2><span class="num">02</span> 전술을 고를 때 달라지는 점</h2></div>
+  <dl class="takeaways">
+    <dt>지형만 쓸 때</dt><dd>A로 80마력 안에 이긴 판은 지형 56판, 불탄 64판이었다. 평균 시간은 18.9초 대 10.5초, 받은 피해는 36.1 대 17.7이었다. 지형의 마력 효율은 바위의 1.29배였다.</dd>
+    <dt>섞어 쓸 때</dt><dd>표준 무리에서 A의 혼합 효율은 불탄의 0.72배였다. 두 전술을 모두 쓴 62판 중 마력을 아끼면서 시간과 받은 피해도 늘지 않은 판은 <strong>4판</strong>이었다. 밀집 무리에서는 불탄보다 피해를 평균 4.8 덜 받고 마력을 27 더 썼다.</dd>
+    <dt>연쇄 울림</dt><dd>연쇄 울림이 적에게 닿은 건 48쌍 중 한 쌍이었다. 배율을 1.5로 높이자 이 판의 연쇄 피해는 43에서 54로 늘었다. 전멸 성공은 양쪽 모두 46/48판이었다.</dd>
+  </dl>
+  <div class="line"><h2><span class="num">03</span> 직접 비교할 장면</h2><small>같은 배치에서 원본과 A·B·C를 번갈아 플레이</small></div>
+  <div class="cards">
+    <article><h3>표준 무리　·　배치 90004</h3><p>A로 비를 내리고 기둥을 세운 다음 불탄과 밀기를 섞어 본다. 봇은 혼합 63마력·7.2초, 불탄 70마력·11.9초를 썼다. 받은 피해는 양쪽 모두 11이었다.</p></article>
+    <article><h3>밀집 무리　·　배치 90028</h3><p>마지막 한 마리를 쫓을 때 기둥을 다시 쓸 이유가 있는지 본다. A에서 지형만 쓴 봇은 150초에 뿔멧을 남겼다. 혼합은 14.7초, 불탄은 9.8초에 끝냈다.</p></article>
+  </div>
+  <p class="run">surima-f3.html을 열어 장면과 배치 번호를 맞춘다. Q 소나기 → T 돌기둥 → V 등 떠밀기와 1 불탄을 시험한다. Esc 또는 P로 멈춰 같은 배치를 다시 시작할 수 있다. 수치는 기록을 마친 뒤 펼쳐 본다.</p>
+  <div class="bottom">
+    <footer><b>기준 c7d9c60</b><span>탐색 6,400판　+　독립 검증 4,096판　=　본실험 10,496판　·　별도 연쇄 96판</span></footer>
+    <p class="meta">#24의 후속 수정은 실험에서 제외했다. 사람의 체감·실기기 성능은 미검증이다. 채택, 결정 39, F4·F5, 병합과 배포는 보류했다.</p>
+  </div>
+</main>
+</html>

@@ -1,0 +1,202 @@
+{
+  "P00": {
+    "standard6": {
+      "terrain": 53,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.4473255513211694,
+      "vsRock": 0.6752537784491197,
+      "terrainTime": 48.16171875,
+      "mixedTime": 11.609114583333334,
+      "fireTime": 11.0203125,
+      "rockTime": 11.817447916666667
+    },
+    "dense6": {
+      "terrain": 58,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.33357955070842715,
+      "vsRock": 0.5960539866605844,
+      "terrainTime": 45.24166666666667,
+      "mixedTime": 9.794791666666667,
+      "fireTime": 7.987239583333333,
+      "rockTime": 10.319791666666667
+    },
+    "spread6": {
+      "terrain": 45,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.42316397955068896,
+      "vsRock": 0.627516516372434,
+      "terrainTime": 67.23463541666666,
+      "mixedTime": 12.8796875,
+      "fireTime": 11.948958333333334,
+      "rockTime": 12.446875
+    },
+    "horn1": {
+      "terrain": 64,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.4408411451735495,
+      "vsRock": 0.627818596402331,
+      "terrainTime": 12.222916666666666,
+      "mixedTime": 5.05546875,
+      "fireTime": 5.05546875,
+      "rockTime": 4.736458333333333
+    }
+  },
+  "P08": {
+    "standard6": {
+      "terrain": 64,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.8180476491671936,
+      "vsRock": 1.2869491882774615,
+      "terrainTime": 18.906510416666666,
+      "mixedTime": 10.9953125,
+      "fireTime": 10.521354166666667,
+      "rockTime": 11.6828125
+    },
+    "dense6": {
+      "terrain": 63,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.6124345439883949,
+      "vsRock": 1.1163571956191145,
+      "terrainTime": 26.795052083333335,
+      "mixedTime": 9.097395833333334,
+      "fireTime": 7.838802083333333,
+      "rockTime": 10.330729166666666
+    },
+    "spread6": {
+      "terrain": 63,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.734664932975696,
+      "vsRock": 1.0900459125156141,
+      "terrainTime": 25.714583333333334,
+      "mixedTime": 12.3859375,
+      "fireTime": 11.384635416666667,
+      "rockTime": 11.846354166666666
+    },
+    "horn1": {
+      "terrain": 64,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.6323529411764706,
+      "vsRock": 0.9110294117647059,
+      "terrainTime": 10.485416666666667,
+      "mixedTime": 4.985416666666667,
+      "fireTime": 4.985416666666667,
+      "rockTime": 4.736458333333333
+    }
+  },
+  "P07": {
+    "standard6": {
+      "terrain": 64,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.5710080941869021,
+      "vsRock": 0.8983075791022811,
+      "terrainTime": 19.093489583333334,
+      "mixedTime": 10.9953125,
+      "fireTime": 10.521354166666667,
+      "rockTime": 11.6828125
+    },
+    "dense6": {
+      "terrain": 62,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.4358458467865085,
+      "vsRock": 0.7944679999141994,
+      "terrainTime": 29.06171875,
+      "mixedTime": 9.097395833333334,
+      "fireTime": 7.838802083333333,
+      "rockTime": 10.330729166666666
+    },
+    "spread6": {
+      "terrain": 62,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.5360969501100861,
+      "vsRock": 0.7954242307614243,
+      "terrainTime": 26.852083333333333,
+      "mixedTime": 12.3859375,
+      "fireTime": 11.384635416666667,
+      "rockTime": 11.846354166666666
+    },
+    "horn1": {
+      "terrain": 64,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.48314606741573035,
+      "vsRock": 0.696067415730337,
+      "terrainTime": 10.485416666666667,
+      "mixedTime": 4.985416666666667,
+      "fireTime": 4.985416666666667,
+      "rockTime": 4.736458333333333
+    }
+  },
+  "P14": {
+    "standard6": {
+      "terrain": 54,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.6972700442505784,
+      "vsRock": 1.0459050663758676,
+      "terrainTime": 44.0546875,
+      "mixedTime": 11.51015625,
+      "fireTime": 10.94921875,
+      "rockTime": 11.663020833333333
+    },
+    "dense6": {
+      "terrain": 63,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.5151702336723423,
+      "vsRock": 0.9352056975265255,
+      "terrainTime": 34.016927083333336,
+      "mixedTime": 9.69453125,
+      "fireTime": 7.929947916666666,
+      "rockTime": 10.34609375
+    },
+    "spread6": {
+      "terrain": 57,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.6722213266783973,
+      "vsRock": 1.004432794387211,
+      "terrainTime": 41.954427083333336,
+      "mixedTime": 12.703385416666666,
+      "fireTime": 11.75390625,
+      "rockTime": 12.3203125
+    },
+    "horn1": {
+      "terrain": 64,
+      "mixed": 64,
+      "shoot": 64,
+      "rock": 64,
+      "ratio": 0.6037206037206038,
+      "vsRock": 0.8697788697788698,
+      "terrainTime": 11.59921875,
+      "mixedTime": 5.011197916666666,
+      "fireTime": 5.011197916666666,
+      "rockTime": 4.736458333333333
+    }
+  }
+}
