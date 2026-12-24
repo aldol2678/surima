@@ -429,7 +429,7 @@ const FieldView = (() => {
     else if (e.type === 'wake') { HV.rise(); toStart(); fade(ui.dark, 0.6); tell('마을에서 다시 일어났다', 2.6); bell(523, 0.09, 0); bell(784, 0.09, 0.14); }
     else if (e.type === 'home') { if (field.time > 2) { banner('돌아왔다', '마을', 1.5); bell(392, 0.06, 0); bell(587, 0.06, 0.16); } }
     else if (e.type === 'out') { if (field.time > 30) banner('다시 들판으로', PLACE.name, 1.8); bell(440, 0.05, 0); bell(659, 0.05, 0.2); bell(880, 0.04, 0.42); }
-    else if (e.type === 'take') { gain({ [e.cat]: 1 }); Journey.tell('take', e.cat); const n = 1 + (clock - (set.took || 0) < 0.6 ? set.run = (set.run || 0) + 1 : set.run = 0); set.took = clock; tone(880 * Math.pow(1.122, Math.min(9, n)), 1400 * Math.pow(1.122, Math.min(9, n)), 0.09, 0.11, { type: 'triangle' }); puff(P.x + Math.sin(player.yaw) * -0.8, P.y - 0.4, P.z + Math.cos(player.yaw) * -0.8, 0.5, GOODS[e.cat], 0.5, 0.2); set.lootGlow = 1; }
+    else if (e.type === 'take') { gain({ [e.cat]: 1 }); Journey.tell('take', e.cat); const n = 1 + (clock - (set.took || 0) < 0.6 ? set.run = (set.run || 0) + 1 : set.run = 0); set.took = clock; tone(880 * Math.pow(1.122, Math.min(9, n)), 1400 * Math.pow(1.122, Math.min(9, n)), 0.09, 0.11, { type: 'triangle' }); puff(P.x + Math.sin(player.yaw) * -0.8, P.y - 0.4, P.z + Math.cos(player.yaw) * -0.8, 0.5, GOODS[e.cat], 0.5, 0.2); set.lootGlow = 1; set.lootSee = SEE; }
     else if (e.type === 'dodge') { dodgeFx(e); Journey.tell('dodge'); }
   }
   /* 블링크: 떠난 자리에 빛 조각이 남아 가는 쪽으로 빨려 가고, 닿은 자리에서 고리가 퍼진다. 짧은 회피는 먼지만 인다 */
@@ -606,16 +606,14 @@ const FieldView = (() => {
   const canWild = () => view.on && playing && !!rain && field.phase === 'play' && !cleave.on && !shop.open;
   // 쓸 수 없는 까닭. 쓸 수 있으면 ''
   type Wild = Spell | 'bolt' | 'thunder'; const isBolt = (s: Wild): s is 'bolt' | 'thunder' => s === 'bolt' || s === 'thunder', busy = () => !!rain.casting || !!bolt.casting; // 들판 마법은 한 번에 하나만 외운다
-  // 작은 폰 화면에는 낙뢰 단추를 놓을 자리가 없다. 번개 화살 단추를 누른 채 끌면 낙뢰가 되고, 끈 만큼 자리가 옮겨 간다
-  const oneBolt = () => IS_TOUCH && !!HUD.L && HUD.L.wild.length < 5, real = (spell: Wild, k?: Look): Wild => spell === 'bolt' && k && (k as any).drag && oneBolt() ? 'thunder' : spell;
-  function wildWhy(spell: Wild, k?: Look) { spell = real(spell, k); if (busy()) return 'busy'; const w = isBolt(spell) ? bolt.why(spell, mana) : rain.why(spell, mana, k); if (w) return w; if (field.inVillage) return 'town'; if (spell === 'stone' && k) { const s = rain.spot(spell, k); if (!roomAt(s.x, s.z)) return 'room'; } return ''; }
+  function wildWhy(spell: Wild, k?: Look) { if (busy()) return 'busy'; const w = isBolt(spell) ? bolt.why(spell, mana) : rain.why(spell, mana, k); if (w) return w; if (field.inVillage) return 'town'; if (spell === 'stone' && k) { const s = rain.spot(spell, k); if (!roomAt(s.x, s.z)) return 'room'; } return ''; }
   function wildCast(spell: Wild, k: Look) {
-    spell = real(spell, k); const why = wildWhy(spell, k); if (why) { say(({ busy: '아직 외우는 중이다', rest: '아직 다시 쓸 수 없다', mana: '마력이 모자란다', room: '여기에는 돌기둥을 세울 수 없다', town: '마을에서는 쓰지 않는다' } as Record<string, string>)[why], 1.2); buzz(8); return false; }
+    const why = wildWhy(spell, k); if (why) { say(({ busy: '아직 외우는 중이다', rest: '아직 다시 쓸 수 없다', mana: '마력이 모자란다', room: '여기에는 돌기둥을 세울 수 없다', town: '마을에서는 쓰지 않는다' } as Record<string, string>)[why], 1.2); buzz(8); return false; }
     if (isBolt(spell)) { mana -= bolt.cast(spell, k); field.calm = Math.min(field.calm, 1.2); const d = aimDir(); HV.fire({ ...heroAt(), yaw: spell === 'bolt' ? Math.atan2(d.x, d.z) : Math.atan2(k.ux, k.uz), pitch: spell === 'bolt' ? Math.asin(clamp(d.y, -1, 1)) : 1 }); wandFlash = 1; return true; }
     mana -= rain.cast(spell, k); field.calm = Math.min(field.calm, 1.2); HV.fire({ ...heroAt(), yaw: Math.atan2(k.ux, k.uz), pitch: spell === 'rain' ? 1 : spell === 'stone' ? -0.5 : 0 }); wandFlash = 0.7; return true;
   }
   // 번개를 겨누는 중이면 맞을 적과 옮아갈 차례를 보인다
-  const boltShown = () => { const a = view.wild.shown() as any; if (!a || !isBolt(a.spell)) return null; const spell = real(a.spell, a.look); if (oneBolt()) once('drag', '번개 화살 단추를 누른 채 끌면 낙뢰를 떨어뜨릴 자리를 고른다', 0); return { spell, ok: a.ok, aim: spell === 'bolt' ? boltAim() : undefined, look: a.look }; };
+  const boltShown = () => { const a = view.wild.shown() as any; if (!a || !isBolt(a.spell)) return null; return { spell: a.spell, ok: a.ok, aim: a.spell === 'bolt' ? boltAim() : undefined, look: a.look }; };
   const told: Record<string, boolean> = {}, hints: { text: string; t: number }[] = [], once = (id: string, text: string, wait = 0.7) => { if (told[id]) return; told[id] = true; hints.push({ text, t: Math.max(wait, ...hints.map(h => h.t + 3.2)) }); }; // 처음 한 번만 알려 준다. 번개가 다 옮아간 뒤에 뜨고, 적이 소리를 들었다는 말에 덮이지 않는다
   function onBolt(e) {
     set.bolt.event(e); if (e.type === 'bolt' || e.type === 'strike') field.noiseAt(e.x, e.z, 'crash');
@@ -641,19 +639,25 @@ const FieldView = (() => {
     HV.gem(pal[(curPlan() || { prop: 'fire' }).prop][1], 0.55 + 0.9 * K.gather + 0.5 * wandFlash); if (!shop.open) { const b = HV.state.base, h = Math.max(0, HV.root.y - b); put(0, HV.root.x, b + 0.04, HV.root.z, 0.55 + h * 0.1, [0, 0, 0], 0.5 / (1 + h * 1.4)); }
   };
   function visible(x, z, r) { const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz); if (d > 215) return false; return d < r + 6 || -(dx * Math.sin(camera.rotation.y) + dz * Math.cos(camera.rotation.y)) > -r - d * 0.05; }
-  function where() { const p = player.pos; if (field.inVillage) return '마을'; for (const m of Object.values(F.MARKS)) if (Math.hypot(p.x - m.x, p.z - m.z) < 26) return m.name; return PLACE.name; }
+  const SEE = 2.6; // 폰에서 지역 이름은 들어설 때, 재료는 주웠을 때 이만큼(초)만 보인다. PC는 자리가 넉넉해 늘 보인다
+  function where() { const p = player.pos; if (field.inVillage) return '마을'; for (const m of Object.values(F.MARKS)) if (Math.hypot(p.x - m.x, p.z - m.z) < (m.name === set.place ? 30 : 26)) return m.name; return PLACE.name; } // 경계에서 서성여도 이름이 거듭 뜨지 않게 나갈 때는 조금 더 멀리서 바뀐다
   // 손과 조준점 사이가 막혀 있으면, 실제로 닿을 자리에 작은 × 를 띄운다 (카메라는 비켜서 보고 있어 가운데 점만으로는 모른다)
-  const _sp = new THREE.Vector3(); let stopN = 0;
+  const _sp = new THREE.Vector3(), _hb = new THREE.Vector3(); let stopN = 0;
+  // 막힌 곳이 가까우면 그 자리가 화면에서 주인공의 몸 위다. 쏘는 길(손 → 조준점)을 따라 몸 밖으로 나올 때까지 옮긴다. 좌표는 화면 가운데에서 잰 px
+  const HAT = 2.1; // 모자 끝의 높이(m). 이보다 높게 잡으면 표시가 조준점에 닿는다
+  function heroBox() { const b = HV.root, put = (h) => { _hb.set(b.x, b.y + h, b.z).project(camera); return [_hb.x * 0.5 * innerWidth, -_hb.y * 0.5 * innerHeight]; }, [x0, low] = put(0), [x1, top] = put(HAT), half = Math.abs(low - top) * 0.27, x = (x0 + x1) / 2; return { l: x - half - 12, r: x + half + 12, t: top - 11, b: low + 12 }; }
+  function clearOf(x, y) { const b = heroBox(), over = (u, v) => u > b.l && u < b.r && v > b.t && v < b.b; if (!over(x, y)) return [x, y]; for (let i = 1; i <= 32; i++) { const k = 1 - i / 32; if (!over(x * k, y * k)) return [x * k, y * k]; } return [b.r < -b.l ? b.r : b.l, y]; }
   function stopMark() {
     if (stopN++ % 4) return; const p = curPlan(), P = player.pos, el = ui.stop; let on = false;
     if (playing && p && !cleaveMode() && !cleave.on && (p.form === 'bolt' || p.form === 'blade') && field.phase === 'play') { const a = aimAt(), cy = heroY() + H.PIVOT, far = Math.hypot(a.x - P.x, a.y - cy, a.z - P.z), w = far > 1.5 ? wallOn(P.x, cy, P.z, a.x, a.y, a.z, 0.1) : -1;
-      if (w >= 0 && (1 - w) * far > 0.9) { _sp.set(mix(P.x, a.x, w), mix(cy, a.y, w), mix(P.z, a.z, w)).project(camera); on = _sp.z < 1; if (on) el.style.transform = 'translate(' + (_sp.x * 0.5 * innerWidth).toFixed(1) + 'px,' + (-_sp.y * 0.5 * innerHeight).toFixed(1) + 'px)'; } }
+      if (w >= 0 && (1 - w) * far > 0.9) { _sp.set(mix(P.x, a.x, w), mix(cy, a.y, w), mix(P.z, a.z, w)).project(camera); on = _sp.z < 1; if (on) { const [x, y] = clearOf(_sp.x * 0.5 * innerWidth, -_sp.y * 0.5 * innerHeight); el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; } } }
     if (on !== el.on) { el.on = on; el.classList.toggle('on', on); }
   }
   function hud(dt) {
     const p = curPlan(), max = WorkshopRules.MANA.max, hp = field.hp; width(ui.hpBar, hp); width(ui.hpLag, hp); setText(ui.hpText, Math.ceil(hp) + ' / ' + F.HERO.hp); ui.hp.classList.toggle('low', hp <= 30); width(ui.mpBar, mana / max * 100); setText(ui.mpText, Math.floor(mana) + ' / ' + max); ui.mp.classList.toggle('low', !!p && mana < p.mana);
-    set.manaGlow = Math.max(0, (set.manaGlow || 0) - dt * 1.6); ui.mp.classList.toggle('gain', set.manaGlow > 0); setText(ui.room, where()); for (const c in ui.goods) setText(ui.goods[c], String(shopSave().mats[c])); set.lootGlow = Math.max(0, (set.lootGlow || 0) - dt * 2); ui.goodsBox.classList.toggle('gain', set.lootGlow > 0);
+    set.manaGlow = Math.max(0, (set.manaGlow || 0) - dt * 1.6); ui.mp.classList.toggle('gain', set.manaGlow > 0); { const at = where(); if (at !== set.place) { set.place = at; set.placeSee = SEE; } } setText(ui.room, set.place); if (playing) { set.placeSee = Math.max(0, set.placeSee - dt); set.lootSee = Math.max(0, (set.lootSee || 0) - dt); } ui.room.classList.toggle('see', set.placeSee > 0); ui.goodsBox.classList.toggle('see', set.lootSee > 0); for (const c in ui.goods) setText(ui.goods[c], String(shopSave().mats[c])); set.lootGlow = Math.max(0, (set.lootGlow || 0) - dt * 2); ui.goodsBox.classList.toggle('gain', set.lootGlow > 0);
     for (const [id, m] of Object.entries(F.MARKS)) if (!found.has(id) && Math.hypot(player.pos.x - m.x, player.pos.z - m.z) < 24 && titleT <= 0 && field.phase === 'play' && playing) { found.add(id); if (id === 'ring') continue; banner('찾아냈다', m.name, 2); bell(523, 0.07, 0); bell(784, 0.07, 0.15); bell(1046, 0.06, 0.32); }
+    if (IS_TOUCH && cleaveMode() && playing) once('cut', '가르기 단추를 누른 채 끌면 둘러보고, 한 번 더 누르면 그만둔다', 0.2);
     ui.key.classList.toggle('off', field.time > 14); K.stepSay(dt); if (praise > 0 && (praise -= dt) <= 0 && held) { speak(held[0], held[1]); held = null; } hurtT = Math.max(0, hurtT - dt * 2.2); fade(ui.slow, ctl.slow && field.slow > 0 ? Math.min(1, field.slow / 0.1) : 0); fade(ui.hurt, Math.min(1, hurtT + (hp <= 30 && field.phase === 'play' ? 0.24 + 0.1 * Math.sin(clock * 5) : 0)));
     const near = playing && Math.hypot(player.pos.x - F.STALL.x, player.pos.z - F.STALL.z) < F.STALL.r; if (near !== set.near) { set.near = near; ui.act.classList.toggle('on', near); }
     const a = playing ? aimedFoe() : null; crossEl.classList.toggle('foe', !!a); stopMark(); lockMark(); HUD.update(dt, F); mapFrame(dt); Journey.frame(dt); if (cross > 0 && (cross -= dt) <= 0) ui.crossMark.className = ''; plates(a);
@@ -742,7 +746,7 @@ const FieldView = (() => {
     view.on = true; setRule('field'); document.body.classList.add('den', 'field'); awake = 'village'; rain = makeRain(); bolt = makeBolt(); makeRaised(); loadPieces(); physEngine.setWalls([]);
     for (const s of F.SPOTS) { layCell(s.id, cells[s.id].k); cells[s.id].all = cells[s.id].list.slice(); } for (const id in cells) { cells[id].stamp = (cells[id].stamp || 0) + 1; for (const p of cells[id].all) { p.shown = undefined; p.last = null; p.tint = undefined; p.worn = 0; } }
     for (const id of [...views.keys()]) dropFoe(id); clearFoes(); run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); field = F.createField(); field.io = IO; field.fill(run); run.events.length = 0; runEnd = 0; hideResult();
-    casts = []; found = new Set<string>(); hurtT = titleT = eyeY = cross = praise = 0; held = null; clock = 0; lastTick = 0; mana = WorkshopRules.MANA.max; towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); wasAt = null; HV.rise(); K.updateCap(); K.resetFov(); set.near = false; ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(Boolean))); Journey.enter(); set.keyHint = ui.key.innerHTML; ui.key.innerHTML = keyLine(); HUD.enter(); breaks = []; breakT = 0; set.toldSee = set.toldScout = set.toldMiss = false; aimReset();
+    casts = []; found = new Set<string>(); hurtT = titleT = eyeY = cross = praise = 0; held = null; clock = 0; lastTick = 0; mana = WorkshopRules.MANA.max; towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); wasAt = null; HV.rise(); K.updateCap(); K.resetFov(); set.near = false; ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(Boolean))); Journey.enter(); set.keyHint = ui.key.innerHTML; ui.key.innerHTML = keyLine(); HUD.enter(); breaks = []; breakT = 0; set.place = ''; set.placeSee = set.lootSee = 0; set.toldSee = set.toldScout = set.toldMiss = false; aimReset();
     ambience(true); banner(PLACE.small, PLACE.name, 3); fade(ui.dark, 1); if (!Journey.guiding()) tell('문을 나서면 들판이다. 멀리 보이는 곳부터 골라 가 보자', 5); view.camera(0); drawPieces(true); try { renderer.compile(scene, camera); } catch (e) {} preStartDirty = true; return true;
   }
   // leaveInvasion이 부른다: 마을을 되돌리고 본체의 장면을 다시 놓는다

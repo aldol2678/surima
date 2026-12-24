@@ -48,8 +48,10 @@ test('처음으로: 고른 쪽만, 또는 모두', () => {
 });
 test('단추 자리: 이상한 값은 버리고, 화면에 맞지 않는 자리는 처음 자리로 돌아가며, 크기를 바꿔도 겹치지 않는다', () => {
   assert.deepEqual(R.cleanSeats({ port: { jump: [1.4, -2.6], joy: [NaN, 0], cast: [9999, 0], x: [1, 1], blink: '1' }, land: 3 }), { port: { jump: [1, -3] }, land: {} });
+  // 단추 배치가 바뀌기 전(plan 없음)에 저장한 자리: 처음 자리가 그대로인 조이스틱만 이어받는다
+  { const st = box(); st.setItem(R.KEY.touch, JSON.stringify({ v: 1, set: {}, keys: {}, seats: { port: { cast: [-20, 0], blink: [5, 5], slots: [-9, 0], joy: [6, -4] }, land: {} } })); const a = R.open(st, true); assert.deepEqual(a.seats.port, { joy: [6, -4] }); a.seats.port.blink = [3, 3]; R.keep(a, st); assert.deepEqual(R.open(st, true).seats.port, { joy: [6, -4], blink: [3, 3] }); }
   for (const [w, h] of [[320, 568], [390, 844], [412, 915], [844, 390], [915, 412], [568, 320]]) for (const safe of [{ t: 0, r: 0, b: 0, l: 0 }, w > h ? { t: 0, l: w < 600 ? 24 : 59, r: w < 600 ? 24 : 59, b: 21 } : { t: 59, l: 0, r: 0, b: 34 }]) for (const left of [false, true]) {
-    for (const size of [0.92, 1, 1.15]) { const L = U.layout(w, h, safe, { left, size } as any); assert.deepEqual(U.clash(L, safe), [], [w, h, left, size].join()); for (const d of [L.cast, L.blink, L.jump, ...L.slots]) assert.ok(d.d >= 44, [w, h, size, d.d].join()); }
+    for (const size of [0.92, 1, 1.15]) { const L = U.layout(w, h, safe, { left, size } as any); assert.deepEqual(U.clash(L, safe), [], [w, h, left, size].join()); for (const d of [L.blink, L.jump, L.land, ...L.slots, ...L.wild]) assert.ok(d.d >= 44, [w, h, size, d.d].join()); }
     const base = U.layout(w, h, safe, { left } as any), far = U.layout(w, h, safe, { left, seats: { jump: [-3000, 0] } } as any); assert.deepEqual([far.jump.x, far.jump.y], [base.jump.x, base.jump.y]);
   }
 });

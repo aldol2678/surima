@@ -3,12 +3,12 @@
 type Disc = { x: number; y: number; d: number };
 type Box = { x: number; y: number; w: number; h: number };
 export type Layout = {
-  w: number; h: number; left: boolean; wide: boolean; tiny: boolean; cast: Disc; blink: Disc; jump: Disc; slots: Disc[]; wild: Disc[]; joy: Disc; zone: Box; map: Box; boss: Box; under: number;
-  top: { stat: Box; goods: Box; pause: Box; name: Box; tight: boolean }; act: { x: number; y: number; at: string }; tag: { x: number; y: number; up: number; at: string }; say: { x: number; y: number; w: number };
+  w: number; h: number; left: boolean; wide: boolean; tiny: boolean; blink: Disc; jump: Disc; slots: Disc[]; land: Disc; wild: Disc[]; joy: Disc; zone: Box; map: Box; boss: Box; under: number;
+  top: { stat: Box; goods: Box; menu: Box; name: Box; tight: boolean }; act: { x: number; y: number; at: string }; tag: { x: number; y: number; up: number; at: string }; say: { x: number; y: number; w: number };
 };
 const HudRules = (() => {
   const DOT = 1.5, PAD = 5; // 도트 하나의 크기(px), 단추 둘레에 남기는 도트 수 (그림자와 고른 테의 빛)
-  const SIZE = { cast: 76, blink: 56, jump: 52, slot: 48, pause: 44, row: 44 };
+  const SIZE = { row: 44, least: 44 }; // 윗줄의 높이, 단추의 가장 작은 지름(px)
   /* ---------------- 테두리 모양. 단추의 반지름을 1로 본 자리(x 오른쪽, y 아래)가 안쪽인가 ---------------- */
   const SHAPE = {
     bolt: (x, y) => x * x + y * y <= 0.93, // 탄: 원
@@ -30,6 +30,7 @@ const HudRules = (() => {
   const DIGIT = { 1: ['.#.', '##.', '.#.', '.#.', '###'], 2: ['##.', '..#', '.#.', '#..', '###'], 3: ['##.', '..#', '.#.', '..#', '##.'], 4: ['#.#', '#.#', '###', '..#', '..#'] };
   /* 손으로 찍은 그림. 글자마다 색이 다르다 (HUD.INK 참고) */
   const ART = {
+    ground: ['....www......', '..wwwwwww....', '.wwwwwwwww...', '..b..b..b....', '..b..b..b....', '........sss..', '.......sSsss.', '.......sSsss.', '..kk...sSsss.', '.kkkk..sssss.', 'kkkkkkkkkkkkk'],
     blink: ['..............', 'd...m....w....', 'dd..mm...ww...', '.dd..mm...ww..', '..dd..mm...ww.', '...dd..mm...ww', '..dd..mm...ww.', '.dd..mm...ww..', 'dd..mm...ww...', 'd...m....w....', '..............'],
     rain: ['...wwww......', '..wwwwwwww...', '.wwwwwwwwwww.', 'wwwwwwwwwwwww', '.wwwwwwwwwww.', '.............', '..b...b...b..', '..b...b...b..', '.....b...b...', '.b...b...b...', '.b...........'],
     stone: ['...sss...', '..sssss..', '..sSsss..', '..sSsss..', '..sssss..', '...sss...', '..sSsss..', '..sSsss..', '..sssss..', '.kksssskk', 'kkkkkkkkk'],
@@ -39,7 +40,6 @@ const HudRules = (() => {
     step: ['......g....', '......gg...', '......ggg..', 'gggggggggg.', 'ggggggggggg', 'gggggggggg.', '......ggg..', '......gg...', '......g....'],
     jump: ['.....w.....', '....www....', '...wwwww...', '..wwwwwww..', '.wwwwwwwww.', '....www....', '....www....', '....www....', '...........', '..mm...mm..', '.dd.....dd.'],
     eye: ['.....wwwwwww.....', '...ww.......ww...', '.ww....mmm....ww.', 'w.....mdddm.....w', 'w.....mdwdm.....w', '.ww....mmm....ww.', '...ww.......ww...', '.....wwwwwww.....'],
-    pause: ['ww..ww', 'ww..ww', 'ww..ww', 'ww..ww', 'ww..ww', 'ww..ww', 'ww..ww', 'ww..ww'],
     heart: ['.rr.rr.', 'rprrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
     drop: ['...b...', '..bbb..', '..bbb..', '.bcbbb.', '.bbbbb.', '..bbb..'],
   };
@@ -71,34 +71,39 @@ const HudRules = (() => {
   const turn = (i, j, W) => { const a = Math.atan2(i + 0.5 - W / 2, W / 2 - j - 0.5) / (Math.PI * 2); return a < 0 ? a + 1 : a; };
 
   /* ---------------- 자리 ---------------- */
-  // 시전 단추 둘레의 자리: [도, 반지름]. 각은 오른쪽이 0, 위가 90
-  const polar = (c, deg, r) => ({ x: Math.round(c.x + Math.cos(deg * Math.PI / 180) * r), y: Math.round(c.y - Math.sin(deg * Math.PI / 180) * r) });
-  const ARC = [184.5, 160, 134.5, 110, 86], OUTER = [[[141.1, 53], [122.3, 47.5], [102.5, 55], [143, -57], [84, 58]], [[184.4, 58], [167.7, 60.8], [123.3, 48], [143, -57], [84, 58]], [[154.4, 96], [146.7, 46], [98, 74], [143, -56]], [[182.3, 113.2], [123.3, 48.2], [177, 57.3], [143, -56]]]; // 마법 1~4, 가르기 · 그 바깥에 비, 돌기둥, 떠밀기, 번개 화살(시전 단추 곁), 낙뢰. 작은 화면 둘은 낙뢰를 놓을 자리가 없어 번개 화살 단추를 끌어서 쓴다. 차례로 세로, 가로, 폭 320 세로, 높이 320 가로의 [도, 마법 칸에서 바깥으로 나간 거리]
+  /* 알돌이 고른 B안: 1080×2139 화면(CSS로 411×815)에 그린 시안의 단추 중심과 지름(px)을 그대로 적었다. 엄지가 닿는 오른쪽 아래 모서리에서 잰다.
+     마법 칸은 1 불, 2 물, 3 바람, 4 바위로 시작한다. 번개 둘과 지형 셋이 펼쳐지는 자리는 시안에 없어 그 틈에 맞췄다 (까닭은 docs/BLINK_HUD.md) */
+  type Spot = [number, number, number];
+  const MOCK = { w: 1080, h: 2139, dpr: 2.625 }, SPOT: { slots: Spot[]; blink: Spot; jump: Spot; land: Spot; bolt: Spot; thunder: Spot; port: Spot[]; wide: Spot[] } = {
+    slots: [[622, 2020, 150], [658, 1850, 150], [950, 1672, 150], [776, 1718, 150], [628, 1610, 130]], blink: [958, 2006, 166], jump: [803, 1955, 128], land: [515, 1752, 122], bolt: [908, 1838, 132], thunder: [788, 1544, 126],
+    port: [[515, 1496, 122], [383, 1575, 122], [262, 1670, 122]], wide: [[437, 1887, 122], [418, 2039, 122], [277, 1966, 122]], // 펼친 비, 돌기둥, 떠밀기. 세로는 조이스틱 위로, 가로는 조이스틱과 사이가 넓은 왼쪽 아래로
+  };
   // size: 단추를 키우는 만큼(1이 기본), seats: 설정에서 옮긴 만큼 [오른쪽, 아래]. 오른손 배치로 적혀 있고, 왼손잡이면 함께 뒤집힌다
   type Seat = [number, number];
   function layout(w: number, h: number, safe?: { t?: number; r?: number; b?: number; l?: number }, o?: { left?: boolean; size?: number; seats?: Record<string, Seat>; raw?: boolean }): Layout {
-    const S = { t: 0, r: 0, b: 0, l: 0, ...(safe || {}) }, left = !!(o && o.left), wide = w > h, tiny = w <= 339 || h <= 340, gap = tiny ? 9 : 11, sl = left ? S.r : S.l, sr = left ? S.l : S.r;
-    const lift = wide ? 12 : tiny ? 10 : h < 760 ? 14 : 20, side = wide ? 14 : 12, arc = tiny ? 136 : 140, moved = o && o.seats && Object.keys(o.seats).length ? o.seats : null;
-    // 커진 단추가 조이스틱이나 윗줄에 닿지 않을 만큼만 키운다. 아주 작은 화면은 자리가 빠듯해 줄이지도 않는다
-    const k = Math.max(tiny ? 1 : 0.92, Math.min(o && o.size || 1, Math.max(1, Math.min((w - sr - sl - side - 114) / (arc + 62), (h - S.b - S.t - lift - (wide ? 100 : 250)) / (arc + 112))))), big = (d) => Math.round(d * k), Z = { cast: big(SIZE.cast), blink: big(SIZE.blink), jump: big(SIZE.jump), slot: big(SIZE.slot) };
-    const C = { x: w - sr - side - Z.cast / 2, y: h - S.b - lift - Z.cast / 2 }, R = arc * k, out = OUTER[(wide ? 1 : 0) + (tiny ? 2 : 0)], disc = (p, d) => ({ x: p.x, y: p.y, d });
-    const L = { w, h, left, wide, tiny, cast: disc(C, Z.cast), blink: disc(polar(C, 190, Z.cast / 2 + Z.blink / 2 + gap), Z.blink), jump: disc(polar(C, 90, Z.cast / 2 + Z.jump / 2 + gap), Z.jump), slots: ARC.map(a => disc(polar(C, a, R), Z.slot)), wild: out.map(([a, far]) => disc(polar(C, a, R + far * k), Z.slot)) } as Layout;
-    let arcLeft = (wide ? L.wild : L.slots)[0].x - Z.slot / 2, arcTop = Math.min(L.wild[2].y, L.slots[4].y) - Z.slot / 2; const want = wide ? (h <= 340 ? 96 : 108) : 120, room = arcLeft - 10 - sl, m = Math.max(4, Math.min(14, room - 96)), joy = Math.max(96, Math.min(want, room - m));
-    L.joy = disc({ x: sl + m + joy / 2, y: h - S.b - (wide ? tiny ? S.b ? 4 : 10 : 16 : lift + 8) - joy / 2 }, joy);
-    if (moved) { for (const [id, d] of [['cast', L.cast], ['blink', L.blink], ['jump', L.jump], ['joy', L.joy], ...L.slots.map(q => ['slots', q]), ...L.wild.map(q => ['slots', q])] as [string, Disc][]) if (moved[id]) { d.x += moved[id][0]; d.y += moved[id][1]; } const own = [L.cast, L.blink, L.jump, ...L.slots, ...L.wild]; arcLeft = Math.min(...own.map(d => d.x - d.d / 2)); arcTop = Math.min(...own.map(d => d.y - d.d / 2)); }
+    const S = { t: 0, r: 0, b: 0, l: 0, ...(safe || {}) }, left = !!(o && o.left), wide = w > h, tiny = w <= 339 || h <= 340, sl = left ? S.r : S.l, sr = left ? S.l : S.r;
+    const lift = wide ? 12 : tiny ? 0 : h < 760 ? 14 : 20, moved = o && o.seats && Object.keys(o.seats).length ? o.seats : null, short = MOCK.w / MOCK.dpr;
+    // 시안의 폭에 견준 비율. 작은 화면은 0.9까지만 줄이고(단추 44px), 키울 때는 조이스틱과 윗줄과 조준점에 닿지 않을 만큼만
+    const k = Math.max(0.9, Math.min(Math.max(0.9, Math.min(1.08, Math.min(w, h) / short)) * (o && o.size || 1), wide ? Math.min((h - S.b - S.t - 64) / 251, (w / 2 - sr - 44) / 239) : Math.min((w - sl - sr - 114) / 203, (w - sl - sr - 8) / 335, (h - S.b - S.t - 250) / 251)));
+    const sag = tiny && !wide ? Math.min(8, S.b * 0.3) : 0, slip = tiny && wide ? Math.min(10, sr * 0.4) : 0; // 아주 작은 화면에서는 시안의 바깥 여백(아래 19, 옆 15px)을 안전영역과 겹쳐 써서 조준점을 비운다
+    const disc = ([x, y, d]: Spot): Disc => ({ x: Math.round(w - sr + slip - (MOCK.w - x) / MOCK.dpr * k), y: Math.round(h - S.b + sag - (MOCK.h - y) / MOCK.dpr * k), d: Math.max(SIZE.least, Math.round(d / MOCK.dpr * k)) });
+    const L = { w, h, left, wide, tiny, blink: disc(SPOT.blink), jump: disc(SPOT.jump), slots: SPOT.slots.map(disc), land: disc(SPOT.land), wild: [...(wide ? SPOT.wide : SPOT.port), SPOT.bolt, SPOT.thunder].map(disc) } as Layout; // wild: 비, 돌기둥, 떠밀기(지형 묶음을 펼쳤을 때만 보인다), 번개 화살, 낙뢰
+    const edge = (d: Disc) => d.x - d.d / 2, still = () => [L.blink, L.jump, L.land, ...L.slots, L.wild[3], L.wild[4]], want = tiny ? 96 : wide ? 108 : 120, room = (wide ? edge(L.wild[2]) : edge(L.slots[0])) - 10 - sl, m = Math.max(4, Math.min(14, room - 96)); let arcLeft = Math.min(...still().map(edge)), arcTop = Math.min(...still().map(d => d.y - d.d / 2)), joy = Math.max(96, Math.min(want, room - m));
+    const stick = () => ({ x: sl + m + joy / 2, y: h - S.b - (wide ? tiny ? S.b ? 4 : 10 : 16 : Math.max(2, lift + 8 - sag)) - joy / 2, d: joy }); L.joy = stick(); while (joy > 96 && [L.land, ...L.wild.slice(0, 3)].some(d => Math.hypot(d.x - L.joy.x, d.y - L.joy.y) < (d.d + joy) / 2 + 8)) { joy = Math.max(96, joy - 2); L.joy = stick(); } // 지형 묶음을 펼쳐도 조이스틱을 덮지 않는다
+    if (moved) { for (const [id, d] of [['blink', L.blink], ['jump', L.jump], ['joy', L.joy], ...[...L.slots, L.land, ...L.wild].map(q => ['slots', q])] as [string, Disc][]) if (moved[id]) { d.x += moved[id][0]; d.y += moved[id][1]; } arcLeft = Math.min(...still().map(edge)); arcTop = Math.min(...still().map(d => d.y - d.d / 2)); }
     /* 윗줄: 한 줄 44px. 왼쪽 위 그 아래가 미니맵 자리다 (minimap-view.ts) */
-    const top = S.t + 8, H = SIZE.row, pause = { x: w - S.r - 8 - SIZE.pause, y: top, w: SIZE.pause, h: H }, tight = !wide || w < 640, goods = { w: tight ? 76 : 172, h: H, y: top } as Box; goods.x = pause.x - 6 - goods.w; const stat = { x: S.l + 8, y: top, w: wide ? Math.min(210, w * 0.28 | 0) : w <= 339 ? 112 : w <= 375 ? 126 : 146, h: H };
-    const gapL = stat.x + stat.w + 6, gapR = goods.x - 6, nameW = Math.min(wide ? 132 : 116, gapR - gapL); L.top = { stat, goods, pause, tight, name: { x: gapR - nameW, y: top, w: nameW, h: H } };
+    const top = S.t + 8, H = SIZE.row, menu = { x: w - S.r - 8 - H, y: top, w: H, h: H }, tight = !wide || w < 640, goods = { w: tight ? 76 : 172, h: H, y: top } as Box; goods.x = menu.x - 6 - goods.w; const stat = { x: S.l + 8, y: top, w: wide ? Math.min(210, w * 0.28 | 0) : w <= 339 ? 112 : w <= 375 ? 126 : 146, h: H };
+    const gapL = stat.x + stat.w + 6, gapR = goods.x - 6, nameW = Math.min(wide ? 132 : 116, gapR - gapL); L.top = { stat, goods, menu, tight, name: { x: gapR - nameW, y: top, w: nameW, h: H } };
     const map = wide && !tiny ? 104 : 88, under = top + H + 8; L.map = { x: S.l + 8, y: under, w: map, h: map };
     /* 엄지가 닿은 곳이 조이스틱의 가운데가 되는 자리 */
-    const zoneTop = Math.round(Math.max(wide ? under + map + 8 : h * 0.6, h * 0.5)); L.zone = { x: 0, y: zoneTop, w: Math.round(Math.min(arcLeft - gap, wide ? w * 0.42 : w)), h: h - zoneTop }; if (!wide) { const edge = Math.round(L.wild[0].x - Z.slot / 2 - 5), under2 = L.wild[0].y + Z.slot / 2 + 5; if (edge < L.zone.w) { if (edge >= L.joy.x + joy / 2 + 6) L.zone.w = edge; else if (under2 > zoneTop) { L.zone.y = under2; L.zone.h = h - under2; } } } if (moved && (moved.joy || L.zone.w < L.joy.x + joy / 2)) L.zone = { x: L.joy.x - joy / 2 - 8, y: L.joy.y - joy / 2 - 8, w: joy + 16, h: joy + 16 };
+    const zoneTop = Math.round(Math.max(wide ? under + map + 8 : h * 0.6, h * 0.5)); L.zone = { x: 0, y: zoneTop, w: Math.round(Math.min(arcLeft - 8, wide ? w * 0.42 : w)), h: h - zoneTop }; if (!wide && L.zone.w < L.joy.x + joy / 2 + 6) { const low = Math.round(L.land.y + L.land.d / 2 + 5); L.zone.w = Math.round(Math.min(edge(L.slots[0]), edge(L.slots[1])) - 8); if (low > zoneTop) { L.zone.y = low; L.zone.h = h - low; } } // 폭이 좁으면 지형 묶음의 아래쪽만 if (moved && (moved.joy || L.zone.w < L.joy.x + joy / 2)) L.zone = { x: L.joy.x - joy / 2 - 8, y: L.joy.y - joy / 2 - 8, w: joy + 16, h: joy + 16 };
     /* 공방 열기와 마법 이름 */
-    const mid = Math.round((L.joy.x + joy / 2 + arcLeft) / 2);
-    L.act = wide && tiny ? { x: sl + 8, y: under + map + 4, at: 'start' } : wide ? { x: mid, y: h - S.b - 12 - 44, at: 'mid' } : L.wild[0].y - Z.slot / 2 < h / 2 + 98 ? { x: sl + 8, y: Math.max(Math.round(h / 2 - 76), under + 100), at: 'start' } : { x: sl + 14, y: Math.round(h / 2 + 50), at: 'start' };
-    L.tag = wide && tiny ? { x: Math.round((L.joy.x + joy / 2 + L.wild[2].x - Z.slot / 2) / 2), y: Math.max(L.wild[0].y - Z.slot / 2 - 42, L.act.y + 44), up: 0, at: 'mid' } : wide ? { x: mid, y: h - S.b - 14 - 34, up: 52, at: 'mid' } : { x: w - sr - side, y: arcTop - 44 >= h / 2 + 32 ? arcTop - 44 : Math.round(h / 2 - 78), up: 0, at: 'end' };
+    const over = Math.min(...[L.land, L.slots[4]].map(d => d.y - d.d / 2)), mid = Math.round((L.joy.x + joy / 2 + arcLeft) / 2);
+    L.act = wide && tiny ? { x: sl + 8, y: under + map + 4, at: 'start' } : wide ? { x: mid, y: h - S.b - 12 - 44, at: 'mid' } : over < h / 2 + 98 ? { x: sl + 8, y: Math.max(Math.round(h / 2 - 76), under + 100), at: 'start' } : { x: sl + 14, y: Math.round(h / 2 + 50), at: 'start' };
+    L.tag = wide && tiny ? { x: mid, y: h - S.b - 44, up: 0, at: 'mid' } : wide ? { x: mid, y: h - S.b - 14 - 34, up: 52, at: 'mid' } : { x: w - sr - 12, y: arcTop - 44 >= h / 2 + 32 ? arcTop - 44 : Math.round(h / 2 - 78), up: 0, at: 'end' };
     /* 왼손잡이: 손으로 누르는 것과 그 옆의 것만 뒤집는다. 읽는 윗줄은 그대로 둔다. 미니맵 자리는 단추의 반대쪽으로 간다 */
     if (left) {
-      for (const d of [L.cast, L.blink, L.jump, L.joy, ...L.slots, ...L.wild]) d.x = w - d.x; L.zone.x = w - L.zone.w - L.zone.x; L.act.x = w - L.act.x; L.tag.x = w - L.tag.x; if (L.act.at === 'start') L.act.at = 'end'; if (L.tag.at === 'end') L.tag.at = 'start'; if (wide) L.map.x = w - S.r - 8 - map;
+      for (const d of [L.blink, L.jump, L.joy, L.land, ...L.slots, ...L.wild]) d.x = w - d.x; L.zone.x = w - L.zone.w - L.zone.x; L.act.x = w - L.act.x; L.tag.x = w - L.tag.x; if (L.act.at === 'start') L.act.at = 'end'; if (L.tag.at === 'end') L.tag.at = 'start'; if (wide) L.map.x = w - S.r - 8 - map;
     }
     const seat = L.map.x < w / 2 ? L.map.x + map + 8 : L.map.x - 8; if (wide) { // 우두머리 체력은 가운데에. 낮은 화면에서는 미니맵 자리와 부채꼴 사이로 좁힌다
       let lo = Math.max(S.l + 8, L.map.x < w / 2 ? L.map.x + map + 10 : 0), hi = Math.min(w - S.r - 8, L.map.x < w / 2 ? w : L.map.x - 10); for (const d of [...L.slots, ...L.wild, L.jump]) if (d.y - d.d / 2 < under + 40 + 8) { if (left) lo = Math.max(lo, d.x + d.d / 2 + 10); else hi = Math.min(hi, d.x - d.d / 2 - 10); }
@@ -109,10 +114,10 @@ const HudRules = (() => {
   }
   // 화면을 벗어나거나 서로, 또는 윗줄과 미니맵에 겹치는 단추의 이름
   function clash(L: Layout, S: { t: number; r: number; b: number; l: number }): string[] {
-    const all: [string, Disc][] = [['cast', L.cast], ['blink', L.blink], ['jump', L.jump], ['joy', L.joy], ...[...L.slots, ...L.wild].map(d => ['slots', d] as [string, Disc])], bad = new Set<string>(), T = L.top, rects = [T.stat, T.goods, T.pause, T.name, L.map, { ...L.boss, h: L.wide ? L.boss.h : 96 }];
+    const all: [string, Disc][] = [['blink', L.blink], ['jump', L.jump], ['joy', L.joy], ...[...L.slots, L.land, ...L.wild].map(d => ['slots', d] as [string, Disc])], bad = new Set<string>(), T = L.top, rects = [T.stat, T.goods, T.menu, T.name, L.map, { ...L.boss, h: L.wide ? L.boss.h : 96 }];
     all.forEach(([id, d], i) => { const r = d.d / 2; if (d.x - r < S.l + 2 || d.x + r > L.w - S.r - 2 || d.y + r > L.h - S.b - 2 || d.y - r < S.t + 2) bad.add(id); for (const b of rects) { const x = Math.max(b.x, Math.min(b.x + b.w, d.x)), y = Math.max(b.y, Math.min(b.y + b.h, d.y)); if (Math.hypot(x - d.x, y - d.y) < r + 2) bad.add(id); } for (const [name, q] of all.slice(i + 1)) if (name !== id && Math.hypot(q.x - d.x, q.y - d.y) < r + q.d / 2 + 3) { bad.add(id); bad.add(name); } });
     return [...bad];
   }
-  return { clash, DOT, PAD, SIZE, SHAPE, GLYPH, DIGIT, ART, ARC, OUTER, dots, plate, turn, layout };
+  return { clash, DOT, PAD, SIZE, SHAPE, GLYPH, DIGIT, ART, MOCK, SPOT, dots, plate, turn, layout };
 })();
 export default HudRules;

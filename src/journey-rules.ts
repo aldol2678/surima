@@ -109,16 +109,11 @@ const JourneyRules = (() => {
 
   /* ---------------- 자리: 들판 단추의 배치(HudRules.layout)에서 빈 곳을 받아 쓴다. 왼쪽 위 미니맵 자리는 비워 둔다 ---------------- */
   type Box = { x: number; y: number; w: number; h: number };
-  type Seat = { w: number; h: number; wide: boolean; under: number; map: Box; boss: Box; top: { stat: Box; name: Box; pause: Box } };
-  // card: 진행 표시, low: 우두머리 체력이 떠 있는 동안의 자리(가로에서는 비켜 있는다), bag: 가방 단추, away: 우두머리 체력이 뜨면 가방 단추도 비킨다
-  function seats(L: Seat, touch: boolean): { card: Box; low: Box | null; bag: Box | null; away: boolean } {
-    if (!touch) return { card: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, low: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, bag: null, away: false };
-    const S = 44, card = { x: L.boss.x, y: L.boss.y, w: L.boss.w, h: S }; if (L.wide) {
-      const x = L.top.name.x - 8 - S; if (x >= L.top.stat.x + L.top.stat.w + 8) return { card, low: null, bag: { x, y: L.top.name.y, w: S, h: S }, away: false };
-      return { card: { ...card, w: card.w - S - 8 }, low: null, bag: { x: card.x + card.w - S, y: card.y, w: S, h: S }, away: true }; // 양옆이 파인 작은 가로 화면은 윗줄에 틈이 없다
-    }
-    const end = L.top.pause.x + L.top.pause.w, y = L.boss.y + S + 8, left = L.map.x < L.w / 2, bag = { x: left ? end - S : L.boss.x, y, w: S, h: S };
-    return { card, low: { x: left ? L.boss.x : L.boss.x + S + 8, y, w: L.boss.w - S - 8, h: S }, bag, away: false };
+  type Seat = { w: number; h: number; wide: boolean; under: number; map: Box; boss: Box; top: { stat: Box; name: Box; menu: Box } };
+  // card: 진행 한 줄, low: 우두머리 체력이 card 자리를 쓰는 동안 물러날 자리, bag: 메뉴 단추(폰. 예전 멈춤 단추의 자리다)
+  function seats(L: Seat, touch: boolean): { card: Box; low: Box | null; bag: Box | null } {
+    if (!touch) return { card: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, low: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, bag: null };
+    const S = 44, card = { x: L.boss.x, y: L.boss.y, w: L.boss.w, h: S }; return { card, low: L.wide ? null : { ...card, y: card.y + S + 8 }, bag: { ...L.top.menu } };
   }
   return { KEY, fresh, clean, parse, open, keep, phase, gotOf, goalOf, accept, claim, follow, tell, stepOf, begin, skip, meet, known, pack, unpack, unlink, seats };
 })();
