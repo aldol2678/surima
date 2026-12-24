@@ -12,7 +12,7 @@ const shot = async (p, name: string) => { if (!process.env.SHOT_DIR) return; awa
 const tools = (p) => p.evaluate(() => {
   window.__T = window.__T || { frames(n) { while (n--) __frame(); } };
   window.tap = (sel) => { const b = document.querySelector<any>('#ws-win ' + sel); if (!b) throw new Error('단추 없음 ' + sel); b.click(); };
-  window.rich = () => { const s = shopSave(); s.mats = { stone: 40, wood: 40, tile: 40, tooth: 40 }; saveShop(); };
+  window.rich = () => { const s = shopSave(); Object.assign(s.mats, { stone: 40, wood: 40, tile: 40, tooth: 40 }); saveShop(); };
   // 화면에 맞는가: 넘치지 않고, 결과와 큰 단추가 가려지지 않고, 누르는 것이 44px 이상이다
   window.fit = (tag) => {
     const bad: string[] = [], W = innerWidth, H = innerHeight, box = (e) => e.getBoundingClientRect(), on = (e) => { const r = box(e); return r.width > 0 && r.height > 0; };

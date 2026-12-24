@@ -4,7 +4,7 @@
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), B = require('./invasion.bot.js');
-const SIZES = [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }];
+const SIZES = [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 568, height: 320 }];
 const field = async (b, url, vp) => { const p = await B.open(b, url + '?fps', { vp, touch: true, gfx: { v: 1, preset: 'low' } });
   await p.evaluate(() => { canvas.requestPointerLock = () => {}; const sv = shopSave(); for (const k of WorkshopRules.MATS) sv.mats[k] = 40; saveShop(); __seed(11); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden'); for (let i = 0; i < 90; i++) __frame(); __draw(); });
   return p; };
@@ -24,15 +24,15 @@ const GROUPS = {
       await p.evaluate(() => { Journey.close(); document.getElementById('shop-btn').click(); for (let i = 0; i < 40; i++) __frame(); }); await p.waitForTimeout(100);
       assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('den-fps')).display), 'none', at + ' 공방이 열렸는데 측정 표시가 남았다');
       assert.deepEqual(p.logs, []); await p.close(); }
-    return 'meter: 측정 표시는 들판에서만 보이고 눌러 다시 잰다. 가방과 공방에서는 숨는다 (320×568, 390×844, 844×390)';
+    return 'meter: 측정 표시는 들판에서만 보이고 눌러 다시 잰다. 가방과 공방에서는 숨는다 (320×568, 390×844, 844×390, 568×320)';
   },
   async mats(url, b) {
     const out = [];
-    for (const vp of SIZES) { const p = await field(b, url, vp), at = vp.width + '×' + vp.height;
+    for (const vp of SIZES.slice(0, 3)) { const p = await field(b, url, vp), at = vp.width + '×' + vp.height; /* 568×320은 자리가 없어 아직 다 보이지 않는다 (src/workshop-view.ts의 적어 둔 곳) */
       await p.evaluate(() => { document.getElementById('shop-btn').click(); for (let i = 0; i < 40; i++) __frame(); Workshop.act('room', 'alchemy', document.body); for (let i = 0; i < 20; i++) __frame(); }); await p.waitForTimeout(100);
       const m = await p.evaluate(() => { const box = document.getElementById('ws-mats'), B = box.getBoundingClientRect(); const spans = [...box.querySelectorAll('span')];
         return { n: spans.length, clip: getComputedStyle(box).overflowX, cut: spans.filter(e => { const b = e.querySelector('b').getBoundingClientRect(); return b.right > B.right + 0.5 || b.left < B.left - 0.5 || b.right > e.getBoundingClientRect().right + 0.5 || e.scrollWidth > e.clientWidth || b.right > innerWidth; }).map(e => e.title), hide: box.scrollWidth - box.clientWidth, text: spans.map(e => e.textContent.trim()).join(' ') }; });
-      assert.equal(m.n, 8, at); assert.deepEqual(m.cut, [], at + ' 재료 수가 잘린다 ' + JSON.stringify(m)); assert.ok(m.hide <= 0, at + ' 윗줄 재료가 칸을 넘친다 ' + m.hide); assert.ok(/40.*40.*40.*40.*40.*40.*40.*40/.test(m.text), at + ' ' + m.text); out.push(at); await p.close(); }
+      assert.equal(m.n, 8, at); assert.deepEqual(m.cut, [], at + ' 재료 수가 잘린다 ' + JSON.stringify(m)); assert.ok(await p.evaluate(() => { const h = document.getElementById('ws-head'); return h.scrollWidth <= h.clientWidth + 1; }), at + ' 윗줄이 옆으로 넘친다'); assert.ok(m.hide <= 0, at + ' 윗줄 재료가 칸을 넘친다 ' + m.hide); assert.ok(/40.*40.*40.*40.*40.*40.*40.*40/.test(m.text), at + ' ' + m.text); out.push(at); await p.close(); }
     return 'mats: 연금술 공방 윗줄의 두 자리 수 여덟이 잘리지 않는다 (' + out.join(', ') + ')';
   },
 };
