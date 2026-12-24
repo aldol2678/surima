@@ -95,10 +95,13 @@ test('미리 보기는 고른 마법을 허수아비에게 되풀이해 쏜다. 
     tap('[data-do=tab][data-val=mine]'); time('forge', () => { tap('[data-do=ask][data-val=forge]'); tap('[data-do=forge][data-val=big]'); }); time('unforge', () => tap('[data-do=unforge]'));
     tap('#ws-x'); __T.frames(30); const shown = WorkshopBrew.shown, start = !document.getElementById('start-overlay').classList.contains('hidden');
     document.getElementById('shop-btn').click(); __T.frames(200); clearSpells(); __T.frames(120); const n1 = scene.children.length;
-    return { shots, hurt: full - least, lens, shown, start, n0, n1, vis: wand.visible };
+    // 살림(약장, 작업대)은 공방을 열 때 서고, 쏘는 길 밖에 있다
+    const decor = WorkshopBrew.decor.map(g => [g.visible, Math.abs(g.position.x) > 3, g.children.length]);
+    return { shots, hurt: full - least, lens, shown, start, n0, n1, vis: wand.visible, decor };
   });
   assert.ok(r.shots >= 3, '10초에 ' + r.shots + '발'); assert.ok(r.hurt > 8, '허수아비가 맞지 않았다');
   for (const k of Object.keys(r.lens)) assert.ok(r.lens[k] > 0.2 && r.lens[k] <= 1.65, `${k} ${r.lens[k]}초`);
+  assert.deepEqual(r.decor, [[true, true, 2], [true, true, 2]]);
   assert.equal(r.shown, false); assert.equal(r.start, true, '닫으면 시작 화면으로 돌아간다'); assert.ok(Math.abs(r.n1 - r.n0) <= 2, `장면에 남는 것 ${r.n0} → ${r.n1}`);
 });
 

@@ -40,6 +40,54 @@ let v1: any, v2: any, v3: any, cA: any, cB: any, cT: any;
 const mat = (color: number, o?: object) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...o });
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
 const put = (geo: any, m: any, x: number, y: number, z: number, at: any) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); at.add(o); return o; };
+
+/* --- 공방의 살림: 천막 친 약장, 작업대, 술통과 상자 ---
+   쏘는 길과 허수아비를 가리지 않게 양옆 뒤쪽에 둔다. 조각은 색을 꼭짓점에 실어 덩어리마다 하나로 합친다(그리는 횟수를 줄인다).
+   [모양, 색, x, y, z, y축 돌림, x축 돌림] */
+type Part = [any, number, number, number, number, number?, number?];
+const DECOR: { x: number; z: number; turn: number }[] = [{ x: -4.4, z: 7.4, turn: -0.5 }, { x: 3.6, z: 4.6, turn: 0.16 }];
+let decor: any[] = [], potions: any[] = [];
+function fuse(parts: Part[], lit: boolean) {
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], o = new THREE.Object3D(), c = new THREE.Color();
+  for (const [geo, color, x, y, z, ry, rx] of parts) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone(); o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, 0); o.updateMatrix(); g.applyMatrix4(o.matrix);
+    const P = g.attributes.position.array, N = g.attributes.normal.array; c.set(color);
+    for (let i = 0; i < P.length; i += 3) { pos.push(P[i], P[i + 1], P[i + 2]); nor.push(N[i], N[i + 1], N[i + 2]); col.push(c.r, c.g, c.b); }
+    g.dispose(); geo.dispose();
+  }
+  const all = new THREE.BufferGeometry(); all.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); all.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); all.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(all, lit ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }) : new THREE.MeshBasicMaterial({ vertexColors: true }));
+  m.castShadow = lit; return m;
+}
+function decorate() {
+  const WOOD = 0x7a5532, DARK = 0x4a3220, PALE = 0xa67c4e, RED = 0xb8402f, CREAM = 0xf0e2c0, IRON = 0x3a3a42, CORK = 0xc9a26a, GLASS = 0xcfe3e6, PAPER = 0xe9d9a8;
+  const JUICE = [0xff7a33, 0x4fb4ff, 0x7be36a, 0xd9a55a, 0xb478ff, 0xff6fa8, 0xffe45c]; // 불, 물, 바람, 흙과 그 밖의 약
+  const cyl = (a: number, b: number, h: number, n = 6) => new THREE.CylinderGeometry(a, b, h, n);
+  // 약병 하나: 유리 몸통 속에 빛나는 약, 목과 마개. kind 0 곧은 병, 1 둥근 병, 2 키 큰 병
+  const bottle = (solid: Part[], glow: Part[], x: number, y: number, z: number, kind: number, juice: number) => {
+    const h = [0.24, 0.22, 0.34][kind], r = [0.09, 0.12, 0.07][kind];
+    glow.push([kind === 1 ? new THREE.IcosahedronGeometry(r, 0) : cyl(r * 0.85, r, h, 6), juice, x, y + h / 2, z, x * 7]);
+    solid.push([cyl(0.035, 0.045, 0.1, 5), GLASS, x, y + h + 0.04, z], [cyl(0.04, 0.035, 0.05, 5), CORK, x, y + h + 0.11, z]);
+  };
+  /* 1. 천막 친 약장 (오른쪽 뒤) */
+  const a: Part[] = [], ag: Part[] = [];
+  a.push([box(2.0, 1.95, 0.06), DARK, 0, 1.03, 0.25], [box(2.0, 0.3, 0.5), WOOD, 0, 0.15, 0]);
+  for (const sx of [-1, 1]) a.push([box(0.08, 2.05, 0.5), WOOD, sx * 1.0, 1.03, 0], [box(0.09, 2.95, 0.09), PALE, sx * 1.28, 1.47, -0.95], [box(0.09, 3.3, 0.09), PALE, sx * 1.28, 1.65, 0.45]);
+  for (const y of [0.62, 1.14, 1.66]) a.push([box(2.0, 0.07, 0.5), PALE, 0, y, 0]);
+  const rows = [[0, 4, 1, 2, 0], [1, 6, 2, 3, 1], [2, 0, 5, 1]]; // 선반마다 놓인 약의 차례 (JUICE의 번호)
+  rows.forEach((row, k) => row.forEach((j, i) => bottle(a, ag, -0.74 + i * (1.48 / Math.max(1, row.length - 1)), [0.3, 0.655, 1.175][k], -0.04, (i + k) % 3, JUICE[j])));
+  a.push([box(0.34, 0.09, 0.26), RED, -0.62, 1.74, 0, 0.2], [box(0.3, 0.08, 0.24), 0x3f6fa8, -0.6, 1.825, 0, -0.1], [cyl(0.05, 0.05, 0.42, 5), PAPER, 0.5, 1.75, 0, 0, Math.PI / 2 - 1.2]);
+  for (let i = 0; i < 6; i++) { const x = -1.075 + i * 0.43; a.push([box(0.43, 0.05, 1.62), i % 2 ? CREAM : RED, x, 3.06, -0.25, 0, -0.23], [box(0.43, 0.24, 0.04), i % 2 ? RED : CREAM, x, 2.76, -1.04]); }
+  /* 2. 작업대와 술통, 상자 (왼쪽 뒤) */
+  const b: Part[] = [], bg: Part[] = [];
+  b.push([box(1.7, 0.09, 0.75), PALE, 0, 0.82, 0]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.push([box(0.1, 0.78, 0.1), WOOD, sx * 0.75, 0.39, sz * 0.28]);
+  b.push([cyl(0.15, 0.1, 0.16, 7), 0x8d8f96, -0.5, 0.95, -0.05], [box(0.05, 0.05, 0.3), IRON, -0.44, 1.08, -0.05, 0.4, 0.9], [box(0.36, 0.07, 0.27), 0x3f6fa8, 0.5, 0.9, 0.05, 0.3], [box(0.32, 0.06, 0.25), PAPER, 0.5, 0.965, 0.05, -0.15]);
+  bottle(b, bg, -0.08, 0.865, 0.1, 1, JUICE[0]); bottle(b, bg, 0.14, 0.865, -0.14, 2, JUICE[2]);
+  b.push([cyl(0.36, 0.3, 0.84, 9), WOOD, -1.45, 0.42, 0.1], [cyl(0.375, 0.375, 0.06, 9), IRON, -1.45, 0.62, 0.1], [cyl(0.335, 0.335, 0.06, 9), IRON, -1.45, 0.18, 0.1], [cyl(0.3, 0.3, 0.03, 9), DARK, -1.45, 0.85, 0.1]);
+  b.push([box(0.6, 0.5, 0.6), PALE, 1.5, 0.25, 0.25, 0.3], [box(0.62, 0.06, 0.62), WOOD, 1.5, 0.5, 0.25, 0.3], [box(0.4, 0.34, 0.4), WOOD, 1.46, 0.7, 0.22, -0.25]);
+  bottle(b, bg, 1.46, 0.87, 0.22, 0, JUICE[4]);
+  [[a, ag], [b, bg]].forEach(([solid, glow], i) => { const g = new THREE.Group(), lit = fuse(solid, true), shine = fuse(glow, false); g.add(lit, shine); g.position.set(DECOR[i].x, 0, DECOR[i].z); g.rotation.y = DECOR[i].turn; root.add(g); decor.push(g); potions.push(shine); });
+}
 const tell = (name: string, data?: unknown) => { for (const f of heard[name] || []) f(name, data); };
 
 function points(n: number, kind: number, size: number, add: boolean) {
@@ -87,7 +135,7 @@ function build() {
   hammer = new THREE.Group(); hammer.position.set(ANVIL[0] + 0.62, ANVIL_TOP + 0.5, ANVIL[2] - 0.1); root.add(hammer);
   put(box(0.7, 0.07, 0.07), wood, -0.3, 0, 0, hammer); put(box(0.2, 0.3, 0.2), steel, -0.66, 0, 0, hammer); hammer.visible = false;
   for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(box(0.2, 0.2, 0.2), mat(0xffffff, { emissive: 0x000000 })); m.visible = false; root.add(m); tokens.push({ mesh: m, t: 0, from: new THREE.Vector3(), on: false, toss: { what: 'none', css: '#888888', id: '' } }); }
-  scene.add(root);
+  decorate(); scene.add(root);
 }
 /* 허수아비: 들판에는 사격장의 허수아비가 없어서 모양만 세운다. 맞으면 흔들릴 뿐 피해를 받지 않는다 */
 function scarecrows(on: boolean) {
@@ -104,6 +152,7 @@ const local = (a: number[], to: V3) => to.set(a[0], a[1], a[2]);
 function place(spot: Spot, dummies: boolean, ground?: (x: number, z: number) => number) {
   build(); root.position.set(spot.x, spot.y, spot.z); root.visible = true; shown = true; scarecrows(dummies);
   if (ground) for (const g of props) g.position.y = ground(spot.x + g.userData.x, spot.z + g.userData.z) - spot.y;
+  for (const g of decor) g.position.y = ground ? ground(spot.x + g.position.x, spot.z + g.position.z) - spot.y : 0;
   motion = null; queued = null; held = false; hammer.visible = false; for (const t of tokens) { t.on = false; t.mesh.visible = false; }
   Object.assign(now, goal); orb.position.set(HOVER[0], HOVER[1], HOVER[2]); orb.scale.setScalar(1); shadowDirty = true;
 }
@@ -156,7 +205,7 @@ function settle() { hammer.visible = false; forged = shape.forge; orb.position.s
 
 /** 프레임마다. crafts: 날아가고 있는 진짜 마법들 (허수아비가 맞았는지 본다) */
 function frame(dt: number, flying?: { mesh?: any }[]) {
-  if (!shown) return; clock += dt; uTime.value = clock; kick = Math.max(0, kick - dt * 2.6); burstT = Math.max(0, burstT - dt);
+  if (!shown) return; clock += dt; uTime.value = clock; for (let i = 0; i < potions.length; i++) potions[i].material.color.setScalar(0.86 + 0.14 * Math.sin(clock * 1.7 + i * 2)); kick = Math.max(0, kick - dt * 2.6); burstT = Math.max(0, burstT - dt);
   const ease = Math.min(1, dt * 5); for (const k of NUMS) (now[k] as number) += ((goal[k] as number) - (now[k] as number)) * ease; now.a = goal.a; now.b = goal.b;
   let boil = now.boil, heat = 0, wob = 1, scale = 1, hot = 0; const U = liquid.material.uniforms, O = orbCore.material.uniforms, home = held ? HIGH : HOVER;
   local(home, v3); let ox = v3.x, oy = v3.y + Math.sin(clock * 1.9) * 0.05, oz = v3.z;
@@ -231,4 +280,4 @@ function on(name: string, f: (name: string, data?: unknown) => void) { (heard[na
 /** 흐르는 모션이 끝난 뒤에 할 일 하나. 새로 맡기면 앞의 것은 잊는다 */
 function after(f: () => void) { if (busy()) queued = f; else f(); }
 
-export default { place, hide, look, toss, make, equip, later, forge, unforge, skip, busy, calm, frame, aim, release, origin, targets, onScreen, on, after, DUMMIES, get shown() { return shown; }, get held() { return held; }, get motion() { return motion; }, get root() { return root; } };
+export default { place, hide, look, toss, make, equip, later, forge, unforge, skip, busy, calm, frame, aim, release, origin, targets, onScreen, on, after, DUMMIES, get shown() { return shown; }, get held() { return held; }, get motion() { return motion; }, get root() { return root; }, get decor() { return decor; } };
