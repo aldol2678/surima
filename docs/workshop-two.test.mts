@@ -10,8 +10,8 @@ const rich = (k = 60) => { const s = W.fresh(); for (const m of W.MATS) s.mats[m
 const cat = (path: string | null, end: string | null, heat: string | null = null) => ({ path, end, heat });
 const R = (prop: string, form: string, c: any) => W.recipe(prop, form, c.path, c.end, null, '', c.heat);
 
-test('가짓수: 촉매 72, 마법 2,044. 재료 없이 불만 고를 수는 없다', () => {
-  assert.equal(W.cats().length, 72); assert.equal(W.allHeats().length, 2044); assert.equal(W.all().length, 700);
+test('가짓수: 촉매 72, 마법 2,555 (벽 형태를 빼면 2,044). 재료 없이 불만 고를 수는 없다', () => {
+  assert.equal(W.cats().length, 72); assert.equal(W.allHeats().length, 2555); assert.equal(W.allHeats().filter((r: any) => r.form !== 'wall').length, 2044); assert.equal(W.all().length, 875);
   assert.equal(new Set(W.cats().map(W.catKey)).size, 72); for (const c of W.cats()) assert.deepEqual(W.catFrom(W.catKey(c)), c);
   assert.ok(!W.valid(W.recipe('fire', 'bolt', null, null, null, '', 'high'))); assert.ok(W.valid(W.recipe('fire', 'bolt', null, 'wood', null, '', 'high'))); assert.ok(!W.valid(W.recipe('fire', 'bolt', 'wood', null, null, '', 'blue')));
   assert.equal(W.catFrom('-.-.high'), null); assert.ok(!W.catValid(cat(null, null, 'low')));

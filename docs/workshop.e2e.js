@@ -15,7 +15,7 @@ const enter = async (p) => { await p.evaluate(() => { started = locked = playing
 const GROUPS = {
   /* 700가지를 사격장에서 한 번씩 쏜다. 오류가 없고, 모두 무언가를 맞히고, 끝나면 남는 것이 없다 */
   async cast(url, browser) {
-    const all = W.all(); let miss = [], done = 0;
+    const all = W.all().filter(r => r.form !== 'wall'); let miss = [], done = 0; // 벽은 오래 서 있어 docs/workshop-wall.e2e.mts가 따로 본다
     await Promise.all([0, 1, 2, 3].map(async w => {
       const p = await B.open(browser, url, { vp: { width: 320, height: 180 } }), mine = all.filter((_, i) => i % 4 === w);
       await p.evaluate(() => { openShop(); shop.fire = 0; physEngine.stepPieces = () => {}; }); // 멀리 있는 마을은 움직이지 않으므로 물리 걸음은 건너뛴다
@@ -36,7 +36,7 @@ const GROUPS = {
   async slot(url, browser) {
     const p = await B.open(browser, url, PC); await p.evaluate(() => { openShop(); shop.fire = 0; });
     const trace = (r) => p.evaluate(r => { clearSpells(); standDummies(); shop.mix = r; previewShot(); const out = [], hit = new Set(); let most = 0;
-      for (let i = 0; i < (r.form === 'whirl' ? 330 : 150); i++) { __frame(); most = Math.max(most, crafts.length); run.foes.forEach((f, k) => { if (f.hp < 60) hit.add(k); }); if (i % 5 === 0) out.push(crafts.map(c => c.mesh ? [...c.mesh.position.toArray(), c.mesh.children[0] ? c.mesh.children[0].scale.x * 2 : c.mesh.scale.x * 6].map(x => Math.round(x)).join() : '').join(';')); }
+      for (let i = 0; i < (r.form === 'wall' ? 460 : r.form === 'whirl' ? 330 : 150); i++) { __frame(); most = Math.max(most, crafts.length); run.foes.forEach((f, k) => { if (f.hp < 60) hit.add(k); }); if (i % 5 === 0) out.push(crafts.map(c => c.mesh ? [...c.mesh.position.toArray(), c.mesh.children[0] ? c.mesh.children[0].scale.x * 2 : c.mesh.scale.x * 6].map(x => Math.round(x)).join() : '').join(';')); }
       return { path: out.join('|'), most, hurt: hit.size, zone: run.zones.length }; }, r);
     const rows = [];
     for (const form of Object.keys(W.FORMS)) for (const k of W.MATS) {
@@ -45,7 +45,7 @@ const GROUPS = {
     if (process.env.SHOT_DIR) for (const k of W.MATS) for (const [way, r, at] of [['path', W.recipe('fire', 'bolt', k), k === 'tile' ? 30 : 12], ['end', W.recipe('fire', 'bolt', null, k), k === 'stone' ? 75 : k === 'wood' ? 32 : 24]]) {
       await p.evaluate(([r, n]) => { clearSpells(); standDummies(); clearPops(); shop.mix = r; drawShop(); __T.frames(60); previewShot(); __T.frames(n); }, [r, at]); await shot(p, `slot_${way}_${k}`);
     }
-    await clean(p); await p.context().close(); return `형태 4 × 재료 4 = ${rows.length}쌍 모두 자리에 따라 움직임이 다르다`;
+    await clean(p); await p.context().close(); return `형태 ${Object.keys(W.FORMS).length} × 재료 4 = ${rows.length}쌍 모두 자리에 따라 움직임이 다르다`;
   },
   /* 재료: 쓰러뜨린 방법이 종류를 정한다. 우리 집은 아무것도 더 주지 않는다. M1 침략에는 재료가 없다 */
   async loot(url, browser) {

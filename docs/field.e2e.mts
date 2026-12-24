@@ -191,7 +191,7 @@ for (const [name, vp] of [['세로 360×740', { width: 360, height: 740 }], ['�
 });
 
 test('?fps 표시가 필드에서도 나온다', { vp: { width: 412, height: 816 }, touch: true, gfx: PHONE, query: '?fps' }, async (p) => {
-  await enter(p); const t = await p.evaluate(() => { for (let i = 0; i < 60; i++) __draw(); return document.getElementById('den-fps').textContent; }); assert.ok(/fps/.test(t) && /물리/.test(t) && /33\.3 ms/.test(t), t);
+  await enter(p); const t = await p.evaluate(() => { for (let i = 0; i < 60; i++) __draw(); return document.getElementById('den-fps').textContent; }); assert.ok(/fps/.test(t) && /물리/.test(t) && /늦음/.test(t), t); /* 폰에서는 줄인 표시 */
 });
 
 (async () => {

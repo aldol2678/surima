@@ -803,6 +803,7 @@
   @media (orientation: landscape) and (max-height: 500px) { body.den.touch .cslot:nth-child(5) { right: calc(30px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); } body.den.touch.crafted #btn-reset { right: calc(178px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); top: auto; } body.den.touch.crafted #btn-pause { right: calc(158px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); width: 44px; height: 44px; } }
   .start-btn.den { background: linear-gradient(180deg, #ffd98a, #d8953a); color: #35190a; box-shadow: 0 10px 30px rgba(216,149,58,.35); }
   #den-fps { position: fixed; left: 50%; top: calc(4px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 60; padding: 5px 9px; border-radius: 6px; background: rgba(0,0,0,.72); color: #d8f5d0; font: 600 11px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre; cursor: pointer; }
+  #den-fps.small { font: 600 12px/1.25 ui-monospace, Menlo, Consolas, monospace; padding: 4px 8px; } #den-fps.small b { font-size: 19px; color: #fff; } #den-fps.small small { font-size: 10px; opacity: .85; }
   @media (orientation: portrait) { body.touch #den-fps { top: calc(104px + env(safe-area-inset-top)); left: 12px; transform: none; } #den-stat { width: 184px; } #den-title { top: 20%; } }
   @media (max-height: 480px) { #den-stat { padding: 6px 10px; gap: 4px; width: 196px; } .den-bar > span { height: 16px; } .den-bar em { line-height: 15px; } #den-title b { font-size: 40px; } #den-title { top: 14%; } #den-end > div { padding: 14px 18px; } #den-end h1 { font-size: 24px; margin: 2px 0 6px; } #den-end p { margin-bottom: 6px; font-size: 13.5px; } #den-end dl { margin: 8px 0; padding: 8px 12px; gap: 3px 12px; } #den-end button { min-height: 44px; margin-top: 7px; } }
   `;
@@ -852,8 +853,8 @@
   let meter = null;
   function makeMeter() {
     const el = document.createElement('div'); el.id = 'den-fps'; if (!ui) makeUi(); document.body.appendChild(el);
-    meter = { el, gaps: [], n: 0, late: 0, last: 0, step: 0, upd: 0, draw: 0, shown: 0, worst: 0, since: 0 };
-    const clear = () => { Object.assign(meter, { gaps: [], n: 0, late: 0, worst: 0, last: 0, since: performance.now() }); el.textContent = '재는 중…'; }; el.addEventListener('pointerdown', (e) => { e.stopPropagation(); clear(); }); clear();
+    meter = { el, small: document.body.classList.contains('touch') && !/[?&]fps=full\b/.test(location.search), gaps: [], n: 0, late: 0, last: 0, step: 0, upd: 0, draw: 0, shown: 0, worst: 0, since: 0 };
+    const clear = () => { Object.assign(meter, { gaps: [], n: 0, late: 0, worst: 0, last: 0, since: performance.now() }); el.textContent = '재는 중…'; el.classList.toggle('small', meter.small); }; el.addEventListener('pointerdown', (e) => { e.stopPropagation(); clear(); }); clear();
   }
   // 그린 프레임마다 불린다. 늦은 프레임: 30fps의 박자(33.3 ms)를 화면 한 박자의 절반 넘게 어긴 것
   view.drawn = (t, upd, draw) => {
@@ -861,6 +862,8 @@
     if (gap) { m.n++; m.gaps.push(gap); if (m.gaps.length > 300) m.gaps.shift(); if (gap > 33.4 + vsyncMs / 2) m.late++; m.worst = Math.max(m.worst, gap); }
     m.upd += (upd - m.upd) * 0.1; m.draw += (draw - m.draw) * 0.1; if (t - m.shown < 500 || m.gaps.length < 5) return; m.shown = t;
     const s = m.gaps.slice().sort((a, b) => a - b), at = (q) => s[Math.min(s.length - 1, s.length * q | 0)].toFixed(1), i = renderer.info.render;
+    /* 폰: 한눈에 읽게 큰 글자 한 줄(fps, 33.3 ms를 넘긴 비율)과 작은 한 줄만. 주소에 ?fps=full이면 폰에서도 다 보인다 */
+    if (m.small) { const fps = 1000 / (s.reduce((a, b) => a + b, 0) / s.length); m.el.innerHTML = '<b>' + fps.toFixed(0) + '</b> fps <b>' + (m.late / m.n * 100).toFixed(1) + '%</b> 늦음<br><small>느린 5% ' + at(0.95) + ' · 최대 ' + m.worst.toFixed(0) + ' ms · 물리 ' + physStepMs.toFixed(1) + ' · 조각 ' + pieces.length + ' · ' + Math.round((t - m.since) / 1000) + '초</small>'; return; }
     m.el.textContent = (1000 / (s.reduce((a, b) => a + b, 0) / s.length)).toFixed(1) + ' fps   가운데 ' + at(0.5) + '  느린 5% ' + at(0.95) + '  최대 ' + m.worst.toFixed(0) + ' ms\n33.3 ms 넘긴 프레임 ' + (m.late / m.n * 100).toFixed(2) + '% (' + m.late + '/' + m.n + ', ' + Math.round((t - m.since) / 1000) + '초)\n물리 ' + physStepMs.toFixed(1) + '  갱신 ' + m.upd.toFixed(1) + '  그리기 ' + m.draw.toFixed(1) + ' ms\n드로우콜 ' + i.calls + '  삼각형 ' + (i.triangles / 1000).toFixed(0) + 'K  파편 ' + shown + '  조각 ' + pieces.length + '\n해상도 ×' + renderer.getPixelRatio().toFixed(2) + '  상한 ' + gfx.fpsCap;
   };
 
@@ -954,7 +957,7 @@
   };
   let stride = 0, relicGone = false;
   function aimMark() { // 솟음·회오리를 놓을 자리
-    if (!playing || !here.canAim()) return; const p = curPlan(); if (!p || (p.form !== 'erupt' && p.form !== 'whirl')) return;
+    if (!playing || !here.canAim()) return; const p = curPlan(); if (!p || (p.form !== 'erupt' && p.form !== 'whirl' && p.form !== 'wall')) return;
     const s = craftSpot(p, player.pos, aimDir()); put(5, s.x, floorAt(s.x, s.z) + 0.055, s.z, WorkshopRules.radiusAt(p.radius, Math.max(0.12, charge)), pal[p.prop][1], charging ? 0.85 : 0.4);
   }
   function onRoom(e) {

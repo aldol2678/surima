@@ -104,7 +104,7 @@ const bot = () => {
     return () => {
       __T.walk(0, 0);
       const live = run.foes.filter(alive).sort((a, b) => dist(a) - dist(b));
-      if (--wait <= 0 || !target || !alive(target)) { wait = 12; const near = live.filter(f => dist(f) <= REACH); target = plan.form === 'erupt' ? near[0] : near.find(seen); }
+      if (--wait <= 0 || !target || !alive(target)) { wait = 12; const near = live.filter(f => dist(f) <= REACH); target = plan.form === 'erupt' || plan.form === 'wall' ? near[0] : near.find(seen); }
       const f = target;
       if (!f) {
         charging = false; charge = 0; __T.aim(player.pos.x, 1.7, player.pos.z - 5); const q = live[0];
@@ -112,8 +112,8 @@ const bot = () => {
         const rx = player.pos.x + 10, rz = player.pos.z + 14, l = Math.hypot(rx, rz), side = Math.sign(rx * (q.z + 14) - rz * (q.x + 10)) || 1;
         __T.walk(-rz / l * side + rx / l * (13 - l) * 0.3, rx / l * side + rz / l * (13 - l) * 0.3); return;
       }
-      const d = dist(f), heavy = plan.form === 'bolt' && (plan.prop === 'earth' || plan.path === 'stone'), t = plan.form === 'erupt' ? CR.RISE || 0.45 : plan.form === 'whirl' ? 0 : d / (heavy ? 33 : 44);
-      __T.aim(f.x + f.vx * t * 0.6 + off[0], plan.form === 'erupt' || plan.form === 'whirl' ? 0 : 0.5 + (plan.form === 'bolt' ? (heavy ? 4 * t * t - 1.4 * t : 1.25 * t * t) : 0), f.z + f.vz * t * 0.6 + off[1]);
+      const d = dist(f), heavy = plan.form === 'bolt' && (plan.prop === 'earth' || plan.path === 'stone'), t = plan.form === 'erupt' ? CR.RISE || 0.45 : plan.form === 'wall' ? 0.5 : plan.form === 'whirl' ? 0 : d / (heavy ? 33 : 44); /* 벽은 오는 길 앞에 세운다 */
+      __T.aim(f.x + f.vx * t * 0.6 + off[0], plan.form === 'erupt' || plan.form === 'whirl' || plan.form === 'wall' ? 0 : 0.5 + (plan.form === 'bolt' ? (heavy ? 4 * t * t - 1.4 * t : 1.25 * t * t) : 0), f.z + f.vz * t * 0.6 + off[1]);
       if (!charging) { if (craftRest <= 0) { charging = true; charge = 0; } return; }
       if (charge < hold || mana < plan.mana) return;
       __T.look(); charging = false; castSlot(charge); charge = 0; __T.shots++; const a = rnd() * 6.283, e = rnd() * 1.2; off = [Math.cos(a) * e, Math.sin(a) * e];

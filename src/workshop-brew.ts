@@ -27,7 +27,7 @@ const POT_TOP = 0.86, HOVER = [0, 1.78, 0], HIGH = [0, 2.2, 0], ANVIL = [1.9, 0,
 // 허수아비가 서는 자리. 본편 사격장(RANGE.dummies)과 같다
 const DUMMIES = [[-2.4, 11.5], [-1, 12.4], [-2.6, 13.4], [3.4, 13.2], [0.4, 18.5]];
 // 형태마다의 구슬: [x, y, z 배율, 도는 빠르기]. 표에 새 형태가 생기면 둥근 구슬로 보인다
-const FORM: Record<string, number[]> = { bolt: [1, 1, 1, 0.6], blade: [1.5, 0.3, 0.95, 2.4], whirl: [0.72, 1.45, 0.72, 5], erupt: [0.62, 1.6, 0.62, 0.4] };
+const FORM: Record<string, number[]> = { bolt: [1, 1, 1, 0.6], blade: [1.5, 0.3, 0.95, 2.4], whirl: [0.72, 1.45, 0.72, 5], erupt: [0.62, 1.6, 0.62, 0.4], wall: [1.5, 0.9, 0.4, 0.2] };
 const FORGED: Record<string, number[]> = { big: [1.3, 1.3, 1.3], swift: [0.74, 0.74, 1.5] };
 
 let root: any = null, pot: any, liquid: any, steam: any, sparks: any, glow: any, orb: any, orbCore: any, halo: any, hammer: any, embers: any[] = [], chips: any[] = [], props: any[] = [], tokens: Token[] = [];

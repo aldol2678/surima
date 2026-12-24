@@ -160,7 +160,7 @@ for (const [name, vp] of [['세로 360×740', { width: 360, height: 740 }], ['�
 test('?fps 표시와 구르기 단추', { vp: { width: 412, height: 816 }, touch: true, gfx: PHONE, query: '?fps' }, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => { V.room.hurtRest = 999; const z = player.pos.z; player.pos.z = 8; __T.frames(2); pressReset(); __T.frames(40); const moved = player.pos.z - 8; for (let i = 0; i < 60; i++) __draw(); return { moved, t: document.getElementById('den-fps').textContent }; });
-  assert.ok(Math.abs(r.moved - 4.4) < 0.5, '구른 거리 ' + r.moved); assert.ok(/fps/.test(r.t) && /물리/.test(r.t) && /33\.3 ms/.test(r.t), r.t);
+  assert.ok(Math.abs(r.moved - 4.4) < 0.5, '구른 거리 ' + r.moved); assert.ok(/fps/.test(r.t) && /물리/.test(r.t) && /늦음/.test(r.t), r.t); /* 폰에서는 줄인 표시 */
 });
 
 (async () => {

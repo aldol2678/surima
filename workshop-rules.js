@@ -33,6 +33,8 @@
   const HEATS = table(D.heats || [], (x) => ({ name: x.name, level: x.level, flames: x.flames, short: x.short, does: x.does, tell: x.tell, cost: x.cost, good: x.good, range: x.range, damage: x.damage, mana: x.mana, trail: x.trail ? { ...x.trail } : null }));
   const MID = { name: '보통 불', flames: 2, does: '지금 그대로', good: '두루', ...(D.mid || {}) };
   const TRAILS = D.trails || {};
+  // 벽 형태: 속성마다 막는지, 밀려가는지, 떠미는지가 다르다 (src/workshop-parts.json의 walls)
+  const WALLS = D.walls || { life: 8, thick: 0.55, height: 2.5, rise: 0.35, max: 2, giant: 1.5, props: {} };
   // 비법: 먼저 넣은 재료, 나중에 넣은 재료, 불이 모두 맞을 때 나오는 촉매
   const SECRETS = table(D.secrets || [], (x) => ({ id: x.id, name: x.name, path: x.path || null, end: x.end || null, heat: x.heat || null, does: x.does, weak: x.weak, tell: x.tell, shots: x.shots.slice() }));
   const FORGE = table(D.forge, (x) => ({ name: x.name, does: x.does, range: x.range, cast: x.cast }));
@@ -101,7 +103,8 @@
       recipe: r, prop: r.prop, form: r.form, path: r.path, end: r.end, forge: r.forge, color: P.color, css: P.css,
       mana: Math.round(P.mana * F.mana * (1 + CAT_MANA * cats) * (H.mana || 1)),
       cast: (way.cast || 1) * (forge.cast || 1),
-      damage: P.damage * F.damage * (way.damage || 1) * (r.forge ? FORGE_DAMAGE : 1) * (H.damage || 1),
+      // 벽의 피해는 서 있는 내내 닿아 있을 때의 합이다. 속성마다 배율이 다르다 (walls)
+      damage: P.damage * F.damage * (way.damage || 1) * (r.forge ? FORGE_DAMAGE : 1) * (H.damage || 1) * (r.form === 'wall' && WALLS.props[r.prop] && WALLS.props[r.prop].damage || 1),
       struct: P.struct * (way.damage || 1) * Math.min(1, H.damage || 1),
       push: P.push, lift: P.lift, count, bounce: !!way.bounce, homing: !!way.homing,
       radius: F.radius.map(x => x * wide * (forge.range || 1) * (H.range || 1)),
@@ -109,11 +112,24 @@
       frags, fragDamage: frags ? END.wood.damage * END.wood.n / frags : 0, // 상한에 걸려 개수가 줄어도 피해의 합은 같다
       emits: hits * (1 + frags),
       heat: r.heat || null,
+      wall: r.form === 'wall' ? wallOf(r.prop) : null,
       // 자취: 약한 불이 맞은 자리에 남긴다. dps는 한 대의 피해에 견준 초당 피해
       trail: H.trail ? { life: H.trail.life * (T.life || 1), dps: H.trail.dps, slow: T.slow || 1, name: T.name || '자취' } : null,
       // 비법: 같은 재료의 보통 결과가 내는 피해의 합(budget)을 정한 몫으로 나눠 쓴다. 더 세지 않고 다르다
       secret: S ? S.id : null, shots: S ? S.shots.map(k => k * budgetOf(r, hits, frags)) : null,
     };
+  }
+  // 벽 하나의 성질. life(초) 동안 서 있고, 그동안 내내 닿은 적이 받는 피해의 합이 수치의 damage다 (초당 damage / life)
+  function wallOf(prop) { const W = WALLS.props[prop] || {}, life = WALLS.life * (W.life || 1); return { name: W.name || '벽', block: !!W.block, move: W.move || 0, shove: W.shove || 0, slow: W.slow || 1, life, thick: WALLS.thick, height: WALLS.height, rise: WALLS.rise, does: W.does || '' }; }
+  /* 벽(선분 a→b, 두께 thick)에 반지름 r인 것이 겹치면 밀어낼 자리를 준다. 겹치지 않으면 null.
+     side: 어느 쪽으로 내보낼지(법선 방향 +1/-1). 안 주면 지금 있는 쪽으로. 끝을 돌아 나갈 수 있게 끝은 둥글다 */
+  function wallOut(w, x, z, r, side) {
+    const dx = w.bx - w.ax, dz = w.bz - w.az, L2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - w.ax) * dx + (z - w.az) * dz) / L2));
+    const px = w.ax + dx * t, pz = w.az + dz * t, ex = x - px, ez = z - pz, e = Math.hypot(ex, ez), need = r + w.thick;
+    if (e >= need) return null;
+    const L = Math.sqrt(L2), nx = -dz / L, nz = dx / L;
+    if (t > 0 && t < 1 || e < 1e-6) { const s = side || ((x - w.ax) * nx + (z - w.az) * nz >= 0 ? 1 : -1); return { x: px + nx * s * need, z: pz + nz * s * need, side: s }; }
+    return { x: px + ex / e * need, z: pz + ez / e * need, side: 0 };
   }
   // 한 번 쏜 것이 한 적에게 모두 맞았을 때의 피해의 합 (한 대를 1로). 본 타격 + 나중에 넣은 재료가 더하는 것
   function budgetOf(r, hits, frags) { const tail = r.end === 'wood' ? frags * END.wood.damage * END.wood.n / (frags || 1) : r.end && END[r.end].damage ? END[r.end].damage : 0; return hits * (1 + tail); }
@@ -137,7 +153,7 @@
   const WAY = table(D.forms, (x) => ({ ...x.way }));
   const AFTER = table(D.materials, (x) => x.after), VERB = table(D.props, (x) => x.verb);
   const describe = (r) => PROPS[r.prop].name + (/[가-힣]$/.test(PROPS[r.prop].name) && (PROPS[r.prop].name.charCodeAt(PROPS[r.prop].name.length - 1) - 0xAC00) % 28 ? '이 ' : '가 ')
-    + WAY[r.form][r.path || 'none'] + ' ' + VERB[r.prop] + '.' + (r.end ? ' ' + AFTER[r.end] : '') + (r.heat ? ' ' + HEATS[r.heat].tell : '');
+    + WAY[r.form][r.path || 'none'] + ' ' + (r.form === 'wall' && WALLS.props[r.prop] ? WALLS.props[r.prop].does : VERB[r.prop]) + '.' + (r.end ? ' ' + AFTER[r.end] : '') + (r.heat ? ' ' + HEATS[r.heat].tell : '');
   // 비법은 제 글로 말한다. plain: 달이기 전의 어림
   const tellOf = (r, plain) => { const S = plain ? null : secretOf(catOf(r)); return S ? PROPS[r.prop].name + ' ' + FORMS[r.form].name + (/[가-힣]$/.test(FORMS[r.form].name) && (FORMS[r.form].name.charCodeAt(FORMS[r.form].name.length - 1) - 0xAC00) % 28 ? '이 ' : '가 ') + S.tell : describe(r); };
   const priceOf = (r) => [secretOf(catOf(r)) ? secretOf(catOf(r)).weak : null, r.path && CATS[r.path].cost, r.heat && HEATS[r.heat].cost, r.forge && FORGE[r.forge].does].filter(Boolean).join(' · ');
@@ -386,7 +402,7 @@
 
   const setOf = (code) => { const d = unpack(code); return d && d.k !== undefined ? d.k : null; };
 
-  return { ELEMENTS, PROPS, FORMS, CATS, FORGE, HEATS, MID, TRAILS, SECRETS, SHELF, PATH, END, STACK, DULL, LAVA_POOL, MANA, REACH, RISE, WHIRL_WEAR, REST, CHARGE, MAX_EMIT, MATS, MAKE, FORGE_COST, SWAP, KEEP, SLOTS, NAME_MAX, START, PRESETS,
+  return { ELEMENTS, PROPS, FORMS, CATS, FORGE, HEATS, MID, TRAILS, WALLS, wallOf, wallOut, SECRETS, SHELF, PATH, END, STACK, DULL, LAVA_POOL, MANA, REACH, RISE, WHIRL_WEAR, REST, CHARGE, MAX_EMIT, MATS, MAKE, FORGE_COST, SWAP, KEEP, SLOTS, NAME_MAX, START, PRESETS,
     mixOf, pickElement, valid, recipe, all, allHeats, compile, budget, catOf, catKey, catFrom, catValid, cats, secretOf, nearSecrets, catName, catShort, heatName, tellOf,
     knows, onShelf, shelfCount, brew, unbrew, makeQuote, lackSay, hintsOf, radiusAt, bodyAt, structAt, interval, mixName, nameOf, partsOf, describe, priceOf,
     drop, salvage, add, quote, makeNeed, forgeQuote, listMats, fresh, find, cleanName, make, forge, unforge, drain, equip, unequip, clean, lockedOf, held, unknownOf, forget, load, toCode, fromCode, moreOf, setOf, unpack };

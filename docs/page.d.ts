@@ -12,3 +12,4 @@ interface Window { [key: string]: any }
 declare const BoltRules: any, hold: any, line: any, aimFoe: any, key: any, roll: any, said: any, heard: any; // bolt.e2e.mts와 bolt.bots.mts의 도우미
 declare const tap: any, rich: any, fit: any, WorkshopBrew: any, WorkshopMotion: any; // workshop-neo.e2e.mts의 도우미와 공방 새 화면의 무대
 declare const previewShot: any, drawShop: any, fire1: any; // workshop-two.e2e.mts가 쓰는 사격장
+declare const raise: any, walker: any, walk: any, fresh: any, shopSpot: any, rangeGuests: any; // docs/workshop-wall.e2e.mts가 페이지에 심는 것

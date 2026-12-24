@@ -13,19 +13,21 @@ const pick = (o: Record<string, any>, keys: string[]) => Object.fromEntries(Obje
 
 // 옮기기 전의 표에 있던 칸만, 그때의 차례로 견준다. 새로 더한 칸(group, unlock)은 여기에 넣지 않는다
 // 두 공방(B1)이 더한 것도 뺀다: 수치의 heat, trail, secret, shots와 재료의 새 칸. 재료의 자리를 부르는 말은 '길, 끝'에서 '먼저, 나중'으로 일부러 바꿨다
-const NEWER = ['heat', 'trail', 'secret', 'shots'], OLD = (s: any) => ({ v: s.v, mats: s.mats, spells: s.spells, slots: s.slots, next: s.next });
+// 벽 형태(F4)는 그 뒤에 더했다. 기준값은 처음 네 형태의 700가지다
+const FORMS4 = ['bolt', 'blade', 'whirl', 'erupt'], four = (o: any) => Object.fromEntries(FORMS4.map(k => [k, o[k]]));
+const NEWER = ['heat', 'trail', 'secret', 'shots', 'wall'], OLD = (s: any) => ({ v: s.v, mats: s.mats, spells: s.spells, slots: s.slots, next: s.next });
 function snap() {
   const rows: unknown[] = [], full: unknown[] = [];
-  for (const r of W.all()) for (const f of [null, 'big', 'swift']) {
+  for (const r of W.all().filter((r: any) => FORMS4.includes(r.form))) for (const f of [null, 'big', 'swift']) {
     const q = { ...r, forge: f }, p = W.compile(q), c = { ...p }; delete c.recipe; for (const k of NEWER) delete c[k];
     full.push([q, c, W.mixName(q), W.nameOf(q), W.partsOf(q).replace(' · 먼저 ', ' · 길 ').replace(' · 나중 ', ' · 끝 '), W.describe(q), W.priceOf(q), W.makeNeed(q), [0, 0.5, 1].map(x => [W.radiusAt(p.radius, x), W.bodyAt(p, x), W.structAt(p, x), W.interval(p, x)])]);
     if (!f) rows.push([r.prop, r.form, r.path || 0, r.end || 0, p.mana, p.cast, p.damage, p.struct, p.radius, p.count, p.frags, p.emits, W.describe(q)]);
   }
-  const tables = { ELEMENTS: W.ELEMENTS, PROPS: pick(W.PROPS, ['name', 'els', 'damage', 'mana', 'range', 'struct', 'push', 'lift', 'color', 'css', 'does']), FORMS: pick(W.FORMS, ['name', 'radius', 'mana', 'damage', 'does', 'good', 'bad']),
+  const tables = { ELEMENTS: W.ELEMENTS, PROPS: pick(W.PROPS, ['name', 'els', 'damage', 'mana', 'range', 'struct', 'push', 'lift', 'color', 'css', 'does']), FORMS: pick(four(W.FORMS), ['name', 'radius', 'mana', 'damage', 'does', 'good', 'bad']),
     CATS: pick(W.CATS, ['name', 'css', 'path', 'end', 'cost']), FORGE: W.FORGE, PATH: W.PATH, END: W.END, MATS: W.MATS, START: W.START, PRESETS: W.PRESETS,
     consts: [W.STACK, W.DULL, W.LAVA_POOL, W.MANA, W.REACH, W.RISE, W.WHIRL_WEAR, W.REST, W.CHARGE, W.MAX_EMIT, W.MAKE, W.FORGE_COST, W.SWAP, W.KEEP, W.SLOTS, W.NAME_MAX],
     drops: ['swarm', 'rammer', 'den', 'fox', 'horn', 'spore', 'giant', 'dummy'].map(k => [k, W.drop(k, null), W.drop(k, 'stone'), W.drop(k, 'wood')]) };
-  return { count: full.length, sha256: sha(full), tables: sha(tables), order: { props: Object.keys(W.PROPS), forms: Object.keys(W.FORMS), mats: W.MATS, elements: Object.keys(W.ELEMENTS), forge: Object.keys(W.FORGE) }, rows };
+  return { count: full.length, sha256: sha(full), tables: sha(tables), order: { props: Object.keys(W.PROPS), forms: Object.keys(W.FORMS).filter(k => FORMS4.includes(k)), mats: W.MATS, elements: Object.keys(W.ELEMENTS), forge: Object.keys(W.FORGE) }, rows };
 }
 function saves() {
   const s = W.fresh(); for (const k of W.MATS) s.mats[k] = 40;
@@ -88,7 +90,7 @@ test('표의 약속: id가 겹치지 않고, 가리키는 id가 모두 있고, �
 });
 test('다른 표로도 규칙이 선다: 속성을 하나 더해도 옛 조합의 수치는 그대로다', () => {
   const more = structuredClone(DATA); more.props.push({ ...DATA.props[0], id: 'spark', name: '번개', els: ['wind', 'earth'], css: '#ffe45c' });
-  const V = W.withParts(more); assert.equal(V.all().length, 800); assert.equal(V.pickElement('wind', 'earth').prop, 'spark');
+  const V = W.withParts(more); assert.equal(V.all().length, 1000); assert.equal(V.pickElement('wind', 'earth').prop, 'spark');
   for (const r of W.all().slice(0, 60)) { const a = W.compile(r), b = V.compile(r); assert.deepEqual({ ...a, recipe: 0 }, { ...b, recipe: 0 }); }
 });
 console.log(`\n${n}개 모두 확인`);
