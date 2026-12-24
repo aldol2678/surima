@@ -44,6 +44,12 @@ test('가뭄에 불을 쏘면 풀에 붙고, 물을 쏘면 꺼진다. 맑은 날
   await enter(p); const r = await p.evaluate(() => { only('none', 0); const fire = (sky: string) => { V.air.hold(sky); at(-2, 97); player.yaw = Math.PI + 0.35; player.pitch = -0.28; __T.frames(10); __T.look(); shoot(0); let most = 0; for (let i = 0; i < 90; i++) { __frame(); most = Math.max(most, V.air.flames.length); } return most; };
     const clear = fire('clear'), dry = fire('drought'), f = V.air.flames[0]; let out = -1; if (f) { V.air.douse(f.x, f.z, 1); out = V.air.flames.includes(f) ? 1 : 0; } return { clear, dry, out }; }); console.log('      ' + JSON.stringify(r)); assert.equal(r.clear, 0); assert.ok(r.dry > 0); assert.equal(r.out, 0);
 });
+test('한파: 언 개울을 내달리던 뿔멧이 넘어지고, 물을 맞은 여우는 언다. 불을 맞으면 녹는다', {}, async (p) => {
+  await enter(p); const r = await p.evaluate(() => {
+    V.air.hold('cold'); at(6, 70); const S = F.STREAM[2], h = only('horn', 1); h.x = S[0]; h.z = S[1]; h.act = 'dash'; h.t = 0; h.swing = {}; h.bit = true; __T.frames(20); __draw(); const horn = h.act;
+    leaveInvasion(); enterField(); V.air.hold('cold'); at(6, 70); const f = only('fox', 1); f.x = f.hx = 6; f.z = f.hz = 77; f.y = 0; f.hp = f.max = 999; const hit = (slot: number) => { f.x = 6; f.z = 77; __T.aim(6, 0.5, 77); __T.look(); shoot(slot); let most = 0; for (let i = 0; i < 90 && !(most > 0 && slot === 1); i++) { __frame(); most = Math.max(most, f.frozen || 0); if (slot === 0 && f.burn > 0) break; } __draw(); return most; }; const ice = hit(1), left = f.frozen; __T.frames(6); hit(0); return { horn, ice, left, after: f.frozen };
+  }); console.log('      ' + JSON.stringify(r)); assert.equal(r.horn, 'stun'); assert.ok(r.ice > 1.5 && r.left > 0); assert.equal(r.after, 0);
+});
 test('들판을 나가면 날씨의 그림이 남지 않고, 자유 모드와 던전에는 날씨가 없다', {}, async (p) => {
   await enter(p); const r = await p.evaluate(() => { V.air.hold('cold'); at(6, 100); __T.frames(30); __draw(); const on = V.air.now; leaveInvasion(); const off = V.air; __T.frames(10); __draw(); return { on, off: off === null }; }); assert.deepEqual(r, { on: 'cold', off: true });
 });

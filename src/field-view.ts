@@ -153,7 +153,7 @@ const FieldView = (() => {
   let air: Weather | null = null, warned = -1; const slide = { x: 0, z: 0 }, grassy = (x, z) => Math.hypot(x, z) > F.VILLAGE.r + 2 && F.edge(x, z) < -1 && F.pathD(x, z) > 1.8 && F.toLine(F.STREAM, x, z) > 3;
   const makeAir = () => WeatherRules.createWeather({ zone: zoneAt(F.START.x, F.START.z), day: WeatherView.load(), random: F.rng(WeatherView.load() * 977 + 5), dry: grassy, pools: (x, z) => Math.hypot(x, z) > F.VILLAGE.r + 4 && F.edge(x, z) < -1 });
   const inStream = (x, z) => F.toLine(F.STREAM, x, z) < F.STREAM_HALF, iceAt = (x, z) => inStream(x, z) ? air.frost() : rain.iceAt(x, z);
-  const skyName = () => air.sky === 'clear' ? '' : ' · ' + WeatherRules.NAME[air.sky];
+  const skyName = () => air.sky === 'clear' ? '' : ` (${WeatherRules.NAME[air.sky]})`;
   function stepAir(dt) {
     air.enter(zoneAt(player.pos.x, player.pos.z)); air.step(dt, !field.inVillage); if (!air.flames.length) return;
     for (const r of rain.rains) if (rain.shower(r.x, r.z)) air.douse(r.x, r.z, RainRules.T.rain.r); // 소나기가 들불을 끈다
