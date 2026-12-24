@@ -1,0 +1,12 @@
+{
+  "base": "c7d9c60ee4807dfd5f7b0a9733aa1d5b4bac4106",
+  "gameHash": "a2d297295ab66c0ecd6ae3c5b98b994a2d115e1160065004cae7cc206461d5f9",
+  "runnerSha256": "1a49546c5e9bfef20057ef61da1bc717537cb3de70759e7de9428cf959eac915",
+  "rulesSha256": "1e8994fbf68cc1bf3b83afbf91211991e625abc2da08bbf7e18651b50c219c9d",
+  "picks": [
+    "P08",
+    "P07",
+    "P14"
+  ],
+  "searchSha256": "24e4b9e1199091a08b262eb42541f841d1117d0b391ade9c1922cdb67a747dcc"
+}
