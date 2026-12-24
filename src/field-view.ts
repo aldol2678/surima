@@ -116,7 +116,7 @@ const FieldView = (() => {
   /* ---------------- 파인 땅 ----------------
      무엇이 얼마나 파이는지는 dig-rules.ts, 높이는 물리 코어, 그림은 dig-view.ts. 여기서는 맞은 자리를 넘기고, 걷기·겨누기·바닥 표시에 그 높이를 쓴다 */
   let earth: any = null; const low = (x, z) => earth ? earth.at(x, z) : 0;
-  const ZONE = { closed: (x, z) => Math.hypot(x - F.VILLAGE.x, z - F.VILLAGE.z) < F.VILLAGE.r + 1 || F.edge(x, z) > -1.2 || F.streamD(x, z) < F.STREAM_HALF + 1.2 || F.grassIn(x, z) > -0.8, solids: F.solids };
+  const ZONE = { closed: (x, z) => Math.hypot(x - F.VILLAGE.x, z - F.VILLAGE.z) < F.VILLAGE.r + 1 || F.edge(x, z) > -1.2 || F.streamD(x, z) < F.STREAM_HALF + 1.2 || F.grassIn(x, z) > -0.8, solids: () => F.world.open ? F.solids() : { list: F.solids().list.concat(F.PASS.rocks) } }; // 목을 막은 돌무더기는 solids().list에 없으므로 닫힌 동안에만 더한다
   // 서 있는 물건의 밑은 파이지 않는다. 이미 떨어져 나온 조각은 구덩이로 굴러든다
   function standingOn(heap?) { const top = heap ? DigRules.T.heap.arch : 0.4, out = []; for (const l of [...Object.keys(cells).filter(id => id !== 'village').map(id => id === awake ? [] : cells[id].list), pieces]) for (const p of l) if (!p.disturbed && !p.chunk && p.pos.y > -10 && p.pos.y - p.half.y < top) out.push([p.pos.x, p.pos.z, Math.hypot(p.half.x, p.half.z) + 0.1]); return out; }
   function scar(cast, at, r, size, dir) { const list = DigRules.scars(cast, at, r, size, dir, low(at.x, at.z)); if (!list.length) return; const heap = list[0].deep < 0; earth.dig(list, standingOn(heap)); refloor(); if (heap) unbury((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < r * 2 + 5); }
@@ -173,7 +173,7 @@ const FieldView = (() => {
   const FOE = (f) => { const k = KIND[f.kind], go = f.kind === 'horn' || f.kind === 'giant' && f.move === 'charge'; f.r = k.radius; f.run = !go || f.dead ? 0 : f.act === 'windup' ? k.dash * k.run : f.act === 'dash' ? k.dash * Math.max(0, k.run - f.t) : 0; return f; }; // run: 앞으로 내달릴 거리
   const makeRain = () => RainRules.createRain(physEngine, {
     foes: () => run.foes.map(FOE), hurt: (f, damage, cause, kx, ky, kz) => { run.wound(f, damage, cause === 'crush' ? 'crush' : 'craft', kx, ky, kz); }, daze: (f, s) => { field.dazed(f, s); }, bend: (f, face) => { f.face = face; }, trap: (f, s) => { field.trapped(f, s); },
-    burnHero: (damage, x, z) => { if (feet() < 1.2) field.hurt(damage, '무너지는 기둥', { x, z }); }, raise,
+    burnHero: (damage, x, z) => { if (feet() - low(player.pos.x, player.pos.z) < 1.2) field.hurt(damage, '무너지는 기둥', { x, z }); }, raise,
     loose: (x, z, r) => pieces.filter(p => p.disturbed && !p.chunk && !p.burst && p.pos.y > -1 && p.pos.y < 2.5 && p.mass < 3 && Math.hypot(p.pos.x - x, p.pos.z - z) < r).map(p => ({ idx: p.idx, x: p.pos.x, y: p.pos.y, z: p.pos.z })),
   });
   /* ---------------- 번개: 누가 젖었는지, 무엇이 가리는지를 들판이 대 준다. 규칙은 bolt-rules.ts ---------------- */
@@ -506,7 +506,7 @@ const FieldView = (() => {
   view.manaRate = () => field.manaRate();
   view.atHome = () => !!field && field.inVillage;
   view.move = (dt) => {
-    const push = field.pushOf(dt), wade = F.streamD(player.pos.x, player.pos.z) < F.STREAM_HALF && feet() < 0.1 ? 0.62 : feet() < 0.1 && !push ? mix(1, RainRules.T.soft.hero, rain.softAt(player.pos.x, player.pos.z)) : 1, vx = (push ? push[0] : player.vel.x) * wade, vz = (push ? push[1] : player.vel.z) * wade, was = feet();
+    const push = field.pushOf(dt), wade = F.streamD(player.pos.x, player.pos.z) < F.STREAM_HALF && feet() < 0.1 ? 0.62 : feet() - low(player.pos.x, player.pos.z) < 0.1 && !push ? mix(1, RainRules.T.soft.hero, rain.softAt(player.pos.x, player.pos.z)) : 1, vx = (push ? push[0] : player.vel.x) * wade, vz = (push ? push[1] : player.vel.z) * wade, was = feet();
     const o = physEngine.walk(player.pos.x, was, player.pos.z, vx * dt, player.vel.y * dt, vz * dt, BODY.r, BODY.h, BODY.step);
     if (player.onGround && Math.abs(o[1] - was) > 0.02 && Math.abs(o[1] - was) < 0.5) eyeY += o[1] - was;
     if (player.onGround && player.vel.y <= 0 && o[1] - o[3] < 0.36) { if (o[1] > o[3]) eyeY -= o[1] - o[3]; o[1] = o[3]; }

@@ -16,3 +16,4 @@ declare const raise: any, walker: any, walk: any, fresh: any, shopSpot: any, ran
 declare const lost: any, liveTraps: any, ember: any, fire: any; // docs/workshop-mats.e2e.mts가 페이지에서 쓰는 것
 declare const E: any, boom: any, hit: any, heap: any, pile: any; // dig.e2e.mts가 페이지에 심는 것
 declare const MageTower: any, MageTowerRules: any; // 마탑 (src/mage-tower.ts, src/mage-tower-rules.ts)
+declare const site: any, run1: any; // world-dig.e2e.mts가 페이지에 심는 것
