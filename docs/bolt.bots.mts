@@ -7,7 +7,7 @@
  *   폭풍: 소나기를 직접 쓰고(마력을 센다) 그 안에서 낙뢰와 번개 화살을 쓴다
  * 봇은 0.25초마다 한 번 생각하고, 조준이 0.35 m 안에서 흔들리고, 가까이 붙은 적에게서 같은 코드로 물러난다. 쓰러지지 않게 체력은 채운다.
  * 봇의 값은 사람의 값이 아니다. 재미도 재지 않는다.
- * SKY=all을 앞에 붙이면 다섯 날씨에서 여섯 구성(지형·불탄·물·바람·바위·번개 화살)이 같은 무리를 쓰러뜨리는 시간을 잰다. 로드맵 F5의 조건: 네 날씨에서 가장 빠른 구성이 적어도 셋으로 갈린다
+ * SKY=all을 앞에 붙이면 다섯 날씨에서 일곱 구성(지형·불탄·물·바람·바위·얼음·번개 화살)이 같은 무리를 쓰러뜨리는 시간을 잰다. 로드맵 F5의 조건: 네 날씨에서 가장 빠른 구성이 적어도 셋으로 갈린다
  * TRY는 BoltRules.T의 값을 바꿔 본다. 예: TRY='{"rain":{"power":1.3}}' */
 import B from './invasion.bot.js';
 const N = +(process.argv[2] || 12), PACK = process.argv[3] || '기본', MIX = ['horn', 'fox', 'fox', 'horn', 'spore', 'fox', 'horn', 'spore', 'fox', 'horn', 'fox', 'spore'], GROUPS: Record<string, string[]> = { 기본: MIX.slice(0, 6), 단단: ['horn', 'horn', 'horn', 'horn', 'horn', 'fox'], 거인: ['giant'] }, FOES = GROUPS[PACK] || MIX.slice(0, +PACK), TRY = JSON.parse(process.env.TRY || '{}'); // TRY: 값을 바꿔 보는 손잡이. 예: TRY='{"spells":{"stone":{"mana":8}}}'
@@ -16,6 +16,7 @@ const play = (p, kind: string, seed: number, sky = '') => p.evaluate(([kind, see
   window.F = FieldRules; window.V = FieldView; canvas.requestPointerLock = () => {}; __seed(seed * 7919 + 13); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   const merge = (a: any, b: any) => { for (const k in b) if (b[k] && typeof b[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; }; merge(BoltRules.T, TRY); const BT = BoltRules.T; const K = InvasionRules.KINDS, T = RainRules.T, rnd = Math.random, C = F.MARKS.trial, jig = () => (rnd() + rnd() - 1) * 0.35; __T.frames(5); player.pos.set(C.x, 1.7, C.z - 9); player.vel.set(0, 0, 0);
   if (sky) V.air.hold(sky);
+  if (kind === 'ice') { const s = shopSave(); for (const m of CR.MATS) s.mats[m] = 40; CR.make(s, CR.recipe('ice', 'bolt'), '', true); CR.equip(s, 0, s.spells[s.spells.length - 1].id); syncLoadout(); }
   // 여섯째 무리를 여섯 마리로 늘리고 모두 싸우게 한다: 다른 무리의 적을 옮겨 온다
   const pick: any[] = []; for (const k of FOES) { const f = run.foes.find(f => f.kind === k && !pick.includes(f)); if (f) pick.push(f); } for (const f of run.foes) if (!pick.includes(f)) V.dropFoe(f.id); run.foes = pick;
   pick.forEach((f, i) => { const a = i / pick.length * 6.283 + rnd(); f.x = C.x + Math.sin(a) * 5; f.z = C.z + 3 + Math.cos(a) * 5; f.hx = f.tx = C.x; f.hz = f.tz = C.z; }); __T.frames(30);
@@ -63,7 +64,7 @@ const play = (p, kind: string, seed: number, sky = '') => p.evaluate(([kind, see
 
 const KINDS = ['terrain', 'shoot', 'rock', 'bolt', 'wetbolt', 'thunder', 'storm'], NAMES = ['지형만', '불탄만', '바위만', '번개 화살 (마른 날)', '비 속의 번개 화살', '낙뢰만 (마른 날)', '폭풍 (비+낙뢰+화살)'];
 async function skies() {
-  const SKIES = { clear: '맑음', rain: '비', drought: '가뭄', gale: '강풍', cold: '한파' }, WAYS = { terrain: '지형', shoot: '불탄', water: '물', wind: '바람', rock: '바위', bolt: '번개 화살' }, KS = Object.keys(WAYS), s = await B.serve(), out: Record<string, any[]> = {}, list: [string, string, number][] = [];
+  const SKIES = { clear: '맑음', rain: '비', drought: '가뭄', gale: '강풍', cold: '한파' }, WAYS = { terrain: '지형', shoot: '불탄', water: '물', wind: '바람', rock: '바위', ice: '얼음', bolt: '번개 화살' }, KS = Object.keys(WAYS), s = await B.serve(), out: Record<string, any[]> = {}, list: [string, string, number][] = [];
   for (let i = 0; i < N; i++) for (const sky in SKIES) for (const k of KS) { out[sky + k] = []; list.push([sky, k, i + 1]); }
   const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const p = await B.open(b, s.url, {}); out[t[0] + t[1]][t[2] - 1] = await play(p, t[1], t[2], t[0]); await p.context().close(); } await b.close(); }; await Promise.all([lane(), lane(), lane(), lane()]); s.close();
   const mean = (l: any[], f: string) => l.reduce((n, r) => n + +r[f], 0) / l.length, table = (title: string, v: (l: any[]) => number, d: number, low: boolean) => { console.log(`\n${title}\n\n| 날씨 | ${Object.values(WAYS).join(' | ')} | 가장 나은 구성 |\n| --- | ${KS.map(() => '---:').join(' | ')} | --- |`); for (const sky in SKIES) { const l = KS.map(k => v(out[sky + k])), top = low ? Math.min(...l) : Math.max(...l); console.log(`| ${SKIES[sky]} | ${l.map(x => x === top ? `**${x.toFixed(d)}**` : x.toFixed(d)).join(' | ')} | ${WAYS[KS[l.indexOf(top)]]} |`); } };

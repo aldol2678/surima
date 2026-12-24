@@ -7,9 +7,9 @@ const test = (name, f) => { f(); n++; console.log('확인  ' + name); };
 const rich = (k = 100) => { const s = W.fresh(); for (const m of W.MATS) s.mats[m] = k; return s; };
 const total = (m) => Object.values(m).reduce((a, b) => a + b, 0);
 
-test('조합은 8,505가지: 성질 21(새 속성까지) × 형태 5(벽까지) × 길 9 × 끝 9(재료 여덟), 모두 수치가 되고 설명이 있다. 벽, 새 속성, 새 재료를 빼면 전과 같은 700가지다', () => {
+test('조합은 11,745가지: 성질 29(새 속성까지) × 형태 5(벽까지) × 길 9 × 끝 9(재료 여덟), 모두 수치가 되고 설명이 있다. 벽, 새 속성, 새 재료를 빼면 전과 같은 700가지다', () => {
   const old4 = (r) => (!r.path || W.FIRST.includes(r.path)) && (!r.end || W.FIRST.includes(r.end));
-  const all = W.all(); assert.equal(all.length, 8505); assert.equal(new Set(all.map(r => JSON.stringify(r))).size, 8505); assert.equal(all.filter(r => r.form !== 'wall' && !W.PROPS[r.prop].fx && W.PROPS[r.prop].look === r.prop && old4(r)).length, 700);
+  const all = W.all(); assert.equal(all.length, 11745); assert.equal(new Set(all.map(r => JSON.stringify(r))).size, 11745); assert.equal(all.filter(r => r.form !== 'wall' && !W.PROPS[r.prop].fx && W.PROPS[r.prop].look === r.prop && old4(r)).length, 700);
   for (const r of all) for (const f of [null, 'big', 'swift']) {
     const p = W.compile({ ...r, forge: f }), nums = [p.mana, p.cast, p.damage, p.struct, ...p.radius, ...p.structRadius];
     assert.ok(nums.every(x => Number.isFinite(x) && x > 0), JSON.stringify(p)); assert.ok(p.emits <= W.MAX_EMIT && p.mana < W.MANA.max); assert.ok(W.describe(r).length > 8);

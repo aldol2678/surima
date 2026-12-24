@@ -84,4 +84,10 @@ test('얼음: 내달리던 뿔멧이 미끄러져 넘어진다. 마른 땅에서
   const run = (ice: number) => { const g = stage('cold', ice), f = g.one('horn'); f.act = 'dash'; f.t = 0; f.swing = {}; f.bit = true; g.go(0.5); return f.act === 'stun' && g.log.some(e => e.type === 'slip'); }; assert.equal(run(1), true); assert.equal(run(0), false);
 });
 test('들불: 가뭄에 불길 위의 적이 타고, 주인공은 다치지 않는다', () => { const g = stage('drought'), f = g.one('fox'), hp = f.hp; g.me.x = f.x + 40; g.a.ignite(f.x, f.z, 0); g.go(1.2); assert.ok(f.burn > 0 || f.hp < hp); g.me.x = 0; g.me.z = 33; const me = stage('drought'); me.run.foes = []; for (const p of me.field.packs) p.foes = []; for (let i = 0; i < 10; i++) me.a.ignite(me.me.x, me.me.z); me.go(3); assert.equal(me.field.hp, 100); });
+test('얼음 마법: 한 번 맞으면 느려지고, 잠시 뒤 다시 맞으면 언다. 젖은 적은 바로 언다. 회오리처럼 잇달아 맞아도 단번에 얼지 않는다', () => {
+  const g = stage('clear'), f = g.one('fox'); for (let i = 0; i < 12; i++) { g.field.struck(f, 'ice'); g.go(0.03); } assert.ok(!f.frozen && f.chill > 2); g.go(0.4); g.field.struck(f, 'ice'); assert.ok(f.frozen > 1.5 && f.daze > 1.5); g.go(2.2); assert.equal(f.frozen, 0); g.field.struck(f, 'ice'); assert.equal(f.frozen, 0, '녹은 뒤 얼마 동안은 다시 얼지 않는다');
+  const w = stage('clear'), a = w.one('fox'); w.field.struck(a, 'water'); w.field.struck(a, 'ice'); assert.ok(a.frozen > 1.5); w.field.struck(a, 'fire'); assert.equal(a.frozen, 0);
+  const s = stage('clear'), b = s.one('fox'); s.field.struck(b, 'water-ice'); assert.ok(!b.frozen && b.wet > 0 && b.chill > 0); s.field.struck(b, 'water-ice'); assert.ok(b.frozen > 0);
+  const o = stage('clear'), G = o.one('giant'); o.field.struck(G, 'water'); o.field.struck(G, 'ice'); assert.ok(!G.frozen && G.chill > 0, '우두머리는 느려지기만 한다');
+});
 console.log(`모두 확인 ${n}가지`);
