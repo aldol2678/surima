@@ -52,6 +52,15 @@ test('기둥: 무른 땅에서는 버티는 힘이 0.7배다', () => {
 test('도미노: 줄지어 선 기둥이 차례로 넘어가고, 다음 기둥도 0.6초 전에 보인다', () => {
   const w = world([[0, 0, 5], [0, 4, 5], [0, 8, 5]]); w.cast('rain', 0, 4); w.go(4.5); w.cast('push', 0, 0); w.go(8); assert.equal(w.kept(), 3); assert.deepEqual(w.rain.log.map(l => l.why), ['push', 'chain', 'chain']); assert.equal(w.seen('knock'), 2);
 });
+test('무너지는 것의 피해: 조각과 잔해는 두 배, 도미노는 이어질 때마다 절반씩 더 아프다. 띠 밖과 오래된 잔해에는 덤이 없다', () => {
+  const w = world([[0, 0, 5], [0, 4, 5], [0, 8, 5], [0, 12, 5]]); for (const [i, z] of [[1, 2], [2, 7.2], [3, 11.2], [4, 16]]) w.foes.push(foe({ id: i, x: 1.6, z })); w.cast('rain', 0, 6); w.go(4.5); assert.equal(w.rain.crushed(0, 2, 0.5, 10), 10 * T.wreck.crush); w.cast('push', 0, 0); const most = [0, 0, 0, 0];
+  w.go(8, DT, () => { [2, 7.2, 11.2, 16].forEach((z, i) => { most[i] = Math.max(most[i], w.rain.crushed(0, z, 0.3, 1)); assert.equal(w.rain.crushed(4, z, 0.3, 1), T.wreck.crush, '띠 밖'); }); }); w.kept(); const C = T.wreck.crush, k = T.wreck.chain;
+  assert.deepEqual(most, [C, C * (1 + k), C * (1 + 2 * k), C * (1 + 2 * k)], '셋째 다음부터는 더 오르지 않는다'); assert.equal(w.rain.crushed(0, 16, 0.3, 1), C); const hit = (id: number) => Math.max(0, ...w.hurts.filter(h => h.f.id === id).map(h => h.damage)); assert.equal(hit(1), T.topple.shock); assert.equal(hit(4), T.topple.shock * (1 + 2 * k)); assert.ok(w.hurts.every(h => h.cause === 'crush')); assert.ok(T.wreck.crush > 1 && T.stone.damage === 24, '솟는 돌기둥의 피해는 그대로다');
+});
+test('날씨: 비를 맞는 동안만 불이 0.7배다. 섞은 속성은 재료의 평균이고, 물·바람·흙은 그대로다', () => {
+  const w = world([]), P = (els: string[], x = 0) => w.rain.power(els, x, 0); assert.equal(P(['fire']), 1); w.rain.cast('rain', w.look(0, 0)); w.go(T.spells.rain.cast + 0.5); assert.equal(P(['fire']), 1, '구름만 끼었을 때'); w.go(2);
+  assert.equal(P(['fire']), 0.7); assert.equal(P(['fire', 'wind']), 0.85); for (const e of ['water', 'wind', 'earth']) assert.equal(P([e]), 1); assert.equal(P(['fire'], T.rain.r + 0.5), 1, '비 밖'); w.go(T.rain.last); assert.equal(P(['fire']), 1, '그친 뒤. 땅은 아직 젖어 있다'); assert.ok(w.rain.wetAt(0, 0) > 0);
+});
 test('들이받기: 예고한 돌진은 닿는 순간 넘기고, 예고하지 못한 것은 0.6초를 보여 준 다음 넘긴다', () => {
   const w = world([[0, 0, 5]]), f = foe({ x: 0, z: -6, face: 0, run: 9, act: 'aim', kind: 'horn' }); w.foes.push(f); w.go(0.9); assert.ok(w.at(0)!.pre.on && w.at(0)!.pre.why === 'ram'); f.z = -1; assert.ok(w.rain.ram(0, -1, 0, 1, 1.5)); assert.equal(w.kept(), 1); assert.equal(w.rain.log[0].why, 'ram');
   const v = world([[0, 0, 5]]); assert.ok(v.rain.ram(-1, 0, 1, 0, 1.5)); assert.equal(v.rain.log.length, 0); v.go(0.55); assert.equal(v.rain.log.length, 0); v.go(0.2); assert.equal(v.kept(), 1); assert.equal(v.rain.ram(9, 9, 1, 0, 1.5), false);

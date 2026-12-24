@@ -1,4 +1,4 @@
-/* 비와 무너짐의 화면: 빗줄기와 구름, 젖은 땅의 지도, 넘어질 자리·땅의 틈·겨눈 자리, 소리와 먼지, 누르고 끌어 겨누는 조작.
+/* 비와 무너짐의 화면: 빗줄기와 구름, 젖은 땅의 지도, 넘어질 자리·기둥 위의 화살·땅의 틈·겨눈 자리, 소리와 먼지, 누르고 끌어 겨누는 조작.
  * 언제 무엇이 일어나는지는 rain-rules.ts가 정하고, 들판의 재질은 field-land.ts가 나눠 쓴다 (land.U). 셰이더는 src/shaders/에 있다.
  */
 import RainRules, { type Look, type Pillar, type Rain, type RainEvent, type Spell } from './rain-rules.ts';
@@ -6,6 +6,8 @@ import fallV from './shaders/rain-fall.vert.glsl';
 import fallF from './shaders/rain-fall.frag.glsl';
 import stormV from './shaders/storm.vert.glsl';
 import stormF from './shaders/storm.frag.glsl';
+import arrowV from './shaders/fall-arrow.vert.glsl';
+import arrowF from './shaders/fall-arrow.frag.glsl';
 
 type P3 = { x: number; y: number; z: number };
 type Aim = { spell: Spell; look: Look; ok: boolean };
@@ -15,12 +17,12 @@ type Ask = { look(dx: number, dz: number): Look; can(): boolean; why(spell: Spel
 
 const { T } = RainRules, SIZE = 48, CELL = T.cell; // 젖음의 지도: 2 m 칸 48×48. 주인공을 따라다닌다
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const AMBER = [1, 0.62, 0.18], RED = [1, 0.27, 0.12], SKY = [0.55, 0.80, 1], STONE = [1, 0.80, 0.46], WIND = [0.74, 1, 0.66], NO = [0.75, 0.42, 0.40];
+const AMBER = [1, 0.62, 0.18], RED = [1, 0.27, 0.12], TIP = { amber: [1, 0.46, 0.05], red: [0.95, 0.06, 0.03], wind: [0.30, 0.85, 0.24] }, SKY = [0.55, 0.80, 1], STONE = [1, 0.80, 0.46], WIND = [0.74, 1, 0.66], NO = [0.75, 0.42, 0.40];
 
 function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean }) {
   const U = land.U, px = new Uint8Array(SIZE * SIZE), tex = new THREE.DataTexture(px, SIZE, SIZE, THREE.RedFormat, THREE.UnsignedByteType), { quad, phone, group } = o;
   tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; U.uWet.value = tex; U.uWetAt.value.set(-48, -48);
-  let mapT = 0, dry = true, near = 0, on = 0; const seen: { drops: number; marks: number } = { drops: 0, marks: 0 };
+  let mapT = 0, dry = true, near = 0, on = 0; const seen: { drops: number; marks: number; arrows: number } = { drops: 0, marks: 0, arrows: 0 };
 
   /* ---------------- 빗줄기, 구름, 장막 ---------------- */
   const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n', shader = (v: string, f: string, side: number) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side, uniforms: U, vertexShader: land.COMMON + v, fragmentShader: land.COMMON + f.replace('//OUT', OUT) });
@@ -35,6 +37,32 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 1)); g.setIndex(idx); const m = new THREE.Mesh(g, shader(stormV, stormF, THREE.DoubleSide)); m.frustumCulled = false; m.renderOrder = 3.5; m.visible = false; group.add(m); return m;
   })();
 
+  /* ---------------- 기둥 위의 화살: 넘어질 쪽 ----------------
+     바닥의 띠는 비와 풀, 쫓아오는 적에 가려 읽기 어렵다. 화살은 기둥에 붙어 있고, 화면 밖으로 나가지 않고, 무엇에도 가리지 않는다 */
+  const arrows = (() => {
+    const pos: number[] = [], nor: number[] = [], hull: number[] = [];
+    const face = (dark: number, ...v: number[][]) => { // 볼록한 면 하나. 테두리는 뒤집어서 뒷면만 보이게 한다
+      const [a, b, c] = v, u = b.map((x, i) => x - a[i]), w = c.map((x, i) => x - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n);
+      for (let i = 1; i + 1 < v.length; i++) for (const q of dark ? [v[0], v[i + 1], v[i]] : [v[0], v[i], v[i + 1]]) { pos.push(...q); nor.push(...n.map(x => x / l)); hull.push(dark); }
+    };
+    // 네모난 자루와 네모뿔 촉. o: 테두리만큼 부풀린다
+    const shape = (dark: number, o: number) => {
+      const r = 0.20 + o, h = 0.60 + o * 1.5, a = -o, b = 1.05 - o, tip = 2.1 + o * 2.4, ring = (m: number, z: number) => [[m, m, z], [-m, m, z], [-m, -m, z], [m, -m, z]], A = ring(r, a), B = ring(r, b), H = ring(h, b);
+      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face(dark, A[i], A[j], B[j], B[i]); face(dark, H[i], H[j], [0, 0, tip]); } face(dark, A[3], A[2], A[1], A[0]); face(dark, H[3], H[2], H[1], H[0]);
+    };
+    shape(1, 0.10); shape(0, 0);
+    const n = 16, g = new THREE.InstancedBufferGeometry(), at = (k: string, size: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aHull', new THREE.Float32BufferAttribute(hull, 1)); const A = at('iA', 4), B = at('iB', 4), C = at('iC', 3);
+    const mat = shader(arrowV, arrowF, THREE.FrontSide); mat.depthWrite = true; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 6; m.visible = false; group.add(m); let k = 0;
+    return {
+      start() { k = 0; },
+      /** p가 (x, z)쪽으로 넘어진다. flash: 1이면 깜박인다 */
+      add(p: Pillar, x: number, z: number, size: number, c: number[], flash: number) { if (k >= n || p.a > 1.05) return; const s = Math.sin(p.a) * p.h; A.setXYZW(k, p.x + p.hx * s, p.foot + Math.cos(p.a) * p.h, p.z + p.hz * s, size); B.setXYZW(k, x, z, flash, p.w); C.setXYZ(k, c[0], c[1], c[2]); k++; },
+      end() { g.instanceCount = k; m.visible = k > 0; seen.arrows = k; if (k) A.needsUpdate = B.needsUpdate = C.needsUpdate = true; },
+      off() { m.visible = false; seen.arrows = 0; },
+    };
+  })();
+
   function wetMap(rain: Rain, me: P3) {
     const x0 = Math.floor(me.x / CELL) - SIZE / 2, z0 = Math.floor(me.z / CELL) - SIZE / 2; px.fill(0); dry = rain.wet.size === 0;
     if (!dry) for (let j = 1; j < SIZE - 1; j++) for (let i = 1; i < SIZE - 1; i++) { const v = rain.wet.get(RainRules.cellKey(x0 + i, z0 + j)); if (v) px[j * SIZE + i] = Math.min(255, Math.round(v / T.wet.full * 255)); }
@@ -44,18 +72,19 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
   const rot = (x: number, z: number) => Math.atan2(x, z);
   // 넘어질 자리: 땅의 띠와 그 위의 낮은 빛 벽
   function lane(x: number, z: number, h: number, w: number, r: number, k: number, y: number, c: number[], a: number) { quad(x, z, h + w, w * 1.25, r, 3, k, y, c, a); quad(x, z, h + w, 0.9, r, 7, k, 0.02, c, a * 0.9); }
-  function marks(rain: Rain, eye: P3, aim: Aim | null) {
-    seen.marks = 0;
+  function marks(rain: Rain, me: P3, eye: P3, aim: Aim | null) {
+    seen.marks = 0; arrows.start(); const gust = aim && aim.spell === 'push' ? rain.aimPush(aim.look) : null;
     for (const p of rain.pillars) {
       if (!p.pre.on) continue; const s = p.pre, sure = p.state === 'fall' || p.due !== null, near2 = sure ? 1 : clamp(p.a / p.limit, 0, 1), k = p.state === 'fall' ? 1 : s.age / T.show, hot = sure || s.why === 'ram' || s.why === 'chain' && near2 > 0.6;
       const d = p.state === 'fall' ? { x: p.hx, z: p.hz } : s; lane(p.x, p.z, p.h, p.w, rot(d.x, d.z), sure ? clamp(k, 0, 1) : near2, 0.02, hot ? RED : AMBER, sure ? 0.95 : 0.34 + 0.5 * near2); seen.marks++;
+      if (!gust || gust.pillar !== p) arrows.add(p, d.x, d.z, sure ? 1.2 : 0.62 + 0.38 * near2, hot ? TIP.red : TIP.amber, sure && rain.covers(p, d, me.x, me.z, 0.4) ? 1 : 0); // 주인공이 그 자리에 서 있으면 깜박인다
     }
     for (const g of rain.gaps) { const l = Math.hypot(g.bx - g.ax, g.bz - g.az), k = Math.min(smooth(0, T.gap.open, g.t), smooth(T.gap.last, T.gap.last - 0.6, g.t)); quad(g.ax, g.az, l, T.gap.w * 1.5, rot(g.bx - g.ax, g.bz - g.az), 4, k, 0.03, [(g.ax * 0.37 + 100) % 1, smooth(1.1, 0, g.t), 0], 1); }
     const c = rain.casting; if (c) { const k = c.t / c.full; if (c.spell === 'rain') quad(c.spot.x, c.spot.z, T.rain.r, T.rain.r, 0, 5, 0, 0.04, SKY, 0.3 + 0.6 * k); else if (c.spell === 'stone') quad(c.spot.x, c.spot.z, 1.2, 1.2, 0, 5, 0, 0.04, STONE, 0.4 + 0.6 * k); }
-    if (!aim) return; const k = aim.look, at = rain.spot(aim.spell, k), col = aim.ok ? { rain: SKY, stone: STONE, push: WIND }[aim.spell] : NO;
+    if (gust && gust.pillar) arrows.add(gust.pillar, gust.dir.x, gust.dir.z, 1.1, TIP.wind, 0); arrows.end(); if (!aim) return; const k = aim.look, at = rain.spot(aim.spell, k), col = aim.ok ? { rain: SKY, stone: STONE, push: WIND }[aim.spell] : NO;
     if (aim.spell === 'rain') quad(at.x, at.z, T.rain.r, T.rain.r, 0, 5, 0, 0.05, col, 0.95);
     else if (aim.spell === 'stone') { quad(at.x, at.z, 1.25, 1.25, 0, 5, 0, 0.05, col, 1); const s = rain.softAt(at.x, at.z); if (s > 0.2) lane(at.x, at.z, 4, 0.62, rot(k.ux, k.uz), s, 0.045, AMBER, 0.45); const d = Math.hypot(eye.x - at.x, eye.z - at.z) || 1, ax = (eye.z - at.z) / d, az = -(eye.x - at.x) / d; quad(at.x - ax * 0.66, at.z - az * 0.66, 1.32, 4, rot(ax, az), 8, 0, 0, col, 0.9); }
-    else { const g = rain.aimPush(k); quad(k.x, k.z, T.gust.foe, 3.4, rot(k.ux, k.uz), 6, 0, 0.05, col, 0.75); if (g.pillar) { const p = g.pillar; lane(p.x, p.z, p.h, p.w, rot(g.dir.x, g.dir.z), clamp(p.a / p.limit, 0, 1), 0.055, WIND, 0.85); quad(p.x, p.z, p.w + 0.55, p.w + 0.55, 0, 5, 0, 0.055, WIND, 1); } }
+    else { const g = gust!; quad(k.x, k.z, T.gust.foe, 3.4, rot(k.ux, k.uz), 6, 0, 0.05, col, 0.75); if (g.pillar) { const p = g.pillar; lane(p.x, p.z, p.h, p.w, rot(g.dir.x, g.dir.z), clamp(p.a / p.limit, 0, 1), 0.055, WIND, 0.85); quad(p.x, p.z, p.w + 0.55, p.w + 0.55, 0, 5, 0, 0.055, WIND, 1); } }
   }
   /* ---------------- 한 프레임 ---------------- */
   function frame(dt: number, rain: Rain, me: P3, eye: P3, aim: Aim | null) {
@@ -64,9 +93,9 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
     else U.uRain.value.w = 0; near = r ? Math.hypot(me.x - r.x, me.z - r.z) : 99; const gloom = cloud * smooth(T.rain.r * 2.6, T.rain.r * 0.9, r ? Math.hypot(eye.x - r.x, eye.z - r.z) : 99); U.uGloom.value += (gloom - U.uGloom.value) * Math.min(1, dt * 5);
     drops.visible = on > 0.01; storm.visible = cloud > 0.01; seen.drops = drops.visible ? drops.geometry.instanceCount : 0;
     if ((mapT -= dt) <= 0) { mapT = T.wet.every; if (rain.wet.size || !dry) wetMap(rain, me); }
-    marks(rain, eye, aim);
+    marks(rain, me, eye, aim);
   }
-  function off() { on = 0; U.uRain.value.w = 0; U.uGloom.value = 0; drops.visible = storm.visible = false; px.fill(0); tex.needsUpdate = true; dry = true; }
+  function off() { on = 0; U.uRain.value.w = 0; U.uGloom.value = 0; drops.visible = storm.visible = false; arrows.off(); px.fill(0); tex.needsUpdate = true; dry = true; }
 
   /* ---------------- 소리와 먼지 ---------------- */
   const { hiss, tone, dust, chips, puff, light, shard, buzz } = K, R = Math.random, jit = (a: number) => (R() - 0.5) * 2 * a;

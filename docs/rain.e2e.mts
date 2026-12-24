@@ -97,6 +97,32 @@ test('비 속: 적이 덜 멀리 보고 젖는다. 나갔다 다시 들어오면
   assert.ok(r.wet > 0.3, '젖음 ' + r.wet); assert.deepEqual(r.on, [1, 1, true]); assert.equal(r.out, null); assert.deepEqual(r.again, [0, 0, 0, 'trial', 8]);
 });
 
+test('비 속의 불: 같은 불탄이 0.7배로 아프고, 바위와 물은 그대로다. 비가 그치면 돌아온다', {}, async (p) => {
+  await enter(p, true);
+  const r = await p.evaluate(() => {
+    const f = only('horn', 1), slot = { fire: 0, water: 1, earth: 3 }, out: any = {}, hit = (prop) => { let most = 0; f.hp = 1e4; f.max = 1e4; f.burn = 0; f.x = -13; f.z = 185; f.act = 'idle'; mana = 100; go(-13, 177, -13, 185); __T.look(); __T.aim(f.x, f.y + 0.7, f.z); __T.look(); charging = false; charge = 0; pickCraft(slot[prop]); release(1); for (let i = 0; i < 40; i++) { const was = f.hp; tank(); f.x = -13; f.z = 185; f.kx = f.ky = f.kz = 0; f.act = 'idle'; f.t = 0; __frame(); most = Math.max(most, was - f.hp); } return most; }; // 한 번에 가장 크게 깎인 것: 불붙은 피해는 한 번에 2.5라 섞이지 않는다
+    for (const e of ['fire', 'water', 'earth']) out[e] = [hit(e)]; wild('rain', -13, 184); for (let i = 0; i < 60 * 3; i++) { tank(); __frame(); } for (const e of ['fire', 'water', 'earth']) out[e].push(hit(e)); const said = document.body.textContent!.includes('비를 맞으면 불의 힘이 약해진다'); for (let i = 0; i < 60 * 13; i++) { tank(); __frame(); } out.fire.push(hit('fire')); return { out, said, rain: V.rain.raining(-13, 185) };
+  });
+  console.log('      ' + JSON.stringify(r.out)); const { fire, water, earth } = r.out; assert.ok(fire[0] > 20 && water[0] > 20 && earth[0] > 20); assert.ok(Math.abs(fire[1] / fire[0] - 0.7) < 0.03, fire + ''); for (const e of [water, earth]) assert.ok(Math.abs(e[1] / e[0] - 1) < 0.03, e + ''); assert.ok(Math.abs(fire[2] / fire[0] - 1) < 0.03); assert.ok(r.said); assert.equal(r.rain, false);
+});
+
+for (const [name, view] of [['폰 세로', PORT], ['폰 가로', LAND], ['PC', {}]] as [string, any][]) test('기둥 위의 화살: 바닥에 보인 쪽을 가리키고, 가까이 서도 화면 안에 있다. 주인공을 덮칠 기둥은 깜박인다: ' + name, view, async (p) => {
+  await enter(p);
+  const r = await p.evaluate(() => {
+    const m = V.set.group.children.find(m => m.geometry && m.geometry.attributes && m.geometry.attributes.aHull), G = m.geometry.attributes, S = V.set.sky.seen, none = [m.visible, S.arrows]; go(-11.4, 177, -11.4, 184); wild('rain', -11.4, 183); __T.frames(60 * 7);
+    const read = () => { __draw(); const out: any[] = []; for (let i = 0; i < S.arrows; i++) out.push({ x: G.iA.getX(i), z: G.iA.getZ(i), top: G.iA.getY(i), d: [G.iB.getX(i), G.iB.getY(i)], flash: G.iB.getZ(i), red: G.iC.getY(i) < 0.2 }); return out; };
+    const lean = read(), on = V.rain.pillars.filter(q => q.pre.on), match = on.every(q => lean.some(a => Math.hypot(a.x - q.x, a.z - q.z) < 1.5 && a.d[0] * q.pre.x + a.d[1] * q.pre.z > 0.999));
+    const q = V.rain.pillars.find(q => Math.hypot(q.x + 11.4, q.z - 183.4) < 0.5), tag = q.tag; physEngine.wear(q.parts[0], 9999, true); at(-11.4, 177); let red: any = null, flash = 0, away: any = null; // 부서지면 주인공에게서 먼 쪽으로 넘어간다
+    for (let i = 0; i < 30; i++) { at(-11.4, 177); __frame(); } const a = read().find(a => a.red); if (a) away = [a.d, a.flash]; const me = pillar(tag); if (me) { at(me.x + a.d[0] * 3, me.z + a.d[1] * 3); player.yaw = Math.atan2(-a.d[0], -a.d[1]) + Math.PI; const b = read().find(a => a.red); red = !!b; flash = b ? b.flash : -1; }
+    if (me) { at(me.x - a.d[0] * 2.6, me.z - a.d[1] * 2.6); player.yaw = Math.atan2(-a.d[0], -a.d[1]); player.pitch = -0.3; __frame(); __draw(); } return { none, lean: lean.length, on: on.length, match, away, red, flash };
+  });
+  // 기둥에 바짝 붙어 아래를 볼 때도 붉은 화살이 화면 안에 있는가: 화살만 껐다 켠 두 화면에서 사라진 붉은 점을 센다 (바닥 띠의 흐르는 무늬도 조금 섞이므로 위아래 끝은 뺀다)
+  const snap = () => p.screenshot({ type: 'png' }).then(b => b.toString('base64')), on = await snap(); await p.evaluate(() => { V.set.group.children.find(m => m.geometry && m.geometry.attributes && m.geometry.attributes.aHull).material.visible = false; __draw(); }); const off = await snap();
+  const seat = await p.evaluate(async ([a, b]) => { const px = async (t) => { const i = await createImageBitmap(await (await fetch('data:image/png;base64,' + t)).blob()), c = new OffscreenCanvas(i.width, i.height), x = c.getContext('2d')!; x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height); }, A = await px(a), B = await px(b), red = (d, i) => d[i] > 150 && d[i + 1] < 95 && d[i + 2] < 85; const ys: number[] = []; for (let i = 0; i < A.data.length; i += 4) if (red(A.data, i) && !red(B.data, i)) ys.push(Math.floor(i / 4 / A.width)); return [ys.length, ys[Math.floor(ys.length * 0.05)] / A.height, ys[Math.floor(ys.length * 0.9)] / A.height]; }, [on, off]);
+  console.log(`      ${name}: 붉은 화살 ${seat[0]}점, 화면 위에서 ${Math.round(seat[1] * 100)}~${Math.round(seat[2] * 100)}%`); assert.ok(seat[0] > 150 && seat[1] > (name === '폰 세로' ? 0.13 : 0.2) && seat[2] < 0.75, seat + '');
+  assert.deepEqual(r.none, [false, 0]); assert.ok(r.on > 0); assert.equal(r.lean, r.on); assert.ok(r.match); assert.ok(r.away && r.away[0][1] > 0.99 && r.away[1] === 0, JSON.stringify(r)); assert.ok(r.red); assert.equal(r.flash, 1);
+});
+
 (async () => {
   const s = await B.serve(), list = tests.filter(t => t[0].includes(pick)), fails = []; let ok = 0;
   const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const [name, o, f] = t, at = Date.now(); let p; try { p = await B.open(b, s.url, o); await f(p); const e = await p.evaluate(() => document.getElementById('error-box').textContent); assert.equal(e, ''); assert.deepEqual(p.logs, []); ok++; console.log('확인  ' + name + '  (' + Math.round((Date.now() - at) / 1000) + '초)'); } catch (e) { fails.push(name); console.log('실패  ' + name + '\n      ' + String(e.message).slice(0, 900)); } if (p) await p.context().close(); } await b.close(); };

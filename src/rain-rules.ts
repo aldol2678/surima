@@ -44,7 +44,11 @@ const T = {
   stone: { damage: 24, up: 7, reach: 0.45, life: 20, most: 3, lean: 5, gap: 0.35 }, // 솟는 자리의 적, 무른 땅에서 처음 기울기(도), 옆 기둥과의 사이
   // ease: 본래 있던 기둥이 비만 맞고 기우는 빠르기. 비 하나로는 눈에 띄게 기울기만 하고, 떠밀거나 부숴야 넘어간다
   show: 0.6, steady: 7,                                // 넘어가기 전에 보여 주는 시간, 그동안 틀어져도 되는 각(도)
-  topple: { ease: 0.2, nudge: 0.8, kick: 2.6, least: 5, crack: 2.4, start: 0.12, ram: 1.1, shock: 22, daze: 0.7, wide: 1.1, hero: 12, near: 0.62 },
+  topple: { ease: 0.2, nudge: 0.8, kick: 2.6, least: 5, crack: 2.4, start: 0.12, ram: 1.1, shock: 45, daze: 0.7, wide: 1.1, hero: 12, near: 0.62 },
+  // 무너지는 것이 적에게 주는 피해. crush: 떨어지는 조각과 잔해, chain: 도미노로 한 번 이어질 때마다 더하는 비율(most번까지), hold: 땅에 닿은 뒤 그 줄의 잔해로 치는 시간
+  wreck: { crush: 2, chain: 0.5, most: 2, hold: 1.2 },
+  // 하늘이 바꾸는 속성의 위력. 섞은 속성은 재료의 평균이다. 여기 없는 속성은 그대로다
+  sky: { rain: { fire: 0.7 } as Record<string, number> },
   gust: { step: 5.5, foe: 8, angle: 24, bend: 65, stones: 3, far: 6.5, speed: 9 }, // 한 걸음, 닿는 거리, 폭, 내달리는 적이 휘는 각, 날리는 돌
   gap: { w: 0.95, last: 4, open: 0.25, damage: 20, stuck: 2.4, longest: 14, far: 26 },
 };
@@ -57,12 +61,15 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
   const wet = new Map<number, number>(), rains: { x: number; z: number; t: number }[] = [], gaps: { ax: number; az: number; bx: number; bz: number; t: number; hit: Set<number> }[] = [], events: RainEvent[] = [];
   const pillars: Pillar[] = [], leans = new Map<number, [number, number]>(), rest: Record<Spell, number> = { rain: 0, stone: 0, push: 0 };
   const log: { tag: number; why: Why; shown: number; off: number; t: number }[] = []; // 넘어간 기둥마다: 보여 준 시간과 어긋난 각(도). 시험과 봇이 읽는다
+  const laid: { x: number; z: number; hx: number; hz: number; h: number; w: number; chain: number; t: number }[] = []; // 막 누운 기둥
   let hero = { x: 0, z: 0 }, casting: { spell: Spell; t: number; full: number; look: Look; spot: Dir } | null = null, tick = 0, now = 0;
   const say = (type: string, x: number, z: number, more?: object) => { events.push({ type, x, z, ...more }); };
 
   /* ---------------- 젖는 땅 ---------------- */
   const falling = (r: { t: number }) => r.t >= T.rain.lead && r.t < T.rain.lead + T.rain.last;
   const raining = (x: number, z: number) => rains.some(r => falling(r) && Math.hypot(x - r.x, z - r.z) < T.rain.r);
+  /** (x, z)에서 이 속성의 위력에 곱하는 값. els: 섞인 원소들 */
+  function power(els: string[], x: number, z: number) { if (!els.length || !raining(x, z)) return 1; return els.reduce((n, e) => n + (T.sky.rain[e] ?? 1), 0) / els.length; }
   function soak() {
     const C = T.cell, W = T.wet, up = new Set<number>();
     for (const r of rains) if (falling(r)) { const n = Math.ceil(T.rain.r / C) + 1, ci = Math.floor(r.x / C), cj = Math.floor(r.z / C); for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) if (Math.hypot((i + 0.5) * C - r.x, (j + 0.5) * C - r.z) < T.rain.r) up.add(key(i, j)); }
@@ -137,10 +144,18 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
       land(p, kind === 1);
     }
   }
+  type Lane = { x: number; z: number; hx: number; hz: number; h: number; w: number };
+  /** 넘어가는 띠 안인가. r: 몸의 반지름이나 더 닿는 폭 */
+  const under = (p: Lane, ax: number, az: number, r: number) => { const a = (ax - p.x) * p.hx + (az - p.z) * p.hz, b = Math.abs((ax - p.x) * p.hz - (az - p.z) * p.hx); return a > -r && a < p.h + p.w + r && b < p.w + r; };
+  const linked = (chain: number) => 1 + T.wreck.chain * Math.min(T.wreck.most, chain);
+  /** 코어가 센 깔림 피해 d를 이 자리의 적이 실제로 받을 피해로 바꾼다. 도미노로 넘어온 기둥의 줄이면 더 아프다 */
+  function crushed(x: number, z: number, r: number, d: number) {
+    let n = 0; for (const p of pillars) if (p.state === 'fall' && p.chain > n && under(p, x, z, r)) n = p.chain; for (const p of laid) if (now - p.t < T.wreck.hold && p.chain > n && under(p, x, z, r)) n = p.chain; return d * T.wreck.crush * linked(n);
+  }
   function land(p: Pillar, flat: boolean) {
     pillars.splice(pillars.indexOf(p), 1); leans.delete(p.tag); const { x, z, hx, hz, h, w } = p, K = T.topple; core.releasePillar(p.id, p.parts.length, flat ? 1.6 : 1, random); say(flat ? 'land' : 'break', x, z, { p, hx, hz, h, w, soft: p.soft }); if (!flat) return;
-    const on = (ax: number, az: number, r: number) => { const a = (ax - x) * hx + (az - z) * hz, b = Math.abs((ax - x) * hz - (az - z) * hx); return a > -r && a < h + w + r && b < w + r; };
-    for (const f of io.foes()) if (!f.dead && on(f.x, f.z, K.wide + f.r)) { const side = Math.sign((f.x - x) * hz - (f.z - z) * hx) || 1; io.hurt(f, K.shock, 'crush', hz * side * 3, 1.5, -hx * side * 3); io.daze(f, K.daze); } // 곁의 적도 울림에 비틀거린다. 깔린 피해는 코어가 따로 센다
+    laid.push({ x, z, hx, hz, h, w, chain: p.chain, t: now }); const on = (ax: number, az: number, r: number) => under(p, ax, az, r), more = linked(p.chain);
+    for (const f of io.foes()) if (!f.dead && on(f.x, f.z, K.wide + f.r)) { const side = Math.sign((f.x - x) * hz - (f.z - z) * hx) || 1; io.hurt(f, K.shock * more, 'crush', hz * side * 3, 1.5, -hx * side * 3); io.daze(f, K.daze); } // 곁의 적도 울림에 비틀거린다. 깔린 피해는 코어가 따로 센다
     if (on(hero.x, hero.z, 0.1)) io.burnHero(K.hero, x, z);
   }
 
@@ -233,14 +248,17 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
       if (p.soft > 0.3 && p.a < 0.5 * RAD && !p.pushing && !p.due) { const a = (p.tag * 2.399963) % (Math.PI * 2); core.pushPillar(p.id, Math.sin(a), Math.cos(a), 0, T.topple.nudge * RAD); } // 곧게 선 기둥도 무른 땅에서는 어느 한쪽으로 기운다
       if (p.raised && !p.due && p.age > T.stone.life) { const d = away(p); doom(p, d.x, d.z, T.topple.start, 'old'); }
     }
-    rams(); previews(dt);
+    while (laid.length && now - laid[0].t > T.wreck.hold) laid.shift(); rams(); previews(dt);
     for (const p of pillars) if (p.state === 'stand') { if (p.due) { if (p.pre.on && p.pre.age >= T.show) fall(p, p.due.x, p.due.z, p.due.om, p.due.why); } else if (p.a >= p.limit * 0.999) fall(p, p.tx / p.a, p.tz / p.a, T.topple.start, p.pre.why); }
     read(dt); stepGaps(dt);
   }
   /** 처음부터 다시: 비·젖은 땅·기둥을 모두 잊는다 */
-  function clear() { forget(); leans.clear(); wet.clear(); rains.length = gaps.length = events.length = log.length = 0; casting = null; rest.rain = rest.stone = rest.push = 0; tick = 0; }
+  function clear() { forget(); leans.clear(); wet.clear(); rains.length = gaps.length = events.length = log.length = laid.length = 0; casting = null; rest.rain = rest.stone = rest.push = 0; tick = 0; }
 
-  return { step, put, forget, letGo, clear, wetAt, softAt, raining, groundHash, ram, openGap, aimPush, spot, room, why, cast, cancel, reachOf, of, events, pillars, rains, gaps, wet, rest, log, leans, get casting() { return casting; } };
+  /** p가 d쪽으로 넘어지면 (x, z)를 덮치는가 */
+  const covers = (p: Pillar, d: Dir, x: number, z: number, r: number) => under({ x: p.x, z: p.z, hx: d.x, hz: d.z, h: p.h, w: p.w }, x, z, r);
+
+  return { step, put, forget, letGo, clear, wetAt, softAt, raining, power, crushed, covers, groundHash, ram, openGap, aimPush, spot, room, why, cast, cancel, reachOf, of, events, pillars, rains, gaps, wet, rest, log, leans, get casting() { return casting; } };
 }
 
 const RainRules = { T, createRain, cellKey: key };
