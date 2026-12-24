@@ -288,7 +288,7 @@ const FieldView = (() => {
     list.forEach((f, i) => { const d = was[i] - f.hp; if (d <= 0) return; sum += d; if (!f.dead) field.struck(f, cast.plan.prop); if (d > 4) reactFx(f, cast.plan.prop); });
     if (sum > 0) { if (!cast.hit) Journey.tell('hit', cast.plan.id); cast.hit = (cast.hit || 0) + sum; if (clock - lastTick > 0.09) { lastTick = clock; if (crossKind !== 'kill' || cross <= 0) flick('hit'); tone(2100, 1500, 0.045, 0.13, { type: 'triangle' }); hiss(5200, 2600, 0.03, 0.12, { type: 'bandpass', q: 2 }); if (sum > 30) tone(150, 70, 0.1, 0.24); } }
   };
-  view.weak = (f, prop) => (f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1) * (rain ? rain.power(WorkshopRules.PROPS[prop].els, f.x, f.z) : 1); // 어질어질한 우두머리는 더, 비 맞는 적은 불에 덜 다친다
+  view.weak = (f, prop?: string) => (f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1) * (rain && prop ? rain.power(WorkshopRules.PROPS[prop].els, f.x, f.z) : 1); // 어질어질한 우두머리는 더, 비 맞는 적은 불에 덜 다친다
   let doused = false; // 비 속에서는 불이 약하다는 말을 했는가
   // 원소마다 맞은 자리에서 튀는 것이 다르다
   function reactFx(f, prop) {
