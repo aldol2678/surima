@@ -86,6 +86,8 @@ async function scenes(url, browser) {
     console.log(`  합 (모두 ${total})  ${H.map(h => sum[h]).join(' / ')}  →  ${H.map(h => Math.round(sum[h] / total * 100) + '%').join(' / ')}   (기준: 어느 불도 45% 이하)`);
     console.log(`  다섯 장면 모두의 빠른 10%에 드는 조합 ${every.length}개 ${every.slice(0, 6).map(q => label(q.r)).join(', ')}. 네 장면 이상 ${four.length}개 ${four.slice(0, 6).map(q => label(q.r)).join(', ')}`);
     console.log(`  빠른 10%에 한 번이라도 든 촉매 ${seen.size}가지 (없음까지 ${C.cats().length + 1}가지 가운데)`);
+    { const n = names[3], sec = (q) => C.compile(q.r).secret, o = [...rows].sort((a, b) => a.t[n] - b.t[n]), cw = o.filter(q => sec(q) === 'chimney' && q.r.form === 'whirl'), plain = o.filter(q => !sec(q));
+      console.log(`  ${n}: 굴뚝 회오리 7가지 ${cw.map(q => q.t[n].toFixed(1)).join(' / ')}초 (순위 ${cw.map(q => o.indexOf(q) + 1).join(', ')}), 비법이 아닌 가장 빠른 것 ${plain[0].t[n].toFixed(1)}초 ${label(plain[0].r)}`); }
     for (const id of Object.keys(C.SECRETS)) { const S = C.SECRETS[id]; console.log(`  비법 ${S.name}: 장면마다 빠른 10%에 든 수 ${names.map(n => top[n].filter(q => C.compile(q.r).secret === id).length).join(' / ')} (28가지 가운데)`); }
   }
   return { names, bad, rows: rows.map(q => [label(q.r), ...names.map(n => +q.t[n].toFixed(2))]) };

@@ -4842,10 +4842,10 @@
     // 얼마 뒤에 한다. 필드가 '아직 날아가는 중'으로 알도록 누가 쏜 것인지 적어 둔다
     function later(cast, wait, f) { const u = addCraft({ mesh: null, step(dt) { if ((wait -= dt) > 0) return true; f(); return false; } }); u.den = { kind: 'wait', plan: cast.plan, cast }; return u; }
     // 한 번 터진다. share: 피해의 몫, r: 폭
-    function pop(cast, at, dir, share, r, size) {
+    function pop(cast, at, dir, share, r, size, life) {
       const { plan } = cast, form = plan.form, p = at.clone(), k = share * UNIT[form], rs = Math.min(r, radiusOf(cast, 'structRadius')); size = size === undefined ? 1 : size;
-      if (form === 'whirl') { // 짧게 도는 회오리: 0.9초에 나눠 준다
-        const grp = new THREE.Group(), m = new THREE.Mesh(craftKit.tube, craftKit.thin[plan.prop]), LIFE = 0.9; let t = 0;
+      if (form === 'whirl') { // 짧게 도는 회오리: 0.9초(life를 주면 그 시간)에 나눠 준다
+        const grp = new THREE.Group(), m = new THREE.Mesh(craftKit.tube, craftKit.thin[plan.prop]), LIFE = life || 0.9; let t = 0;
         m.rotation.x = Math.PI; m.scale.set(r, 3.4, r); m.position.y = 1.7; grp.add(m); grp.position.set(p.x, 0, p.z); p.y = 0.5;
         const u = addCraft({ mesh: grp, step(dt) {
           const d = Math.min(dt, LIFE - t); t += dt; m.rotation.y += dt * 11; const g = Math.max(0.01, Math.min(1, t * 8, (LIFE - t) * 5)); grp.scale.set(g, g, g);
@@ -4878,11 +4878,13 @@
         return false;
       } }); dress(u, blade ? 'blade' : 'bolt', cast, { pos: m.position, vel, size: blade ? w : size });
     }
+    const CHIMNEY_WHIRL = { gap: 1.1, life: 1.1 }; // 굴뚝 회오리의 한 번: 1.1초 돌고, 1.1초마다 다음 것 (셋이 3.3초). 0.9초·0.42초였을 때 '단단한 적 둘'에서 5.4초, 지금 8.5초 (비법 아닌 가장 빠른 것 7.9초)
     const SECRET = {
       // 굴뚝: 한자리에서 세 번 잇달아 터진다. 갈수록 넓고 세다
       chimney(cast, at, dir) {
-        const S = cast.plan.shots, r = radiusOf(cast);
-        S.forEach((k, i) => later(cast, 0.02 + i * 0.42, () => { pop(cast, at, dir, k, r * (0.7 + 0.3 * i / (S.length - 1)), i === S.length - 1 ? 1 : 0.6); if (i === S.length - 1) tail(cast, at, r); }));
+        // 회오리만 느리다: 세 번을 3.3초에 걸쳐 준다 (보통 회오리는 4.6초). 0.9초씩 몰아 주면 단단한 적을 무너뜨리지 않고 쏘아 잡는 쪽이 가장 빨라진다
+        const S = cast.plan.shots, r = radiusOf(cast), slow = cast.plan.form === 'whirl', GAP = slow ? CHIMNEY_WHIRL.gap : 0.42;
+        S.forEach((k, i) => later(cast, 0.02 + i * GAP, () => { pop(cast, at, dir, k, r * (0.7 + 0.3 * i / (S.length - 1)), i === S.length - 1 ? 1 : 0.6, slow ? CHIMNEY_WHIRL.life : 0); if (i === S.length - 1) tail(cast, at, r); }));
       },
       // 물수제비: 땅을 튀며 세 번 부딪힌다. 턱에 걸리면 그 자리에서 남은 번을 다 쓴다. 마지막 자리에 돌무더기가 남는다
       skip(cast, at, dir) {
