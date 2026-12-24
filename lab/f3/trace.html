@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>수리마 F3 · 한 판의 전투 기록</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; font: 15px/1.6 "Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif; background:#f4f6f4; color:#19373b; word-break:keep-all; font-variant-numeric: tabular-nums; letter-spacing:-.02em }
+  header { background:#13353a; color:#fff; padding:24px 20px 32px; border-top:5px solid #dbb265 }
+  header > div, main { margin:auto; max-width:1080px }
+  header strong { color:#9be2d7; font-size:14px }
+  h1 { font-size:32px; margin:6px 0 16px; letter-spacing:-.05em }
+  h2 { font-size:21px; margin:0 }
+  p { margin:7px 0 }
+  main { padding:16px 0 36px }
+  section { padding:22px 26px; background:white; border:1px solid #d3dfdd; border-radius:12px; margin:0 0 15px }
+  button, input, select { font:inherit; color:inherit; border-radius:7px; accent-color:#126661 }
+  button, select, .upload { color:#19454a; padding:8px 13px; border:1px solid #b6c9c7; background:white; cursor:pointer; min-height:43px; font-weight:600; max-width:100% }
+  :focus-visible, .upload:focus-within { outline:3px solid #efab48; outline-offset:2px }
+  button:disabled { opacity:.44; cursor:default }
+  button:enabled:hover, .upload:hover, tr[tabindex]:hover { background:#e0f4ef }
+  .upload { border-color:#ffda8c; background:#ffda8c; border-radius:7px }
+  input[type=file] { position:absolute; width:1px; height:1px; opacity:0 }
+  .flex { display:flex; gap:9px; align-items:center; flex-wrap:wrap }
+  .spread { justify-content:space-between }
+  .choices select { flex:1 }
+  #notice { color:#cde2e0; margin:9px 0 0; font-size:13px; overflow-wrap:anywhere }
+  .note,small,footer { font-size:13px; color:#536c71 }
+  #outcome { color:#095c56; background:#d9f0eb; border-radius:5px; font-weight:bold; padding:4px 10px }
+  #outcome.loss { color:#942a27; background:#fce7df }
+  #stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin:16px 0 4px }
+  #stats div { background:#f1f6f5; padding:12px 16px; border-radius:7px }
+  #stats b { display:block; font-size:22px }
+  .legend { display:flex; flex-wrap:wrap; gap:7px 24px; font-weight:600; font-size:14px }
+  .legend span::before { content:""; display:inline-block; background:currentColor; width:16px; height:4px; margin-right:5px; vertical-align:middle }
+  .legend b { font-variant-numeric:tabular-nums }
+  .time { font-weight:750; font-size:19px }
+  #graph { display:block; width:100%; height:208px; cursor:crosshair; touch-action:pan-y; margin-top:12px }
+  #at { display:block; width:calc(100% - 36px); height:30px; margin:0 8px 0 28px; cursor:ew-resize }
+  .jumps { margin:6px 0 8px }
+  .jumps button { font-size:14px; min-height:40px }
+  #rows { border:1px solid #d3dfdd; border-radius:8px; margin-top:13px; max-height:435px; overflow-y:auto; scroll-padding-top:42px }
+  table { width:100%; border-collapse:collapse; font-size:14px }
+  td,th { padding:8px 13px; text-align:left; border-bottom:1px solid #e1eae9; vertical-align:top }
+  tbody th { font-weight:600 }
+  td:first-child { white-space:nowrap; width:83px; text-align:right }
+  tbody th { width:129px }
+  thead th { position:sticky; top:0; background:#ecf2f1; font-size:13px; z-index:1 }
+  tr[tabindex] { cursor:pointer }
+  tr.current { background:#fff1d1 }
+  tr.current td:first-child { box-shadow:inset 4px 0 #b8791d }
+  code { display:block; padding:10px 13px; background:#14363b; border-radius:6px; color:#e0f0ec; overflow-wrap:anywhere; margin:9px 0; font-size:13px; user-select:all }
+  footer { padding:0 7px; overflow-wrap:anywhere }
+  @media(max-width:1120px) { main { padding:15px } }
+  @media(max-width:680px) {
+    body { font-size:14px }
+    header { padding:17px 16px 20px }
+    h1 { font-size:26px; margin:4px 0 12px }
+    h2 { font-size:18px }
+    main { padding:10px }
+    section { padding:14px }
+    .choices select { flex:1 1 100%; width:100%; font-size:13px }
+    .upload { width:100%; text-align:center }
+    #stats { grid-template-columns:repeat(2,1fr); gap:6px }
+    #stats div { padding:7px 11px }
+    #stats b { font-size:19px }
+    .legend { gap:4px 12px; font-size:12px }
+    .legend span::before { width:11px }
+    .time { font-size:16px }
+    .jumps { gap:6px }
+    .jumps button { padding:6px 9px; font-size:13px; flex:auto }
+    #graph { height:164px }
+    #rows { max-height:360px }
+    td,th { font-size:12px; padding:8px 6px }
+    td:first-child { width:52px }
+    tbody th { width:72px }
+    #filter { min-height:39px; font-size:13px }
+  }
+</style>
+<header><div>
+  <strong>수리마　/　F3　·　기둥 터 전투 실험</strong>
+  <h1>한 판의 전투 기록</h1>
+  <div class="flex choices">
+    <select id="match" aria-label="예시 경기"></select>
+    <label class="upload">다른 경기 파일 열기<input type="file" id="file" accept=".gz,.json"></label>
+  </div>
+  <p id="notice" role="status">증거 ZIP을 풀고 data/detail 아래의 .json.gz 파일을 고르세요. 파일은 이 브라우저에서만 읽습니다.</p>
+</div></header>
+<main>
+  <section>
+    <div class="flex spread"><h2 id="name"></h2><span id="outcome"></span></div>
+    <div id="stats"></div><p class="note" id="recap"></p>
+  </section>
+  <section>
+    <div class="flex spread">
+      <h2>시간에 따른 누적량</h2><output id="time" class="time" for="at"></output>
+    </div>
+    <div class="legend" id="legend"></div>
+    <svg id="graph" role="img" aria-label="적 체력 감소, 소비 마력, 받은 피해의 누적 기록"></svg>
+    <input id="at" type="range" step="1" min="0" value="0" aria-label="전투 시점">
+    <div class="flex jumps">
+      <button type="button" id="begin">시작</button>
+      <button type="button" id="first">첫 피해</button>
+      <button type="button" id="last">마지막 한 마리</button>
+      <button type="button" id="end">종료</button>
+    </div>
+    <p class="note">슬라이더나 그래프를 눌러 해당 시점의 기록을 봅니다. 적 체력 감소에는 회복 뒤 다시 잃은 체력도 포함됩니다. 과잉 피해는 제외하고, 마력은 실제 차감 때 더했습니다.</p>
+  </section>
+  <section>
+    <div class="flex spread">
+      <h2>판단과 결과 <small id="count"></small></h2>
+      <select id="filter" aria-label="표시할 사건">
+        <option value="short">주요 사건</option><option value="all">모든 기록</option>
+        <option value="action">시전과 사격</option><option value="pillar">기둥과 비</option>
+        <option value="enemy">적 체력</option><option value="hero">내 체력</option><option value="wait">대기</option>
+      </select>
+    </div>
+    <div id="rows" tabindex="0"><table>
+      <thead><tr><th scope="col">초</th><th scope="col">종류</th><th scope="col">기록</th></tr></thead>
+      <tbody id="log"></tbody>
+    </table></div>
+    <p class="note">주요 사건은 대기를 제외합니다. 한 줄을 누르면 그래프도 움직입니다. 조준 좌표는 x와 z 순서로 표시합니다. 사격 줄의 적중 여부는 그 탄의 최종 판정입니다.</p>
+    <p class="note" id="wait"></p>
+  </section>
+  <footer>
+    <strong>동일한 입력으로 다시 실행하기</strong>
+    <p>저장소의 lab/f3에서 F3_OUT을 증거 ZIP 안의 data 경로로 지정한 뒤 실행합니다.</p>
+    <code id="command"></code>
+    <span id="hash"></span>
+  </footer>
+</main>
+<script>/*__F3_TRACE__*/</script>
+</html>
