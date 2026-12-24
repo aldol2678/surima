@@ -22,7 +22,7 @@
 | **마법서** | 1~9서클 마법 158가지. 적, 지형, 날씨, 조작까지 하나씩 | [PLAN_SPELLBOOK.md](PLAN_SPELLBOOK.md) |
 | **서클과 전직** | 9서클, 다섯 직업, 열 갈래, 숨은 전직 하나. 스탯과 장비 | [PLAN_CLASSES.md](PLAN_CLASSES.md) |
 | **3인칭 액션** | 카메라, 블링크, 앞만 보는 적, 미니맵, 단추 자리 | [PLAN_ACTION.md](PLAN_ACTION.md) |
-| **연금술 공방** | 마법을 만들고 벼린다. 핵심 재미다 | [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) |
+| **두 공방** | 연금술 공방에서 촉매를 달이고, 마법 공방에서 마법을 만들고 벼린다. 핵심 재미다 | [PLAN_BREW.md](PLAN_BREW.md), 지금 게임의 규칙은 [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) |
 | 던전과 레이드 | 들판 다음에 이어 만든다. 첫 방은 끝났다 | [PLAN_DUNGEON.md](PLAN_DUNGEON.md) |
 
 ```mermaid
@@ -43,7 +43,7 @@ flowchart LR
 | 납품함: F1 → F2 | 3인칭과 블링크(PR #15, #17) → 앞만 보는 적과 미니맵(PR #22) |
 | 납품함: **F3** | 비 하나와 무너뜨리기 시험(PR #24). 알돌이 해 보고 계속하기로 했다 |
 | **F4** | **지금 만드는 중.** 번개 화살과 낙뢰(PR #25)까지 나왔다 |
-| B0~B2 | [공방의 새 규칙](PLAN_BREW.md). 확정 보류(공방을 둘로 나눌지 검토 중). 솥은 F4의 새 속성 앞, 새 재료 넷은 그 뒤 |
+| B0~B3 | [두 공방](PLAN_BREW.md): 연금술 공방에서 촉매를 달이고 마법 공방에서 마법을 만든다. F4의 새 속성 앞. 새 재료 넷(B3)은 그 뒤 |
 | T1~T5 [제안] | [마을로 모으기](PLAN_TOWN.md). 공방 새 화면은 F4 중간, 훈련장·마을 사람·던전 계단은 F5 전 |
 | F5 | 날씨 넷과 얼음, 땅 파임 → **두 번째 들판 구역** |
 | F6 → F7 | 서클·스탯·중력술사와 **탈것** → 셋 섞기와 깃든 장비 |
@@ -76,8 +76,8 @@ flowchart LR
 | [PLAN_DATA.md](PLAN_DATA.md) | **스킬 데이터(JSON).** 무엇을 JSON에 두고 무엇을 코드에 두나, id, 필드 정의, 예시 |
 | [PLAN_CLASSES.md](PLAN_CLASSES.md) | **서클, 전직, 스탯, 장비** |
 | [PLAN_ACTION.md](PLAN_ACTION.md) | **3인칭 액션.** 카메라, 조작, 적의 눈, 미니맵 |
-| [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) | 연금술 공방. 부품, 벼리기, 재료, 시험판에서 잰 값 |
-| [PLAN_BREW.md](PLAN_BREW.md) | **공방의 새 규칙.** 솥에 넣는 차례, 불 세기, 비법, 재료 열둘, 불 수치를 잰 값 |
+| [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) | 지금 게임의 공방. 부품, 벼리기, 재료, 시험판에서 잰 값 |
+| [PLAN_BREW.md](PLAN_BREW.md) | **두 공방.** 촉매를 달이는 연금술 공방, 마법을 만드는 마법 공방, 재료 열둘, 대장간의 자리, 불 수치를 잰 값 |
 | [PLAN_TOWN.md](PLAN_TOWN.md) | **마을로 모으기.** 모드 통합, 공방 새 화면, 건물과 NPC, 옛 모드를 지울 때 |
 | [PLAN_SPELLS.md](PLAN_SPELLS.md) | 차지, 구조 피해, 예전 반응과의 관계 |
 | [PLAN_RPG.md](PLAN_RPG.md) | 마을 거점, **월드와 탈것**, 화면, 저장, 넘지 않을 선 |
