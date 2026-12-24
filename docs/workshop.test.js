@@ -6,8 +6,8 @@ const test = (name, f) => { f(); n++; console.log('확인  ' + name); };
 const rich = (k = 100) => { const s = W.fresh(); for (const m of W.MATS) s.mats[m] = k; return s; };
 const total = (m) => Object.values(m).reduce((a, b) => a + b, 0);
 
-test('조합은 875가지: 성질 7 × 형태 5(벽까지) × 길 5 × 끝 5, 모두 수치가 되고 설명이 있다. 벽을 빼면 전과 같은 700가지다', () => {
-  const all = W.all(); assert.equal(all.length, 875); assert.equal(new Set(all.map(r => JSON.stringify(r))).size, 875); assert.equal(all.filter(r => r.form !== 'wall').length, 700);
+test('조합은 2,625가지: 성질 21(새 속성까지) × 형태 5(벽까지) × 길 5 × 끝 5, 모두 수치가 되고 설명이 있다. 벽과 새 속성을 빼면 전과 같은 700가지다', () => {
+  const all = W.all(); assert.equal(all.length, 2625); assert.equal(new Set(all.map(r => JSON.stringify(r))).size, 2625); assert.equal(all.filter(r => r.form !== 'wall' && !W.PROPS[r.prop].fx && W.PROPS[r.prop].look === r.prop).length, 700);
   for (const r of all) for (const f of [null, 'big', 'swift']) {
     const p = W.compile({ ...r, forge: f }), nums = [p.mana, p.cast, p.damage, p.struct, ...p.radius, ...p.structRadius];
     assert.ok(nums.every(x => Number.isFinite(x) && x > 0), JSON.stringify(p)); assert.ok(p.emits <= W.MAX_EMIT && p.mana < W.MANA.max); assert.ok(W.describe(r).length > 8);
@@ -20,9 +20,9 @@ test('같은 재료도 길과 끝에서 하는 일이 다르다. 설명도 다�
     assert.notEqual(strip(a), strip(b)); assert.notEqual(W.describe(a), W.describe(b));
   }
 });
-test('섞기: 불+물=증기, 불+바람=불바람, 불+흙=용암. 없는 섞기는 새로 누른 것만 남긴다', () => {
+test('섞기: 불+물=증기, 불+바람=불바람, 불+흙=용암, 물+바람=구름. 식이 없는 바람+흙은 겹치고 앞의 것이 몸이다. 셋은 못 섞는다', () => {
   assert.deepEqual([W.pickElement('fire', 'water').prop, W.pickElement('wind', 'fire').prop, W.pickElement('earth', 'fire').prop], ['steam', 'storm', 'lava']);
-  assert.deepEqual(W.pickElement('water', 'wind'), { prop: 'wind', no: '물+바람' });
+  assert.deepEqual(W.pickElement('water', 'wind'), { prop: 'cloud' }); assert.equal(W.pickElement('wind', 'earth').prop, 'wind-earth'); assert.equal(W.pickElement('earth', 'wind').prop, 'earth-wind'); assert.equal(W.PROPS['wind-earth'].look, 'wind'); assert.equal(W.pickElement('steam', 'wind').no, null);
   assert.equal(W.pickElement('steam', 'fire').prop, 'water'); assert.equal(W.pickElement('fire', 'fire').prop, 'fire'); assert.equal(W.pickElement('steam', 'earth').prop, 'earth');
 });
 test('벼리기: 적에게만 +10%, 건물에는 그대로. 되돌리면 재료를 모두 돌려받는다', () => {

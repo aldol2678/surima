@@ -25,7 +25,9 @@
   const table = (list, row) => { const o = {}; for (const x of list) o[x.id] = row(x); return o; };
   const ELEMENTS = table(D.elements, (x) => ({ name: x.name, css: x.css }));
   // damage: 몸 피해, struct: 구조 피해(M1의 값), range: 범위 배율, push: 밀어내는 속도, lift: 띄우는 정도
-  const PROPS = table(D.props, (x) => ({ name: x.name, els: x.els.slice(), damage: x.damage, mana: x.mana, range: x.range, struct: x.struct, push: x.push, lift: x.lift, color: parseInt(x.css.slice(1), 16), css: x.css, does: x.does, group: x.group, unlock: x.unlock }));
+  const PROPS = table(D.props, (x) => ({ name: x.name, els: x.els.slice(), damage: x.damage, mana: x.mana, range: x.range, struct: x.struct, push: x.push, lift: x.lift, color: parseInt(x.css.slice(1), 16), css: x.css, does: x.does, group: x.group, unlock: x.unlock,
+    /* 새 속성(F4): 그림·소리·자취·벽의 성질은 look의 것을 빌린다. fx는 맞았을 때 더 일어나는 일 */
+    look: x.look || x.id, fx: x.fx || null, ignite: !!x.ignite, extinguish: !!x.extinguish, cast: x.cast || 1, dense: x.dense || null, over: x.over || null }));
   // radius [r0, r1]: 차지 c일 때 r0 + r1·c (범위 배율을 곱하기 전)
   const FORMS = table(D.forms, (x) => ({ name: x.name, radius: x.radius.slice(), mana: x.mana, damage: x.damage, does: x.does, good: x.good, bad: x.bad, unlock: x.unlock }));
   const CATS = table(D.materials, (x) => ({ name: x.name, css: x.css, path: x.path, end: x.end, cost: x.cost, swap: x.swap !== false, pathShort: x.pathShort || x.path, endShort: x.endShort || x.end, pathHint: x.pathHint || '', endHint: x.endHint || '' }));
@@ -51,7 +53,7 @@
   const REACH = 22, RISE = 0.6, WHIRL_WEAR = 0.08; // 솟음·회오리를 놓을 수 있는 거리(m), 솟기까지(초), 회오리가 건물을 갉는 비율
   const REST = 0.35, CHARGE = 1.15;         // 한 발의 간격: 쉬는 시간 + 차지 시간 (초). 시전 배율이 둘 다에 붙는다
 
-  const mixOf = (els) => Object.keys(PROPS).find(k => PROPS[k].els.length === els.length && PROPS[k].els.every(e => els.includes(e))) || null;
+  const mixOf = (els) => { const same = els.join(), want = els.slice().sort().join(), ks = Object.keys(PROPS); return ks.find(k => PROPS[k].els.join() === same) || ks.find(k => PROPS[k].els.slice().sort().join() === want) || null; }; /* 겹침은 차례까지 같은 것을 먼저 찾는다 (바람+흙과 흙+바람은 다르다). 짙은 불(불+불)이 불+물과 헷갈리지 않게 개수까지 견준다 */
   /* 원소 버튼을 하나 눌렀을 때 다음 성질. 아직 없는 섞기면 새로 누른 원소만 남기고 no로 알린다 */
   function pickElement(prop, el) {
     const now = PROPS[prop].els;
@@ -95,16 +97,17 @@
   // 마법 하나를 수치로. o.plain: 비법이어도 보통 촉매처럼 (달이기 전의 어림)
   function compile(r, o) {
     if (!valid(r)) throw Error('없는 조합: ' + JSON.stringify(r));
-    const P = PROPS[r.prop], F = FORMS[r.form], way = PATH[r.path] || {}, forge = FORGE[r.forge] || {}, H = HEATS[r.heat] || {}, T = TRAILS[r.prop] || {}, S = o && o.plain ? null : secretOf(catOf(r));
+    const P = PROPS[r.prop], F = FORMS[r.form], way = PATH[r.path] || {}, forge = FORGE[r.forge] || {}, H = HEATS[r.heat] || {}, T = TRAILS[P.look] || {}, S = o && o.plain ? null : secretOf(catOf(r));
     const count = way.count || 1, hits = count * (way.bounce ? 2 : 1), cats = (r.path ? 1 : 0) + (r.end ? 1 : 0);
     const frags = r.end === 'wood' ? Math.min(END.wood.n, Math.floor((MAX_EMIT - hits) / hits)) : 0;
     const wide = P.range * (way.range || 1);
     return {
       recipe: r, prop: r.prop, form: r.form, path: r.path, end: r.end, forge: r.forge, color: P.color, css: P.css,
       mana: Math.round(P.mana * F.mana * (1 + CAT_MANA * cats) * (H.mana || 1)),
-      cast: (way.cast || 1) * (forge.cast || 1),
+      cast: (way.cast || 1) * (forge.cast || 1) * P.cast,
+      look: P.look, fx: P.fx,
       // 벽의 피해는 서 있는 내내 닿아 있을 때의 합이다. 속성마다 배율이 다르다 (walls)
-      damage: P.damage * F.damage * (way.damage || 1) * (r.forge ? FORGE_DAMAGE : 1) * (H.damage || 1) * (r.form === 'wall' && WALLS.props[r.prop] && WALLS.props[r.prop].damage || 1),
+      damage: P.damage * F.damage * (way.damage || 1) * (r.forge ? FORGE_DAMAGE : 1) * (H.damage || 1) * (r.form === 'wall' && WALLS.props[P.look] && WALLS.props[P.look].damage || 1),
       struct: P.struct * (way.damage || 1) * Math.min(1, H.damage || 1),
       push: P.push, lift: P.lift, count, bounce: !!way.bounce, homing: !!way.homing,
       radius: F.radius.map(x => x * wide * (forge.range || 1) * (H.range || 1)),
@@ -120,7 +123,7 @@
     };
   }
   // 벽 하나의 성질. life(초) 동안 서 있고, 그동안 내내 닿은 적이 받는 피해의 합이 수치의 damage다 (초당 damage / life)
-  function wallOf(prop) { const W = WALLS.props[prop] || {}, life = WALLS.life * (W.life || 1); return { name: W.name || '벽', block: !!W.block, move: W.move || 0, shove: W.shove || 0, slow: W.slow || 1, life, thick: WALLS.thick, height: WALLS.height, rise: WALLS.rise, does: W.does || '' }; }
+  function wallOf(prop) { const W = WALLS.props[PROPS[prop].look] || {}, life = WALLS.life * (W.life || 1); return { name: W.name || '벽', block: !!W.block, move: W.move || 0, shove: W.shove || 0, slow: W.slow || 1, life, thick: WALLS.thick, height: WALLS.height, rise: WALLS.rise, does: W.does || '' }; }
   /* 벽(선분 a→b, 두께 thick)에 반지름 r인 것이 겹치면 밀어낼 자리를 준다. 겹치지 않으면 null.
      side: 어느 쪽으로 내보낼지(법선 방향 +1/-1). 안 주면 지금 있는 쪽으로. 끝을 돌아 나갈 수 있게 끝은 둥글다 */
   function wallOut(w, x, z, r, side) {
@@ -153,7 +156,7 @@
   const WAY = table(D.forms, (x) => ({ ...x.way }));
   const AFTER = table(D.materials, (x) => x.after), VERB = table(D.props, (x) => x.verb);
   const describe = (r) => PROPS[r.prop].name + (/[가-힣]$/.test(PROPS[r.prop].name) && (PROPS[r.prop].name.charCodeAt(PROPS[r.prop].name.length - 1) - 0xAC00) % 28 ? '이 ' : '가 ')
-    + WAY[r.form][r.path || 'none'] + ' ' + (r.form === 'wall' && WALLS.props[r.prop] ? WALLS.props[r.prop].does : VERB[r.prop]) + '.' + (r.end ? ' ' + AFTER[r.end] : '') + (r.heat ? ' ' + HEATS[r.heat].tell : '');
+    + WAY[r.form][r.path || 'none'] + ' ' + (r.form === 'wall' && WALLS.props[PROPS[r.prop].look] ? WALLS.props[PROPS[r.prop].look].does : VERB[r.prop]) + '.' + (r.end ? ' ' + AFTER[r.end] : '') + (r.heat ? ' ' + HEATS[r.heat].tell : '');
   // 비법은 제 글로 말한다. plain: 달이기 전의 어림
   const tellOf = (r, plain) => { const S = plain ? null : secretOf(catOf(r)); return S ? PROPS[r.prop].name + ' ' + FORMS[r.form].name + (/[가-힣]$/.test(FORMS[r.form].name) && (FORMS[r.form].name.charCodeAt(FORMS[r.form].name.length - 1) - 0xAC00) % 28 ? '이 ' : '가 ') + S.tell : describe(r); };
   const priceOf = (r) => [secretOf(catOf(r)) ? secretOf(catOf(r)).weak : null, r.path && CATS[r.path].cost, r.heat && HEATS[r.heat].cost, r.forge && FORGE[r.forge].does].filter(Boolean).join(' · ');

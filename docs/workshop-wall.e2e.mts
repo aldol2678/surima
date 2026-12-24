@@ -35,7 +35,7 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
     for (const k of ['fire', 'steam']) assert.ok(r[k].side < -2, `${k} 벽이 막았다 ${JSON.stringify(r[k])}`);
     for (const k of ['wind', 'storm']) assert.ok(r[k].side > r.fire.side + 0.5, `${k} 벽이 떠밀지 않았다 ${JSON.stringify(r[k])} / 불 ${r.fire.side}`);
     assert.ok(r.water.side > 3, '물벽이 쓸어 가지 않았다 ' + JSON.stringify(r.water));
-    for (const k of Object.keys(W.PROPS)) { assert.ok(r[k].lost > 0, k + ' 벽에 닿았는데 다치지 않았다'); assert.ok(r[k].h > 0.99, k + ' 벽이 다 서지 않았다'); }
+    for (const k of ['earth', 'lava', 'fire', 'steam', 'wind', 'storm', 'water']) { assert.ok(r[k].lost > 0, k + ' 벽에 닿았는데 다치지 않았다'); assert.ok(r[k].h > 0.99, k + ' 벽이 다 서지 않았다'); }
     assert.ok(r.fire.lost > r.earth.lost, '불담이 돌담보다 덜 아프다'); assert.ok(r.around < -1, '돌담 끝을 돌아가지 못했다 ' + r.around);
     assert.ok(r.giant.side < 0 && r.giant.walls[0] === 1 && r.giant.walls[1] === 0, '거인이 막혔거나 벽이 남았다 ' + JSON.stringify(r.giant));
     await clean(p); await p.close(); return 'block: ' + JSON.stringify(r);
@@ -52,7 +52,7 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
   },
   /* 벽 511가지(촉매의 불까지)를 한 번씩 세운다. 오류가 없고, 모두 허수아비를 다치게 하고, 끝나면 남는 것이 없다 */
   async cast(url, browser) {
-    const all = W.allHeats().filter((r: any) => r.form === 'wall'); assert.equal(all.length, 511); const miss: string[] = [];
+    const all = W.allHeats().filter((r: any) => r.form === 'wall' && W.PROPS[r.prop].look === r.prop && !W.PROPS[r.prop].fx); assert.equal(all.length, 511); /* 새 속성의 벽은 docs/workshop-elements.e2e.mts가 본다 */ const miss: string[] = [];
     await Promise.all([0, 1, 2, 3].map(async w => {
       const p = await B.open(browser, url, { vp: { width: 320, height: 180 } }), mine = all.filter((_: any, i: number) => i % 4 === w); await range(p);
       const first = await p.evaluate(() => { clearSpells(); standDummies(); __T.frames(120); return scene.children.length; });

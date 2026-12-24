@@ -73,7 +73,9 @@ test('적: 멀면 그대로, 다가가면 알아챈 뒤 덤비고, 달아나면 
     const out: any = {};
     for (const kind of ['fox', 'horn', 'spore']) {
       const f = run.foes.find(f => f.kind === kind), k = InvasionRules.KINDS[kind], home = [f.hx, f.hz], o: any = {}; const put = (d) => { const a = Math.atan2(4 - home[0], 60 - home[1]); at(f.x + Math.sin(a) * d, f.z + Math.cos(a) * d); };
-      put(k.sight + 16); __T.frames(120); o.far = f.act; put(k.sight - 2); let seen = [], n = 0; for (; n < 900 && !['windup', 'leap', 'dash'].includes(f.act); n++) { tank(); __frame(); if (seen.at(-1) !== f.act) seen.push(f.act); if (n > 400) put(k.sight * 0.5); } o.seen = seen;
+      put(k.sight + 16); __T.frames(120); o.far = f.act; /* 적은 앞만 본다. 쉬는 동안 어느 쪽을 보는지는 난수에 달렸으므로, 알아챌 때까지는 적이 보는 쪽 앞에 선다 (등 뒤에 가만히 서 있으면 못 알아채는 것이 맞다) */
+      const front = (d) => { if (f.act === 'idle') at(f.x + Math.sin(f.face) * d, f.z + Math.cos(f.face) * d); };
+      front(k.sight - 2); let seen = [], n = 0; for (; n < 900 && !['windup', 'leap', 'dash'].includes(f.act); n++) { tank(); __frame(); if (seen.at(-1) !== f.act) seen.push(f.act); front(n > 400 ? k.sight * 0.5 : k.sight - 2); } o.seen = seen;
       at(4, 40); let back = false; for (n = 0; n < 60 * 40; n++) { tank(); __frame(); back = back || f.act === 'back'; if (back && f.act === 'idle') break; } o.back = back; o.end = f.act; o.home = Math.hypot(f.x - home[0], f.z - home[1]); o.full = f.hp === f.max; out[kind] = o;
     }
     const g = run.foes.find(f => f.kind === 'horn' && f.act === 'idle'); g.hp -= 1; V.field.struck(g, 'fire'); out.hit = g.act; return out;

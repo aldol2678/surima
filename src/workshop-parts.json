@@ -1,20 +1,35 @@
 {
-  "about": "공방의 부품 표: 속성(원소와 성질), 형태, 재료, 불 세기와 자취, 비법, 벼리기, 본보기. 숫자와 글은 여기서 고치고, 합치는 규칙은 workshop-rules.js에 있다. id는 저장과 공유 코드에 남으니 한 번 붙이면 바꾸지 않고, 지운 id를 다시 쓰지 않는다. 공유 코드는 처음 넷(석재, 목재, 기와, 이빨)만 차례로 적고 그 뒤의 재료는 이름과 함께 적는다 (docs/WORKSHOP.md)",
+  "about": "속성의 look: 그림과 소리, 자취, 벽의 성질을 빌려 오는 옛 일곱 속성. fx: 맞았을 때 더 일어나는 일(chain 옮아감, zone 남는 자리, pierce 벽 뒤도 그대로). dense: 짙어진 원소, over: 겹친 두 원소(앞이 몸). 공방의 부품 표: 속성(원소와 성질), 형태, 재료, 불 세기와 자취, 비법, 벼리기, 본보기. 숫자와 글은 여기서 고치고, 합치는 규칙은 workshop-rules.js에 있다. id는 저장과 공유 코드에 남으니 한 번 붙이면 바꾸지 않고, 지운 id를 다시 쓰지 않는다. 공유 코드는 처음 넷(석재, 목재, 기와, 이빨)만 차례로 적고 그 뒤의 재료는 이름과 함께 적는다 (docs/WORKSHOP.md)",
   "dataVersion": 1,
   "elements": [
     { "id": "fire", "name": "불", "css": "#ff7a26" },
     { "id": "water", "name": "물", "css": "#3fa9f5" },
     { "id": "wind", "name": "바람", "css": "#9fe870" },
-    { "id": "earth", "name": "흙", "css": "#d9a45b" }
+    { "id": "earth", "name": "흙", "css": "#d9a45b" },
+    { "id": "lightning", "name": "번개", "css": "#ffe45c" }
   ],
   "props": [
-    { "id": "fire", "name": "불", "group": "basic", "els": ["fire"], "damage": 60, "mana": 10, "range": 1, "struct": 60, "push": 4, "lift": 0.45, "css": "#ff7a26", "does": "맞은 곳을 태운다", "verb": "태운다", "unlock": null },
-    { "id": "water", "name": "물", "group": "basic", "els": ["water"], "damage": 52, "mana": 9, "range": 1.2, "struct": 15, "push": 10, "lift": 0.3, "css": "#3fa9f5", "does": "적을 멀리 밀고 불을 끈다", "verb": "밀어낸다", "unlock": null },
+    { "id": "fire", "ignite": true, "name": "불", "group": "basic", "els": ["fire"], "damage": 60, "mana": 10, "range": 1, "struct": 60, "push": 4, "lift": 0.45, "css": "#ff7a26", "does": "맞은 곳을 태운다", "verb": "태운다", "unlock": null },
+    { "id": "water", "extinguish": true, "name": "물", "group": "basic", "els": ["water"], "damage": 52, "mana": 9, "range": 1.2, "struct": 15, "push": 10, "lift": 0.3, "css": "#3fa9f5", "does": "적을 멀리 밀고 불을 끈다", "verb": "밀어낸다", "unlock": null },
     { "id": "wind", "name": "바람", "group": "basic", "els": ["wind"], "damage": 66, "mana": 9, "range": 0.95, "struct": 40, "push": 7, "lift": 0.9, "css": "#9fe870", "does": "적을 띄워 올린다", "verb": "띄워 올린다", "unlock": null },
     { "id": "earth", "name": "흙", "group": "basic", "els": ["earth"], "damage": 76, "mana": 14, "range": 0.6, "struct": 160, "push": 3, "lift": 0.3, "css": "#d9a45b", "does": "좁지만 가장 아프고, 벽도 부순다", "verb": "내리찍는다", "unlock": null },
-    { "id": "steam", "name": "증기", "group": "mix", "els": ["fire", "water"], "damage": 46, "mana": 16, "range": 1.45, "struct": 30, "push": 5, "lift": 0.4, "css": "#eef4f6", "does": "아주 넓게 퍼진다", "verb": "넓게 덮는다", "unlock": null },
-    { "id": "storm", "name": "불바람", "group": "mix", "els": ["fire", "wind"], "damage": 52, "mana": 15, "range": 1.15, "struct": 50, "push": 5, "lift": 0.7, "css": "#ffb03a", "does": "넓게 태우며 띄운다", "verb": "태우며 띄운다", "unlock": null },
-    { "id": "lava", "name": "용암", "group": "mix", "els": ["fire", "earth"], "damage": 56, "mana": 20, "range": 0.9, "struct": 60, "push": 2, "lift": 0.3, "css": "#ff4d00", "does": "맞은 땅에 용암이 잠시 남는다", "verb": "녹인다", "unlock": null }
+    { "id": "steam", "extinguish": true, "name": "증기", "group": "mix", "els": ["fire", "water"], "damage": 46, "mana": 16, "range": 1.45, "struct": 30, "push": 5, "lift": 0.4, "css": "#eef4f6", "does": "아주 넓게 퍼진다", "verb": "넓게 덮는다", "unlock": null },
+    { "id": "storm", "ignite": true, "name": "불바람", "group": "mix", "els": ["fire", "wind"], "damage": 52, "mana": 15, "range": 1.15, "struct": 50, "push": 5, "lift": 0.7, "css": "#ffb03a", "does": "넓게 태우며 띄운다", "verb": "태우며 띄운다", "unlock": null },
+    { "id": "lava", "ignite": true, "name": "용암", "group": "mix", "els": ["fire", "earth"], "damage": 56, "mana": 20, "range": 0.9, "struct": 60, "push": 2, "lift": 0.3, "css": "#ff4d00", "does": "맞은 땅에 용암이 잠시 남는다", "verb": "녹인다", "unlock": null },
+    { "id": "lightning", "name": "번개", "group": "basic", "els": ["lightning"], "damage": 50, "mana": 11, "range": 0.8, "struct": 25, "push": 2, "lift": 0.3, "css": "#ffe45c", "does": "맞은 적 곁의 둘에게 옮아간다", "verb": "멈칫하게 하고 옮아간다", "unlock": null, "look": "wind", "fx": {"chain": 2, "reach": 6, "share": 0.5} },
+    { "id": "plant", "name": "식물", "group": "mix", "els": ["water", "earth"], "damage": 44, "mana": 13, "range": 1.1, "struct": 20, "push": 0, "lift": 0.1, "css": "#5fbf4a", "does": "맞은 자리에 덩굴이 남아 발을 묶는다", "verb": "발을 묶는다", "unlock": null, "look": "earth", "fx": {"zone": {"slow": 0.25, "life": 3.5, "name": "덩굴"}} },
+    { "id": "cloud", "name": "구름", "group": "mix", "els": ["water", "wind"], "damage": 38, "mana": 15, "range": 1.6, "struct": 10, "push": 1, "lift": 0.2, "css": "#c9d6e8", "does": "아주 넓게 덮고, 안개가 남아 늦춘다", "verb": "덮어 가린다", "unlock": null, "look": "steam", "extinguish": true, "fx": {"zone": {"slow": 0.7, "life": 5, "name": "안개"}} },
+    { "id": "light", "name": "빛", "group": "mix", "els": ["fire", "lightning"], "damage": 58, "mana": 16, "range": 0.7, "struct": 20, "push": 1, "lift": 0.2, "css": "#fff3b0", "does": "좁지만 벽 뒤의 적도 그대로 꿰뚫는다", "verb": "꿰뚫는다", "unlock": null, "look": "fire", "fx": {"pierce": true} },
+    { "id": "bubble", "name": "거품", "group": "mix", "els": ["water", "lightning"], "damage": 40, "mana": 13, "range": 1.1, "struct": 10, "push": 4, "lift": 2.2, "css": "#9be8f0", "does": "적을 가둬 높이 띄운다", "verb": "가둬 띄운다", "unlock": null, "look": "water", "extinguish": true },
+    { "id": "sound", "name": "소리", "group": "mix", "els": ["wind", "lightning"], "damage": 42, "mana": 14, "range": 1.5, "struct": 90, "push": 6, "lift": 0.3, "css": "#d8b8ff", "does": "넓게 울려 공격 준비를 끊고, 벽에 금을 낸다", "verb": "울려서 끊는다", "unlock": null, "look": "wind" },
+    { "id": "magnet", "name": "자력", "group": "mix", "els": ["earth", "lightning"], "damage": 50, "mana": 16, "range": 1.3, "struct": 80, "push": -7, "lift": 0.25, "css": "#b06cff", "does": "적을 가운데로 끌어 모은다", "verb": "끌어 모은다", "unlock": null, "look": "earth" },
+    { "id": "dense-fire", "ignite": true, "name": "짙은 불", "group": "deep", "els": ["fire", "fire"], "damage": 75, "mana": 15, "range": 1.25, "struct": 78, "push": 4.8, "lift": 0.45, "css": "#e04a10", "does": "더 크고 아프지만 느리고 마력이 많이 든다", "verb": "태운다", "unlock": null, "look": "fire", "cast": 1.25, "dense": "fire" },
+    { "id": "dense-water", "extinguish": true, "name": "짙은 물", "group": "deep", "els": ["water", "water"], "damage": 65, "mana": 14, "range": 1.5, "struct": 20, "push": 12.0, "lift": 0.3, "css": "#1f6fd0", "does": "더 크고 아프지만 느리고 마력이 많이 든다", "verb": "밀어낸다", "unlock": null, "look": "water", "cast": 1.25, "dense": "water" },
+    { "id": "dense-wind", "name": "짙은 바람", "group": "deep", "els": ["wind", "wind"], "damage": 82, "mana": 14, "range": 1.19, "struct": 52, "push": 8.4, "lift": 0.9, "css": "#5fc23a", "does": "더 크고 아프지만 느리고 마력이 많이 든다", "verb": "띄워 올린다", "unlock": null, "look": "wind", "cast": 1.25, "dense": "wind" },
+    { "id": "dense-earth", "name": "짙은 흙", "group": "deep", "els": ["earth", "earth"], "damage": 95, "mana": 21, "range": 0.75, "struct": 208, "push": 3.6, "lift": 0.3, "css": "#a8743a", "does": "더 크고 아프지만 느리고 마력이 많이 든다", "verb": "내리찍는다", "unlock": null, "look": "earth", "cast": 1.25, "dense": "earth" },
+    { "id": "dense-lightning", "name": "짙은 번개", "group": "deep", "els": ["lightning", "lightning"], "damage": 62, "mana": 16, "range": 1.0, "struct": 32, "push": 2.4, "lift": 0.3, "css": "#f0b400", "does": "더 크고 아프지만 느리고 마력이 많이 든다", "verb": "멈칫하게 하고 옮아간다", "unlock": null, "look": "wind", "cast": 1.25, "dense": "lightning", "fx": {"chain": 2, "reach": 6, "share": 0.5} },
+    { "id": "wind-earth", "name": "흙먼지 바람", "group": "deep", "els": ["wind", "earth"], "damage": 71, "mana": 17, "range": 0.95, "struct": 100, "push": 7, "lift": 0.9, "css": "#c9d68a", "does": "바람의 몸으로 띄우고, 흙처럼 아프게 내리찍는다", "verb": "띄워 올려 내리찍는다", "unlock": null, "look": "wind", "over": ["wind", "earth"] },
+    { "id": "earth-wind", "name": "바람 탄 흙", "group": "deep", "els": ["earth", "wind"], "damage": 71, "mana": 17, "range": 0.6, "struct": 100, "push": 5, "lift": 0.6, "css": "#cdb86a", "does": "흙의 몸으로 내리찍고, 바람처럼 띄운다", "verb": "내리찍어 띄운다", "unlock": null, "look": "earth", "over": ["earth", "wind"] }
   ],
   "forms": [
     { "id": "bolt", "name": "탄", "radius": [2.7, 2.3], "mana": 1, "damage": 1, "does": "날아가 터진다", "good": "뭉친 적", "bad": "벽 뒤의 적", "unlock": null,

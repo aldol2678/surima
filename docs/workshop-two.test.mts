@@ -4,14 +4,15 @@ import assert from 'node:assert';
 import { createRequire } from 'node:module';
 
 const W = createRequire(import.meta.url)('../workshop-rules.js');
-let n = 0; const test = (name: string, f: () => void) => { f(); n++; console.log('확인  ' + name); };
+let n = 0; const OLD7 = ['fire', 'water', 'wind', 'earth', 'steam', 'storm', 'lava']; // 새 속성(F4) 전의 일곱
+const test = (name: string, f: () => void) => { f(); n++; console.log('확인  ' + name); };
 const total = (m: Record<string, number>) => Object.values(m).reduce((a, b) => a + b, 0);
 const rich = (k = 60) => { const s = W.fresh(); for (const m of W.MATS) s.mats[m] = k; return s; };
 const cat = (path: string | null, end: string | null, heat: string | null = null) => ({ path, end, heat });
 const R = (prop: string, form: string, c: any) => W.recipe(prop, form, c.path, c.end, null, '', c.heat);
 
-test('가짓수: 촉매 72, 마법 2,555 (벽 형태를 빼면 2,044). 재료 없이 불만 고를 수는 없다', () => {
-  assert.equal(W.cats().length, 72); assert.equal(W.allHeats().length, 2555); assert.equal(W.allHeats().filter((r: any) => r.form !== 'wall').length, 2044); assert.equal(W.all().length, 875);
+test('가짓수: 촉매 72, 마법 7,665 (벽 형태와 새 속성을 빼면 2,044). 재료 없이 불만 고를 수는 없다', () => {
+  assert.equal(W.cats().length, 72); assert.equal(W.allHeats().length, 7665); assert.equal(W.allHeats().filter((r: any) => r.form !== 'wall' && OLD7.includes(r.prop)).length, 2044); assert.equal(W.all().length, 2625);
   assert.equal(new Set(W.cats().map(W.catKey)).size, 72); for (const c of W.cats()) assert.deepEqual(W.catFrom(W.catKey(c)), c);
   assert.ok(!W.valid(W.recipe('fire', 'bolt', null, null, null, '', 'high'))); assert.ok(W.valid(W.recipe('fire', 'bolt', null, 'wood', null, '', 'high'))); assert.ok(!W.valid(W.recipe('fire', 'bolt', 'wood', null, null, '', 'blue')));
   assert.equal(W.catFrom('-.-.high'), null); assert.ok(!W.catValid(cat(null, null, 'low')));

@@ -227,7 +227,10 @@ const FieldRules = (() => {
   Object.assign(I.KINDS, KINDS);
   const WEAK = 1.6; // 어질어질한 우두머리가 받는 피해 배율
   // 원소마다의 반응: 불은 타고, 물은 느려지고, 바람은 떠밀리고, 흙은 비틀거리고, 증기는 앞을 못 본다
-  const REACT = { fire: { burn: 2.4 }, water: { wet: 3 }, wind: { daze: 0.25 }, earth: { daze: 0.7 }, steam: { blind: 1.8 }, storm: { burn: 1.4, daze: 0.25 }, lava: { burn: 3.6 } };
+  const REACT = { fire: { burn: 2.4 }, water: { wet: 3 }, wind: { daze: 0.25 }, earth: { daze: 0.7 }, steam: { blind: 1.8 }, storm: { burn: 1.4, daze: 0.25 }, lava: { burn: 3.6 },
+    /* 새 속성(F4): 번개는 멈칫, 식물은 발이 묶여 비틀, 구름은 적시고 가리고, 빛은 눈부시고, 거품은 적시고, 소리는 공격 준비를 끊고(0.5초 넘는 비틀거림), 자력은 끌려와 멈칫 */
+    lightning: { daze: 0.4 }, plant: { daze: 0.5 }, cloud: { wet: 3, blind: 1.2 }, light: { blind: 1.5 }, bubble: { wet: 2 }, sound: { daze: 0.9 }, magnet: { daze: 0.3 },
+    'dense-fire': { burn: 3.4 }, 'dense-water': { wet: 4 }, 'dense-wind': { daze: 0.35 }, 'dense-earth': { daze: 0.9 }, 'dense-lightning': { daze: 0.6 }, 'wind-earth': { daze: 0.7 }, 'earth-wind': { daze: 0.7 } } as Record<string, { burn?: number, wet?: number, daze?: number, blind?: number }>;
   const BURN = 5, WET = 0.55;
 
   function createField() {
