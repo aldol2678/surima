@@ -27,3 +27,6 @@ declare let craftKit: any, craftSel: number, craftRest: any, mana: number, tower
 // 판의 진행
 declare let rule: any, run: any, runEnd: any;
 declare const setRule: any, setText: any, stands: any, pops: any[], popBox: any, popDamage: any, clearFoes: any, clearSpells: any, hideResult: any, resetInstant: any, leaveInvasion: any, leaveRange: any;
+// 공방 새 화면이 쓰는 것
+declare const Workshop: any, WorkshopParts: any, burst: any, pFire: any, hexRGB: any, playThump: any, audio: any, castCraft: any, standDummies: any, RANGE: any, closeShop: any, walkRange: any, startCraftInvasion: any;
+declare let shopStoreOk: boolean;

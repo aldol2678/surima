@@ -13,6 +13,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/settings-rules.ts', global: 'SettingsRules' },
   { file: 'src/settings-view.ts', global: 'Settings' },
   { file: 'invasion-rules.js', global: 'InvasionRules' },
+  { file: 'src/workshop-parts.ts', global: 'WorkshopParts' },
   { file: 'workshop-rules.js', global: 'WorkshopRules' },
   { file: 'src/spell-sounds.ts', global: 'SpellSounds' },
   { file: 'src/spell-sfx.ts', global: 'SpellSfx' },
@@ -40,6 +41,9 @@ export const SCRIPTS: Script[] = [
   { file: 'src/journey-rules.ts', global: 'JourneyRules' },
   { file: 'src/journey-view.ts', global: 'Journey' },
   { file: 'src/field-view.ts', global: 'FieldView' },
+  { file: 'src/workshop-motion.ts', global: 'WorkshopMotion' },
+  { file: 'src/workshop-brew.ts', global: 'WorkshopBrew' },
+  { file: 'src/workshop-view.ts', global: 'Workshop' },
 ];
 
 const at = (f: string) => path.join(ROOT, f), read = (f: string) => fs.readFileSync(f, 'utf8');

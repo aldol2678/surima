@@ -1,0 +1,52 @@
+{
+  "about": "공방의 부품 표: 속성(원소와 성질), 형태, 재료, 벼리기, 본보기. 숫자와 글은 여기서 고치고, 합치는 규칙은 workshop-rules.js에 있다. id는 저장과 공유 코드에 남으니 한 번 붙이면 바꾸지 않고, 지운 id를 다시 쓰지 않는다. 재료는 공유 코드에 차례로 적히므로 새 재료는 언제나 목록 끝에 붙인다 (docs/WORKSHOP.md)",
+  "dataVersion": 1,
+  "elements": [
+    { "id": "fire", "name": "불", "css": "#ff7a26" },
+    { "id": "water", "name": "물", "css": "#3fa9f5" },
+    { "id": "wind", "name": "바람", "css": "#9fe870" },
+    { "id": "earth", "name": "흙", "css": "#d9a45b" }
+  ],
+  "props": [
+    { "id": "fire", "name": "불", "group": "basic", "els": ["fire"], "damage": 60, "mana": 10, "range": 1, "struct": 60, "push": 4, "lift": 0.45, "css": "#ff7a26", "does": "맞은 곳을 태운다", "verb": "태운다", "unlock": null },
+    { "id": "water", "name": "물", "group": "basic", "els": ["water"], "damage": 52, "mana": 9, "range": 1.2, "struct": 15, "push": 10, "lift": 0.3, "css": "#3fa9f5", "does": "적을 멀리 밀고 불을 끈다", "verb": "밀어낸다", "unlock": null },
+    { "id": "wind", "name": "바람", "group": "basic", "els": ["wind"], "damage": 66, "mana": 9, "range": 0.95, "struct": 40, "push": 7, "lift": 0.9, "css": "#9fe870", "does": "적을 띄워 올린다", "verb": "띄워 올린다", "unlock": null },
+    { "id": "earth", "name": "흙", "group": "basic", "els": ["earth"], "damage": 76, "mana": 14, "range": 0.6, "struct": 160, "push": 3, "lift": 0.3, "css": "#d9a45b", "does": "좁지만 가장 아프고, 벽도 부순다", "verb": "내리찍는다", "unlock": null },
+    { "id": "steam", "name": "증기", "group": "mix", "els": ["fire", "water"], "damage": 46, "mana": 16, "range": 1.45, "struct": 30, "push": 5, "lift": 0.4, "css": "#eef4f6", "does": "아주 넓게 퍼진다", "verb": "넓게 덮는다", "unlock": null },
+    { "id": "storm", "name": "불바람", "group": "mix", "els": ["fire", "wind"], "damage": 52, "mana": 15, "range": 1.15, "struct": 50, "push": 5, "lift": 0.7, "css": "#ffb03a", "does": "넓게 태우며 띄운다", "verb": "태우며 띄운다", "unlock": null },
+    { "id": "lava", "name": "용암", "group": "mix", "els": ["fire", "earth"], "damage": 56, "mana": 20, "range": 0.9, "struct": 60, "push": 2, "lift": 0.3, "css": "#ff4d00", "does": "맞은 땅에 용암이 잠시 남는다", "verb": "녹인다", "unlock": null }
+  ],
+  "forms": [
+    { "id": "bolt", "name": "탄", "radius": [2.7, 2.3], "mana": 1, "damage": 1, "does": "날아가 터진다", "good": "뭉친 적", "bad": "벽 뒤의 적", "unlock": null,
+      "way": { "none": "날아가", "stone": "크고 묵직한 덩이로 날아가", "wood": "셋으로 갈라져 날아가", "tile": "날아가 터지고 다음 적에게 한 번 더 튕겨", "tooth": "적을 쫓아 휘어 날아가" } },
+    { "id": "blade", "name": "칼날", "radius": [1.1, 0.6], "mana": 1, "damage": 1, "does": "얇게 한 줄을 꿰뚫는다", "good": "줄지어 오는 적", "bad": "옆으로 퍼진 적", "unlock": null,
+      "way": { "none": "얇게 한 줄을 꿰뚫어", "stone": "넓고 묵직한 날로 한 줄을 꿰뚫어", "wood": "세 갈래 날로 갈라져 꿰뚫어", "tile": "한 줄을 꿰뚫고 다음 적에게 꺾어", "tooth": "적을 따라 휘며 꿰뚫어" } },
+    { "id": "whirl", "name": "회오리", "radius": [2, 1], "mana": 1.5, "damage": 0.47, "does": "돌아다니며 갉는다", "good": "크고 단단한 적", "bad": "급한 순간", "unlock": null,
+      "way": { "none": "돌아다니며", "stone": "커다란 기둥으로 돌아다니며", "wood": "작은 기둥 셋으로 돌아다니며", "tile": "한 자리를 갉고 다음 적에게 옮겨 가며", "tooth": "적을 쫓아다니며" } },
+    { "id": "erupt", "name": "솟음", "radius": [2, 1.3], "mana": 1.1, "damage": 0.85, "does": "겨눈 땅에서 솟는다", "good": "벽 뒤의 적", "bad": "빠르게 움직이는 적", "unlock": null,
+      "way": { "none": "겨눈 땅에서 솟아", "stone": "겨눈 땅에서 크게 솟아", "wood": "나란히 세 줄기로 솟아", "tile": "솟고 나서 다음 적 밑에서 또 솟아", "tooth": "가까운 적 밑을 찾아 솟아" } }
+  ],
+  "materials": [
+    { "id": "stone", "name": "석재", "css": "#a9b0b6", "start": 6, "path": "크고 묵직하게", "end": "돌무더기가 남는다", "cost": "시전이 1.3배 느리다",
+      "after": "맞은 자리에 돌무더기가 남아 적을 늦춘다.", "onPath": { "range": 1.35, "cast": 1.3 }, "onEnd": { "slow": 0.4, "life": 6, "range": 0.75 } },
+    { "id": "wood", "name": "목재", "css": "#b98654", "start": 6, "path": "셋으로 갈라진다", "end": "조각 셋이 튄다", "cost": "하나하나는 0.58배로 약하다",
+      "after": "맞은 자리에서 작은 조각이 튄다.", "onPath": { "count": 3, "damage": 0.58, "range": 0.8 }, "onEnd": { "n": 3, "damage": 0.35, "range": 0.5 } },
+    { "id": "tile", "name": "기와", "css": "#c8643f", "start": 6, "path": "다음 적에게 튕긴다", "end": "뒤로 부채꼴로 퍼진다", "cost": "첫 타격이 0.66배다",
+      "after": "맞은 뒤 뒤쪽으로 부채꼴로 퍼진다.", "onPath": { "damage": 0.66, "bounce": true }, "onEnd": { "damage": 0.4, "reach": 7, "half": 0.65 } },
+    { "id": "tooth", "name": "이빨", "css": "#d8c9ff", "start": 6, "path": "적을 쫓아간다", "end": "가까운 적에게 옮겨 간다", "cost": "피해가 0.92배다",
+      "after": "맞은 뒤 가까운 적 하나로 옮겨 간다.", "onPath": { "damage": 0.92, "homing": true }, "onEnd": { "damage": 0.55, "reach": 8 } }
+  ],
+  "forge": [
+    { "id": "big", "name": "크게", "does": "범위 +25%, 시전 25% 느림", "range": 1.25, "cast": 1.25 },
+    { "id": "swift", "name": "날렵하게", "does": "범위 −20%, 시전 25% 빠름", "range": 0.8, "cast": 0.75 }
+  ],
+  "presets": [
+    { "prop": "fire", "form": "bolt", "name": "불꽃탄" },
+    { "prop": "water", "form": "bolt", "name": "물보라" },
+    { "prop": "wind", "form": "blade", "name": "바람칼" },
+    { "prop": "earth", "form": "bolt", "name": "바위 던지기" },
+    { "prop": "steam", "form": "bolt", "name": "증기 폭발" },
+    { "prop": "storm", "form": "whirl", "name": "불폭풍" },
+    { "prop": "lava", "form": "erupt", "name": "용암 분출" }
+  ]
+}

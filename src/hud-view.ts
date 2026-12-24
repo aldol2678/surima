@@ -11,8 +11,8 @@ const HUD = (() => {
   const make = (tag, cls?, at?) => { const e = document.createElement(tag); if (cls) e.className = cls; if (at) at.appendChild(e); return e; };
 
   /* ---------------- 그림: 게임의 마법 그림을 도트로 줄여 쓴다. 새 그림 파일은 없다 ---------------- */
-  const icons = [], small = new Map();
-  function loadIcons() { if (icons.length) return; SPELLS.forEach((s, i) => { const m = new Image(); icons[i] = null; m.onload = () => { icons[i] = m; small.clear(); bases.clear(); for (const b of all()) b.key = ''; }; m.src = s.icon; }); }
+  const icons = [], small = new Map(), medals = []; // medals: 들판 밖에 그려 둔 단추 그림. 그림 파일이 늦게 오면 다시 그린다
+  function loadIcons() { if (icons.length) return; SPELLS.forEach((s, i) => { const m = new Image(); icons[i] = null; m.onload = () => { icons[i] = m; small.clear(); bases.clear(); for (const b of all()) b.key = ''; for (const [b, q, c] of medals) if (c.isConnected) draw(b, q); }; m.src = s.icon; }); }
   function icon(i, n) {
     const k = i + ':' + n; if (small.has(k)) return small.get(k); if (!icons[i]) return null; let c = make('canvas'), w = 256; c.width = c.height = w; let x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(icons[i], 0, 0, w, w);
     while (w / 2 >= n) { const d = make('canvas'); d.width = d.height = w / 2; x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w / 2, w / 2); c = d; w /= 2; } // 반씩 줄여야 자글거리지 않는다
@@ -158,8 +158,8 @@ const HUD = (() => {
     const poor = mana < F.BLINK.mana, wait = field.dodgeRest > 0 ? 1 - field.dodgeRest / (field.dodgeFull || 1) : 1; draw(B.blink, { form: 'bolt', colors: poor ? ['#b9bcc2', '#23242a'] : COLD, look: poor ? 'step' : 'blink', pic: poor ? 'step' : 'blink', on: false, dim: poor, need: 1, rest: 0, ring: step(wait, 28) });
     const states = WILD.map(([id]) => FieldView.wildState(id)); B.wild.forEach((b, i) => { if (IS_TOUCH && i < GROUND && !view.fan) return; const [id, form, colors] = WILD[i], w = states[i], v = w.on ? '1' : fade; draw(b, { form, colors, look: id, pic: id, glyph: null, on: w.on, dim: w.off, need: w.off ? 0 : step(w.need, 16), rest: step(w.rest, 28), ring: 1, hold: step(w.cast, 24) }); if (b.o !== v) { b.o = v; b.c.style.opacity = v; } });
     if (B.land) {
-      const g = states.slice(0, GROUND), busy = g.some(w => w.on), v = busy ? '1' : fade, off = g[0].off; if (view.fan && !playing) spread(false); // 묶음은 셋 가운데 가장 먼저 쓸 수 있는 것을 따라 찬다
-      draw(B.land, { form: 'land', colors: ['#dba85e', '#3b2816'], look: 'ground', pic: 'ground', glyph: null, on: view.fan, dim: off, need: off ? 0 : step(Math.max(...g.map(w => w.need)), 16), rest: step(Math.min(...g.map(w => w.rest)), 28), ring: 1, hold: step(Math.max(...g.map(w => w.cast)), 24) }); if (B.land.o !== v) { B.land.o = v; B.land.c.style.opacity = v; }
+      const g = states.slice(0, GROUND), busy = g.some(w => w.on), v = busy ? '1' : fade, off = g[0].off, soon = HudRules.soonest(g); if (view.fan && !playing) spread(false); // 묶음은 셋 가운데 가장 먼저 쓸 수 있는 하나를 따라 찬다. 마력과 쉬는 시간을 서로 다른 마법에서 따오지 않는다
+      draw(B.land, { form: 'land', colors: ['#dba85e', '#3b2816'], look: 'ground', pic: 'ground', glyph: null, on: view.fan, dim: off, need: off ? 0 : step(soon.need, 16), rest: step(soon.rest, 28), ring: 1, hold: step(Math.max(...g.map(w => w.cast)), 24) }); if (B.land.o !== v) { B.land.o = v; B.land.c.style.opacity = v; }
       draw(B.jump, { form: 'bolt', colors: WOOD, look: 'jump', pic: 'jump', on: false, need: 1, rest: 0, ring: 1 }); if (cutting !== cut) zoneAt(); if (joyId === null) home();
     }
     /* 마법 이름: 단추에는 쓰지 않고, 바꿀 때만 잠깐 띄운다 */
@@ -168,7 +168,9 @@ const HUD = (() => {
     const cost = cut ? 0 : loadout[craftSel] ? loadout[craftSel].mana : 0, M = CR.MANA.max, c0 = clamp((mana - cost) / M * 100, 0, 100), c1 = cost <= mana ? cost / M * 100 : 0, k = c0.toFixed(1) + c1.toFixed(1); if (view.cost !== k) { view.cost = k; const e = el('hud-cost'); if (e) { e.style.left = c0 + '%'; e.style.width = c1 + '%'; } }
   };
   // 들판 밖(가방)에서도 같은 단추 그림을 쓴다. 속성은 그림, 형태는 테두리
-  view.medal = (q, px, on) => { const n = U.dots(px), W = n + PAD * 2, c = make('canvas', 'hud-cv'); c.width = c.height = W; c.style.cssText = 'width:' + W * DOT + 'px;height:' + W * DOT + 'px;margin:' + -W * DOT / 2 + 'px 0 0 ' + -W * DOT / 2 + 'px'; draw({ n, x: c.getContext('2d'), key: '' }, spell(q, null, on)); return c; };
+  // 속성의 그림(메달 가운데에 넣는 그 그림)의 주소. 모르는 속성이면 null
+  view.iconOf = (prop) => PROP[prop] && SPELLS[PROP[prop][2]] ? SPELLS[PROP[prop][2]].icon : null;
+  view.medal = (q, px, on) => { const n = U.dots(px), W = n + PAD * 2, c = make('canvas', 'hud-cv'); c.width = c.height = W; c.style.cssText = 'width:' + W * DOT + 'px;height:' + W * DOT + 'px;margin:' + -W * DOT / 2 + 'px 0 0 ' + -W * DOT / 2 + 'px'; loadIcons(); const b = { n, x: c.getContext('2d'), key: '' }, s = spell(q, null, on); draw(b, s); if (medals.length > 240) medals.splice(0, medals.length, ...medals.filter(m => m[2].isConnected)); medals.push([b, s, c]); return c; };
   view.board = () => board(); view.tagged = () => tag && tag.classList.contains('on') ? tag.textContent : '';
 
   /* ---------------- 나무판과 글꼴 ---------------- */

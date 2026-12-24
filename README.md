@@ -58,6 +58,7 @@ WASM을 쓸 수 없는 환경에서는 게임을 시작하지 않고 이유를 �
 - `src/spell-sfx.ts`, `src/spell-sounds.ts` — 고른 마법 효과음 12개를 트는 곳과 그 소리 (`docs/SFX.md`)
 - `src/music.ts`, `music/` — 배경음악 세 곡. 게임이 열린 뒤 따로 받는다 (`docs/MUSIC.md`)
 - `docs/DUNGEON_ROOM.md` — 던전 첫 방: 하는 법, 바퀴마다 고친 것, 폰에서 프레임 재는 법, 미검증 항목
+- `docs/WORKSHOP_NEO.md` — 공방 새 화면과 3D 모션: 화면, 모션, 부품 표와 잠금, 시험, 확인하지 못한 것
 - `docs/WORKSHOP.md` — 연금술 공방 시험판 M3a: 하는 법, 쏠림 측정, 문서와 다른 점, 미검증 항목
 - `docs/INVASION.md` — 침략 모드 M1: 규칙, 코드 지도, 수용 기준별 측정, 미검증 항목
 - `docs/CORE.md` — 코어 구조·빌드·회귀 시험·미검증 항목 (`docs/baseline/`에 저장한 기준값과 1e-6으로 비교)

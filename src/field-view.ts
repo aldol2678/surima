@@ -710,7 +710,7 @@ const FieldView = (() => {
   const LOOK = { fox: [0.62, 2.1, 0.1], horn: [0.95, 3.1, 0.15], spore: [1.25, 2.7, 0], giant: [2.75, 6.6, 0] }; let beasts = null; const pics = new Map();
   view.beastArt = (kind, known) => { const id = kind + known; if (!pics.has(id)) { beasts = beasts || L.foeShapes(); const made = new Map(), parts = RIG[kind].map(([n, x, y, z]) => { if (!made.has(n)) made.set(n, beasts[n].build()); return { geo: made.get(n), x, y, z }; }), [y, size, z] = LOOK[kind]; pics.set(id, Portrait.take({ parts, at: [0, y, z], size, yaw: kind === 'giant' || kind === 'spore' ? 0.35 : 0.8, shade: !known }, kind === 'giant' ? 64 : 48)); for (const g of made.values()) g.dispose(); } return pics.get(id); };
   view.heroArt = () => { const P = player.pos; return Portrait.take({ hero: { geo: set.hero.mesh.geometry, own: set.hero.own, bones: set.hero.mesh.material.defines.SKIN }, at: [P.x, feet() + 1.0, P.z], size: 2.45, yaw: player.yaw + Math.PI + 0.45, tilt: 0.12 }, 64); };
-  function openStall() { if (view.on && set.near && !shop.open) openShop('field'); }
+  function openStall() { if (view.on && set.near && !shop.open) openShop('field', true); }
   window.addEventListener('keydown', (e) => { if (view.on && e.code === 'KeyE' && playing) openStall(); });
   /* 비 Q, 돌기둥 T, 떠밀기 V: 누르는 동안 자리를 보이고 떼면 쓴다. 오른쪽 단추로 그만둔다 */
   const WILD: Record<string, any> = { KeyQ: 'rain', KeyT: 'stone', KeyV: 'push', KeyX: 'bolt', KeyZ: 'thunder' };
