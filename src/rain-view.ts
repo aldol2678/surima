@@ -90,7 +90,7 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
   function frame(dt: number, rain: Rain, me: P3, eye: P3, aim: Aim | null) {
     const r = rain.rains[rain.rains.length - 1], L = T.rain.lead, end = L + T.rain.last;
     on = r ? smooth(L * 0.45, L + 0.5, r.t) * (1 - smooth(end - 0.7, end, r.t)) : 0; const cloud = r ? smooth(0, L + 0.4, r.t) * (1 - smooth(end - 1.5, end, r.t)) : 0; if (r) U.uRain.value.set(r.x, r.z, T.rain.r, cloud);
-    else U.uRain.value.w = 0; near = r ? Math.hypot(me.x - r.x, me.z - r.z) : 99; const gloom = cloud * smooth(T.rain.r * 2.6, T.rain.r * 0.9, r ? Math.hypot(eye.x - r.x, eye.z - r.z) : 99); U.uGloom.value += (gloom - U.uGloom.value) * Math.min(1, dt * 5);
+    else U.uRain.value.w = 0; near = r ? Math.hypot(me.x - r.x, me.z - r.z) : 99; const gloom = Math.max(U.mood || 0, cloud * smooth(T.rain.r * 2.6, T.rain.r * 0.9, r ? Math.hypot(eye.x - r.x, eye.z - r.z) : 99)); /* U.mood: 그 구역의 하늘이 본디 흐린 정도 (field-view가 넣는다) */ U.uGloom.value += (gloom - U.uGloom.value) * Math.min(1, dt * 5);
     drops.visible = on > 0.01; storm.visible = cloud > 0.01; seen.drops = drops.visible ? drops.geometry.instanceCount : 0;
     if ((mapT -= dt) <= 0) { mapT = T.wet.every; if (rain.wet.size || !dry) wetMap(rain, me); }
     marks(rain, me, eye, aim);

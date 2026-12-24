@@ -27,7 +27,7 @@ test('남쪽 끝 (8, 290)에서 탑이 꼭대기까지 한 화면에 든다. 키
   const r = await p.evaluate(() => {
     const w = window as any, R = w.R; w.stand(8, 290, 2, 120, -92); const top = w.px(2, R.HIGH, R.AT.z), foot = w.px(R.GATE.x, R.STAIRS.flights[0][1], R.STAIRS.z0), orb = w.px(2, R.ORB.y, R.AT.z);
     const body: number[] = [], sky: number[] = []; for (const t of R.TIERS) { const [x, y] = w.px(2, (t.y0 + t.y1) / 2 - 3, R.AT.z + t.half); body.push(w.lum(w.read(x, y))); sky.push(Math.round((w.lum(w.read(x - 70, y)) + w.lum(w.read(x + 70, y))) / 2)); }
-    const o = w.lum(w.read(orb[0], orb[1])); let n = 0, more = 0; for (let y = 2; y < innerHeight; y += 4) for (let x = 2; x < innerWidth; x += 4) { n++; if (w.lum(w.read(x, y)) > o) more++; }
+    const o = Math.max(...[[0, 0], [-3, 0], [3, 0], [0, -3], [0, 3]].map(([a, b]) => w.lum(w.read(orb[0] + a, orb[1] + b)))); let n = 0, more = 0; /* 수정 둘레를 도는 검은 점 하나가 한가운데 점에 겹칠 수 있어 둘레 3px까지 본다 */ for (let y = 2; y < innerHeight; y += 4) for (let x = 2; x < innerWidth; x += 4) { n++; if (w.lum(w.read(x, y)) > o) more++; }
     const vis = w.seen([[top[0], top[1] + 6], [orb[0], orb[1]]]); let lowest = -1; for (let y = 1; y <= 120 && lowest < 0; y += 1) { const z = y < 24 ? R.AT.z + 26 : R.AT.z + R.TIERS[0].half, q = w.px(2, y, z); if (w.seen([[q[0], q[1]], [q[0] - 12, q[1]], [q[0] + 12, q[1]]]).some(Boolean)) lowest = y; } /* lowest: 탑의 앞면에서 보이는 가장 낮은 높이 */
     return { fov: camera.fov, cam: camera.position.toArray().map((v: number) => +v.toFixed(1)), top: top.map((v: number) => +v.toFixed(1)), foot: foot.map((v: number) => +v.toFixed(1)), tall: +(foot[1] - top[1]).toFixed(1), level: MageTower.live!.level, body, sky, orb: o, brighter: +(more / n * 100).toFixed(2), vis, lowest };
   });

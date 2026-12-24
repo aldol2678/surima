@@ -121,7 +121,7 @@ test('우두머리: 예고하고, 선돌 뒤로 피하면 들이받고 어질어
 test('명중·빗나감·처치가 다르게 보이고, 마력은 천천히 차다가 잡으면 돌아온다', {}, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => {
-    const f = only('horn', 1), mark = () => document.getElementById('field-mark').className, o: any = {}; at(f.x + 8, f.z + 8); for (let i = 0; i < 400 && f.act !== 'chase'; i++) { tank(); aim(f); __frame(); }
+    const f = only('horn', 1), mark = () => document.getElementById('field-mark').className, o: any = {}; at(f.x + 8, f.z + 8); for (let i = 0; i < 1500 && f.act !== 'chase'; i++) { tank(); aim(f); __frame(); } /* 어슬렁거리다 이쪽을 볼 때까지. 등을 지고 서 있으면 오래 걸린다 */
     const wait = (want) => { for (let i = 0; i < 150; i++) { tank(); __frame(); if (mark() === want) return true; } return mark(); };
     aim(f); player.yaw += 0.8; __T.look(); shoot(0); o.miss = wait('miss'); o.word = !!document.querySelector('#pops .miss'); aim(f); shoot(0); o.hit = wait('hit'); o.burn = f.burn > 0; f.hp = 1; f.burn = 0; for (let i = 0; i < 60 && f.act === 'dash'; i++) __frame(); aim(f); charging = false; charge = 0; craftRest = 0; mana = 50; pickCraft(0); release(1); o.kill = wait('kill'); o.mana = mana;
     mana = 0; V.field.calm = 0; __T.frames(60); o.fight = mana; return o;

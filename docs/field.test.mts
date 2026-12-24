@@ -25,7 +25,7 @@ const open = (g, f, d) => { for (let k = 0; k < 24; k++) { const a = f.face + k 
 
 test('땅: 길·무리·길잡이·시작 자리는 모두 구역 안이고 높이 0이다', () => {
   const spots = [F.START, F.STALL, ...F.PACKS, ...F.PATHS.flat().map(([x, z]) => ({ x, z })), F.MARKS.ring, { x: F.MARKS.ruin.x + 4, z: F.MARKS.ruin.z + 4 }, { x: F.TREE.x - 5, z: F.TREE.z }];
-  for (const p of spots) { assert.ok(F.edge(p.x, p.z) < -1, JSON.stringify(p) + F.edge(p.x, p.z)); if (F.toLine(F.STREAM, p.x, p.z) > 4) assert.equal(F.groundY(p.x, p.z), 0); }
+  for (const p of spots) { assert.ok(F.edge(p.x, p.z) < -1, JSON.stringify(p) + F.edge(p.x, p.z)); if (F.streamD(p.x, p.z) > 4) assert.equal(F.groundY(p.x, p.z), 0); }
 });
 test('땅: 끝은 어디나 비탈이나 물이다. 보이지 않는 벽이 없다', () => {
   let n = 0, flat = [];
