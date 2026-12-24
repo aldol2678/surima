@@ -168,6 +168,8 @@ const HUD = (() => {
     const cost = cut ? 0 : loadout[craftSel] ? loadout[craftSel].mana : 0, M = CR.MANA.max, c0 = clamp((mana - cost) / M * 100, 0, 100), c1 = cost <= mana ? cost / M * 100 : 0, k = c0.toFixed(1) + c1.toFixed(1); if (view.cost !== k) { view.cost = k; const e = el('hud-cost'); if (e) { e.style.left = c0 + '%'; e.style.width = c1 + '%'; } }
   };
   // 들판 밖(가방)에서도 같은 단추 그림을 쓴다. 속성은 그림, 형태는 테두리
+  // 속성의 그림(메달 가운데에 넣는 그 그림)의 주소. 모르는 속성이면 null
+  view.iconOf = (prop) => PROP[prop] && SPELLS[PROP[prop][2]] ? SPELLS[PROP[prop][2]].icon : null;
   view.medal = (q, px, on) => { const n = U.dots(px), W = n + PAD * 2, c = make('canvas', 'hud-cv'); c.width = c.height = W; c.style.cssText = 'width:' + W * DOT + 'px;height:' + W * DOT + 'px;margin:' + -W * DOT / 2 + 'px 0 0 ' + -W * DOT / 2 + 'px'; loadIcons(); const b = { n, x: c.getContext('2d'), key: '' }, s = spell(q, null, on); draw(b, s); if (medals.length > 240) medals.splice(0, medals.length, ...medals.filter(m => m[2].isConnected)); medals.push([b, s, c]); return c; };
   view.board = () => board(); view.tagged = () => tag && tag.classList.contains('on') ? tag.textContent : '';
 
