@@ -106,7 +106,7 @@ function drawHead(s: Save) {
   const a = alch(), name = a ? '연금술 공방' : '마법 공방', cur = a ? st.atab : st.tab;
   $('title').textContent = name; win!.setAttribute('aria-label', name);
   // 재료는 연금술 공방에서 쓴다. 마법 공방의 윗줄에는 두지 않는다
-  $('mats').innerHTML = a ? CR.MATS.map((k: string) => `<span title="${esc(CR.CATS[k].name)}" aria-label="${esc(CR.CATS[k].name)} ${s.mats[k]}개">${matIcon(k, 1.25)}<b>${s.mats[k]}</b></span>`).join('') : '';
+  $('mats').innerHTML = a ? CR.MATS.map((k: string) => `<span title="${esc(CR.CATS[k].name)}" aria-label="${esc(CR.CATS[k].name)} ${s.mats[k] || 0}개">${matIcon(k, 1.25)}<b>${s.mats[k] || 0}</b></span>`).join('') : '';
   const tabs: [string, string][] = st.where === 'run' ? [['mine', '마법 칸']] : a ? [['brew', '촉매 달이기'], ['book', `조합 책 ${s.book.length}`]] : [['make', '만들기'], ['mine', `내 마법 ${CR.held(s)}/${CR.KEEP}`]];
   $('tabs').innerHTML = tabs.map(([k, t]) => `<button type="button" role="tab" data-do="tab" data-val="${k}" aria-selected="${cur === k}">${t}</button>`).join('')
     + (st.where === 'run' ? '' : `<button type="button" class="ws-room" data-do="room" aria-label="${a ? '마법 공방' : '연금술 공방'}으로 간다">⇄ ${a ? '마법 공방' : '연금술'}</button>`);
@@ -484,8 +484,11 @@ const CSS = `
 #ws-win[data-where=run] #ws-hole { display: none; } #ws-win[data-where=run] #ws-main { grid-template-rows: 0 auto minmax(0, 1fr) auto auto; }
 @media (orientation: portrait) { #ws-in { max-width: 560px; max-height: 920px; } }
 @media (max-width: 419px) { #ws-head h2 { font-size: 19px; } #ws-mats { gap: 2px 5px; } #ws-mats b { font-size: 14px; } }
-/* 재료가 여덟(B3)이라 좁은 화면의 윗줄에는 두 줄로 넷씩 놓는다 */
-@media (max-width: 559px) { #ws-mats { flex-wrap: wrap; align-content: center; gap: 0 5px; max-width: 150px; margin-left: auto; } #ws-mats span { width: 31px; gap: 2px; } #ws-mats b { font-size: 12px; line-height: 15px; } #ws-mats .mat-ic, #ws-mats i { zoom: .72; } }
+/* 재료가 여덟(B3)이라 좁은 화면의 윗줄에는 두 줄로 넷씩 놓는다. 가로로 든 폰(844×390)도 한 줄에는 여덟이 다 들어가지 않는다.
+   560~699 폭(568×320 같은 가로 화면)은 방 이름과 단추 셋 옆에 두 줄을 놓을 자리도 없어 전처럼 한 줄에 들어가는 만큼만 보인다 */
+@media (max-width: 559px), (min-width: 700px) and (max-width: 999px) { #ws-mats { display: grid; grid-template-columns: repeat(4, auto); justify-content: end; align-content: center; gap: 0 5px; margin-left: auto; overflow: visible; } #ws-mats span { gap: 2px; white-space: nowrap; } #ws-mats b { font-size: 12px; line-height: 15px; } #ws-win #ws-mats .mat-ic, #ws-win #ws-mats i { zoom: .72; } }
+/* 320 폭: 두 자리 수의 끝이 잘리지 않게 그림과 글자를 더 줄인다 (칸의 폭은 수에 맞춰 늘어난다) */
+@media (max-width: 359px) { #ws-win #ws-mats { gap: 0 3px; } #ws-win #ws-mats span { gap: 1px; } #ws-win #ws-mats b { font-size: 12px; line-height: 14px; letter-spacing: -.5px; } #ws-win #ws-mats .mat-ic, #ws-win #ws-mats i { zoom: .55; } }
 @media (max-width: 419px) and (orientation: portrait) { .ws-nums i { display: block; margin: -2px 0 0; line-height: 13px; } }
 @media (max-width: 359px) { #ws-head h2 { font-size: 15px; line-height: 20px; padding-left: 2px; } #ws-head { gap: 4px 4px; } #ws-mats { gap: 2px 3px; } #ws-mats span { gap: 1px; } #ws-mats b { font-size: 13px; } #ws-mats .mat-ic, #ws-mats i { zoom: .8; } #ws-tabs button { font-size: 15px; } #ws-win #ws-tabs .ws-room { padding: 0 6px; font-size: 13px; } #ws-win .ws-filter .jn-btn { min-width: 44px; padding: 0 7px; font-size: 14px; } .ws-nums b { font-size: 16px; } #ws-win #ws-foot .jn-btn { font-size: 15px; line-height: 17px; } .ws-opts { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } }
 @media (max-height: 620px) and (orientation: portrait) { #ws-win[data-room=alchemy] .ws-line, .ws-hint b { display: none; } #ws-win .ws-heat { min-height: 44px; } #ws-win .ws-swap { min-height: 46px; } #ws-win .ws-pot .ws-part { min-height: 46px; flex-direction: row; gap: 5px; } #ws-win[data-mode=brew] .ws-tell { -webkit-line-clamp: 1; } .ws-heats { padding-top: 4px; } .ws-tell { -webkit-line-clamp: 2; } #ws-win .ws-part { min-height: 56px; } #ws-main { grid-template-rows: minmax(76px, 17vh) auto minmax(0, 1fr) auto auto; } .ws-vs, .ws-line p, [data-mode=pick] .ws-nums { display: none; } .ws-line { padding: 3px 2px 2px; } #ws-win .ws-slot { min-height: 50px; } .ws-filter { padding-bottom: 4px; } #ws-foot { padding-top: 6px; } }

@@ -26,6 +26,19 @@ test('단추와 표시가 모두 안전영역 안에 있고, 윗줄·미니맵 �
 // 펼친 지형 셋은 고르는 동안에만 뜨므로 18px, 폭 320에 아래 막대가 48px인 화면(실제 기기는 모른다)은 38px까지 본다
 test('가운데 조준점 둘레 44px 안에는 아무것도 없고, 왼쪽 위 미니맵 자리(세로 88, 가로 104, 아주 낮은 가로 88)가 비어 있다', () => { each((L, w, h, s, at) => { for (const [k, d] of [...discs(L), ...fan(L)]) assert.ok(Math.hypot(d.x - w / 2, d.y - h / 2) - d.d / 2 > (fan(L).some(f => f[1] === d) ? 18 : w === 320 && s.b === 48 ? 38 : 44), `${at}: ${k}가 조준점을 가림`); assert.equal(L.map.w, w > h && h > 340 ? 104 : 88); if (!L.left || w < h) assert.ok(L.map.x < w / 4); }); });
 test('엄지로 짚는 자리는 시전 쪽 단추를 덮지 않고, 화면의 절반을 넘지 않는다', () => { each((L, w, h, s, at) => { for (const [k, d] of discs(L)) if (k !== '조이스틱') assert.ok(!over(box(d), L.zone, 4), `${at}: ${k}`); const b = box(L.joy); assert.ok(b.x >= L.zone.x && b.x + b.w <= L.zone.x + L.zone.w && b.y >= L.zone.y, at + ' 조이스틱이 자리 밖'); assert.ok(L.zone.w * L.zone.h < w * h * 0.42, at); }); });
+test('옮긴 조이스틱은 세로·가로와 양손 배치에서 원 전체가 터치 영역 안에 있다', () => {
+  for (const [w, h, dx, dy] of [[390, 844, 0, -300], [844, 390, 330, 0]]) for (const left of [false, true]) {
+    const start = U.layout(w, h, {}, { left }).joy;
+    const { joy, zone } = U.layout(w, h, {}, { left, seats: { joy: [dx, dy] } });
+    const label = `${w}×${h} ${left ? '왼손' : '오른손'}`;
+    assert.equal(joy.x, start.x + (left ? -dx : dx), label);
+    assert.equal(joy.y, start.y + dy, label);
+    const r = joy.d / 2;
+    assert.ok(zone.x <= joy.x - r && joy.x + r <= zone.x + zone.w, label + ' 가로 범위');
+    assert.ok(zone.y <= joy.y - r && joy.y + r <= zone.y + zone.h, label + ' 세로 범위');
+  }
+});
+
 test('왼손잡이는 단추가 거울처럼 뒤집히고 윗줄은 그대로다', () => { for (const [w, h] of VIEWS) { const a = U.layout(w, h, {}, {}), b = U.layout(w, h, {}, { left: true }); discs(a).forEach(([k, d], i) => { const e = discs(b)[i][1]; assert.equal(e.x, w - d.x, k); assert.equal(e.y, d.y); }); assert.deepEqual(a.top, b.top); } });
 test('공방 열기와 마법 이름은 조준점과 단추를 가리지 않는다', () => { each((L, w, h, s, at) => { const place = (q, W, H, up?) => ({ x: q.at === 'mid' ? q.x - W / 2 : q.at === 'end' ? q.x - W : q.x, y: q.y - (up || 0), w: W, h: H }), act = place(L.act, 132, 44), tag = place(L.tag, 150, 34, w > h ? L.tag.up : 0); for (const [k, d] of discs(L)) { assert.ok(!over(act, box(d), 0), `${at}: 공방·${k}`); assert.ok(!over(tag, box(d), 0), `${at}: 이름·${k}`); } for (const [k, r] of [['공방', act], ['이름', tag]] as [string, any][]) { const dx = Math.max(r.x - w / 2, 0, w / 2 - r.x - r.w), dy = Math.max(r.y - h / 2, 0, h / 2 - r.y - r.h); assert.ok(Math.hypot(dx, dy) > 28, `${at}: ${k}이 조준점을 가림`); assert.ok(r.x >= 0 && r.x + r.w <= w, at + k); } assert.ok(!over(act, tag, 0), at + ' 둘이 겹침'); }); });
 
