@@ -31,7 +31,7 @@ export function flatten(obj, prefix = '') {
 export function csv(rows) {
   const cols = [...new Set(rows.flatMap(Object.keys))]
   const quote = v => v == null ? '' : typeof v === 'string' ? '"' + v.replaceAll('"', '""') + '"' : String(v)
-  return '\ufeff' + cols.join(',') + '\r\n' + rows.map(r => cols.map(k => quote(r[k])).join(',') + '\r\n').join('')
+  return '\ufeff' + cols.join(',') + '\n' + rows.map(r => cols.map(k => quote(r[k])).join(',') + '\n').join('')
 }
 
 export function chainReport(rows) {

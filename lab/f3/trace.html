@@ -39,6 +39,7 @@
   #graph { display:block; width:100%; height:208px; cursor:crosshair; touch-action:pan-y; margin-top:12px }
   #at { display:block; width:calc(100% - 36px); height:30px; margin:0 8px 0 28px; cursor:ew-resize }
   .jumps { margin:6px 0 8px }
+  #position { padding:8px 12px; font-weight:600; font-size:13px; background:#ebf5f2; border-left:3px solid #217d73 }
   .jumps button { font-size:14px; min-height:40px }
   #rows { border:1px solid #d3dfdd; border-radius:8px; margin-top:13px; max-height:435px; overflow-y:auto; scroll-padding-top:42px }
   table { width:100%; border-collapse:collapse; font-size:14px }
@@ -105,6 +106,7 @@
       <button type="button" id="last">마지막 한 마리</button>
       <button type="button" id="end">종료</button>
     </div>
+    <p id="position" hidden></p>
     <p class="note">슬라이더나 그래프를 눌러 해당 시점의 기록을 봅니다. 적 체력 감소에는 회복 뒤 다시 잃은 체력도 포함됩니다. 과잉 피해는 제외하고, 마력은 실제 차감 때 더했습니다.</p>
   </section>
   <section>

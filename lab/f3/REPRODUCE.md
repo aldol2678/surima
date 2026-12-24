@@ -110,12 +110,14 @@ node audit.mjs --search
 node lock.mjs
 cat "$F3_OUT/lock.json"
 node integrity.mjs
+node paths.mjs search
 
 node plan.mjs emit holdout "$F3_OUT/lock.json" > "$F3_OUT/holdout.jobs.jsonl"
 node run.mjs holdout "$F3_OUT/holdout.jobs.jsonl" --lanes 3
 node plan.mjs missing holdout "$F3_OUT/lock.json" "$F3_OUT/holdout.jsonl" > "$F3_OUT/pending-holdout.jsonl"
 node plan.mjs check holdout "$F3_OUT/lock.json" "$F3_OUT/holdout.jsonl"
 
+node paths.mjs holdout
 node run.mjs chain --lanes 1
 node audit.mjs
 node analyze.mjs
@@ -130,6 +132,17 @@ node print.mjs
 ```
 
 `lock.mjs`를 처음 실행하면 [선정 규칙](PLAN.md)으로 탐색 6,400판만 읽어 `selection.json`과 `lock.json`을 만든다. 실제 실험에서는 검증을 시작하기 전에 이 두 파일을 커밋했다. `holdout`은 시작·재개·종료할 때마다 잠금을 다시 확인한다. `integrity.mjs`는 임시 디렉터리에만 잘못된 행, 중복 신청, 달라진 해시, 순서를 바꾼 후보를 넣어 거부 여부를 확인한다. `chain`은 매번 새 경기로 두 배율을 실행한다. 실제로는 별도 출력 경로에서 탐색과 병행한 뒤 `chain.*.jsonl`, `chain.jsonl`과 `detail/chain`만 모았다. 기본 배율의 48판은 본실험의 해당 P00 48판과 입력 및 결과를 대조한다. 연쇄와 대조 경기로 본실험의 빈자리를 채우지 않는다.
+
+### 실패 장면을 다시 보기
+
+`node paths.mjs search`와 `node paths.mjs holdout`은 색인에 있는 모든 사망·시간 초과의 기록 입력을 하나씩 다시 실행한다. 새 판으로 세지 않는다. 검증한 위치 표본은 `replays/<ID>.json.gz`에 별도로 저장하고 `paths-search.csv`와 `paths-holdout.csv`에 거리와 남은 적을 요약한다. 중단되면 같은 명령을 다시 실행한다. 이미 저장된 표본을 다시 확인한 뒤 없는 것만 재생한다. 별도 위치 표본은 `trace.mjs`에서 그 ID를 예시로 선택하면 화면에도 표시된다.
+
+```bash
+node replay.mjs search/P08/dense6/1004/terrain --positions
+node replay.mjs search/P00/standard6/1005/terrain --events --positions
+```
+
+`--positions`는 원본 입력만 재생하는 동안 이동 전의 적 좌표와 매 판단 직전, 종료 직후의 플레이어·적 위치, 남은 체력과 마력을 읽는다. 봇은 이 자료를 받지 않는다. 거리 표본은 0.25초마다 한 번이므로 틱 사이의 최솟값을 보장하지 않는다. 원본 봇은 적을 기둥 터로 옮길 때 `hx/hz`를 바꾼다. 적 감지 규칙이 생성 시 복사한 귀환점은 그대로다. 따라서 싸우다 이탈한 적이 원래 출현 지점 가까이 걸어가기도 한다. 이 행동은 네 전략과 비교판에 똑같이 남겼고, 전멸을 확인하기 전에는 성공으로 세지 않았다.
 
 ### 중단과 재개
 

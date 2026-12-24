@@ -1,11 +1,13 @@
 // A local log viewer. It carries no game or game assets. The selected examples
 // are full, independently replayable checkpoints from the requested run.
 import { strict as assert } from 'node:assert'
+import { existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { hash, read } from './base.mjs'
 import { atomic, file, identity, readDetail, schedule, validate, verifiedLock } from './protocol.mjs'
+import { describe, loadPath, pathFor } from './paths.mjs'
 
-function viewer({ examples, stamp, labels }) {
+function viewer({ examples, stamp, labels, positions }) {
   const $ = id => document.getElementById(id)
   const set = (id, text) => { $(id).textContent = text }
   const el = (tag, text) => {
@@ -34,7 +36,7 @@ function viewer({ examples, stamp, labels }) {
   const label = p => p == null ? '' : '기둥 ' + p + '번'
   const depth = d => d == null ? '' : ' · 깊이 ' + d
   const extra = r => r.hpRefill ? '체력 보정 대조' : '체력 보정 없음'
-  let row, records = [], visible = [], series = [], geometry, cursor
+  let row, records = [], visible = [], series = [], geometry, cursor, path
   const at = $('at'), log = $('log'), svg = $('graph')
   function populate({ row: r, trace: t }) {
     const list = []
@@ -85,6 +87,8 @@ function viewer({ examples, stamp, labels }) {
       if (Math.abs(traces[k].total - expected) > 1e-5) throw Error('합계 불일치')
     }
     row = r
+    path = positions[r.id]
+    $('position').hidden = !path
     series = traces
     records = list.sort((a, b) => a.tick - b.tick)
     at.max = r.ticks
@@ -161,6 +165,13 @@ function viewer({ examples, stamp, labels }) {
     cursor.setAttribute('x1', geometry.x(pos))
     cursor.setAttribute('x2', geometry.x(pos))
     for (const s of series) s.value.textContent = number(s.data.findLast(p => p[0] <= pos)?.[1] ?? 0)
+    if (path) {
+      const next = path[Math.min(path.length - 1, Math.ceil(pos / 15))]
+      const closest = next.foes.reduce((a, b) => !a || b.distance < a.distance ? b : a, null)
+      set('position', '재생 표본 ' + sec(next.tick) + '초　·　체력 ' + number(next.hp) + '　·　마력 ' +
+        number(next.mana) + '　·　남은 적 ' + next.foes.length + '마리' + (closest ?
+          '　·　가장 가까운 ' + foes[closest.kind] + '까지 ' + number(closest.distance) + 'm' : ''))
+    }
     const closest = visible.findLast(e => e.tick <= pos)
     for (const rec of visible) rec.node.classList.toggle('current', rec.tick === closest?.tick)
     if (follow) {
@@ -245,7 +256,13 @@ export function traceHTML(ids, picks) {
   const stamp = identity()
   const examples = ids.map(readDetail)
   const labels = Object.fromEntries(['P00', ...picks].map((id, i) => [id, ['원본', 'A', 'B', 'C'][i] + ' ' + id]))
-  const payload = JSON.stringify({ examples, stamp, labels }).replaceAll('<', '\\u003c')
+  const positions = {}
+  for (const { row } of examples) if (existsSync(pathFor(row.id))) {
+    const record = loadPath(row.id)
+    describe(row, record)
+    positions[row.id] = record.frames
+  }
+  const payload = JSON.stringify({ examples, stamp, labels, positions }).replaceAll('<', '\\u003c')
   return read('trace.html').replace('/*__F3_TRACE__*/', () => '(' + viewer + ')(' + payload + ')')
 }
 
