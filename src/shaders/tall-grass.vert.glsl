@@ -20,7 +20,7 @@ void main() {
   vec3 q = vec3((position.x * c + position.z * s) * wide, position.y * h, (-position.x * s + position.z * c) * wide);
   // 바람과 발밑: 몸이 지나가면 옆으로 눕는다
   float g = texture2D(uNoise, p * 0.013 - uTime * vec2(0.032, 0.021)).r, t = uTime * 1.9 + p.x * 0.6 + p.y * 0.5;
-  vec2 w = -normalize(S.xz) * (g * 1.1 - 0.25) * 0.42 + vec2(sin(t), cos(t * 0.83)) * 0.05, away = p - uFoot.xz;
+  vec2 w = uBlow * (g * 1.1 - 0.25) * 0.42 + vec2(sin(t), cos(t * 0.83)) * 0.05, away = p - uFoot.xz;
   float l = length(away) + uFoot.y;
   w += away / (l + 0.01) * smoothstep(1.0, 0.1, l) * 0.8;
   q += vec3(w.x, -dot(w, w) * 0.3, w.y) * h * aU * aU * uWind;
@@ -29,6 +29,7 @@ void main() {
   vec3 leaf = vec3(0.10, 0.27, 0.13);
   vC = mix(leaf * 0.35, mix(leaf, leaf * 1.7 + vec3(0.09, 0.085, 0.02), iG.w), aU);
   vC = mix(vC, vec3(0.82, 0.76, 0.64), aHead) * (0.82 + 0.36 * fract(iG.w * 7.0));
+  vC = season(vC, 0.55 * aU);
   vec4 m = texture2D(uMap, mapUv(p));
   vK = vec2(aU, m.g * cloudShade(p));
   vW = vec3(p.x, -0.04, p.y) + q;

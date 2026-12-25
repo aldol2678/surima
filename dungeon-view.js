@@ -357,7 +357,7 @@
   const pal = {}; for (const k in PAL) pal[k] = PAL[k].map(rgbOf);
   /* 새 속성(F4)은 그림과 소리를 옛 일곱 가운데 하나(look)에서 빌리고, 색은 제 빛깔에서 만든다: 흰 쪽으로 → 제 빛깔 → 어두운 쪽으로 → 빌린 속성의 바깥 색 */
   const lookOf = (k) => (WorkshopRules.PROPS[k] || {}).look || (PAL[k] ? k : 'fire');
-  const palOf = (k) => { if (pal[k]) return pal[k]; const P = WorkshopRules.PROPS[k]; if (!P) return pal.fire; const c = rgbOf(P.css), to = (v, t) => c.map((x) => x + (v - x) * t); return (pal[k] = [to(1, 0.62), c, to(0, 0.4), pal[P.look][3]]); };
+  const palOf = (k) => { if (pal[k]) return pal[k]; const P = WorkshopRules.PROPS[k]; if (!P) return pal.fire; const c = rgbOf(P.css), to = (v, t) => c.map((x) => x + (v - x) * t); return (pal[k] = [to(1, 0.62), c, to(0, 0.4), P.els.includes('ice') ? to(1, 0.45) : pal[P.look][3]]); }; /* 얼음은 흙의 그림을 빌리지만 흙덩이가 튀지 않는다 */
   const STONE = [rgbOf('#7b6d66'), rgbOf('#5b5562'), rgbOf('#93816f')];
   let sh, dec, glo;
   function inst(geo, cap, attrs, mat) {

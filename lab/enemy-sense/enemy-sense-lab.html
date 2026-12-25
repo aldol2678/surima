@@ -264,7 +264,8 @@ function createSense(o) {
             return false;
         return clear(foe.x, foe.y + k.eye, foe.z, x, y + up, z);
     }
-    const seesHero = (m) => !hero.away && canSee(m.foe, hero.x, hero.y, hero.z, S.chest, (hero.grass ? S.grass : 1) * (hero.dim ?? 1));
+    const dimOf = (f) => typeof hero.dim === 'function' ? hero.dim(f) : hero.dim ?? 1; // 바람 아래에 있는 적만 더 잘 알아채기도 한다
+    const seesHero = (m) => !hero.away && canSee(m.foe, hero.x, hero.y, hero.z, S.chest, (hero.grass ? S.grass : 1) * dimOf(m.foe));
     // 이번에 새로 들은 소리의 자리. 발소리가 먼저다
     function hears(m) {
         const f = m.foe;
@@ -354,7 +355,7 @@ function createSense(o) {
             m.seen = now;
             if (m.state === 'alert')
                 return;
-            const dx = hero.x - m.foe.x, dz = hero.z - m.foe.z, k = S.suspect, range = S.kinds[m.foe.kind].sight * (hero.grass ? S.grass : 1) * (hero.dim ?? 1);
+            const dx = hero.x - m.foe.x, dz = hero.z - m.foe.z, k = S.suspect, range = S.kinds[m.foe.kind].sight * (hero.grass ? S.grass : 1) * dimOf(m.foe);
             m.fill = 1 / (k.near + (k.far - k.near) * clamp((Math.sqrt(dx * dx + dz * dz) - k.close) / Math.max(0.1, range - k.close), 0, 1));
             if (m.state === 'search' && m.hunt) {
                 wake(m, 'sight');

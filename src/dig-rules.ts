@@ -41,12 +41,13 @@ const DigRules = (() => {
   const way = (o: Partial<Way>): Way => ({ r: 0.5, deep: 0, rim: 0.35, kind: KIND.grass, soot: 0, worn: 0, wide: 1.3, ...o });
   const FIRE = way({ r: 0.5, deep: 0.42, rim: 0.45, soot: 1, worn: 0.9, wide: 1.95 }), ROCK = way({ r: 0.3, deep: 0.85, rim: 0.5, worn: 0.6, line: 1.7, roll: 3.2 });
   const WATER = way({ r: 0.62, deep: 0.1, rim: 0.2, kind: KIND.mud, worn: 0.7, wide: 1.15 }), LAVA = way({ r: 0.62, deep: -0.17, kind: KIND.lava, soot: 0.9, worn: 1, wide: 1.35 });
-  const BREEZE = way({ worn: 0.72, r: 0.9, wide: 1.1 });
+  const BREEZE = way({ worn: 0.72, r: 0.9, wide: 1.1 }), FROST = { ...BREEZE, worn: 0.35 }; // 얼음은 그림만 흙의 것을 빌린다. 바위처럼 파지 않고 풀만 조금 눕힌다
   const WAYS: Record<string, Way> = {
     fire: FIRE, 'dense-fire': { ...FIRE, r: 0.6, deep: 0.46 }, earth: ROCK, 'dense-earth': { ...ROCK, r: 0.36 }, water: WATER, 'dense-water': { ...WATER, r: 0.75, deep: 0.11 }, lava: LAVA,
     wind: BREEZE, 'dense-wind': { ...BREEZE, worn: 0.85 }, storm: { ...BREEZE, soot: 0.75 }, steam: { ...BREEZE, worn: 0.35 }, cloud: { ...BREEZE, worn: 0.25 }, sound: { ...BREEZE, worn: 0.55 }, bubble: { ...WATER, r: 0.45, deep: 0.1 },
     lightning: { ...BREEZE, r: 0.45, soot: 0.8 }, 'dense-lightning': { ...BREEZE, r: 0.55, soot: 0.95 }, light: { ...BREEZE, r: 0.35, soot: 0.45 }, plant: { ...BREEZE, worn: 0 }, magnet: { ...ROCK, r: 0.4, deep: 0.25, line: 0, roll: 0 },
     'wind-earth': { ...ROCK, r: 0.45, deep: 0.22, line: 0, roll: 0 }, 'earth-wind': { ...ROCK, deep: 0.55, roll: 0 },
+    ice: FROST, 'dense-ice': FROST, 'water-ice': WATER, 'ice-water': FROST, 'wind-ice': BREEZE, 'ice-wind': FROST, 'lightning-ice': FROST, 'ice-lightning': FROST,
   };
   /* 땅에서 일으키는 흙은 파지 않고 메우고 쌓는다. 던지는 흙(탄, 칼날)은 WAYS대로 판다. 한 번에 쌓이는 높이의 배수 */
   const HEAP: Record<string, number> = { earth: 1, 'dense-earth': 1.3, 'wind-earth': 0.7, 'earth-wind': 0.7 }, SHAPE: Record<string, { r: number; rise: number }> = { erupt: { r: 1.35, rise: 1 }, wall: { r: 0.9, rise: 1.25 }, whirl: { r: 1.2, rise: 0.6 } };

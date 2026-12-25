@@ -15,6 +15,7 @@ const FX: Record<string, Fx> = {
   water: { boil: 0.5, steam: 0.12, swirl: 0.18, glow: 0.45, spark: 0, crust: 0 },    // 굵은 거품이 느리게 오른다
   wind: { boil: 0.12, steam: 0.6, swirl: 1, glow: 0.55, spark: 0, crust: 0 },        // 거품 없이 빠르게 돌고 김이 감겨 오른다
   earth: { boil: 0.28, steam: 0.08, swirl: 0.06, glow: 0.25, spark: 0, crust: 0.5 }, // 걸쭉하고 껍질이 덮인다
+  ice: { boil: 0.06, steam: 0.5, swirl: 0.12, glow: 0.7, spark: 0, crust: 0.35 },    // 거의 끓지 않고 찬 김이 가라앉으며 살얼음이 낀다
 };
 const PLAIN: Fx = { boil: 0.5, steam: 0.4, swirl: 0.4, glow: 0.6, spark: 0.2, crust: 0 };
 // 두 원소가 만나면 더해지는 것 (원소 id를 가나다 아닌 알파벳 차례로 이어 적는다)

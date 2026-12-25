@@ -3,6 +3,7 @@
  * 약속 하나: 번개는 젖은 것에 닿았을 때만 옮아간다. 한 번 맞은 적은 같은 번개에 다시 맞지 않는다.
  * 길이는 m, 시간은 초. 설명과 값의 출처는 docs/LIGHTNING.md
  */
+import WeatherRules from './weather-rules.ts';
 
 /* ---------------- 주고받는 것 ---------------- */
 export type P3 = { x: number; y: number; z: number };
@@ -14,7 +15,7 @@ export type Aim = { from: P3; o: P3; d: P3; end: P3 };
 export type Look = { x: number; z: number; px: number; pz: number };
 /** 바깥에 부탁하는 일 */
 export type Io = {
-  foes(): Foe[]; wet(f: Foe): boolean; wetAt(x: number, z: number): boolean; raining(x: number, z: number): boolean;
+  foes(): Foe[]; wet(f: Foe): boolean; wetAt(x: number, z: number): boolean; raining(x: number, z: number): boolean; chain?(x: number, z: number): number; // chain: 이 자리에서 옮아가는 수. 없으면 비와 마른 날의 값을 쓴다
   blocked(a: P3, b: P3): boolean; // a에서 b 사이를 벽이나 조각이 가리는가
   aim(): Aim;                     // 지금 겨눈 것. 화살은 다 외운 순간에 다시 묻는다
   hurt(f: Foe, damage: number, from: P3, hop: number): void; daze(f: Foe, s: number): void;
@@ -33,7 +34,7 @@ const T = {
   // 젖은 것에 닿은 번개가 가까운 젖은 적에게 옮아간다. reach: 한 번에 건너는 거리, share: 옮아간 번개의 위력(앞의 것에 곱한다), hop: 한 번 건너는 데 걸리는 시간
   chain: { reach: 6, dry: 3, rain: 5, share: 0.6, hop: 0.14, daze: 0.25 },
   // 비 오는 자리의 적이 받는 번개의 위력
-  rain: { power: 1.5 },
+  rain: { power: WeatherRules.T.sky.rain.power.lightning },
 };
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const mid = (f: Foe): P3 => ({ x: f.x, y: f.y + f.h * 0.55, z: f.z });
@@ -59,7 +60,7 @@ function createBolt(io: Io) {
     return best;
   }
   /** 옮아갈 수: 비 오는 자리에서 시작하면 더 멀리 간다 */
-  const most = (x: number, z: number) => io.raining(x, z) ? T.chain.rain : T.chain.dry;
+  const most = (x: number, z: number) => io.chain ? io.chain(x, z) : io.raining(x, z) ? T.chain.rain : T.chain.dry;
   /** at에서 시작해 젖은 적을 가까운 차례로 건너간다. skip: 이미 맞은 적 */
   function chain(at: P3, n: number, skip: Foe[]): Hop[] {
     const out: Hop[] = [], pool = live().filter(f => !skip.includes(f) && io.wet(f)); let from = at;
