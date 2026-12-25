@@ -35,10 +35,11 @@ const Evidence = (() => {
     return `<article class="jn-log${s.solved ? ' done' : ''}"><i class="px px-pin"></i><div class="jn-who"><span class="jn-face">${o.px('book', 4)}</span><div><h4>${TEXT.title} <small>${E.count(s)}/${E.IDS.length}</small></h4><p>${s.solved ? TEXT.end : TEXT.text}</p></div></div>${rows}${foot}${lost ? `<p class="jn-hint">${lost}</p>` : ''}${s.solved ? `<strong class="jn-stamp${stamp}">완료</strong>` : ''}</article>`;
   }
   /* 첫 안내: 아직 하나도 적지 않았으면 의뢰 창 맨 위의 띠가 아래쪽 카드로 데려간다. 하나라도 적으면 카드가 맨 앞으로 오므로 사라진다
-     낮은 가로 폰에는 띠를 둘 자리가 없어 아래(옆) 단추 줄에 같은 단추를 둔다(px 없이 부르면 그 단추). 어느 쪽을 보일지는 CSS가 고른다 */
+     낮은 가로 폰(low)에는 띠를 둘 자리가 없어 아래(옆) 단추 줄에 같은 단추를 둔다(px 없이 부르면 그 단추). 둘 가운데 하나만 만든다. 폰을 돌리면 journey-view.ts가 다시 그린다 */
+  const low = window.matchMedia('(orientation: landscape) and (max-height: 430px)');
   function lead(px?: (k: string, z?: number) => string): string {
-    if (book.save.solved || going()) return ''; const go = 'type="button" data-do="log-go" data-val=""';
-    return px ? `<button ${go} class="jn-lead">${px('book', 2)}<span><b>${TEXT.title} ${E.count(book.save)}/${E.IDS.length}</b>${TEXT.lead}</span><em>보기</em></button>` : `<button ${go} class="jn-btn go jn-lead2">${TEXT.leadGo}</button>`;
+    if (book.save.solved || going() || !px !== (IS_TOUCH && low.matches)) return ''; const go = 'type="button" data-do="log-go" data-val=""';
+    return px ? `<button ${go} class="jn-lead">${px('book', 2)}<span><b>${TEXT.title} ${E.count(book.save)}/${E.IDS.length}</b>${TEXT.lead}</span><em>보기</em></button>` : `<button ${go} class="jn-btn go">${TEXT.leadGo}</button>`;
   }
   // 카드를 창의 맨 위로 올리고 초점을 준다
   function show() {
@@ -67,13 +68,12 @@ const Evidence = (() => {
   .jn-log { position: relative; min-width: 0; padding: 4px 6px 3px; color: #3b2110; -webkit-text-stroke: .35px; } .jn-log > .px-pin { position: absolute; left: calc(50% - 10px); top: -21px; width: 21px; height: 21px; } .jn-log .jn-who { align-items: flex-start; } .jn-log .jn-who p { padding-top: 3px; } .jn-log h4 small { font-size: 15px; color: #5b3516; }
   .jn-clue { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1.5px solid #c79b58; } .jn-clue > span { flex: none; width: 26px; height: 26px; opacity: .5; } .jn-clue.got > span { opacity: 1; } .jn-clue > div { flex: 1; min-width: 0; } .jn-clue h5 { margin: 0; font: 700 15px/18px JnTitle, sans-serif; color: #3b1d0a; -webkit-text-stroke: 0; } .jn-clue h5 em { font-style: normal; color: #2f6b22; } .jn-clue p { color: #5b3516; } .jn-clue.got p { color: #3b2110; } #jn-win .jn-clue > .jn-btn { flex: none; font-size: 15px; padding: 2px 8px; }
   .jn-pick { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); gap: 5px; padding-top: 5px; } #jn-win .jn-pick .jn-btn { min-height: 44px; padding: 2px 0; font-size: 15px; } .jn-log footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; } .jn-log footer .jn-hint { flex: 1; min-width: 0; padding: 0; } .jn-log .jn-hint.say { color: #a32018; } .jn-log footer .jn-btn { flex: none; }
-  #jn-win .jn-lead { grid-column: 1 / -1; order: -1; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 48px; margin: -4px 0 0; padding: 4px 10px; text-align: left; font: inherit; color: #ffeccb; background: #1f2a5c; border: 2px solid #e3ac4e; border-radius: 0; box-shadow: 0 0 0 2px #1c0f0a; cursor: pointer; -webkit-tap-highlight-color: transparent; } .jn-lead .px { flex: none; } #jn-win .jn-lead span { flex: 1; min-width: 0; font-size: 14px; line-height: 17px; } .jn-lead b { display: block; font: 700 15px/18px JnTitle, sans-serif; color: #ffd98a; } .jn-lead em { flex: none; font: 700 15px/18px JnTitle, sans-serif; color: #ffd98a; } .jn-lead2 { display: none; }
-  @media (orientation: landscape) and (max-height: 430px) { body.touch #jn-win .jn-lead { display: none; } body.touch .jn-lead2 { display: block; } }
+  #jn-win .jn-lead { grid-column: 1 / -1; order: -1; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 48px; margin: -4px 0 0; padding: 4px 10px; text-align: left; font: inherit; color: #ffeccb; background: #1f2a5c; border: 2px solid #e3ac4e; border-radius: 0; box-shadow: 0 0 0 2px #1c0f0a; cursor: pointer; -webkit-tap-highlight-color: transparent; } .jn-lead .px { flex: none; } #jn-win .jn-lead span { flex: 1; min-width: 0; font-size: 14px; line-height: 17px; } .jn-lead b { display: block; font: 700 15px/18px JnTitle, sans-serif; color: #ffd98a; } .jn-lead em { flex: none; font: 700 15px/18px JnTitle, sans-serif; color: #ffd98a; }
   /* 짧은 세로 폰(320×568): 띠와 첫 의뢰가 단추까지 보이는 것이 먼저다. 예보는 띠가 있는 동안만 그 바로 아래로 간다 */ @media (orientation: portrait) and (max-height: 600px) { #jn-win .jn-lead { order: -3; } .jn-lead + .wt-board { order: -1; margin: 0; } .jn-lead + .wt-board + .jn-quest { order: -2; } }
   .jn-log.look { animation: jn-look .9s ease-out; } @keyframes jn-look { 0%, 45% { filter: brightness(1.22); } 100% { filter: none; } } @media (prefers-reduced-motion: reduce) { .jn-log.look { animation: none; } }
   .jn-log.done { align-self: start; } .jn-log.done .jn-who { padding-right: 86px; } @media (max-width: 359px) { .jn-log > .jn-who .jn-face { display: none; } .jn-clue { flex-wrap: wrap; } .jn-clue > div { flex-basis: calc(100% - 34px); } .jn-clue > .jn-btn { margin-left: auto; } .jn-log footer { display: block; } .jn-log footer .jn-btn { display: block; margin: 6px 0 0 auto; } }
   `;
   const going = () => !book.save.solved && Object.keys(book.save.notes).length > 0;
-  return { book, rules: E, going, offer, rest, use, card, lead, show, pick, check, wayTo, pack, load, CSS, stored: () => book.ok };
+  return { book, rules: E, going, offer, rest, use, card, lead, low, show, pick, check, wayTo, pack, load, CSS, stored: () => book.ok };
 })();
 export default Evidence;

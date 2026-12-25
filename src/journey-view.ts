@@ -223,6 +223,7 @@ const Journey = (() => {
     }
     if (!FieldView.on || e.repeat || shop.open || !playing) return; const tab = KEYS[e.code]; if (tab && tab !== 'map') open(tab); else if (e.code === 'KeyK' && J.stepOf(save(), data)) skip(); // M은 지도가 스스로 듣는다
   });
+  Evidence.low.addEventListener('change', () => { if (state.open && state.tab === 'quest') draw(); }); // 폰을 돌리면 연구일지 안내의 자리가 바뀐다
   function trap(e: KeyboardEvent) { const l = [...document.querySelectorAll<HTMLElement>('#jn-win button:not(:disabled), #jn-win textarea')].filter(b => b.offsetParent), i = l.indexOf(document.activeElement as HTMLElement), at = e.shiftKey ? 0 : l.length - 1; if (i < 0 || i === at) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); } }
 
   /* ---------------- 본편과 field-view.ts가 부르는 것 ---------------- */
