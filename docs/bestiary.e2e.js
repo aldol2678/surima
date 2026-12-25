@@ -93,10 +93,16 @@ async function magic(p) {
       let side=1, shots=0, rolls=0;
       for(let i=0;i<4000 && V.field.practice && !f.dead && V.field.phase==='play';i++){
         const d=Math.hypot(f.x-P.x,f.z-P.z)||1;
+        // 위협을 연달아 피할 때 19m 경계를 넘어가면 격파 전에 모의전이 종료된다.
+        const dx=Bestiary.arena.x-P.x, dz=Bestiary.arena.z-P.z;
+        const edge=Math.hypot(dx,dz)>Bestiary.arena.radius-FieldRules.BLINK.dist-2;
         if(V.field.threat(.22)) {
-          __T.walk(-(f.z-P.z)/d*side,(f.x-P.x)/d*side);
+          const x=-(f.z-P.z)/d, z=(f.x-P.x)/d;
+          if(edge && (dx*x+dz*z)*side<0) side=-side;
+          __T.walk(x*side,z*side);
           if(V.roll()){rolls++;side=-side;}
-        } else __T.walk(0,0);
+        } else if(edge) __T.walk(dx,dz);
+        else __T.walk(0,0);
         if(!charging){
           const slot=craftRest<=0?[0,3,2,1].find(i=>loadout[i]&&loadout[i].mana<=mana):undefined;
           if(slot!==undefined){pickCraft(slot);charging=true;charge=0;}

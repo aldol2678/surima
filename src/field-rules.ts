@@ -317,7 +317,10 @@ const FieldRules = (() => {
     const hill = (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2); for (let i = 1; i < n; i++) { const t = i / n, x = mix(ax, bx, t), z = mix(az, bz, t); if (edge(x, z) > 0 && groundY(x, z) > mix(ay, by, t)) return true; } return false; };
     const sense = E.createSense({ seed: 1, rules: { kinds: B.eyes }, cover: E.createCover({ rounds: solids().list }), wall: (...a) => hill(...a) || !!field.io.hide && field.io.hide(...a) });
     field.sense = sense;
-    const turn = (f, act) => { f.act = act; f.t = 0; };
+    const turn = (f, act) => {
+      f.act = act; f.t = 0;
+      if (act === 'back' || act === 'idle') f.mark = f.openUntil = 0;
+    };
     const awake = (f) => f.act !== 'idle' && f.act !== 'back';
     const R = Math.random, W = WeatherRules.T, sky = () => field.io.air ? field.io.air() : null, iced = (f) => field.io.ice && f.kind !== 'spore' ? field.io.ice(f.x, f.z) : 0;
 
@@ -330,6 +333,7 @@ const FieldRules = (() => {
         const s = slide(p.x + Math.sin(a) * l, p.z + Math.cos(a) * l, KINDS[kind].radius), f = r.place(kind, s.x, s.z);
         Object.assign(f, { act: 'idle', pack: p.i, hx: s.x, hz: s.z, face: p.boss || p.single ? Math.PI : a * 2.3,
           wander: p.single ? 999 : 1 + k * 1.7, tx: s.x, tz: s.z, burn: 0, wet: 0, blind: 0, daze: 0,
+          mark: 0, markUntil: 0, linkReady: 0, openUntil: 0,
           covered: kind === 'isle-057' && trial, max: KINDS[kind].hp, side: k % 2 ? 1 : -1, n: 0, rage: false, trial });
         p.foes.push(f); sense.add(f, { pack: p.i, home: { x: s.x, z: s.z } });
         if (p.boss) field.boss = f;
@@ -502,6 +506,7 @@ const FieldRules = (() => {
         return;
       }
       if (f.act === 'dash') {
+        if (k.level && slips(f)) return;
         const speed = a === 'weave' ? 8 : a === 'breach' ? 12 : a === 'skid' ? 16 : 14;
         const speedNow = speed*slow(f), dir = f.face + (a === 'weave' ? Math.sin(t*7)*.55 : 0);
         f.vx = Math.sin(dir)*speedNow; f.vz = Math.cos(dir)*speedNow;
@@ -591,7 +596,12 @@ const FieldRules = (() => {
     }
     // 주문에 밀려날 때 본편 규칙이 부른다
     function move(f, dx, dy, dz) { f.y += dy; shift(f, dx, dz); }
-    function knocked(f) { if (awake(f) && f.act !== 'stun') { turn(f, 'rest'); sense.cancel(f.swing); } }
+    function knocked(f) {
+      // 준비 동작을 저장했다가 되살리지 않는다. 빙결·기절 등으로 상태가 바뀌면 그 상태가 우선한다.
+      if (B.byKind[f.kind]?.level && (f.act === 'notice' || f.act === 'chase' || f.act === 'windup')) return true;
+      if (awake(f) && f.act !== 'stun') { turn(f, 'rest'); sense.cancel(f.swing); }
+      return false;
+    }
     const toMe = (f) => Math.hypot(me.x - f.x, me.z - f.z);
     function face(f, x, z, rate, dt) { const a = Math.atan2(x - f.x, z - f.z); let d = a - f.face; d = Math.atan2(Math.sin(d), Math.cos(d)); f.face += clamp(d, -rate * dt, rate * dt); return Math.abs(d); }
     function walk(f, x, z, speed, dt) { const dx = x - f.x, dz = z - f.z, l = Math.hypot(dx, dz) || 1; let s = speed * slow(f); const vx = dx / l * s, vz = dz / l * s; let ox = 0, oz = 0; for (const p of field.packs[f.pack].foes) { if (p === f) continue; const ex = f.x - p.x, ez = f.z - p.z, e = Math.hypot(ex, ez), m = KINDS[f.kind].radius + KINDS[p.kind].radius + 0.25; if (e < m && e > 0.01) { ox += ex / e * (m - e) * 4; oz += ez / e * (m - e) * 4; } } f.vx = vx; f.vz = vz; return shift(f, (vx + ox) * dt, (vz + oz) * dt); }
@@ -809,6 +819,25 @@ const FieldRules = (() => {
     }
     // 여러 조각이 같은 생물에 닿아도 공략과 연계는 시전 한 번에 한 번만 처리한다.
     const contacts = new WeakMap<object, Set<object>>();
+    const refunded = new WeakSet<object>();
+    function linkHit(f, bits: number, cast: object) {
+      // 실전 도감 발견 기록과 별개다. 같은 개체에 서로 다른 두 조건을 맞혀야 한다.
+      const now = field.time, link = B.link;
+      if (!bits || !B.canLink(B.byKind[f.kind]) || now < f.linkReady) return;
+      const pair = bits | (now <= f.markUntil ? f.mark : 0);
+      if (pair !== 3) {
+        f.mark = bits;
+        f.markUntil = now + link.interval;
+        return;
+      }
+      f.mark = 0;
+      f.linkReady = now + link.cooldown;
+      f.openUntil = now + link.duration;
+      // 광역과 연쇄로 여러 적에게 빈틈은 열되 마력은 그 시전에 한 번만 돌려준다.
+      const mana = refunded.has(cast) ? 0 : link.mana;
+      refunded.add(cast);
+      say('opening', { foe: f, mana });
+    }
     function react(f, plan, cast, wasWet = f.wet > 0) {
       const b = B.byKind[f.kind];
       if (!b || f.dead || field.practice && !f.trial) return;
@@ -835,6 +864,7 @@ const FieldRules = (() => {
         stun(f,2.5,'crack');
         cue('균열 파쇄');
       }
+      let bits = 0;
       for (const route of B.counters[b.skill]) {
         if (!B.matches(plan,route)) continue;
         switch (route.effect) {
@@ -866,8 +896,10 @@ const FieldRules = (() => {
             f.crack = 5;
             break;
         }
+        bits |= route.bit;
         cue(B.effects[route.effect][0], route.bit);
       }
+      linkHit(f, bits, cast);
     }
 
     // 적이 맞았다. prop: 마법의 성질 (깔림·불길이면 없음)

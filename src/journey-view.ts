@@ -1,4 +1,5 @@
 import Isle from './bestiary.ts';
+import type { Species } from './bestiary.ts';
 /* 메뉴 창(가방 · 마법책 · 의뢰 · 지도 · 도감 · 캐릭터 · 설정)과 들판의 진행 표시, 첫 안내. 규칙은 journey-rules.ts, 의뢰는 quests.json, 안내는 guide.json, 이야기 문구는 story.json.
    지도 창은 minimap-view.ts, 설정의 안쪽은 settings-view.ts가 그린다. 들판 밖에서는 설정만 있는 창으로 열린다.
    본편과 field-view.ts는 일어난 일을 Journey.tell로 알리기만 한다. 창을 여는 동안 세계가 멈춘다 (공방처럼 playing을 끈다) */
@@ -80,8 +81,11 @@ const Journey = (() => {
       const bits = FieldView.practiceFindings[trial.kind] || 0;
       const progress = (bits&1) + ((bits>>1)&1);
       const result = trial.dead ? '격파' : trial.crack > 0 ? '흙으로 파쇄' : '반응 '+progress+'/2';
-      return {title:(trial.loan?'대여':'모의전')+' · '+Isle.byKind[trial.kind].name,
-        text:result+' · 도감에서 종료'+(IS_TOUCH?'':' (N)'), bar:Math.max(0,trial.hp/trial.max)};
+      const b = Isle.byKind[trial.kind], now = FieldView.field.time;
+      const opening = !trial.dead && trial.openUntil > now;
+      const info = opening ? '빈틈 '+Math.ceil(trial.openUntil-now)+'초' : result;
+      return {title:(trial.loan?'대여':'모의전')+' · '+b.name,
+        text:info+(IS_TOUCH?'':' · 종료 (N)'), num:b.level ? b.circle+'서클 · Lv.'+b.level : '우두머리', bar:Math.max(0,trial.hp/trial.max)};
     }
     const s = save(), step = J.stepOf(s, data), key = IS_TOUCH ? '' : ' · ' + Settings.key('quest'); if (endT > 0) return { title: '첫 안내', text: STORY.guide.end, bar: 1 };
     if (step) return { title: `첫 안내 ${data.steps.indexOf(step) + 1}/${data.steps.length}` + (IS_TOUCH ? '' : ` · ${Settings.key('skip')} 건너뛰기`), text: tip(step.id)[IS_TOUCH ? 'touch' : 'pc'].replace(/\{(\w+)\}/g, (_, k) => k === 'move' ? Settings.moves() : Settings.key(k)), bar: s.guide.got / step.n, skip: true };
@@ -195,6 +199,19 @@ const Journey = (() => {
         esc(trial||found||clues ? key : '미확인')+'<p>'+(found?'✓ ':'')+(trial||found?'<strong>'+esc(title)+'</strong> · ':'')+esc(tip)+'</p></div>';
     }).join('')+'</div>';
   }
+  function profile(b: Species) {
+    if (!b.level) return '';
+    const hit = b.damage + (b.hits > 1 ? '×'+b.hits : '');
+    return '<div class="isle-stats"><b>추천 '+b.circle+'서클</b><b>위험 Lv.'+b.level+'</b>'+
+      '<span>체력 '+b.hp+'</span><span>피해 '+hit+'</span><span>예고 '+b.windup+'초</span><span>휴식 '+b.rest+'초</span></div>';
+  }
+  function loanHint(b: Species) {
+    if (!Isle.canLink(b)) return '<p class="isle-tip">3 물 탄 · 4 흙 탄</p>';
+    const q = Isle.combined(b);
+    const plan = CR.compile(CR.recipe(q.prop,q.form,q.path,q.end));
+    return '<p class="isle-tip"><b>3 연계</b> '+esc(CR.PROPS[q.prop].name+' '+CR.FORMS[q.form].name)+
+      ' · 마력 '+plan.mana+' · <b>4</b> 흙 탄</p>';
+  }
   function drawFoes() {
     const s = save(), trial = FieldView.field.practice;
     const index = regions.indexOf(region), sample = Isle.list.filter(b => b.region===region);
@@ -204,20 +221,22 @@ const Journey = (() => {
       + (trial ? link('stop-trial','모의전 종료') : '') + '</div>';
     if (trialPage) {
       const page = '<div class="isle-tabs">'+link('region','이전','-1')+'<b>'+esc(all[sample[0].key].live)+' '+(index+1)+'/'+regions.length+'</b>'+link('region','다음','1')+'</div>';
-      return '<div class="jn-roll">'+head+page+'<p class="isle-note">대여하면 1·2번은 아래 조합, 3·4번은 물과 흙이다. 가볍게 맞혀 반응을 살피자. 보상과 실전 기록은 남지 않는다.</p>'+
+      return '<div class="jn-roll">'+head+page+'<p class="isle-note">서클은 추천 단계, Lv.는 적의 위험도다. 대여 1·2번을 이어 맞히거나 3번 연계로 빈틈을 열자. 보상과 실전 기록은 남지 않는다.</p>'+
         '<details class="isle-help"><summary>주문 조합과 지형 활용법</summary>'+
-        '<p>융합은 원소를 순서대로 넣자. 형태는 자유다. 공방 공략은 형태와 촉매 자리가 맞으면 어느 성질도 된다. 두 조건을 한 번에 맞출 수도 있다.</p>'+
+        '<p>융합은 원소를 순서대로 넣자. 형태는 자유다. 공방 공략은 형태와 촉매 자리가 맞으면 어느 성질도 된다.</p>'+
+        '<p>같은 적에게 '+Isle.link.interval+'초 안에 두 조건을 모두 맞히면 '+Isle.link.duration+'초간 피해 배율이 '+Isle.link.power+'배가 된다. 마력은 시전당 최대 '+Isle.link.mana+' 회복하며 같은 적에게는 '+Isle.link.cooldown+'초 뒤 다시 발동한다. 뒤영벌과 늪왕은 제외한다.</p>'+
+        '<p>일반적인 밀림 뒤에는 공격 준비를 이어 간다. 빙결이나 자세 붕괴로 끊어 보자. 피해는 한 타 기준이며 연타는 ×로 표시한다.</p>'+
         '<p>물 성분은 잔불, 바람은 구름, 흙은 진흙 자국을 걷어 낸다. 비나 물에 젖은 일반 생물에게 번개 성분을 맞히면 1.8초 동안 발이 느려진다.</p></details><div class="jn-list">'+sample.map(b=>{
         const t = all[b.key], result = FieldView.practiceResults[b.key];
-        return '<article class="jn-foe"><div class="jn-who"><span class="jn-pic" data-beast="'+b.key+'" data-met="1"></span><div><h4>'+b.id+' '+esc(b.name)+'</h4><p>'+esc(result ? '이번 연습 · '+result : t.tale)+'</p></div></div><p class="jn-tell">'+esc(t.how[0])+'</p>'+
-          routes(b.skill,FieldView.practiceFindings[b.key]||0,true,true)+
+        return '<article class="jn-foe"><div class="jn-who"><span class="jn-pic" data-beast="'+b.key+'" data-met="1"></span><div><h4>'+b.id+' '+esc(b.name)+'</h4><p>'+esc(result ? '이번 연습 · '+result : t.tale)+'</p></div></div>'+profile(b)+'<p class="jn-tell">'+esc(t.how[0])+'</p>'+
+          routes(b.skill,FieldView.practiceFindings[b.key]||0,true,true)+loanHint(b)+
           (home()?'<div class="isle-actions">'+link('loan','대여 모의전',b.key)+link('trial','내 마법으로',b.key)+'</div>':'<small>마을에서 시작할 수 있다</small>')+'</article>';
       }).join('')+'</div></div>';
     }
     const found = Isle.list.filter(b => b.region==='valley' && J.known(s,b.key).met);
     const newOnes = found.map(b=>{
       const t = all[b.key], o = J.known(s,b.key,b.id==='101'), studied = s.research?.[b.key];
-      return '<article class="jn-foe" data-id="'+b.key+'"><div class="jn-who"><span class="jn-pic" data-beast="'+b.key+'" data-met="1"></span><div><h4>'+b.id+' '+esc(b.name)+'</h4><p>격파 '+o.n+' · '+(studied?'관찰 완료':'관찰 전')+'</p></div></div><p>'+esc(t.tale)+'</p>'+
+      return '<article class="jn-foe" data-id="'+b.key+'"><div class="jn-who"><span class="jn-pic" data-beast="'+b.key+'" data-met="1"></span><div><h4>'+b.id+' '+esc(b.name)+'</h4><p>격파 '+o.n+' · '+(studied?'관찰 완료':'관찰 전')+'</p></div></div>'+profile(b)+'<p>'+esc(t.tale)+'</p>'+
         (o.drop?(b.loot==='0'?'<p>별도 보상 없음</p>':'<div class="jn-pay">'+mats(CR.drop(Isle.lootKind[b.loot],null))+'</div>'):'')+
         (studied||o.how?'<p class="jn-tell">'+esc(t.how[0])+'</p>':'<p>살아 있을 때 가까이서 관찰하자.</p>')+
         routes(b.skill,s.findings?.[b.key]||0,false,!!(studied||o.how))+'</article>';
@@ -389,6 +408,9 @@ const Journey = (() => {
   .isle-routes b { color:#773115; margin-right:4px; }
   .isle-routes .noted { background:#e3eeacb0; color:#204827; }
   #jn-win .isle-routes p { margin:2px 0 0; line-height:1.5; }
+  .isle-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 8px; margin:6px 0; padding:7px 8px; border-block:1px solid #ac814a; background:#ffefc063; color:#563519; font-size:13px; line-height:1.45; font-variant-numeric:tabular-nums; }
+  .isle-stats b { color:#275343; }
+  #jn-win .isle-tip { margin:6px 0 10px; color:#6a3816; font-size:14px; line-height:1.5; word-break:keep-all; }
   .isle-actions { display:flex; flex-wrap:wrap; gap:6px; }
   #jn-win .isle-tabs button, #jn-win .isle-actions button { min-height:44px; }
   #jn-win .isle-actions button { flex:1 0 auto; padding:4px 7px; font-size:14px; }

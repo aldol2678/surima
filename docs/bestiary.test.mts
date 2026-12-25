@@ -269,4 +269,83 @@ test('실전 발견은 관찰 여부와 무관하게 공방 코드에서 복원�
     assert.equal(next?.research,undefined);
   }
 });
+test('비보스 24종은 10레벨마다 권장 서클이 바뀐다. 체력 조정과 밀림은 독립적이다',()=>{
+  const levels=[23,12,14,15,18,17,13,18,11,26,24,28,31,38,32,36,34,46,41,48,57,54,55,68,null];
+  assert.deepEqual(B.list.map(b=>b.level),levels);
+  assert.deepEqual(B.list.filter(b=>b.firm===.45).map(b=>b.id),['002','028','058','066','022','070','087']);
+  for (const b of B.list) {
+    assert.equal(b.circle,b.level ? Math.ceil(b.level/10) : null);
+    assert.equal(b.hits,b.id==='028'?2:b.id==='058'?3:1);
+    assert.ok(b.damage>0 && b.hp>0 && b.windup>0 && b.rest>0);
+    const {field}=scene();
+    assert.ok(field.encounter(b.key,true));
+    assert.equal(field.practice.hp,b.hp);
+  }
+});
+test('일반 밀림은 경계·추격·예고 시간을 멈춘다. 착지 후 남은 예고를 끝내야 한 발 나간다',()=>{
+  for (const act of ['notice','chase','windup']) {
+    const {field,run,step}=scene();
+    field.encounter('isle-026',true);
+    const f=field.practice, dt=1/60;
+    step(f.x,f.z-8); field.struck(f,null);
+    const swing={missed:false}, start=act==='windup'?B.byKind[f.kind].windup-.08:.3;
+    Object.assign(f,{act,swing,t:start,face:Math.PI,kx:7});
+    const frame=()=>run.step(dt,{mind:field.mind,move:field.move,knocked:field.knocked,crush:()=>[]});
+    for(let i=0;i<5;i++) frame();
+    assert.equal(f.act,act); assert.equal(f.t,start); assert.equal(f.swing,swing);
+    assert.equal(field.shots.length,0);
+    if(act!=='windup') continue;
+    f.kx=0; f.ky=1; f.y=.5; frame();
+    assert.equal(f.t,start); f.ky=0; f.y=0;
+    frame(); assert.ok(f.t>start); assert.equal(field.shots.length,0);
+    for(let i=0;i<8;i++) frame();
+    assert.equal(field.shots.length,1); assert.equal(f.act,'rest');
+  }
+});
+test('빙결·자세 붕괴·빙판 전도는 실제로 끊는다. 기존 여우와 우두머리는 밀림 규칙을 유지한다',()=>{
+  for (const cold of [true,false]) {
+    const g=fight('026',8); assert.ok(g.field.knocked(g.f));
+    if(cold) {g.f.wet=2;g.field.struck(g.f,'ice');assert.ok(g.f.frozen>0);} else g.use(1);
+    assert.ok(g.f.daze>0); assert.equal(g.f.act,'rest'); assert.equal(g.field.knocked(g.f),false);
+    g.tick(); assert.equal(g.field.shots.length,0);
+  }
+  const g=fight('022');
+  g.field.io.ice=()=>1; Object.assign(g.f,{act:'dash',t:.3,travel:0,len:7});
+  g.tick(); assert.equal(g.f.act,'stun'); assert.equal(g.field.hp,100);
+  for(const kind of ['fox','giant','isle-101']) {
+    const f={kind,act:'windup',t:.7,swing:{}};
+    assert.equal(g.field.knocked(f),false); assert.equal(f.act,'rest');
+  }
+});
+test('융합과 공방 단서로 23종의 빈틈을 한 주문으로 연다. 뒤영벌과 늪왕은 제외한다',()=>{
+  for(const b of B.list) {
+    const g=fight(b.id), q=B.combined(b), cast={};
+    const plan=W.compile(W.recipe(q.prop,q.form,q.path,q.end));
+    assert.ok(plan.mana<=W.MANA.max);
+    const activate=()=>g.field.react(g.f,plan,cast);
+    activate(); activate();
+    const events=g.field.events.filter(e=>e.type==='opening');
+    if(['101','049'].includes(b.id)) {assert.equal(events.length,0);continue;}
+    assert.equal(events.length,1);assert.equal(events[0].mana,8);
+    assert.equal(B.power(g.f,0,68,q.prop,g.field.time),1.6);
+    assert.ok(B.power(g.f,0,68,q.prop,g.field.time+3)<1.6);
+    g.field.time+=5.9; g.field.react(g.f,plan,{});
+    assert.equal(g.field.events.filter(e=>e.type==='opening').length,1);
+    g.field.time+=.2; g.field.react(g.f,plan,{});
+    assert.equal(g.field.events.filter(e=>e.type==='opening').length,2);
+  }
+});
+test('서로 다른 두 반응은 어느 순서든 3초 내 같은 개체에 맞혀야 한다. 광역 마력 회복은 한 번이다',()=>{
+  for (const [a,b,t,ok] of [[0,0,1,0],[0,1,3,1],[1,0,2,1],[1,0,3.01,0]]) {
+    const g=fight('002');
+    g.use(a);g.field.time+=t;g.use(b);
+    assert.equal(g.field.events.filter(e=>e.type==='opening').length,ok);
+  }
+  const g=fight('002'), other={...g.f}, cast={};
+  const [a,b]=B.counters.guard;
+  g.field.react(g.f,a.spell,{}); g.field.react(other,b.spell,{});
+  assert.equal(g.field.events.filter(e=>e.type==='opening').length,0);
+  for(const f of [g.f,other])g.field.react(f,B.combined(B.byKind[f.kind]),cast);
+  assert.deepEqual(g.field.events.filter(e=>e.type==='opening').map(e=>e.mana),[8,0]);
+});
 console.log(count+'가지 확인');

@@ -406,9 +406,9 @@ const FieldView = (() => {
     const list = [...views.values()].filter(v => { const f = v.f, d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); v.d = d; v.mind = field.sense.of(f); if (f.kind === 'giant' || f.dead || d >= 34) return false; if (f.act !== 'idle' || f === aimed || f.hp < f.max || v.mind.mark) return true; return d < CALM && clearTo(v); }).sort((a, b) => first(b) - first(a) || a.d - b.d).slice(0, set.plates.length), W = innerWidth, H = innerHeight;
     for (const p of set.plates) if (p.v && !list.includes(p.v)) freePlate(p.v);
     const put = []; for (const v of list) {
-      if (!v.plate) { const p = set.plates.find(o => !o.v); p.v = v; v.plate = p; setText(p.name, KIND[v.f.kind].name); } const f = v.f, p = v.plate; _a.set(f.x, f.y + KIND[f.kind].height * BIG[f.kind] + 0.45, f.z).project(camera);
+      if (!v.plate) { const p = set.plates.find(o => !o.v); p.v = v; v.plate = p; const b = KIND[v.f.kind]; setText(p.name, b.level ? 'Lv.'+b.level+' '+b.name : b.name); } const f = v.f, p = v.plate; _a.set(f.x, f.y + KIND[f.kind].height * BIG[f.kind] + 0.45, f.z).project(camera);
       const sx = (_a.x + 1) / 2 * W, sy = (1 - _a.y) / 2 * H, plain = f.act === 'idle' && f !== aimed && f.hp >= f.max && !v.mind.mark, near = plain && put.some(q => Math.abs(q[0] - sx) < 58 && Math.abs(q[1] - sy) < 30); // 감은 눈은 다른 표시와 겹치면 양보한다
-      const off = _a.z > 1 || Math.abs(_a.x) > 1.05 || near, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : '') + knows(v, bang, f === aimed); if (off) continue; put.push([sx, sy]); ring(p, v.mind);
+      const off = _a.z > 1 || Math.abs(_a.x) > 1.05 || near, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : '') + knows(v, bang, f === aimed) + (f.openUntil > field.time ? ' opening' : ''); if (off) continue; put.push([sx, sy]); ring(p, v.mind);
       width(p.bar, clamp(f.hp / f.max, 0, 1) * 100); p.el.style.transform = 'translate(' + ((_a.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - _a.y) / 2 * H).toFixed(1) + 'px) translate(-50%,-100%) scale(' + k.toFixed(2) + ')';
     }
     // 이름이 크게 뜨는 동안에는 체력 띠를 미뤄 둔다. 낮은 가로 화면에서 겹친다
@@ -437,7 +437,7 @@ const FieldView = (() => {
     });
     if (sum > 0) { if (!cast.hit) Journey.tell('hit', cast.plan.id); cast.hit = (cast.hit || 0) + sum; if (clock - lastTick > 0.09) { lastTick = clock; if (crossKind !== 'kill' || cross <= 0) flick('hit'); tone(2100, 1500, 0.045, 0.13, { type: 'triangle' }); hiss(5200, 2600, 0.03, 0.12, { type: 'bandpass', q: 2 }); if (sum > 30) tone(150, 70, 0.1, 0.24); } }
   };
-  view.weak = (f, prop?: string) => Isle.power(f,player.pos.x,player.pos.z,prop) * (f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1) * (rain && prop ? rain.power(WorkshopRules.PROPS[prop].els, f.x, f.z) : 1); // 어질어질한 우두머리는 더, 비 맞는 적은 불에 덜 다친다
+  view.weak = (f, prop?: string) => Isle.power(f,player.pos.x,player.pos.z,prop,field.time) * (f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1) * (rain && prop ? rain.power(WorkshopRules.PROPS[prop].els, f.x, f.z) : 1); // 어질어질한 우두머리는 더, 비 맞는 적은 불에 덜 다친다
   let doused = false; // 비 속에서는 불이 약하다는 말을 했는가
   // 원소마다 맞은 자리에서 튀는 것이 다르다
   const REACT_ICE = (prop) => WorkshopRules.PROPS[prop].els.includes('ice');
@@ -551,6 +551,12 @@ const FieldView = (() => {
         else Journey.discover(f.kind, e.bit);
       }
       tell(KIND[f.kind].name+' · '+e.text,2);
+    }
+    else if (e.type === 'opening') {
+      if (f.trial && field.practice !== f) return;
+      const gain = Math.min(e.mana, WorkshopRules.MANA.max - mana);
+      mana += gain;
+      tell('빈틈 · '+Isle.link.duration+'초간 피해 ×'+Isle.link.power+(gain >= 1 ? ' · 마력 +'+Math.floor(gain) : ''), 2);
     }
     else if (e.type === 'notice') { const v = viewOf(f); if (v) v.alert = 1; (CRY[f.kind] || (KIND[f.kind].hp > 100 ? CRY.horn : CRY.spore))(f); if (f.kind === 'giant') { tell('땅이 울린다. 이끼 덮인 바위가 일어선다', 3); K.quake = 0.3; dust(f.x, 0.2, f.z, 40, 2.4, 4); buzz(80); } else { bell(1568, 0.05, 0, f); } }
     else if (e.type === 'engage') { if (f.kind === 'giant') { banner('선돌 터의 주인', KIND.giant.name, 2.2, true); } }
@@ -863,6 +869,10 @@ const FieldView = (() => {
   @keyframes fhit { 0% { opacity: 1; transform: scale(1.35); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } } @keyframes fkill { 0% { opacity: 1; transform: scale(1.9) rotate(20deg); } 45% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.2); } } @keyframes fmiss { 0% { opacity: .9; } 100% { opacity: 0; transform: scale(1.35); } }
   body.field #pops .miss { font-size: 18px; color: #eef2f8; font-weight: 800; -webkit-text-stroke: 0; text-shadow: 0 1px 2px #10141c, 0 0 5px #10141c, 0 0 9px rgba(16,20,28,.8); }
   .fp { position: absolute; left: 0; top: 0; width: 92px; text-align: center; opacity: 0; transition: opacity .15s; } .fp.on { opacity: 1; } .fp b { display: block; font-size: 12.5px; font-weight: 800; color: #fff3da; text-shadow: 0 1px 2px #000, 0 0 5px #000; } .fp span { display: block; height: 7px; margin: 2px 8px 0; border-radius: 4px; background: rgba(18,9,6,.85); border: 1px solid #000; overflow: hidden; } .fp span i { display: block; height: 100%; background: linear-gradient(180deg, #ff8a5c, #cf3424); } .fp u { display: none; font-size: 44px; line-height: .9; font-weight: 900; text-decoration: none; color: #ffd23c; text-shadow: 0 0 0 #000, 2px 2px 0 #5a1c08, -2px 2px 0 #5a1c08, 2px -2px 0 #5a1c08, -2px -2px 0 #5a1c08; } .fp.bang u { display: block; animation: fbang .3s ease-out; } .fp.away { opacity: .45; }
+  .fp b { white-space:nowrap; width:max-content; position:relative; left:50%; transform:translateX(-50%); }
+  .fp.opening b { color:#ffea7c; }
+  .fp.opening b::after { content:'빈틈'; margin-left:4px; color:#fff9cf; background:#88411e; border-radius:3px; padding:1px 3px; }
+  .fp.opening span i { background:#ffcd59; }
   .fp s, .fp em { display: none; } .fp.ask s { display: block; position: relative; font-size: 38px; line-height: .95; font-weight: 900; text-decoration: none; color: #fff6dc; text-shadow: 2px 2px 0 #3d1c05, -2px 2px 0 #3d1c05, 2px -2px 0 #3d1c05, -2px -2px 0 #3d1c05, 0 3px 0 #3d1c05, 0 0 8px rgba(0,0,0,.8); } .fp.ask s i { position: absolute; inset: 0; font-style: normal; color: #ffae12; text-shadow: none; clip-path: inset(var(--k) 0 0 0); }
   .fp.ask b, .fp.ask span, .fp.bare b, .fp.bare span { display: none; } .fp.seek s { animation: fseek 1.1s ease-in-out infinite; } @keyframes fseek { 0%, 100% { transform: translateX(-5px) rotate(-8deg); } 50% { transform: translateX(5px) rotate(8deg); } }
   .fp.calm em { display: block; height: 18px; line-height: 0; opacity: .9; } .fp.known b::before { content: '! '; color: #ff6a3d; font-weight: 900; } @keyframes fbang { 0% { transform: scale(.2) translateY(14px); } 60% { transform: scale(1.35); } 100% { transform: none; } }
@@ -913,7 +923,9 @@ const FieldView = (() => {
       loan = {plans:loadout.slice(), slot:craftSel, cut:cleaveMode(), rest:craftRest, mana};
       const recipes = Isle.counters[Isle.byKind[key].skill].map(({ spell:q }) =>
         WorkshopRules.recipe(q.prop,q.form,q.path,q.end));
-      recipes.push(WorkshopRules.recipe('water','bolt'),WorkshopRules.recipe('earth','bolt'));
+      const b = Isle.byKind[key], q = Isle.combined(b);
+      recipes.push(Isle.canLink(b) ? WorkshopRules.recipe(q.prop,q.form,q.path,q.end) :
+        WorkshopRules.recipe('water','bolt'),WorkshopRules.recipe('earth','bolt'));
       loadout.splice(0,4,...recipes.map((q,i) => ({...WorkshopRules.compile(q),id:-1-i})));
       craftRest=0;
       pickCraft(0);
@@ -923,7 +935,7 @@ const FieldView = (() => {
     placeAt({x:Isle.arena.x,z:Isle.arena.z-Isle.arena.distance,yaw:Math.PI,pitch:-.24}); wasAt=null; eyeY=0; stepCells(9);
     field.inVillage=false; set.near=false; field.calm=0;
     view.camera(0);
-    tell(borrow?'대여 중 · 1 융합 / 2 공방 / 3 물 / 4 흙':'시작 지점 근처에서 싸우자 · 멀어지면 종료',2.6);
+    tell(borrow?'대여 중 · 1 융합 / 2 공방 / 3 '+(Isle.canLink(Isle.byKind[key])?'연계':'물')+' / 4 흙':'시작 지점 근처에서 싸우자 · 멀어지면 종료',2.6);
     return true;
   };
   function sample() {
