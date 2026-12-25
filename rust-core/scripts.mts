@@ -26,6 +26,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/bolt-rules.ts', global: 'BoltRules' },
   { file: 'src/mage-tower-rules.ts', global: 'MageTowerRules' },
   { file: 'src/evidence-rules.ts', global: 'EvidenceRules' },
+  { file: 'src/bestiary.ts', global: 'Bestiary' },
   { file: 'src/field-rules.ts', global: 'FieldRules' },
   { file: 'src/tall-grass.ts', global: 'TallGrass' },
   { file: 'src/mage-tower.ts', global: 'MageTower' },
