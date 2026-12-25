@@ -24,7 +24,7 @@ const FieldView = (() => {
   const { clamp, mix, ease, fr, RND, some, rgbOf, pal, shard, now, put, mark, glow, puff, light, hiss, tone, bell, growl, buzz, fade, width, say: speak, around, dust, chips } = K;
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _r = new THREE.Matrix4(), _c = new THREE.Color();
   const TAU = Math.PI * 2, SUNROT = Math.atan2(L.CAST[0], L.CAST[1]), KIND = F.KINDS;
-  const zoneAt = (x: number, z: number) => 'dusk'; // 이 자리의 하늘. 골짜기의 날씨는 아직 정해지지 않아 첫 들판과 같은 하늘이다. 정하면 weather-rules.ts의 ZONES에 한 줄을 더하고 여기서 F.zoneOf(z).id를 본다
+  const zoneAt = (x: number, z: number) => F.zoneOf(z).id === 'valley' ? 'valley' : 'dusk'; // 이 자리의 하늘 (weather-rules.ts의 ZONES)
   const PLACE = F.ZONES[0]; // 임시 이름 (field-rules.ts의 ZONES)
   /* 가 본 곳은 따로 저장한다. 길이 열렸는지는 여정의 기록에서 읽는다: 거인을 이긴 적이 있는 옛 저장도 그대로 열린다 */
   const worldStore = (() => { try { return window.localStorage; } catch (e) { return null; } })(); let worldSeen = WorldRules.open(worldStore), zoneNow = 'meadow'; let showerT = F.SHOWER.first, showerR = F.rng(4646);
@@ -195,6 +195,8 @@ const FieldView = (() => {
   function onAir(e: Changed) { if (e.type === 'sky') set.air.change(e.sky); else if (!field.inVillage || field.time < 2) return; else if (e.sky !== 'clear') tell(`날씨가 바뀌었다 · ${WeatherRules.NAME[e.sky]}`, 3); }
   /** 의뢰 창의 예보: 오늘부터 사흘 */
   view.forecast = () => air ? air.forecast(3) : [];
+  /** 길이 열렸으면 다른 들판의 예보도: 하늘이 달라서, 건너가기 전에 알아야 한다 */
+  view.farForecast = () => { if (!air || !F.world.open) return null; const far = F.ZONES[air.zone === 'valley' ? 0 : 1]; return { name: far.name, list: WeatherRules.forecast(zoneAt(0, far.from), air.day, 3) }; };
   // 본체의 불탄이 날아가는 동안: 강풍이 옆으로 민다. 바람 마법은 밀리지 않는다
   view.blow = (vel, plan, dt) => { const g = air ? air.gust() * WeatherRules.T.gale.bolt * dt : 0; if (g > 0 && !WorkshopRules.PROPS[plan.prop].els.includes('wind')) { vel.x += air.wind.x * g; vel.z += air.wind.z * g; } };
   // 번개 속성이 옮아가는 수: 가뭄에는 옮지 않고, 언 땅에서는 끊긴다

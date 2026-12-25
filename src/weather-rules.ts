@@ -37,7 +37,10 @@ const TELL: Record<Sky, string> = {
 };
 const KINDS: Sky[] = ['clear', 'rain', 'drought', 'gale', 'cold'];
 /* 구역마다 며칠 치 날씨를 담은 주머니. 다 꺼내면 다시 섞는다: 어느 날씨든 주머니가 도는 동안 꼭 온다. 비가 잦은 구역은 rain을 여러 번 적는다 */
-const ZONES: Record<string, Sky[]> = { dusk: ['clear', 'rain', 'drought', 'gale', 'cold'] };
+const ZONES: Record<string, Sky[]> = {
+  dusk: ['clear', 'rain', 'drought', 'gale', 'cold'],
+  valley: ['clear', 'rain', 'rain', 'rain', 'rain', 'drought', 'gale', 'cold'], // 비 젖은 골짜기: 여드레에 나흘이 비다. 비를 늘리는 것은 정해졌고(알돌), 절반은 제안값이다
+};
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), smooth = (t: number) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 function hash(text: string) { let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193); h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; return h >>> 0; }

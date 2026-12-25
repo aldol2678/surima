@@ -15,7 +15,7 @@ const enter = (p: any, open = true) => p.evaluate((open: boolean) => {
   clear();
 }, open);
 
-test('구역을 오가도 하늘은 하나다. 골짜기에서도 다섯 날씨가 돌고, 날씨만으로 다치지 않는다', async (p) => {
+test('골짜기에서도 다섯 날씨가 돌고, 날씨만으로 다치지 않는다', async (p) => {
   await enter(p);
   const r = await p.evaluate(() => WeatherRules.KINDS.map((k: string) => {
     V.air.hold(k); at(8, 200); run1(60); const a = V.air.now; at(-14, 350); run1(200); let low = 100; V.field.hp = 60;
@@ -23,6 +23,19 @@ test('구역을 오가도 하늘은 하나다. 골짜기에서도 다섯 날씨�
     return [k, a, V.air.now, document.getElementById('den-room')!.textContent!.includes(WeatherRules.NAME[k]) || k === 'clear', low >= 60];
   }));
   console.log('      ' + JSON.stringify(r)); for (const [k, a, b, shown, safe] of r) { assert.equal(a, k); assert.equal(b, k); assert.ok(shown, k + '가 화면에 적히지 않는다'); assert.ok(safe, k); }
+});
+
+test('두 들판은 저마다의 하늘이다: 건너면 하늘과 예보가 바뀌고 돌아오면 되돌아온다. 마을의 예보에 골짜기도 적힌다', async (p) => {
+  await enter(p);
+  const r = await p.evaluate(() => {
+    const N = WeatherRules.NAME, out: any[] = [], see = () => { Journey.show('quest'); const d = [...document.querySelectorAll<HTMLElement>('.wt-day b')].map(e => e.childNodes[1].textContent), far = document.querySelector<HTMLElement>('.wt-far'), t = far ? far.innerText : ''; Journey.close(); locked = playing = true; document.body.classList.add('playing'); pauseOverlay.classList.add('hidden'); return [d, t]; };
+    for (let day = 0; day < 9; day++) {
+      const dusk = WeatherRules.forecast('dusk', day, 3).map((k: string) => N[k]), valley = WeatherRules.forecast('valley', day, 3).map((k: string) => N[k]), one: any = { day: V.air.day, dusk, valley }; V.goHome(); at(2, 30); run1(300); one.home = see(); at(8, 285); run1(300); one.a = N[V.air.now]; at(8, 310); run1(300); one.b = N[V.air.now]; one.there = see(); at(8, 285); run1(300); one.back = N[V.air.now]; out.push(one); V.air.step(200, true); V.goHome(); at(2, 30); run1(30);
+    }
+    F.unlock(false); at(2, 30); run1(30); return { out, shut: see()[1] };
+  });
+  console.log('      ' + r.out.map((o: any) => o.a + '/' + o.b).join(' ')); assert.equal(r.shut, '', '길이 막혔는데 골짜기의 예보가 보인다'); assert.ok(r.out.some((o: any) => o.a !== o.b));
+  r.out.forEach((o: any, i: number) => { assert.equal(o.day, i); assert.deepEqual([o.a, o.b, o.back], [o.dusk[0], o.valley[0], o.dusk[0]]); assert.deepEqual(o.home[0], o.dusk); assert.deepEqual(o.there[0], o.valley); o.valley.forEach((k: string) => assert.ok(o.home[1].includes(k))); assert.ok(o.home[1].includes('비 젖은 골짜기') && o.there[1].includes('해 지는 들녘')); });
 });
 
 test('한파에는 골짜기의 내도 언다: 얼음이 비치고, 발이 빠지지 않고, 미끄럽다', async (p) => {

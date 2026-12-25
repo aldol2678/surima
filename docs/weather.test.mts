@@ -21,6 +21,10 @@ test('구역: 비를 여러 번 적은 구역에는 비가 잦고, 구역을 건
   A.ZONES.wet = ['clear', 'rain', 'gale', 'rain', 'cold', 'rain']; const l = A.forecast('wet', 0, 600); assert.equal(l.filter(k => k === 'rain').length, 300);
   const day = Array.from({ length: 40 }, (_, i) => i).find(d => A.today('wet', d) !== A.today('dusk', d))!, w = air(null, { day }); assert.equal(w.now, A.today('dusk', day)); w.enter('wet'); assert.equal(w.now, A.today('dusk', day), '땅은 아직이다'); for (let t = 0; t < 4.1; t += DT) w.step(DT, true); assert.equal(w.now, A.today('wet', day)); delete A.ZONES.wet;
 });
+test('비 젖은 골짜기: 여드레에 나흘이 비고, 나머지 넷도 한 번씩 온다. 첫날은 맑고, 첫 들판의 날씨는 그대로다', () => {
+  for (let t = 0; t < 50; t++) assert.deepEqual(A.forecast('valley', t * 8, 8).sort(), ['clear', 'cold', 'drought', 'gale', 'rain', 'rain', 'rain', 'rain']);
+  assert.equal(A.today('valley', 0), 'clear'); assert.deepEqual(A.forecast('dusk', 0, 10), ['clear', 'gale', 'cold', 'rain', 'drought', 'clear', 'gale', 'drought', 'rain', 'cold']); console.log('      골짜기의 열흘: ' + A.forecast('valley', 0, 10).map(k => A.NAME[k]).join(' '));
+});
 test('하루: 밖에서 넉넉히 지내고 돌아와야 간다', () => { const w = air(null); w.step(T.day.out - 1, true); assert.equal(w.home(), false); w.step(500, false); assert.equal(w.home(), false, '마을에서 보낸 시간은 세지 않는다'); w.step(2, true); assert.equal(w.home(), true); assert.equal(w.day, 1); assert.equal(w.home(), false); assert.deepEqual(w.forecast(2), A.forecast('dusk', 1, 2)); });
 test('바뀔 때: 하늘과 소리가 2초 먼저, 그다음 땅과 배율이다. 값은 튀지 않는다', () => {
   const w = air('clear'); w.hold('rain', false); assert.deepEqual(w.events.splice(0), [{ type: 'sky', sky: 'rain' }]); let last = w.power(['lightning']), sky = 0; const said: number[] = [];

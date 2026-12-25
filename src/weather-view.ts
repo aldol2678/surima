@@ -64,8 +64,8 @@ function makeView(K: any, land: any, o: { group: any; phone: boolean; mark: (x: 
 const DAYS = ['오늘', '내일', '모레'], WORD: Record<string, string> = { fire: '불', water: '물', wind: '바람', earth: '흙', lightning: '번개', ice: '얼음' };
 /** 세지고 약해지는 속성. known: 지금 쓸 수 있는 속성 */
 function changes(k: Sky, known: (e: string) => boolean) { return Object.entries(T.sky[k].power).filter(([e]) => known(e)).map(([e, v]) => ({ el: e, name: WORD[e], up: v > 1, rate: v })); }
-function board(list: Sky[], known: (e: string) => boolean, art: (k: string, z: number) => string) {
-  return `<section class="wt-board" aria-label="날씨 예보">${list.map((k, i) => `<div class="wt-day wt-${k}">${art('w_' + k, i ? 2 : 3)}<b><small>${DAYS[i]}</small>${NAME[k]}</b><p>${changes(k, known).map(c => `<em class="${c.up ? 'up' : 'low'}">${c.name} ${c.up ? '강해짐' : '약해짐'}</em>`).join(' ')}${i && changes(k, known).length ? '' : `<span>${i ? TELL[k].split(' · ')[0] : TELL[k]}</span>`}</p></div>`).join('')}</section>`;
+function board(list: Sky[], known: (e: string) => boolean, art: (k: string, z: number) => string, far?: { name: string; list: Sky[] } | null) {
+  return `<section class="wt-board" aria-label="날씨 예보">${list.map((k, i) => `<div class="wt-day wt-${k}">${art('w_' + k, i ? 2 : 3)}<b><small>${DAYS[i]}</small>${NAME[k]}</b><p>${changes(k, known).map(c => `<em class="${c.up ? 'up' : 'low'}">${c.name} ${c.up ? '강해짐' : '약해짐'}</em>`).join(' ')}${i && changes(k, known).length ? '' : `<span>${i ? TELL[k].split(' · ')[0] : TELL[k]}</span>`}</p></div>`).join('')}${far ? `<p class="wt-far"><b>${far.name}</b> ${far.list.map((k, i) => `<span>${DAYS[i]} ${NAME[k]}</span>`).join(' · ')}</p>` : ''}</section>`;
 }
 const WeatherView = { makeView, board, changes, load, save, KEY };
 export default WeatherView;
