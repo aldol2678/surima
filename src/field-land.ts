@@ -6,6 +6,7 @@
 import T from './tall-grass.ts';
 import F from './field-rules.ts';
 import MageTowerRules from './mage-tower-rules.ts';
+import EvidenceRules from './evidence-rules.ts';
 import MageTower from './mage-tower.ts';
 import WEATHER from './shaders/weather.glsl';
 import WET from './shaders/wet-ground.glsl';
@@ -388,7 +389,12 @@ const FieldLand = (() => {
     { const g = new G(); for (const [x, z, r, h] of F.PASS.rocks) { g.blob(x, h * 0.36, z, r * 1.08, h * 0.62, r * 0.98, C.stone, { rough: 0.2, sub: 1 }); for (let i = 0; i < 3; i++) { const a = rr(0, 6.28), l = rr(r * 0.6, r * 1.25), s = rr(0.5, 1.1); g.blob(x + Math.sin(a) * l, s * 0.45, z + Math.cos(a) * l - 0.6, s, s * 0.7, s * 0.9, R() < 0.3 ? C.dark : C.stone, { rough: 0.25, sub: 1 }); } }
       for (let i = 0; i < 5; i++) g.box(F.PASS.x + rr(-9, 9), rr(3.2, 5.2), F.PASS.z + rr(-0.8, 0.8), rr(1.4, 2.6), rr(0.5, 0.9), rr(0.7, 1.2), C.stone, { ry: rr(-0.5, 0.5), rz: rr(-0.35, 0.35), grad: 0.25 }); land.pass = add(g, true); all.pop(); land.pass.visible = !F.world.open; }
     /* 내의 징검돌 (길이 내를 건너는 곳) */
-    { const g = new G(); for (const [x, z, ax, az] of [[-1, 447, 0.83, 0.56]]) for (let i = -4; i <= 4; i++) g.blob(x + ax * i * 1.05 + Math.sin(i * 1.9) * 0.2, -0.2, z + az * i * 1.05, 0.66, 0.24, 0.5, C.stone, { rough: 0.12, sub: 1 }); add(g); } R = keep;
+    { const g = new G(); for (const [x, z, ax, az] of [[-1, 447, 0.83, 0.56]]) for (let i = -4; i <= 4; i++) g.blob(x + ax * i * 1.05 + Math.sin(i * 1.9) * 0.2, -0.2, z + az * i * 1.05, 0.66, 0.24, 0.5, C.stone, { rough: 0.12, sub: 1 });
+      /* 실험일지의 물때 돌 둘과 기록판: 부서지지 않는다. 메시를 늘리지 않으려고 징검돌에 함께 담는다 */
+      for (const s of Object.values(EvidenceRules.STONES)) { const wet = [0.05, 0.075, 0.045]; g.box(s.x, s.mark / 2 - 0.2, s.z, 0.46, s.mark / 2 + 0.2, 0.34, wet, { ry: 0.35, j: 0.06 }); g.box(s.x, (s.mark + s.h) / 2, s.z, 0.43, (s.h - s.mark) / 2, 0.31, C.stone, { ry: 0.35, top: 0.8, j: 0.05 }); g.box(s.x, s.mark, s.z, 0.49, 0.07, 0.37, C.pale, { ry: 0.35 }); g.box(s.x, s.mark - 0.17, s.z, 0.475, 0.025, 0.355, [0.4, 0.42, 0.28], { ry: 0.35 }); for (let i = 0; i < 4; i++) { const a = i * 1.7 + 0.6; g.blob(s.x + Math.sin(a) * 0.7, 0.02, s.z + Math.cos(a) * 0.7, 0.24, 0.15, 0.2, C.stone, { rough: 0.2, sub: 0 }); } }
+      { const b = EvidenceRules.BOARD, ry = 2.2, s = Math.sin(ry), c = Math.cos(ry), at = (r, u, d) => [b.x + c * r + s * d, u, b.z - s * r + c * d], put = (r, u, d, hx, hy, hz, col, o?) => { const [x, y, z] = at(r, u, d); g.box(x, y, z, hx, hy, hz, col, { ry, ...o }); };
+        put(0, 0.1, 0, 0.75, 0.2, 0.5, C.dark); put(0, 0.98, 0, 0.6, 0.72, 0.1, C.stone, { top: 0.92, j: 0.05 }); put(0, 1.74, 0, 0.66, 0.07, 0.16, C.dark); for (let i = 0; i < 5; i++) put(i % 2 ? 0.05 : -0.04, 1.44 - i * 0.2, 0.108, 0.42 - (i * 7 % 3) * 0.08, 0.03, 0.012, C.blue, { glow: 0.75 }); }
+      add(g); } R = keep;
     /* 마을 문, 공방, 징검돌, 이정표, 야영지 */
     const g = new G(), T = F.GATE; for (const s of [-1, 1]) { g.box(T.x + s * T.half, 2.5, T.z, 0.3, 2.5, 0.3, C.wood, { grad: 0.4 }); g.box(T.x + s * T.half, 0.3, T.z, 0.5, 0.4, 0.5, C.stone); g.box(T.x + s * (T.half - 0.75), 3.5, T.z, 0.1, 0.1, 0.1, C.wood); g.box(T.x + s * (T.half - 0.75), 3.1, T.z, 0.16, 0.24, 0.16, C.ember, { glow: 0.9 }); g.box(T.x + s * (T.half - 0.75), 3.38, T.z, 0.21, 0.05, 0.21, C.dark); for (let i = 0; i < 7; i++) { const x = T.x + s * (T.half + 0.9 + i * 0.95); g.tube(x, -0.1, T.z + Math.sin(i * 1.3) * 0.16, 0.2, 0.17, rr(1.7, 2.2), 6, C.wood, { ao0: 0.4 }); g.tube(x, 1.85, T.z + Math.sin(i * 1.3) * 0.16, 0.18, 0, 0.42, 6, C.plank); } g.box(T.x + s * (T.half + 3.6), 1.2, T.z, 3.1, 0.1, 0.08, C.wood); }
     g.box(T.x, 4.75, T.z, T.half + 0.9, 0.24, 0.3, C.wood); g.box(T.x, 5.15, T.z, T.half + 0.35, 0.16, 0.24, C.plank); g.box(T.x, 4.15, T.z, 1.35, 0.36, 0.07, C.plank); g.box(T.x, 4.15, T.z + 0.08, 0.16, 0.2, 0.03, C.brass, { rz: 0.78 });
