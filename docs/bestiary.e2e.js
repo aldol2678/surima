@@ -142,6 +142,13 @@ async function valley(p) {
     at(beetle.x,beetle.z-6,beetle.x,beetle.z);
     act.click(); __T.frames(2);
     const study=Journey.pack()[6]?.['isle-002'];
+    // 축대갑충에게 자력 칼날과 뿔을 한 번에 쓴다. 직접 조합한 주문으로 실제 시전 경로를 거친다.
+    const plan=CR.compile(CR.recipe('magnet','blade','horn'));
+    __T.aim(beetle.x,beetle.y+Bestiary.center(Bestiary.byKind[beetle.kind]),beetle.z);
+    __T.look(); const shot=V.shot(plan,.12);
+    castCraft(plan,.12,shot.from,shot.dir,shot.spot); __T.frames(42);
+    const findings=Journey.pack()[7]?.['isle-002'];
+    if(findings!==3) throw Error('축대갑충 연계 기록 '+findings);
     for(const f of g.packs[beetle.pack].foes) run.wound(f,5000,'craft',0,0,0);
     __T.frames(180); at(-37,398,-29,386); __T.frames(5);
     const label=act.textContent;
@@ -152,11 +159,11 @@ async function valley(p) {
     run.wound(lord,5000,'craft',0,0,0); __T.frames(15);
     const packed=Journey.pack();
     Journey.load(packed);
-    return {closed, count:live.length, study, restored:Journey.save().research?.['isle-002'],
+    return {closed, count:live.length, study, findings:Journey.save().findings?.['isle-002'], restored:Journey.save().research?.['isle-002'],
       gate:F.world.open, boss:g.stats.boss, killed:Journey.save().foes['isle-101'],
       giant:Journey.save().foes.giant, untouched:JSON.stringify(Journey.pack()[5])===before};
   });
   console.log('골짜기',r);
   assert.ok([5,6].includes(r.count));
-  assert.deepEqual({...r,count:0},{closed:true,count:0,study:true,restored:true,gate:true,boss:0,killed:1,giant:1,untouched:true});
+  assert.deepEqual({...r,count:0},{closed:true,count:0,study:true,findings:3,restored:true,gate:true,boss:0,killed:1,giant:1,untouched:true});
 }

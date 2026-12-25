@@ -143,4 +143,130 @@ test('배회 반경을 포함해도 기록판과 물때 돌에서 새 무리가 
     }
   }
 });
+test('융합 15종, 형태 4종과 재료 8종으로 50가지 공략이 실제 조합되고 중복 타격은 한 번만 발동한다',()=>{
+  const {field}=scene(), props=new Set(), forms=new Set(), cats=new Set();
+  assert.equal(Object.keys(B.counters).length,25);
+  for(const b of B.list) {
+    const pair=B.counters[b.skill];
+    assert.notEqual(pair[0].effect,pair[1].effect);
+    for(const r of pair) {
+      const q=r.spell, recipe=W.recipe(q.prop,q.form,q.path,q.end), plan=W.compile(recipe);
+      assert.equal(W.mixOf(W.PROPS[q.prop].els),q.prop);
+      assert.ok(!W.PROPS[q.prop].unlock && !W.FORMS[q.form].unlock && plan.mana<=W.MANA.max);
+      assert.ok(B.matches(plan,r));
+      if (r.bit===1) {
+        props.add(q.prop);
+        assert.equal(W.PROPS[q.prop].els.length,2);
+        assert.ok(B.matches({...plan,form:'wall'},r));
+      } else {
+        forms.add(q.form); cats.add(q.path||q.end);
+        assert.ok(W.catValid({path:recipe.path,end:recipe.end,heat:null}));
+        assert.ok(!B.matches({...plan,path:plan.end,end:plan.path},r));
+        assert.ok(!B.matches({...plan,form:'wall'},r));
+        assert.ok(B.matches({...plan,prop:'fire'},r));
+      }
+      assert.ok(field.encounter(b.key,true));
+      const f=field.practice, cast={};
+      field.events.length=0;
+      field.react(f,plan,cast); field.react(f,plan,cast);
+      const found=field.events.filter(e=>e.type==='reaction' && e.bit);
+      assert.deepEqual(found.map(e=>[e.bit,e.text]),[[r.bit,B.effects[r.effect][0]]],b.name);
+      field.clearPractice();
+    }
+  }
+  assert.deepEqual([props.size,forms.size,cats.size],[15,4,8]);
+});
+function fight(id:string,d=2) {
+  const {field,step}=scene();
+  assert.ok(field.encounter('isle-'+id,true));
+  const f=field.practice;
+  step(f.x,f.z-d);
+  field.struck(f,null);
+  Object.assign(f,{face:Math.PI,act:'windup',swing:{missed:false},t:B.byKind[f.kind].windup+.01,burst:0});
+  const use=(slot:number)=>field.react(f,B.counters[B.byKind[f.kind].skill][slot].spell,{});
+  const tick=()=>field.mind(f,1/60);
+  return {field,f,use,tick};
+}
+test('물·바람의 성분 판정과 비·젖음·바닥 흔적을 확인한다',()=>{
+  const {field,f}=fight('074');
+  field.struck(f,'dense-water'); assert.ok(f.exposed>0 && f.wet>0);
+  assert.equal(B.power(f,0,0,'ice-water'),1.4);
+  const a=fight('003');
+  a.field.struck(a.f,'wind-ice'); assert.ok(a.f.exposed>0);
+  assert.equal(B.power(a.f,0,0,'sound'),1.4);
+  field.trails=['fire','cloud','mud','fire'].map((type,i)=>({x:i===3?8:0,z:0,r:1,type}));
+  for(const prop of ['bubble','wind-ice','dense-earth']) field.sweep(prop,0,0,2);
+  assert.deepEqual(field.trails.map(t=>t.x),[8]);
+  for(const condition of ['dry','wet','rain','ground']) {
+    const b=fight('001');
+    b.f.wet=condition==='wet'?2:0;
+    b.field.io.rain=()=>condition==='rain';
+    b.field.io.wetGround=()=>condition==='ground';
+    b.field.react(b.f,{prop:'lightning'},{});
+    assert.equal(b.f.root>0,condition!=='dry');
+    if(condition!=='dry') {
+      b.f.root=0; b.field.react(b.f,{prop:'lightning'},{});
+      assert.equal(b.f.root,0);
+    }
+  }
+});
+test('세 갈래에서 한 발로, 두 번 베기에서 한 번으로 줄고 발사를 막을 수 있다',()=>{
+  for(const [slot,n] of [[-1,3],[0,1],[1,0]]) {
+    const g=fight('025',8);
+    if(slot>=0) g.use(slot);
+    g.tick(); assert.equal(g.field.shots.length,n);
+  }
+  for(const slot of [-1,0,1]) {
+    const g=fight('028');
+    if(slot>=0) g.use(slot);
+    g.tick(); assert.equal(g.f.act,slot===0?'rest':'windup');
+    assert.equal(100-g.field.hp,slot===1?7:14);
+  }
+  const jet=fight('058',8);
+  jet.use(0); jet.tick();
+  assert.equal(jet.field.shots.length,1); assert.equal(jet.f.act,'rest');
+});
+test('갑각·진흙·돌진·꽃가루가 서로 다르게 반응하고 공략 두 개가 함께 성립한다',()=>{
+  const guard=fight('002');
+  assert.equal(B.power(guard.f,0,68),.32);
+  guard.field.react(guard.f,W.compile(W.recipe('magnet','blade','horn')),{});
+  assert.equal(B.power(guard.f,0,68),1.35); assert.ok(guard.f.daze>1);
+  const snail=fight('013');
+  assert.ok(snail.f.shell>0); snail.use(1); assert.equal(snail.f.shell,0);
+  snail.use(0); snail.f.act='chase'; snail.tick(); assert.equal(snail.field.trails.length,0);
+  const ram=fight('022');
+  ram.f.act='dash'; ram.use(0); assert.equal(ram.f.act,'rest');
+  const bee=fight('049');
+  bee.use(0); bee.field.struck(bee.f,null); bee.tick();
+  assert.equal(bee.f.provoked,false); assert.equal(bee.f.act,'idle');
+  bee.field.struck(bee.f,'water'); assert.equal(bee.f.provoked,true);
+});
+test('늪왕의 서리 균열은 흙으로만 부서지고 9초 동안 연속 파쇄를 막는다. 봉인은 충격파만 막는다',()=>{
+  const g=fight('101');
+  g.use(0); g.field.react(g.f,{prop:'water'},{}); assert.ok(g.f.crack>0);
+  g.field.react(g.f,{prop:'dense-earth'},{}); assert.equal(g.f.act,'stun');
+  assert.equal(g.f.stun,2.5); g.use(0); assert.equal(g.f.crack,0);
+  const expired=fight('101');
+  expired.use(0); expired.f.act='stun'; expired.f.stun=6; expired.f.t=0;
+  for(let i=0;i<310;i++) expired.tick();
+  expired.field.react(expired.f,{prop:'earth'},{}); assert.equal(expired.f.stun,6);
+  for(const seal of [false,true]) {
+    const lord=fight('101',8);
+    Object.assign(lord.f,{act:'dash',hp:90,travel:1,len:1,bit:false});
+    if(seal) lord.use(1);
+    lord.tick(); assert.equal(lord.f.act,'rest');
+    assert.equal(lord.field.shots.filter(s=>s.kind==='ring').length,seal?0:1);
+  }
+});
+test('실전 발견은 관찰 여부와 무관하게 공방 코드에서 복원하고 손상된 비트는 버린다',()=>{
+  const s=J.fresh(),key='isle-002';
+  J.meet(s,key);
+  const parts=[...J.pack(s,[]) as unknown[],E.pack(E.fresh()),{}];
+  for(const value of [1,2,3,-1,4,1.3,'1',null]){
+    const code=W.toCode(W.fresh(),[...parts,{[key]:value,'isle-001':1}]);
+    const next=J.unpack(W.moreOf(code),[]);
+    assert.deepEqual(next?.findings,[1,2,3].includes(Number(value)) && typeof value==='number'?{[key]:value}:undefined);
+    assert.equal(next?.research,undefined);
+  }
+});
 console.log(count+'가지 확인');

@@ -21,6 +21,8 @@ import E, { type Eye, type Gait, type Foe, type Mind } from './enemy-sense.ts';
 
 // 바깥에 부탁하는 일 (위의 설명). 모두 없어도 된다
 type IO = {
+  wetGround?(x: number, z: number): boolean;
+  finishPractice?(): void;
   walk?(x: number, y: number, z: number, dx: number, dz: number, r: number, h: number): { x: number; z: number; floor: number; bump: boolean; land?: boolean } | null; // land: 파인 땅을 딛는다
   low?(x: number, z: number): number; // 파인 땅의 높이
   smash?(x: number, y: number, z: number, r: number, damage: number, power: number): void;
@@ -307,7 +309,7 @@ const FieldRules = (() => {
       dash: 0, dashX: 0, dashZ: 0, safe: 0, dodgeRest: 0, dodgeFull: 1, slow: 0, slowRest: 0, hurtRest: 0, killer: null,
       expanded: false, practice: null, trails: [], drag: 1, expand, encounter, clearPractice,
       shots: [], drops: [], events: [], boss: null, packs: PACKS.map((p, i) => ({ ...p, single: '', i, foes: [], gone: 0 })), sense: null as unknown as ReturnType<typeof E.createSense>, hidden: false, stats: { hits: 0, blinks: 0, steps: 0, perfect: 0, boss: 0 },
-      fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, killed, dazed, trapped, washed, manaRate, take, noiseAt, io: {} as IO,
+      fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, react, sweep, killed, dazed, trapped, washed, manaRate, take, noiseAt, io: {} as IO,
     };
     let me: Me = { x: START.x, y: 0, z: START.z }, run = null, lastDrop = 0;
     const say = (type, more?) => field.events.push({ type, ...more });
@@ -405,10 +407,12 @@ const FieldRules = (() => {
       field.shots = field.shots.filter(s => !s.trial);
       field.trails = field.trails.filter(t => !t.trial);
       field.practice = null;
+      field.io.finishPractice?.();
     }
 
     // 흔적은 영역별 지형 데이터에 쓰지 않고 전투 중에만 유지한다.
     function trail(f, type, r, life, x = f.x, z = f.z) {
+      if (f.clean > 0) return;
       if (field.trails.length >= 40) field.trails.shift();
       field.trails.push({ type, x, z, r, life, trial: f.trial });
     }
@@ -438,6 +442,7 @@ const FieldRules = (() => {
       const a = k.skill, t = f.t, yaw = () => Math.atan2(me.x - f.x, me.z - f.z);
       const shoot = ['fan','volley','soak','mirage','veil','jet','fall'].includes(a);
       const rush = ['echo','comet','skid','mirror','ash','ember','breach','bound','ambush','pollen','weave'].includes(a);
+      const impact = f.blunt > 0 ? k.damage*.5 : k.damage;
       const reach = a === 'stab' ? 4.8 : a === 'guard' ? 2.6 : a === 'twin' ? 3.1 : 2.5;
       if (a === 'breach') f.rage = f.hp < k.hp/2;
       if (a === 'hide' && f.shell > 0) return;
@@ -464,15 +469,19 @@ const FieldRules = (() => {
         return;
       }
       if (f.act === 'windup') {
-        if ((a === 'comet' || a === 'echo' && me.gait === 'run') && t < k.windup*.6) f.face = yaw();
+        if (!(f.fixed > 0) && (a === 'comet' || a === 'echo' && me.gait === 'run') && t < k.windup*.6) f.face = yaw();
         if (t < k.windup) return;
         if (a === 'hop') { f.sx = f.x; f.sz = f.z; turn(f,'leap'); return; }
+        if (rush && f.trip > 0 || shoot && f.jam > 0 || a === 'twin' && f.burst && f.singleCut > 0) {
+          sense.cancel(f.swing); turn(f,'rest'); return;
+        }
         if (rush) { turn(f,'dash'); say('dash',{foe:f}); return; }
         if (a === 'fall') {
           field.shots.push({kind:'rock', x:f.ax,y:6,z:f.az,vx:0,vy:-4,vz:0,g:16,life:.65,full:.65,
             tx:f.ax,tz:f.az,boom:2.1,r:.55,damage:k.damage,who:k.name,swing:f.swing,trial:f.trial});
         } else if (shoot) {
-          if (a === 'fan') for (const ang of [-.46,0,.46]) splash(f,k,ang);
+          if (f.narrow > 0) { if (!f.burst) splash(f,k,0); }
+          else if (a === 'fan') for (const ang of [-.46,0,.46]) splash(f,k,ang);
           else if (a === 'jet') {
             if (t >= k.windup + f.burst*.36) splash(f,k,[-.4,0,.4][f.burst++],13);
             if (f.burst < 3) return;
@@ -480,8 +489,8 @@ const FieldRules = (() => {
         } else {
           const on = Math.cos(yaw()-f.face);
           if (d <= reach + BODY.r && on > (a === 'stab' ? .95 : .3) && Math.abs(me.y-f.y)<1.55 &&
-              !field.io.hide?.(f.x,f.y+.8,f.z,me.x,me.y+1,me.z)) hurt(k.damage,k.name,f);
-          if (a === 'twin' && !f.burst) { f.burst = 1; f.t = k.windup-.62; f.face = yaw(); return; }
+              !field.io.hide?.(f.x,f.y+.8,f.z,me.x,me.y+1,me.z)) hurt(impact,k.name,f);
+          if (a === 'twin' && !f.burst && !(f.singleCut > 0)) { f.burst = 1; f.t = k.windup-.62; f.face = yaw(); return; }
         }
         turn(f,'rest'); return;
       }
@@ -503,14 +512,14 @@ const FieldRules = (() => {
           if (type !== 'fire' || !raining(f) && streamD(f.x,f.z) > 3) trail(f,type,1.15,type === 'fire' ? 1.8 : 2.6);
           f.paint = .16;
         }
-        if (!f.bit && toMe(f) < k.radius+BODY.r+.36 && Math.abs(me.y-f.y)<1.55) { f.bit = true; hurt(k.damage,k.name,f); }
+        if (!f.bit && toMe(f) < k.radius+BODY.r+.36 && Math.abs(me.y-f.y)<1.55) { f.bit = true; hurt(impact,k.name,f); }
         if (bump || f.travel >= f.len || t > 1.8 || beyond(f)) {
           f.travel = 0;
           if (a === 'breach' && bump) {
             if (!f.trial) { field.io.ram?.(f.x,f.z,Math.sin(dir),Math.cos(dir),2.1); field.io.smash?.(f.x,1,f.z,2.6,85,8); }
             stun(f,3,'wall');
           } else {
-            if (a === 'breach' && f.rage) field.shots.push({kind:'ring',x:f.x,z:f.z,y:0,r:1,grow:5,end:8,damage:12,life:2,who:k.name,swing:f.swing,trial:f.trial});
+            if (a === 'breach' && f.rage && !(f.seal > 0)) field.shots.push({kind:'ring',x:f.x,z:f.z,y:0,r:1,grow:5,end:8,damage:12,life:2,who:k.name,swing:f.swing,trial:f.trial});
             turn(f,'rest');
           }
         }
@@ -586,7 +595,7 @@ const FieldRules = (() => {
     const toMe = (f) => Math.hypot(me.x - f.x, me.z - f.z);
     function face(f, x, z, rate, dt) { const a = Math.atan2(x - f.x, z - f.z); let d = a - f.face; d = Math.atan2(Math.sin(d), Math.cos(d)); f.face += clamp(d, -rate * dt, rate * dt); return Math.abs(d); }
     function walk(f, x, z, speed, dt) { const dx = x - f.x, dz = z - f.z, l = Math.hypot(dx, dz) || 1; let s = speed * slow(f); const vx = dx / l * s, vz = dz / l * s; let ox = 0, oz = 0; for (const p of field.packs[f.pack].foes) { if (p === f) continue; const ex = f.x - p.x, ez = f.z - p.z, e = Math.hypot(ex, ez), m = KINDS[f.kind].radius + KINDS[p.kind].radius + 0.25; if (e < m && e > 0.01) { ox += ex / e * (m - e) * 4; oz += ez / e * (m - e) * 4; } } f.vx = vx; f.vz = vz; return shift(f, (vx + ox) * dt, (vz + oz) * dt); }
-    function slow(f) { let s = f.wet > 0 ? WET : 1; for (const z of run ? run.zones : []) if (Math.hypot(f.x - z.x, f.z - z.z) < z.r + KINDS[f.kind].radius) s = Math.min(s, z.slow); if (f.chill > 0) s = Math.min(s, W.cold.chill.slow); s = Math.min(s, mix(1, W.cold.foe, iced(f))); return field.io.mud ? Math.min(s, field.io.mud(f.x, f.z)) : s; }
+    function slow(f) { let s = f.root > 0 ? .35 : f.wet > 0 ? WET : 1; for (const z of run ? run.zones : []) if (Math.hypot(f.x - z.x, f.z - z.z) < z.r + KINDS[f.kind].radius) s = Math.min(s, z.slow); if (f.chill > 0) s = Math.min(s, W.cold.chill.slow); s = Math.min(s, mix(1, W.cold.foe, iced(f))); return field.io.mud ? Math.min(s, field.io.mud(f.x, f.z)) : s; }
     // 적은 주인공 몸 안으로 파고들지 못한다
     function apart(f) { const k = KINDS[f.kind], dx = f.x - me.x, dz = f.z - me.z, l = Math.hypot(dx, dz), m = BODY.r + k.radius + 0.45; if (l < m && l > 0.01 && Math.abs(me.y - f.y) < k.height) shift(f, dx / l * Math.min(0.15, m - l), dz / l * Math.min(0.15, m - l)); }
     // 덤비는 수를 둘로 묶는다. 나머지는 둘레를 돈다
@@ -618,7 +627,8 @@ const FieldRules = (() => {
       const k = KINDS[f.kind], m = sense.of(f) as Mind, d = toMe(f), away = Math.hypot(f.x - f.hx, f.z - f.hz); f.vx = f.vz = 0;
       const species = B.byKind[f.kind];
       if (species) {
-        for (const timer of ['paint','shell','exposed','pulse']) if (f[timer] > 0) f[timer] -= dt;
+        for (const timer of ['paint','shell','exposed','pulse','root','grounded','clean','focus','jam','narrow',
+          'blunt','trip','singleCut','fixed','hush','seal','crack','harden','spark']) if (f[timer] > 0) f[timer] -= dt;
         if (species.skill === 'pollen' && !f.provoked) { f.act = 'idle'; f.wander = 999; sense.giveUp(f); }
       }
       thaws(f, dt); const air = sky(); if (air) weather(f, air, dt); const rain = !!field.io.rain && field.io.rain(f.x, f.z); if (rain) f.wet = Math.max(f.wet, 0.4); f.sunk = Math.max(0, (f.sunk || 0) - dt);
@@ -789,17 +799,91 @@ const FieldRules = (() => {
     }
 
     /* --- 맞고 맞히기 --- */
+    // 직접 맞지 않아도 바닥에 닿은 주문으로 길을 열 수 있다.
+    function sweep(prop, x, z, radius) {
+      if (!field.trails.length) return;
+      const water = B.has(prop,'water'), wind = B.has(prop,'wind'), earth = B.has(prop,'earth');
+      field.trails = field.trails.filter(t =>
+        !(water && t.type==='fire' || wind && t.type==='cloud' || earth && t.type==='mud') ||
+        Math.hypot(t.x-x,t.z-z) > radius + t.r);
+    }
+    // 여러 조각이 같은 생물에 닿아도 공략과 연계는 시전 한 번에 한 번만 처리한다.
+    const contacts = new WeakMap<object, Set<object>>();
+    function react(f, plan, cast, wasWet = f.wet > 0) {
+      const b = B.byKind[f.kind];
+      if (!b || f.dead || field.practice && !f.trial) return;
+      let seen = contacts.get(cast);
+      if (!seen) contacts.set(cast, seen = new Set());
+      if (seen.has(f)) return;
+      seen.add(f);
+      const prop = plan.prop;
+      const cue = (text, bit = 0) => {
+        f.spark = .8;
+        say('reaction',{foe:f, text, bit});
+      };
+      // 번개를 물 위에서 쓰면 젖은 대상의 발이 묶인다. 우두머리와 연속 경직은 제외한다.
+      if (b.firm && B.has(prop,'lightning') && !(f.grounded > 0) &&
+          (wasWet || raining(f) || field.io.wetGround?.(f.x,f.z))) {
+        f.root = Math.max(f.root || 0, 1.8);
+        f.grounded = 5;
+        cue('젖은 발에 전류');
+      }
+      if (f.crack > 0 && B.has(prop,'earth')) {
+        f.crack = 0;
+        f.harden = 9;
+        sense.cancel(f.swing);
+        stun(f,2.5,'crack');
+        cue('균열 파쇄');
+      }
+      for (const route of B.counters[b.skill]) {
+        if (!B.matches(plan,route)) continue;
+        switch (route.effect) {
+          case 'peel': f.covered = false; f.shell = 0; f.exposed = 4; break;
+          case 'root': f.root = 3; break;
+          case 'interrupt': dazed(f,1.25); break;
+          case 'clear':
+            field.trails = field.trails.filter(t => Math.hypot(t.x-f.x,t.z-f.z)>5+t.r);
+            f.clean = 5;
+            break;
+          case 'focus': f.focus = f.exposed = 4; break;
+          case 'silence': f.pulse = f.jam = 6; break;
+          case 'narrow': f.narrow = 5; break;
+          case 'jam': f.jam = 4; break;
+          case 'blunt': f.blunt = 5; break;
+          case 'trip':
+            if (f.act==='dash') { sense.cancel(f.swing); turn(f,'rest'); }
+            f.trip = 4;
+            break;
+          case 'arc': f.singleCut = 5; break;
+          case 'lock': f.fixed = 5; break;
+          case 'hush':
+            sense.cancel(f.swing); sense.giveUp(f); turn(f,'idle');
+            f.provoked = false; f.hush = .15;
+            break;
+          case 'seal': f.seal = 7; break;
+          case 'crack':
+            if (f.harden > 0) { cue('갑각이 굳어 균열을 버틴다'); continue; }
+            f.crack = 5;
+            break;
+        }
+        cue(B.effects[route.effect][0], route.bit);
+      }
+    }
+
     // 적이 맞았다. prop: 마법의 성질 (깔림·불길이면 없음)
     function struck(f, prop) {
-      if (f.kind === 'isle-049') f.provoked = true;
+      if (f.kind === 'isle-049') {
+        if (f.hush > 0 && !prop) return; // 같은 타격에서 온 후속 hurt 통지
+        f.provoked = true;
+      }
       const calm = !awake(f); sense.hit(f, me); listen(); if (calm && f.act === 'notice') f.t = KINDS[f.kind].notice * 0.5;
       const a = B.byKind[f.kind]?.skill;
       if (a) {
         if (a === 'hide' && !(f.shell > 0) && !(f.exposed > 0)) { f.shell = 1.1; f.exposed = 3.6; turn(f,'rest'); sense.cancel(f.swing); }
-        if (prop === 'water' && ['cover','mirror','mirage','ambush'].includes(a) || prop === 'wind' && ['ambush','veil','ash','cover'].includes(a)) {
-          f.exposed = 2.4; f.covered = false; dazed(f,.45);
+        if (B.has(prop,'water') && ['cover','mirror','mirage','ambush'].includes(a) || B.has(prop,'wind') && ['ambush','veil','ash','cover'].includes(a)) {
+          f.exposed = Math.max(f.exposed || 0, 2.4); f.covered = false; dazed(f,.45);
         }
-        if (prop === 'water') field.trails = field.trails.filter(t => t.type !== 'fire' || Math.hypot(t.x-f.x,t.z-f.z)>4);
+        if (prop) sweep(prop,f.x,f.z,3);
       }
       const r = REACT[prop]; if (!r) return; const cold = r.chill && !f.thaw && (f.wet > 0 || f.nip > NIP);
       if (r.burn) { f.burn = Math.max(f.burn, r.burn); f.wet = 0; if (f.frozen > 0) f.frozen = f.daze = 0; } if (r.wet) { f.wet = r.wet; f.burn = 0; } if (r.blind) f.blind = r.blind;

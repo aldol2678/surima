@@ -1,5 +1,6 @@
 /* 섬의 첫 25종. 기획 번호는 문자열로 두고 저장 키는 바꾸지 않는다.
  * 원형(rig)은 자세와 부품만 공유하고 공격은 skill이 결정한다. */
+import W from '../workshop-rules.js';
 const beast = (id: string, name: string, region: string, habitat: string, rig: string, skill: string,
   hp: number, speed: number, radius: number, height: number, damage: number, windup: number, rest: number,
   coat: string, trim: string, loot: 'A' | 'B' | 'C' | '0') => ({
@@ -55,8 +56,74 @@ function valley(x: number, z: number, original: string[], rain: boolean) {
   if (x === -8 && z === 530 && original[2] === 'fox') kinds[2] = rain ? 'isle-015' : 'spore';
   return kinds;
 }
+// 융합은 성질만, 공방은 형태와 촉매의 자리만 본다. 두 조건을 함께 만족시켜도 된다.
+const effects = {
+  peel: ['방어 해제','4초 동안 방어를 풀어 정면에서도 빈틈을 노릴 수 있다.'],
+  root: ['발 묶기','3초 동안 걷기와 돌진 속도를 35%로 낮춘다.'],
+  interrupt: ['자세 붕괴','공격을 끊고 1.25초 동안 비틀거리게 한다.'],
+  clear: ['흔적 봉쇄','주변 5m의 흔적을 걷고 5초 동안 새 흔적을 막는다.'],
+  focus: ['본체 포착','4초 동안 가림과 허상을 걷고 피해 배율을 최소 1.35배로 올린다.'],
+  silence: ['물결 차단','6초 동안 주변을 적시지 못하게 하고 발사도 막는다.'],
+  narrow: ['한 줄로','5초 동안 부채꼴과 연속 분사를 가운데 한 발로 줄인다.'],
+  jam: ['발사 봉쇄','4초 동안 새 탄을 쏘거나 돌을 떨어뜨리지 못한다.'],
+  blunt: ['무딘 일격','5초 동안 몸으로 때리는 피해를 절반으로 줄인다.'],
+  trip: ['돌진 차단','진행 중인 돌진을 끊고 4초 동안 새 돌진을 막는다.'],
+  arc: ['두 번째 칼 봉인','5초 동안 연속 베기에서 두 번째 칼이 나오지 않는다.'],
+  lock: ['추적 차단','5초 동안 돌진 준비 중 방향을 바꾸지 못한다.'],
+  hush: ['꽃가루 진정','뒤영벌이 공격을 멈춘다. 다시 때리면 깨어난다.'],
+  seal: ['파도 봉인','7초 동안 분노 돌진 끝의 충격파를 막는다.'],
+  crack: ['서리 균열','5초 안에 흙 성분으로 맞히면 2.5초간 쓰러진다. 파쇄 후 9초간 균열에 저항한다.'],
+} as const;
+type Effect = keyof typeof effects;
+type Plan = { prop: string; form: string; path?: string | null; end?: string | null };
+type Form = 'bolt'|'blade'|'whirl'|'erupt';
+type Cat = 'stone'|'wood'|'tile'|'tooth'|'horn'|'spore'|'moss'|'char';
+function paths(prop: string, first: Effect, form: Form, cat: Cat, second: Effect, slot: 'path'|'end'='path') {
+  // 대여 주문 예시. 공방 경로는 성질을 자유롭게 바꿀 수 있다.
+  const sample = {blade:'ice', bolt:'dense-water', whirl:'ice-wind', erupt:'earth-wind'};
+  const craft: Plan = { prop: sample[form], form, [slot]: cat };
+  return [
+    { bit: 1, effect: first, spell: {prop, form:'bolt'} as Plan },
+    { bit: 2, effect: second, spell: craft },
+  ] as const;
+}
+const counters: Record<string, ReturnType<typeof paths>> = {
+  guard:  paths('magnet', 'peel', 'blade', 'horn', 'interrupt'),
+  weave:  paths('plant', 'root', 'whirl', 'stone', 'clear'),
+  hide:   paths('lava', 'clear', 'erupt', 'stone', 'peel'),
+  ambush: paths('light', 'focus', 'bolt', 'tooth', 'trip'),
+  stab:   paths('bubble', 'blunt', 'blade', 'moss', 'root', 'end'),
+  soak:   paths('lightning-ice', 'silence', 'whirl', 'tile', 'interrupt', 'end'),
+  fan:    paths('cloud', 'narrow', 'bolt', 'spore', 'jam', 'end'),
+  volley: paths('sound', 'jam', 'blade', 'wood', 'interrupt'),
+  pollen: paths('bubble', 'hush', 'whirl', 'wood', 'clear'),
+  twin:   paths('magnet', 'arc', 'blade', 'tile', 'blunt', 'end'),
+  hop:    paths('lava', 'clear', 'erupt', 'horn', 'interrupt', 'end'),
+  cover:  paths('wind-earth', 'peel', 'blade', 'char', 'blunt'),
+  veil:   paths('storm', 'focus', 'bolt', 'spore', 'jam', 'end'),
+  jet:    paths('ice-water', 'narrow', 'erupt', 'stone', 'jam'),
+  mirage: paths('cloud', 'focus', 'whirl', 'tooth', 'jam'),
+  echo:   paths('sound', 'lock', 'bolt', 'moss', 'trip', 'end'),
+  fall:   paths('magnet', 'jam', 'blade', 'tooth', 'interrupt'),
+  parry:  paths('steam', 'peel', 'erupt', 'horn', 'blunt', 'end'),
+  bound:  paths('plant', 'trip', 'whirl', 'moss', 'root', 'end'),
+  comet:  paths('light', 'lock', 'bolt', 'tooth', 'focus'),
+  skid:   paths('lava', 'root', 'erupt', 'wood', 'trip'),
+  mirror: paths('steam', 'focus', 'blade', 'tile', 'trip'),
+  ash:    paths('wind-ice', 'clear', 'whirl', 'stone', 'focus'),
+  ember:  paths('water-ice', 'clear', 'bolt', 'char', 'trip', 'end'),
+  breach: paths('ice-lightning', 'crack', 'erupt', 'stone', 'seal'),
+};
+const has = (prop: string | undefined, element: string) =>
+  !!prop && !!(W.PROPS as Record<string, {els:string[]}>)[prop]?.els?.includes(element);
+function matches(plan: Plan, route: ReturnType<typeof paths>[number]) {
+  const q = route.spell;
+  return route.bit === 1 ? plan.prop === q.prop :
+    plan.form === q.form && (q.path ? plan.path === q.path : plan.end === q.end);
+}
+
 // 분신은 대상 목록에 넣지 않는다. 엄폐·정면 방어는 직접 공격에도 최소 피해가 남는다.
-function power(f: { kind: string; x: number; z: number; face: number; act: string; shell?: number; exposed?: number; covered?: boolean }, x: number, z: number, prop?: string) {
+function power(f: { kind: string; x: number; z: number; face: number; act: string; focus?: number; shell?: number; exposed?: number; covered?: boolean }, x: number, z: number, prop?: string) {
   const b = byKind[f.kind]; if (!b) return 1;
   const a = b.skill, front = Math.cos(Math.atan2(x - f.x, z - f.z) - f.face) > .42;
   if (f.act === 'stun') return 1.55;
@@ -66,12 +133,12 @@ function power(f: { kind: string; x: number; z: number; face: number; act: strin
     if (f.act === 'rest' || !front || (f.exposed || 0) > 0) return 1.35;
     return a === 'breach' ? .76 : .32;
   }
-  if (prop === 'wind' && ['ambush','veil','ash'].includes(a) || prop === 'water' && ['mirage','mirror','ember'].includes(a)) return 1.4;
-  return 1;
+  if (has(prop,'wind') && ['ambush','veil','ash'].includes(a) || has(prop,'water') && ['mirage','mirror','ember'].includes(a)) return 1.4;
+  return (f.focus || 0) > 0 ? 1.35 : 1;
 }
 function center(b: Species) {
   return b.height * (['bee','pecker','bell','bat','halo','reed','moth'].includes(b.rig) ? .63 :
     ['snail','shell','toad','goby','seal','shrimp','newt'].includes(b.rig) ? .34 : .46);
 }
 const arena = { x:0, z:76, distance:8, radius:19 };
-export default { arena, center, list, byKind, eyes, lootKind, valley, power };
+export default { counters, effects, matches, has, arena, center, list, byKind, eyes, lootKind, valley, power };
