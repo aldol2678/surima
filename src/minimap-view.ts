@@ -10,7 +10,7 @@ export type Shot = {
   foes: readonly (Dot & { mark: string })[]; drops: readonly (Dot & { color: string })[]; breaks: readonly (Dot & { big: boolean })[]; threats: readonly { turn: number; left: number }[];
 };
 export type Host = { land: Land; seen(): readonly string[]; board: string; touch: boolean; look(): Shot; canOpen(): boolean; pause(on: boolean, rest?: boolean): void; say(text: string): void; home: { no(): string; go(): void } };
-export type Goal = Spot & { id: string; name: string };
+export type Goal = Spot & { id: string; name: string; near?: number };
 const PX = 3, TAU = Math.PI * 2, RIM = 5; // 땅 그림의 1 m당 점 · 나무테의 두께(px)
 type Ctx = CanvasRenderingContext2D;
 
@@ -53,13 +53,15 @@ function makeMinimap(o: Host) {
   /* --- 길찾기 ---
      깃발은 한 번에 하나. 길은 처음 깃발을 꽂을 때 땅을 한 번 살펴 두고, 그 뒤로는 발밑의 숫자만 따라간다 */
   let grid: Grid | null = null, gridOpen = false, goal: Goal | null = null, flow: Flow | null = null, trail: { points: Spot[]; length: number } | null = null, trailAt: Spot | null = null;
+  // near가 있는 깃발(기록판, 물때 돌)은 그만큼 다가가야 닿은 것이고, 길도 칸의 끝이 아니라 그 물건까지 잇는다
+  const lead = (f: Flow, to: Goal, x: number, z: number) => { const t = RouteRules.path(f, x, z); if (t && to.near) { const e = t.points[t.points.length - 1]; t.points.push({ x: to.x, z: to.z }); t.length += Math.hypot(to.x - e.x, to.z - e.z); } return t; };
   function go(to: Goal | null): boolean {
-    if (!to) { goal = flow = trail = trailAt = null; was = ''; return true; } if (!grid || gridOpen !== land.world.open) { grid = RouteRules.survey({ ...land, AREA: M.WORLD }); gridOpen = land.world.open; } const f = RouteRules.toward(grid, to.x, to.z), me = o.look(), t = f && RouteRules.path(f, me.x, me.z); if (!f || !t) return false;
+    if (!to) { goal = flow = trail = trailAt = null; was = ''; return true; } if (!grid || gridOpen !== land.world.open) { grid = RouteRules.survey({ ...land, AREA: M.WORLD }); gridOpen = land.world.open; } const f = RouteRules.toward(grid, to.x, to.z), me = o.look(), t = f && lead(f, to, me.x, me.z); if (!f || !t) return false;
     goal = to; flow = f; trail = t; trailAt = { x: me.x, z: me.z }; was = ''; return true;
   }
   function follow(x: number, z: number) {
-    if (!goal || !flow) return; if (!trailAt || Math.hypot(trailAt.x - x, trailAt.z - z) > 1) { trail = RouteRules.path(flow, x, z) || trail; trailAt = { x, z }; was = ''; }
-    if (trail && Math.min(trail.length, Math.hypot(goal.x - x, goal.z - z)) < 6) { const n = goal.name; go(null); o.say(n === '깃발' ? '깃발에 닿았다' : `${n}에 닿았다`); }
+    if (!goal || !flow) return; if (!trailAt || Math.hypot(trailAt.x - x, trailAt.z - z) > 1) { trail = lead(flow, goal, x, z) || trail; trailAt = { x, z }; was = ''; }
+    const d = Math.hypot(goal.x - x, goal.z - z); if (trail && (goal.near ? d < goal.near : Math.min(trail.length, d) < 6)) { const n = goal.name; go(null); o.say(n === '깃발' ? '깃발에 닿았다' : `${n}에 닿았다`); }
   }
   /* --- 표시 --- */
   function ink(c: Ctx, name: string, x: number, y: number, dot: number) { const g = M.GLYPH[name]; if (!g) return; const n = g[0].length, x0 = Math.round(x - n * dot / 2), y0 = Math.round(y - g.length * dot / 2); g.forEach((row, j) => { for (let i = 0; i < n; i++) if (row[i] !== '.') { c.fillStyle = M.INK[row[i]]; c.fillRect(x0 + i * dot, y0 + j * dot, dot + 0.3, dot + 0.3); } }); }
