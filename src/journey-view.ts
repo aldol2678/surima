@@ -4,6 +4,7 @@
 import J from './journey-rules.ts';
 import type { Data, News, Quest, Save } from './journey-rules.ts';
 import WeatherView from './weather-view.ts';
+import Evidence from './evidence-view.ts';
 import QUESTS from './quests.json';
 import GUIDE from './guide.json';
 import STORY from './story.json';
@@ -52,7 +53,7 @@ const Journey = (() => {
   const add = (tag: string, id: string, html: string, at: HTMLElement) => { const e = document.createElement(tag); e.id = id; e.innerHTML = html; at.appendChild(e); return e; };
   // 창은 어디서나 쓴다 (첫 화면의 설정). 처음 열 때 한 번 만든다
   function makeWin() {
-    if (win) return win; const st = document.createElement('style'); st.textContent = CSS + skin(); document.head.appendChild(st); if (document.fonts) for (const f of ['700 18px JnTitle', '15px JnBody']) document.fonts.load(f, '가');
+    if (win) return win; const st = document.createElement('style'); st.textContent = CSS + Evidence.CSS + skin(); document.head.appendChild(st); if (document.fonts) for (const f of ['700 18px JnTitle', '15px JnBody']) document.fonts.load(f, '가');
     const w = win = add('section', 'jn-win', '<div id="jn-in"><header><div id="jn-tabs" role="tablist" aria-label="메뉴"></div><h2>설정</h2><button type="button" id="jn-x" data-do="close" aria-label="닫기"><i class="px px-x"></i></button></header><div id="jn-body"></div><p id="jn-note" role="status"></p><footer id="jn-foot"></footer></div>', document.body); w.className = 'hidden'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
     // 누르는 순간 연 창이다. 그 손가락을 떼며 뒤따르는 click이 막 열린 창의 단추를 누르지 않게, 창은 새로 누른 것부터 듣는다
     w.addEventListener('pointerdown', (e) => { armed = true; if (e.target === w) shut = true; }); w.addEventListener('click', (e) => { if (!armed && e.detail > 0) e.stopImmediatePropagation(); }, true);
@@ -181,13 +182,13 @@ const Journey = (() => {
   }
   function drawQuests() {
     const s = save(), at = home(), list = data.quests.slice().sort((a, b) => ORDER[J.phase(s, a)] - ORDER[J.phase(s, b)]);
-    const sky = FieldView.forecast(); return '<div class="jn-roll"><div class="jn-list">' + (sky.length ? WeatherView.board(sky, e => !!CR.PROPS[e], px, FieldView.farForecast()) : '') + list.map(q => {
+    const sky = FieldView.forecast(), log = Evidence.card({ home: at, open: F.world.open, px }), first = Evidence.going(); /* 증거를 하나라도 적은 뒤 맞춰 볼 때까지는 맨 앞, 그 밖에는 의뢰 뒤다: 처음 온 사람에게는 첫 의뢰가 먼저 보인다 */ return '<div class="jn-roll"><div class="jn-list">' + (sky.length ? WeatherView.board(sky, e => !!CR.PROPS[e], px, FieldView.farForecast()) : '') + (first ? log : '') + list.map(q => {
       const p = J.phase(s, q), t = tale(q.id), goals = p === 'done' ? '' : q.goals.map((g, i) => { const n = J.gotOf(s, q, i), full = n >= g.n; return `<div class="jn-goal${full ? ' full' : ''}"><span>${esc(fill(t.goals[i]))}</span><b>${p === 'open' ? g.n : n + '/' + g.n}</b>` + (g.n <= 8 ? `<div aria-hidden="true">${Array.from({ length: g.n }, (_, j) => `<span${j < n ? '' : ' class="no"'}>${px('t_' + g.type, 3)}</span>`).join('')}</div>` : '') + '</div>'; }).join('');
       const way = p === 'on' || p === 'ready' && !at ? `<button type="button" class="jn-btn go" data-do="way" data-val="${q.id}">길 찾기</button>` : '', btn = p === 'done' ? '' : p === 'on' ? (s.track === q.id ? '' : `<button type="button" class="jn-btn" data-do="follow" data-val="${q.id}">화면에 띄우기</button>`)
         : p === 'ready' && !at ? '' : `<button type="button" class="jn-btn go" data-do="${p === 'open' ? 'accept' : 'claim'}" data-val="${q.id}"${at ? '' : ' disabled'}>${at ? (p === 'open' ? '받기' : '보상 받기') : '마을에서 받기'}</button>`;
       return `<article class="jn-quest ${p}${p === 'on' && s.track === q.id ? ' track' : ''}" data-id="${q.id}"><i class="px px-pin"></i><div class="jn-who"><span class="jn-face">${px(FACE[q.goals[0].type] || 'scroll', 3)}</span><div><h4>${esc(t.title)}</h4>${p === 'done' ? '' : `<p>${esc(fill(t.text))}</p>`}</div></div>`
         + (p === 'done' ? `<strong class="jn-stamp${stamped === q.id ? ' hit' : ''}">완료</strong>` : `${goals}<p class="jn-hint">${esc(fill(t.where))}</p><footer><div class="jn-pay"><small>보상</small>${mats(q.reward)}</div><div class="jn-do">${btn}${way}</div></footer>`) + '</article>';
-    }).join('') + `</div><div class="jn-again">${J.stepOf(s, data) ? '<button type="button" class="jn-btn" data-do="skip">첫 안내 건너뛰기</button>' : '<button type="button" class="jn-btn" data-do="replay">첫 안내 다시 보기</button>'}</div></div>`;
+    }).join('') + `${first ? '' : log}</div><div class="jn-again">${J.stepOf(s, data) ? '<button type="button" class="jn-btn" data-do="skip">첫 안내 건너뛰기</button>' : '<button type="button" class="jn-btn" data-do="replay">첫 안내 다시 보기</button>'}</div></div>`;
   }
   // 어느 탭에서나 아래에 있다. 폰에는 멈춤 화면이 따로 없어 메뉴가 그 일을 한다: 열면 멈추고, 닫으면 이어진다. 싸우는 중에 막는 것은 지도의 '바로 돌아가기'와 같은 규칙이다
   function leaveRow() { const no = FieldView.fighting(); return (home() ? '<button type="button" class="jn-btn" data-do="shop">공방 열기</button>' : '') + `<button type="button" class="jn-btn" data-do="home"${no ? ' disabled' : ''}>${no ? '싸우는 중에는 못 돌아간다' : '마을로 돌아가기'}</button><button type="button" class="jn-btn" data-do="quit">처음 화면으로</button>`; }
@@ -206,6 +207,8 @@ const Journey = (() => {
     else if (what === 'home') { if (FieldView.fighting()) return; FieldView.goHome(); state.from = 'play'; close(); return; } else if (what === 'quit') { get('quit-btn').click(); return; } else if (what === 'shop') { if (home()) { hide(); after = null; openShop('field', true); } return; }
     else if (what === 'sel') state.sel = +val; else if (what === 'look') state.mat = val; else if (what === 'wear') FieldView.wear(val);
     else if (what === 'way' && q) { const to = wayTo(q); J.follow(s, val); keep(); if (to && FieldView.map.go(to)) { state.from = 'play'; close(); FieldView.tell(`${to.name}까지 길을 표시했다`, 2.4); return; } state.note = to ? '여기에서는 갈 길이 없다' : '지금 들판에 남은 사냥감이 없다. 마을에 들렀다 나오면 다시 나타난다.'; }
+    else if (what === 'log-pick') Evidence.pick(val); else if (what === 'log-check') Evidence.check(home());
+    else if (what === 'log-way') { const to = Evidence.wayTo(val); if (to && FieldView.map.go(to)) { state.from = 'play'; close(); FieldView.tell(`${to.name}까지 길을 표시했다`, 2.4); return; } state.note = to ? '여기에서는 갈 길이 없다' : '지금은 갈 곳이 없다'; }
     else if (what === 'equip' && home()) { CR.equip(shopS, +val, state.sel); saveShop(); } else if (what === 'unequip' && home()) { if (CR.unequip(shopS, state.sel)) saveShop(); }
     else if (what === 'accept' && q && home() && J.accept(s, q)) { keep(); FieldView.accepted(q); state.note = `‘${tale(q.id).title}’ 의뢰를 받았다`; }
     else if (what === 'claim' && q && home()) { const pay = J.claim(s, q, data); if (pay) { CR.add(shopS.mats, pay); saveShop(); keep(); stamped = q.id; state.note = '보상을 받았다: ' + CR.listMats(pay); for (const [i, f] of [659, 880, 1319].entries()) K.bell(f, 0.08, i * 0.09); } } // 재료를 먼저 적는다: 두 저장 사이에 꺼져도 보상을 잃지 않는다
@@ -227,10 +230,10 @@ const Journey = (() => {
   function leave() { if (state.open) { hide(); after = null; } }
   // 공방이 열릴 때: 안내가 마법 만들기를 기다리고 있으면 무엇을 누를지 알려 준다
   function shopHint() { const step = J.stepOf(save(), data); if (step && step.type === 'make') { shop.tab = 'mix'; shop.note = tip(step.id).shop || ''; } }
-  const ids = () => shopSave().spells.map((q: { id: number }) => q.id), pack = () => J.pack(save(), ids());
+  const ids = () => shopSave().spells.map((q: { id: number }) => q.id), pack = () => [...J.pack(save(), ids()) as unknown[], Evidence.pack()]; // 연구일지는 여섯째 칸(EvidenceRules.SLOT)
   // 코드로 공방을 바꾼 바로 뒤에 부른다. 진행이 담기지 않은 옛 코드면 지금 진행을 그대로 둔다
-  function load(more: unknown) { const s = J.unpack(more, ids()); if (s) book.save = s; else J.unlink(save()); book.broken = false; keep(); return !!s; }
-  const stored = () => book.ok; // 마지막 저장이 기기에 남았는가
+  function load(more: unknown) { const s = J.unpack(more, ids()); if (s) book.save = s; else J.unlink(save()); book.broken = false; keep(); Evidence.load(more); return !!s; }
+  const stored = () => book.ok && Evidence.stored(); // 마지막 저장이 기기에 남았는가
   const guiding = () => !!J.stepOf(save(), data);
   const breaking = () => { const step = J.stepOf(save(), data); return !!step && step.type === 'break'; };
 
@@ -255,7 +258,7 @@ const Journey = (() => {
     const set = (sel: string, img: string, slice: number, w: number, how: string) => `${sel} { border: ${w}px solid transparent; border-image: ${img} ${slice * Z} fill / ${w}px ${how}; }\n`;
     const art = (k: string) => { const r = rows[k]; const c = document.createElement('canvas'), x = c.getContext('2d') as CanvasRenderingContext2D; c.width = r[0].length; c.height = r.length; r.forEach((l, j) => [...l].forEach((q, i) => { if (ink[q]) { x.fillStyle = ink[q]; x.fillRect(i, j, 1, 1); } })); return `.px-${k} { background-image: url(${c.toDataURL()}); }`; };
     return `@font-face { font-family: JnTitle; font-weight: 700; src: url(data:font/woff2;base64,${TITLE}) format('woff2'); } @font-face { font-family: JnBody; src: url(data:font/woff2;base64,${BODY}) format('woff2'); }\n` + Object.keys(rows).map(art).join('\n')
-      + set('\n#jn-in', leather, 8, 12, 'round') + set('#ws-in', leather, 8, 12, 'round').replace(' fill', '') + set('#jn-in:is(.quest, .set)', beam, 8, 12, 'round') + set('#jn-in:is(.book, .foes)', tome, 8, 12, 'round') + set('#zm-paper', tome, 8, 12, 'round').replace(' fill', '') + `#jn-body { background: ${lining} 0 0 / 72px; } :is(.quest, .set) #jn-body { background: ${planks} 0 0 / 96px; } :is(.book, .foes) #jn-body, #zm-paper, #ws-card, #ws-pane, #ws-note { background: ${sheet2} 0 0 / 96px; } #zm-paper { background-clip: padding-box; }\n` + set('.jn-belt', leather, 8, 12, 'round') + set('.jn-slip, .jn-quest, .st-row, #st-gfx #gfx-box', paper, 8, 12, 'round')
+      + set('\n#jn-in', leather, 8, 12, 'round') + set('#ws-in', leather, 8, 12, 'round').replace(' fill', '') + set('#jn-in:is(.quest, .set)', beam, 8, 12, 'round') + set('#jn-in:is(.book, .foes)', tome, 8, 12, 'round') + set('#zm-paper', tome, 8, 12, 'round').replace(' fill', '') + `#jn-body { background: ${lining} 0 0 / 72px; } :is(.quest, .set) #jn-body { background: ${planks} 0 0 / 96px; } :is(.book, .foes) #jn-body, #zm-paper, #ws-card, #ws-pane, #ws-note { background: ${sheet2} 0 0 / 96px; } #zm-paper { background-clip: padding-box; }\n` + set('.jn-belt', leather, 8, 12, 'round') + set('.jn-slip, .jn-quest, .jn-log, .st-row, #st-gfx #gfx-box', paper, 8, 12, 'round')
       + set('.jn-mat', hole(['#0a0f28', '#4a5aa6', '#0e1533', '#1b2656']), 3, 4.5, 'stretch') + set('.jn-mat[aria-pressed=true]', hole(['#fff0c4', '#c98f3e', '#e3ac4e', '#83541f']), 3, 4.5, 'stretch')
       + set(':is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn, #jn-x, #zm-x, #ws-x, #jn-tabs button, #ws-tabs button, .st-set button', key('#b97d47', '#43230f', '#7d4a27', '#6b3d1f'), 2, 3, 'stretch') + set(':is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn.go, :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn.on, #jn-tabs button[aria-selected=true], #ws-tabs button[aria-selected=true], .st-set button[aria-selected=true]', key('#fff3cd', '#9a6424', '#f4c86c', '#e0a546'), 2, 3, 'stretch') + set(':is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn:disabled', key('#c9a162', '#b48a4c', '#cfa865', '#c89f5c'), 2, 3, 'stretch');
   }
@@ -302,7 +305,7 @@ const Journey = (() => {
   .wt-board { grid-column: 1 / -1; order: -2; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: -6px 0 0; color: #3b2110; -webkit-text-stroke: .35px; } .wt-day { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 2px 8px; min-width: 0; padding: 8px 10px; background: #e6c98d; box-shadow: inset 0 0 0 2px #a87a3e; } .wt-day .px { grid-row: 1 / 3; align-self: center; } #jn-win .wt-day b { font-size: 18px; line-height: 20px; color: #3b1d0a; } #jn-win .wt-day small { display: block; font-size: 12px; line-height: 14px; color: #5b3516; } .wt-day p { grid-column: 2; font-size: 14px; line-height: 18px; } .wt-day em { margin-right: 4px; font-style: normal; white-space: nowrap; } .wt-day .up { color: #1f5a16; } .wt-day .low { color: #8c2010; } .wt-day span { display: block; color: #5b3516; }
   @media (orientation: portrait) and (max-width: 560px) { .wt-board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .wt-day:first-child { grid-column: 1 / 3; } }
   @media (max-height: 600px) { .wt-board { margin-top: -10px; } .wt-day { padding: 4px 8px; } .wt-day em + span { display: none; } } @media (orientation: landscape) and (max-width: 640px) { .wt-board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  /* 아주 낮은 화면: 첫 의뢰가 단추까지 보이는 것이 먼저다. 예보는 그 바로 아래 */ @media (max-height: 340px) { .wt-board { order: -1; margin: 0; } .wt-board + .jn-quest { order: -2; } }
+  /* 아주 낮은 화면: 첫 의뢰가 단추까지 보이는 것이 먼저다. 예보는 그 바로 아래 */ @media (max-height: 340px) { .wt-board { order: -1; margin: 0; } .wt-board + :is(.jn-quest, .jn-log) { order: -2; } }
   .jn-list { display: grid; gap: 18px 14px; padding: 18px 14px 4px; } .jn-quest { display: flex; flex-direction: column; min-width: 0; padding: 4px 6px 3px; } .jn-quest > .px-pin { position: absolute; left: calc(50% - 10px); top: -21px; width: 21px; height: 21px; } .jn-quest .jn-who { align-items: flex-start; } .jn-quest .jn-who p { padding-top: 3px; }
   .jn-goal { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; padding-top: 9px; } .jn-goal b { font-size: 18px; } .jn-goal > div { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 6px; } .jn-goal > div span { height: 24px; } .jn-goal .no { opacity: .26; filter: grayscale(1); } .jn-goal.full b { color: #2f6b22; }
   .jn-quest footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; } .jn-pay { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px 10px; } .jn-pay small { flex: 0 0 100%; font-size: 12px; line-height: 16px; color: #5b3516; } .jn-do { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } .jn-quest.track { filter: drop-shadow(0 0 2px #ffd34d) drop-shadow(0 0 5px #ffb32c); } .jn-gift { display: inline-flex; align-items: flex-end; } .jn-gift b { margin-left: 1px; font-size: 18px; line-height: 18px; } .jn-tag { padding-bottom: 6px; color: #5b3516; text-align: right; }
