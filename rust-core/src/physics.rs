@@ -15,6 +15,7 @@
 //! not reorder arithmetic here: a different last bit changes how a house falls.
 
 use crate::near::{Near, Shape};
+use crate::terrain::Land;
 
 pub const GRAV: f64 = 16.5;
 pub const DT: f64 = 1.0 / 60.0;
@@ -253,6 +254,8 @@ fn cross(ax: f64, ay: f64, az: f64, bx: f64, by: f64, bz: f64) -> (f64, f64, f64
 #[derive(Clone, Debug)]
 pub struct World {
     pub blocks: Vec<Block>,
+    /// Dug ground. While it is empty the ground is the plane y = 0 and every result is what it was before.
+    pub land: Land,
     /// Which pairs can touch. Rebuilt from `blocks` whenever it is out of date, so blocks may be edited freely between steps.
     pub(crate) near: Near,
     /// Scratch for `support`
@@ -264,7 +267,7 @@ pub struct World {
 
 impl World {
     pub fn new() -> Self {
-        let mut w = World { blocks: Vec::new(), near: Near::default(), held: Vec::new(), #[cfg(test)] all_pairs: false };
+        let mut w = World { blocks: Vec::new(), land: Land::default(), near: Near::default(), held: Vec::new(), #[cfg(test)] all_pairs: false };
         w.layout(1);
         w
     }
@@ -592,13 +595,22 @@ impl World {
         }
     }
 
-    /// Ground plane y = 0, resolved at the averaged lowest corners so a flat
+    /// How high the ground is under the lowest point of block `i`.
+    fn floor(&self, i: usize) -> f64 {
+        let (b, (_, cx, _, cz)) = (&self.blocks[i], self.near.shapes[i].low);
+        self.land.height(b.x + cx, b.z + cz)
+    }
+
+    /// Ground plane y = 0 (or the dug ground there), resolved at the averaged lowest corners so a flat
     /// block gets no spurious torque and a tilted block rocks onto a face.
     /// Returns whether the block was moved.
     fn ground(&mut self, i: usize, h: f64) -> bool {
         let s = &self.near.shapes[i];
         let (min_y, cx, cy, cz) = s.low;
-        let pen = -(self.blocks[i].y + min_y);
+        let mut pen = -(self.blocks[i].y + min_y);
+        if !self.land.is_empty() {
+            pen += self.floor(i);
+        }
         if pen <= 0.0 {
             return false;
         }
@@ -821,6 +833,11 @@ impl World {
         let mut held = std::mem::take(&mut self.held);
         held.clear();
         held.extend(self.blocks.iter().zip(&self.near.shapes).map(|(b, s)| b.y - s.half.1 <= 0.002));
+        if !self.land.is_empty() {
+            for i in 0..held.len() {
+                held[i] = self.blocks[i].y - self.near.shapes[i].half.1 <= self.floor(i) + 0.002;
+            }
+        }
         let mut at = self.near.start();
         while let Some((i, j)) = self.near.next(&mut at) {
             if !held[i] && self.stands_on(i, j) {

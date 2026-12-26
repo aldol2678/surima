@@ -9,11 +9,14 @@ vec4 wetGround(vec3 c, vec2 p, float eye, float wet) {
   float bare = soft * smoothstep(0.30, 0.52, a.r + b.g * 0.18), pool = soft * smoothstep(0.54, 0.62, a.b + (b.b - 0.5) * 0.16);
   c = mix(c, mud, bare * 0.86);
   c = mix(c, vec3(0.030, 0.034, 0.040), pool * 0.8);
-  return vec4(c, damp * 0.10 + bare * 0.16 + pool * 0.62);
+  // 언 땅: 푸르고 흰 판. 갈라진 금이 비친다. 진흙과 헷갈리지 않게 밝다
+  float ice = uLand.w * smoothstep(0.21, 0.35, wet), crack = smoothstep(0.035, 0.0, abs(a.g - 0.5)) + 0.6 * smoothstep(0.03, 0.0, abs(b.b - 0.5));
+  c = mix(c, mix(vec3(0.20, 0.40, 0.52), vec3(0.42, 0.62, 0.72), b.r) + crack * 0.22, ice * 0.92);
+  return vec4(c, mix(damp * 0.10 + bare * 0.16 + pool * 0.62, 0.5, ice));
 }
 // 빗방울이 그리는 동그라미. 가까운 땅에만 그린다
 float ripples(vec2 p, float eye) {
-  float k = uRain.w * step(distance(p, uRain.xy), uRain.z) * smoothstep(20.0, 8.0, eye);
+  float k = max(uRain.w * step(distance(p, uRain.xy), uRain.z), uSky.x) * (1.0 - uLand.w) * smoothstep(20.0, 8.0, eye);
   if (k <= 0.0) return 0.0;
   float sum = 0.0;
   for (int i = 0; i < 2; i++) {

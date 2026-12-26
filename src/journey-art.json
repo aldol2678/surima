@@ -400,6 +400,76 @@
       "kbbkkbakkaak",
       ".kk.kbak.kk.",
       "....kkkk...."
+    ],
+    "w_clear": [
+      "......k.....",
+      "..k..kCk..k.",
+      ".kCk.kCk.kCk",
+      "..k.kkkkk.k.",
+      "...kDDCCCk..",
+      "kkkDDCCCCkkk",
+      "CCkDCCCCxkCC",
+      "kkkCCCCxxkkk",
+      "...kCCxxxk..",
+      "..k.kkkkk.k.",
+      ".kCk.kCk.kCk",
+      "..k..kkk..k."
+    ],
+    "w_rain": [
+      "....kkkk....",
+      "..kkddddkk..",
+      ".kddccccckk.",
+      "kdcccccccbbk",
+      "kccccccbbbbk",
+      ".kkkkkkkkkk.",
+      "..kB...kB...",
+      ".kB...kB..kB",
+      ".k.kB.k.kBk.",
+      "..kB...kB...",
+      ".kB...kB....",
+      "..k....k...."
+    ],
+    "w_drought": [
+      "....k.......",
+      "...kSk...k..",
+      "...kSSk.kSk.",
+      "..kSwSkkSSk.",
+      ".kSwwSSkSwSk",
+      ".kSwxwSSwwSk",
+      "kSwxxxwwxwSk",
+      "kSwxCxxxxwSk",
+      "kSxCCCCCxwSk",
+      ".kSxCDDCxSk.",
+      "..kkxDDxkk..",
+      "....kkkk...."
+    ],
+    "w_gale": [
+      "............",
+      "......kkk...",
+      ".....kHHHk..",
+      "kkkkk.kkHk..",
+      "HHHHHkkkHk..",
+      "kkkkHHHHk...",
+      "....kkkk.kk.",
+      "kkkkkkkkkHHk",
+      "HHHHHHHHkkHk",
+      "kkkkkkkHHHk.",
+      "...kHHkkkk..",
+      "....kk......"
+    ],
+    "w_cold": [
+      ".....kk.....",
+      "..k.kuuk.k..",
+      ".kuk.kuk.kuk",
+      "..kukuukuk..",
+      "...kuBBuk...",
+      "kkkuBuuBukkk",
+      "kuuBuuuuBuuk",
+      "kkkuBuuBukkk",
+      "...kuBBuk...",
+      "..kukuukuk..",
+      ".kuk.kuk.kuk",
+      "..k.kkkk.k.."
     ]
   }
 }

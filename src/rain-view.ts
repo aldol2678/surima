@@ -2,6 +2,7 @@
  * 언제 무엇이 일어나는지는 rain-rules.ts가 정하고, 들판의 재질은 field-land.ts가 나눠 쓴다 (land.U). 셰이더는 src/shaders/에 있다.
  */
 import RainRules, { type Look, type Pillar, type Rain, type RainEvent, type Spell } from './rain-rules.ts';
+import { type Weather } from './weather-rules.ts';
 import fallV from './shaders/rain-fall.vert.glsl';
 import fallF from './shaders/rain-fall.frag.glsl';
 import stormV from './shaders/storm.vert.glsl';
@@ -63,9 +64,9 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
     };
   })();
 
-  function wetMap(rain: Rain, me: P3) {
-    const x0 = Math.floor(me.x / CELL) - SIZE / 2, z0 = Math.floor(me.z / CELL) - SIZE / 2; px.fill(0); dry = rain.wet.size === 0;
-    if (!dry) for (let j = 1; j < SIZE - 1; j++) for (let i = 1; i < SIZE - 1; i++) { const v = rain.wet.get(RainRules.cellKey(x0 + i, z0 + j)); if (v) px[j * SIZE + i] = Math.min(255, Math.round(v / T.wet.full * 255)); }
+  function wetMap(rain: Rain, me: P3, air?: Weather) {
+    const x0 = Math.floor(me.x / CELL) - SIZE / 2, z0 = Math.floor(me.z / CELL) - SIZE / 2; px.fill(0); const ice = !!air && air.frost() > 0; dry = rain.wet.size === 0 && !ice;
+    if (!dry) for (let j = 1; j < SIZE - 1; j++) for (let i = 1; i < SIZE - 1; i++) { const v = rain.wet.get(RainRules.cellKey(x0 + i, z0 + j)) || 0, p = ice ? air!.pool((x0 + i + 0.5) * CELL, (z0 + j + 0.5) * CELL) : 0; if (v || p) px[j * SIZE + i] = Math.min(255, Math.round(Math.max(v / T.wet.full, p) * 255)); }
     U.uWetAt.value.set(x0 * CELL, z0 * CELL); tex.needsUpdate = true;
   }
   /* ---------------- 바닥의 표시 ---------------- */
@@ -87,12 +88,12 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
     else { const g = gust!; quad(k.x, k.z, T.gust.foe, 3.4, rot(k.ux, k.uz), 6, 0, 0.05, col, 0.75); if (g.pillar) { const p = g.pillar; lane(p.x, p.z, p.h, p.w, rot(g.dir.x, g.dir.z), clamp(p.a / p.limit, 0, 1), 0.055, WIND, 0.85); quad(p.x, p.z, p.w + 0.55, p.w + 0.55, 0, 5, 0, 0.055, WIND, 1); } }
   }
   /* ---------------- 한 프레임 ---------------- */
-  function frame(dt: number, rain: Rain, me: P3, eye: P3, aim: Aim | null) {
+  function frame(dt: number, rain: Rain, me: P3, eye: P3, aim: Aim | null, air?: Weather) {
     const r = rain.rains[rain.rains.length - 1], L = T.rain.lead, end = L + T.rain.last;
     on = r ? smooth(L * 0.45, L + 0.5, r.t) * (1 - smooth(end - 0.7, end, r.t)) : 0; const cloud = r ? smooth(0, L + 0.4, r.t) * (1 - smooth(end - 1.5, end, r.t)) : 0; if (r) U.uRain.value.set(r.x, r.z, T.rain.r, cloud);
     else U.uRain.value.w = 0; near = r ? Math.hypot(me.x - r.x, me.z - r.z) : 99; const gloom = Math.max(U.mood || 0, cloud * smooth(T.rain.r * 2.6, T.rain.r * 0.9, r ? Math.hypot(eye.x - r.x, eye.z - r.z) : 99)); /* U.mood: 그 구역의 하늘이 본디 흐린 정도 (field-view가 넣는다) */ U.uGloom.value += (gloom - U.uGloom.value) * Math.min(1, dt * 5);
     drops.visible = on > 0.01; storm.visible = cloud > 0.01; seen.drops = drops.visible ? drops.geometry.instanceCount : 0;
-    if ((mapT -= dt) <= 0) { mapT = T.wet.every; if (rain.wet.size || !dry) wetMap(rain, me); }
+    if ((mapT -= dt) <= 0) { mapT = T.wet.every; if (rain.wet.size || !dry || air && air.frost() > 0) wetMap(rain, me, air); }
     marks(rain, me, eye, aim);
   }
   function off() { on = 0; U.uRain.value.w = 0; U.uGloom.value = 0; drops.visible = storm.visible = false; arrows.off(); px.fill(0); tex.needsUpdate = true; dry = true; }

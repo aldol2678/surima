@@ -103,7 +103,7 @@ test('표의 약속: id가 겹치지 않고, 가리키는 id가 모두 있고, �
   assert.ok(DATA.presets.length >= W.SLOTS, '처음 네 칸을 채울 본보기가 있어야 한다');
 });
 test('다른 표로도 규칙이 선다: 속성을 하나 더해도 옛 조합의 수치는 그대로다', () => {
-  const more = structuredClone(DATA); more.props = more.props.filter((x: any) => !x.over); more.props.push({ ...DATA.props[0], id: 'spark', name: '불티', els: ['wind', 'earth'], css: '#ffe45c' }); /* 겹침 둘(바람과 흙)을 빼고 그 자리에 새 섞음을 넣는다 */
+  const more = structuredClone(DATA); more.props = more.props.filter((x: any) => !['wind-earth', 'earth-wind'].includes(x.id)); more.props.push({ ...DATA.props[0], id: 'spark', name: '불티', els: ['wind', 'earth'], css: '#ffe45c' }); /* 겹침 둘(바람과 흙)을 빼고 그 자리에 새 섞음을 넣는다 */
   const V = W.withParts(more); assert.equal(V.all().length, (DATA.props.length - 1) * 5 * (DATA.materials.length + 1) ** 2); assert.equal(V.pickElement('wind', 'earth').prop, 'spark');
   for (const r of W.all().slice(0, 60)) { const a = W.compile(r), b = V.compile(r); assert.deepEqual({ ...a, recipe: 0 }, { ...b, recipe: 0 }); }
 });

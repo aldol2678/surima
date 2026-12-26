@@ -357,7 +357,7 @@
   const pal = {}; for (const k in PAL) pal[k] = PAL[k].map(rgbOf);
   /* 새 속성(F4)은 그림과 소리를 옛 일곱 가운데 하나(look)에서 빌리고, 색은 제 빛깔에서 만든다: 흰 쪽으로 → 제 빛깔 → 어두운 쪽으로 → 빌린 속성의 바깥 색 */
   const lookOf = (k) => (WorkshopRules.PROPS[k] || {}).look || (PAL[k] ? k : 'fire');
-  const palOf = (k) => { if (pal[k]) return pal[k]; const P = WorkshopRules.PROPS[k]; if (!P) return pal.fire; const c = rgbOf(P.css), to = (v, t) => c.map((x) => x + (v - x) * t); return (pal[k] = [to(1, 0.62), c, to(0, 0.4), pal[P.look][3]]); };
+  const palOf = (k) => { if (pal[k]) return pal[k]; const P = WorkshopRules.PROPS[k]; if (!P) return pal.fire; const c = rgbOf(P.css), to = (v, t) => c.map((x) => x + (v - x) * t); return (pal[k] = [to(1, 0.62), c, to(0, 0.4), P.els.includes('ice') ? to(1, 0.45) : pal[P.look][3]]); }; /* 얼음은 흙의 그림을 빌리지만 흙덩이가 튀지 않는다 */
   const STONE = [rgbOf('#7b6d66'), rgbOf('#5b5562'), rgbOf('#93816f')];
   let sh, dec, glo;
   function inst(geo, cap, attrs, mat) {
@@ -451,7 +451,7 @@
   const some = (n) => Math.max(1, Math.round(n * (gfx.particles < 0.5 ? 0.45 : gfx.particles < 0.99 ? 0.7 : 1) * (IS_TOUCH ? 0.75 : 1)));
   const floorAt = (x, z) => here.floorAt(x, z);
   // 바닥 무늬 { kind, x, z, r, c, life, at(t) → { a, p, r } }
-  function mark(kind, x, z, r, c, life, at) { const m = { kind, x, z, r, c, life, t: 0, at, rot: RND() * 6.28, y: floorAt(x, z) + 0.05 }; dec.list.push(m); if (dec.list.length > 34) dec.list.shift(); return m; }
+  function mark(kind, x, z, r, c, life, at) { const m = { kind, x, z, r, c, life, t: 0, at, rot: RND() * 6.28, y: here.floorAt(x, z, kind) + 0.05 }; dec.list.push(m); if (dec.list.length > 34) dec.list.shift(); return m; }
   function put(kind, x, y, z, r, c, a, p, rot) { if (dec.n >= dec.cap) return; const i = dec.n++, A = dec.a.iA, B = dec.a.iC, K = dec.a.iK; A[i * 4] = x; A[i * 4 + 1] = y; A[i * 4 + 2] = z; A[i * 4 + 3] = r; B[i * 4] = c[0]; B[i * 4 + 1] = c[1]; B[i * 4 + 2] = c[2]; B[i * 4 + 3] = a; K[i * 3] = kind; K[i * 3 + 1] = rot || 0; K[i * 3 + 2] = p || 0; }
   function glow(x, y, z, r, c, a) { if (!glo || glo.n >= glo.cap || a <= 0.004) return; const i = glo.n++ * 4, A = glo.a.iA, B = glo.a.iC; A[i] = x; A[i + 1] = y; A[i + 2] = z; A[i + 3] = r; B[i] = c[0]; B[i + 1] = c[1]; B[i + 2] = c[2]; B[i + 3] = a; }
   function puff(x, y, z, r, c, a, life, grow) { glo.list.push({ x, y, z, r, c, a, life, t: 0, grow: grow || 0 }); }

@@ -3,10 +3,12 @@
  * 약속 하나: 어떤 기둥이든 넘어가기 0.6초 전부터 바닥에 보인 쪽으로만 넘어간다. 까닭(기울기·떠밀기·금·들이받기·옆 기둥)이 달라도 `ready` 하나를 지난다.
  * 길이는 m, 시간은 초, 각도는 라디안(표만 도). 설명과 값의 출처는 docs/RAIN_FALL.md
  */
+import WeatherRules, { type Weather } from './weather-rules.ts';
 
 /* ---------------- 주고받는 것 ---------------- */
 /** 물리 코어에서 쓰는 함수 (wasm-core.js) */
 export type Core = {
+  digHeight(x: number, z: number): number;
   newPillar(pieces: number[], round: boolean, lx: number, lz: number, ease: number, up: number): number;
   softPillar(id: number, soft: number): void; pushPillar(id: number, dx: number, dz: number, to: number, least: number): void;
   fallPillar(id: number, dx: number, dz: number, spin: number): boolean; slowPillar(id: number, k: number): void; pillarMeets(id: number, dx: number, dz: number): number; splitPillar(id: number, k: number): number;
@@ -47,17 +49,18 @@ const T = {
   topple: { ease: 0.2, nudge: 0.8, kick: 2.6, least: 5, crack: 2.4, start: 0.12, ram: 1.1, shock: 45, daze: 0.7, wide: 1.1, hero: 12, near: 0.62 },
   // 무너지는 것이 적에게 주는 피해. crush: 떨어지는 조각과 잔해, chain: 도미노로 한 번 이어질 때마다 더하는 비율(most번까지), hold: 땅에 닿은 뒤 그 줄의 잔해로 치는 시간
   wreck: { crush: 2, chain: 0.5, most: 2, hold: 1.2 },
-  // 하늘이 바꾸는 속성의 위력. 섞은 속성은 재료의 평균이다. 여기 없는 속성은 그대로다
-  sky: { rain: { fire: 0.7 } as Record<string, number> },
+  // 비 오는 곳에서 바뀌는 속성의 위력. 값은 날씨의 표에 있다 (weather-rules.ts). 섞은 속성은 재료의 평균이다. 여기 없는 속성은 그대로다
+  sky: { rain: WeatherRules.T.sky.rain.power },
   gust: { step: 5.5, foe: 8, angle: 24, bend: 65, stones: 3, far: 6.5, speed: 9 }, // 한 걸음, 닿는 거리, 폭, 내달리는 적이 휘는 각, 날리는 돌
-  gap: { w: 0.95, last: 4, open: 0.25, damage: 20, stuck: 2.4, longest: 14, far: 26 },
+  gap: { w: 0.95, height: 0.4, last: 4, open: 0.25, damage: 20, stuck: 2.4, longest: 14, far: 26 },
 };
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const angle = (ax: number, az: number, bx: number, bz: number) => Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz));
 const key = (i: number, j: number) => (i + 2048) * 4096 + j + 2048;
 
-function createRain(core: Core, io: Io, o?: { random?: () => number }) {
-  const random = o && o.random || Math.random;
+/** air: 오늘의 날씨. 없으면 늘 맑다 */
+function createRain(core: Core, io: Io, o?: { random?: () => number; air?: Weather }) {
+  const random = o && o.random || Math.random, air = o && o.air || null;
   const wet = new Map<number, number>(), rains: { x: number; z: number; t: number }[] = [], gaps: { ax: number; az: number; bx: number; bz: number; t: number; hit: Set<number> }[] = [], events: RainEvent[] = [];
   const pillars: Pillar[] = [], leans = new Map<number, [number, number]>(), rest: Record<Spell, number> = { rain: 0, stone: 0, push: 0 };
   const log: { tag: number; why: Why; shown: number; off: number; t: number }[] = []; // 넘어간 기둥마다: 보여 준 시간과 어긋난 각(도). 시험과 봇이 읽는다
@@ -67,25 +70,32 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
 
   /* ---------------- 젖는 땅 ---------------- */
   const falling = (r: { t: number }) => r.t >= T.rain.lead && r.t < T.rain.lead + T.rain.last;
-  const raining = (x: number, z: number) => rains.some(r => falling(r) && Math.hypot(x - r.x, z - r.z) < T.rain.r);
+  /** 마법으로 내린 비의 안인가 */
+  const shower = (x: number, z: number) => rains.some(r => falling(r) && Math.hypot(x - r.x, z - r.z) < T.rain.r);
+  const icy = () => !!air && air.frost() > 0.5; // 한파에는 비 구름이 눈을 뿌리고, 젖은 땅은 언다
+  const raining = (x: number, z: number) => shower(x, z) && !icy() || !!air && air.pours();
   /** (x, z)에서 이 속성의 위력에 곱하는 값. els: 섞인 원소들 */
-  function power(els: string[], x: number, z: number) { if (!els.length || !raining(x, z)) return 1; return els.reduce((n, e) => n + (T.sky.rain[e] ?? 1), 0) / els.length; }
+  function power(els: string[], x: number, z: number) { if (!els.length) return 1; if (!shower(x, z) || icy()) return air ? air.power(els) : 1; return els.reduce((n, e) => n + (T.sky.rain[e] ?? 1), 0) / els.length; }
   function soak() {
-    const C = T.cell, W = T.wet, up = new Set<number>();
+    const C = T.cell, W = T.wet, up = new Set<number>(), down = air ? Math.round(W.down * air.dries()) : W.down;
     for (const r of rains) if (falling(r)) { const n = Math.ceil(T.rain.r / C) + 1, ci = Math.floor(r.x / C), cj = Math.floor(r.z / C); for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) if (Math.hypot((i + 0.5) * C - r.x, (j + 0.5) * C - r.z) < T.rain.r) up.add(key(i, j)); }
     for (const k of up) wet.set(k, Math.min(W.full, (wet.get(k) || 0) + W.up));
-    for (const [k, v] of wet) if (!up.has(k)) { if (v <= W.down) wet.delete(k); else wet.set(k, v - W.down); }
+    for (const [k, v] of wet) if (!up.has(k)) { if (v <= down) wet.delete(k); else wet.set(k, v - down); }
   }
   /** 젖은 만큼 0~1. 칸 가운데 사이를 잇는다 */
-  function wetAt(x: number, z: number) {
-    if (!wet.size) return 0; const u = x / T.cell - 0.5, v = z / T.cell - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, g = (p: number, q: number) => wet.get(key(p, q)) || 0;
+  function wetAt(x: number, z: number) { const day = air ? Math.max(air.damp(), air.pool(x, z)) : 0; return wet.size ? Math.max(day, pooled(x, z)) : day; }
+  function pooled(x: number, z: number) {
+    const u = x / T.cell - 0.5, v = z / T.cell - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, g = (p: number, q: number) => wet.get(key(p, q)) || 0;
     return ((g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b) / T.wet.full;
   }
-  const softAt = (x: number, z: number) => smooth(T.soft.from, T.soft.to, wetAt(x, z));
+  /** 무른 정도 0~1. 언 땅은 무르지 않다 */
+  const softAt = (x: number, z: number) => { const s = smooth(T.soft.from, T.soft.to, wetAt(x, z)); return air ? s * (1 - air.frost()) : s; };
+  /** 젖은 땅이 언 정도 0~1 */
+  const iceAt = (x: number, z: number) => { const k = air ? air.frost() : 0; return k > 0 ? k * smooth(WeatherRules.T.cold.ice * 0.6, WeatherRules.T.cold.ice, wetAt(x, z)) : 0; };
   /** 땅 상태의 해시. 비가 그치고 다 마르면 비가 오기 전과 같다 */
   function groundHash() {
     let h = 0x811c9dc5, g = 0x9e3779b9; const eat = (n: number) => { h = Math.imul(h ^ n, 0x01000193); h ^= h >>> 15; g = Math.imul(g + n | 0, 0x85ebca6b); g ^= g >>> 13; };
-    for (const [k, v] of [...wet].sort((a, b) => a[0] - b[0])) { eat(k); eat(v); } eat(wet.size); eat(rains.length); eat(gaps.length); return (h >>> 0).toString(16).padStart(8, '0') + (g >>> 0).toString(16).padStart(8, '0');
+    for (const [k, v] of [...wet].sort((a, b) => a[0] - b[0])) { eat(k); eat(v); } eat(wet.size); eat(rains.length); eat(gaps.length); if (air && air.mark()) eat(air.mark()); return (h >>> 0).toString(16).padStart(8, '0') + (g >>> 0).toString(16).padStart(8, '0');
   }
 
   /* ---------------- 기둥 ---------------- */
@@ -117,10 +127,11 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
   }
   /** 이쪽으로 넘어가기로 정해졌다. 이미 보인 쪽이면 바로, 아니면 보여 준 다음에 넘어간다 */
   function doom(p: Pillar, x: number, z: number, om: number, why: Why) { if (p.state !== 'stand' || p.due && p.due.why === 'ram') return; if (fall(p, x, z, om, why)) return; p.due = { x, z, om, why }; core.pushPillar(p.id, x, z, 0.9, 0); }
-  function away(p: Pillar): Dir { if (p.a > T.topple.crack * RAD) return { x: p.tx / p.a, z: p.tz / p.a }; const x = p.x - hero.x, z = p.z - hero.z, l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; }
+  const bend = (d: Dir) => air ? air.bend(d) : d; // 강풍이면 바람 아래로 휜다
+  function away(p: Pillar): Dir { if (p.a > T.topple.crack * RAD) return { x: p.tx / p.a, z: p.tz / p.a }; const x = p.x - hero.x, z = p.z - hero.z, l = Math.hypot(x, z) || 1, d = { x: x / l, z: z / l }; return air ? air.drift(d) : d; } // 저절로 무너지는 것은 바람에 맡겨진다
   // 부서진 조각을 찾는다. 그 조각부터 위가 한 기둥이 되어 넘어가고, 아래에 남은 토막은 그대로 선다
   function cracks(p: Pillar) {
-    if (p.state !== 'stand' || p.due && p.due.why === 'crack') return; const spare = (1 - T.soft.hold) * p.soft, k = p.parts.findIndex((idx, i) => core.toughLeft(idx) <= p.tough[i] * spare + 1e-9); if (k < 0) return;
+    if (p.state !== 'stand' || p.due && p.due.why === 'crack') return; const spare = 1 - (1 - (1 - T.soft.hold) * p.soft) * (air ? air.holds(false) : 1), k = p.parts.findIndex((idx, i) => core.toughLeft(idx) <= p.tough[i] * spare + 1e-9); if (k < 0) return;
     const d = away(p), one = p.h / p.parts.length; let top = p;
     if (k > 0) {
       const id = core.splitPillar(p.id, k); if (!id) return;
@@ -177,13 +188,13 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
     for (const p of pillars) p.hint = null;
     for (const f of io.foes()) {
       if (f.dead || !(f.run > 0)) continue; const x = Math.sin(f.face), z = Math.cos(f.face); let best: Pillar | null = null, bd = f.run;
-      for (const p of pillars) { if (p.state !== 'stand' || p.foot > 1) continue; const a = (p.x - f.x) * x + (p.z - f.z) * z, b = Math.abs((p.x - f.x) * z - (p.z - f.z) * x); if (a > 0 && a < bd && b < p.w + f.r) { bd = a; best = p; } } if (best) best.hint = { x, z };
+      for (const p of pillars) { if (p.state !== 'stand' || p.foot > 1) continue; const a = (p.x - f.x) * x + (p.z - f.z) * z, b = Math.abs((p.x - f.x) * z - (p.z - f.z) * x); if (a > 0 && a < bd && b < p.w + f.r) { bd = a; best = p; } } if (best) best.hint = bend({ x, z });
     }
   }
   /** 적이 (x, z)에서 (dx, dz)로 들이받았다. 닿은 기둥이 있으면 그쪽으로 넘어간다 */
   function ram(x: number, z: number, dx: number, dz: number, r: number) {
     let best: Pillar | null = null, bd = r; for (const p of pillars) { if (p.state !== 'stand' || p.foot > 1) continue; const d = Math.hypot(p.x - x, p.z - z) - p.w; if (d < bd && (p.x - x) * dx + (p.z - z) * dz > -0.4) { bd = d; best = p; } }
-    if (!best) return false; doom(best, dx, dz, T.topple.ram, 'ram'); say('rammed', best.x, best.z, { p: best }); return true;
+    if (!best) return false; const l = Math.hypot(dx, dz) || 1, d = bend({ x: dx / l, z: dz / l }); doom(best, d.x, d.z, T.topple.ram, 'ram'); say('rammed', best.x, best.z, { p: best }); return true;
   }
 
   /* ---------------- 마법 셋 ---------------- */
@@ -194,6 +205,7 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
     const reach = T.spells.push.reach, out: Gust = { pillar: null, dir: { x: k.ux, z: k.uz }, foes: [], stones: [] }, off = (x: number, z: number) => angle(k.ux, k.uz, x - k.x, z - k.z), G = T.gust;
     let best = 1e9; for (const p of pillars) { if (p.state !== 'stand') continue; const d = Math.hypot(p.x - k.x, p.z - k.z), e = off(p.x, p.z) - Math.atan2(p.w, Math.max(0.5, d)); if (d < reach && e < 0.05 && Math.hypot(k.px - k.x, k.pz - k.z) > d - p.w - 1 && d + e * 20 < best) { best = d + e * 20; out.pillar = p; } }
     if (!out.pillar) { let cost = 0.5; for (const p of pillars) { if (p.state !== 'stand' || Math.hypot(p.x - k.x, p.z - k.z) > reach) continue; const x = k.px - p.x, z = k.pz - p.z, d = Math.hypot(x, z), c = Math.abs(d - p.h * 0.62) / p.h - 0.25 * p.a / p.limit; if (d > p.w + 0.3 && d < p.h + p.w && c < cost) { cost = c; out.pillar = p; out.dir = { x: x / d, z: z / d }; } } }
+    if (out.pillar) out.dir = bend(out.dir);
     for (const f of io.foes()) if (!f.dead) { const d = Math.hypot(f.x - k.x, f.z - k.z); if (d < G.foe + f.r && (d < 1.5 || off(f.x, f.z) < G.angle * RAD + Math.atan2(f.r, d))) out.foes.push(f); }
     out.stones = io.loose(k.x, k.z, G.far).filter(s => off(s.x, s.z) < G.angle * RAD * 1.3).sort((a, b) => Math.hypot(a.x - k.x, a.z - k.z) - Math.hypot(b.x - k.x, b.z - k.z)).slice(0, G.stones); return out;
   }
@@ -235,7 +247,17 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
     for (let i = gaps.length - 1; i >= 0; i--) {
       const g = gaps[i]; g.t += dt; if (g.t > G.last) { gaps.splice(i, 1); continue; } if (g.t < G.open) continue;
       const dx = g.bx - g.ax, dz = g.bz - g.az, l2 = dx * dx + dz * dz;
-      for (const f of io.foes()) { if (f.dead || g.hit.has(f.id) || f.y > 0.4) continue; const u = clamp(((f.x - g.ax) * dx + (f.z - g.az) * dz) / l2, 0, 1), d = Math.hypot(f.x - g.ax - dx * u, f.z - g.az - dz * u); if (d > G.w * 0.5 + f.r * 0.5) continue; g.hit.add(f.id); io.hurt(f, G.damage, 'spell', 0, 0, 0); io.trap(f, Math.min(G.stuck, G.last - g.t + 0.4)); say('trap', f.x, f.z, { foe: f }); }
+      for (const f of io.foes()) {
+        if (f.dead || g.hit.has(f.id)) continue;
+        const u = clamp(((f.x - g.ax) * dx + (f.z - g.az) * dz) / l2, 0, 1), d = Math.hypot(f.x - g.ax - dx * u, f.z - g.az - dz * u);
+        if (d > G.w * 0.5 + f.r * 0.5) continue;
+        // 틈 안에 든 적의 발밑만 읽는다. 공중에 있으면 다음 틱에 착지 여부를 다시 본다.
+        if (f.y > core.digHeight(f.x, f.z) + G.height) continue;
+        g.hit.add(f.id);
+        io.hurt(f, G.damage, 'spell', 0, 0, 0);
+        io.trap(f, Math.min(G.stuck, G.last - g.t + 0.4));
+        say('trap', f.x, f.z, { foe: f });
+      }
     }
   }
 
@@ -247,7 +269,7 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
     tick += dt; let wetNow = false; while (tick >= T.wet.every) { tick -= T.wet.every; wetNow = true; if (rains.length || wet.size) soak(); }
     for (const p of [...pillars]) {
       p.age += dt; if (wetNow || p.age <= dt) { p.soft = softAt(p.x, p.z); core.softPillar(p.id, p.soft); } if (p.state !== 'stand') continue; cracks(p); if (!pillars.includes(p)) continue;
-      if (p.soft > 0.3 && p.a < 0.5 * RAD && !p.pushing && !p.due) { const a = (p.tag * 2.399963) % (Math.PI * 2); core.pushPillar(p.id, Math.sin(a), Math.cos(a), 0, T.topple.nudge * RAD); } // 곧게 선 기둥도 무른 땅에서는 어느 한쪽으로 기운다
+      if (p.soft > 0.3 && p.a < 0.5 * RAD && !p.pushing && !p.due) { const a = (p.tag * 2.399963) % (Math.PI * 2), d = air ? air.drift({ x: Math.sin(a), z: Math.cos(a) }) : { x: Math.sin(a), z: Math.cos(a) }; core.pushPillar(p.id, d.x, d.z, 0, T.topple.nudge * RAD); } // 곧게 선 기둥도 무른 땅에서는 어느 한쪽으로 기운다
       if (p.raised && !p.due && p.age > T.stone.life) { const d = away(p); doom(p, d.x, d.z, T.topple.start, 'old'); }
     }
     while (laid.length && now - laid[0].t > T.wreck.hold) laid.shift(); rams(); previews(dt);
@@ -260,7 +282,7 @@ function createRain(core: Core, io: Io, o?: { random?: () => number }) {
   /** p가 d쪽으로 넘어지면 (x, z)를 덮치는가 */
   const covers = (p: Pillar, d: Dir, x: number, z: number, r: number) => under({ x: p.x, z: p.z, hx: d.x, hz: d.z, h: p.h, w: p.w }, x, z, r);
 
-  return { step, pour, put, forget, letGo, clear, wetAt, softAt, raining, power, crushed, covers, groundHash, ram, openGap, aimPush, spot, room, why, cast, cancel, reachOf, of, events, pillars, rains, gaps, wet, rest, log, leans, get casting() { return casting; } };
+  return { step, pour, put, forget, letGo, clear, wetAt, softAt, iceAt, raining, shower, power, crushed, covers, groundHash, ram, openGap, aimPush, spot, room, why, cast, cancel, reachOf, of, events, pillars, rains, gaps, wet, rest, log, leans, get casting() { return casting; } };
 }
 
 const RainRules = { T, createRain, cellKey: key };
