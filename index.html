@@ -757,6 +757,7 @@
         varying vec3 worldPoint;
         uniform sampler2D page;
         uniform float intensity;
+        uniform float highCue;
         uniform vec4 hero;
         uniform vec4 keeps[6];
         uniform float radii[6];
@@ -774,7 +775,10 @@
             vec2 dir = keeps[i].zw-keeps[i].xy, p = worldPoint.xz-keeps[i].xy;
             float along = clamp(dot(p,dir)/max(.0001,dot(dir,dir)),0.,1.);
             float d = length(p-dir*along);
-            a *= smoothstep(radii[i]+.08, radii[i]+.48, d);
+            // Keep the warning rim clear. Only the giant's overhead tell can appear inside it.
+            float outside = smoothstep(radii[i]+.08, radii[i]+.48, d);
+            if (highCue > .5) outside = max(outside, 1. - smoothstep(.72, .93, d / max(.01, radii[i])));
+            a *= outside;
           }
           gl_FragColor = vec4(pix.rgb,a);
           #include <colorspace_fragment>
@@ -828,7 +832,7 @@
         return Vfx.quiet(() => {
           const u=fx.u;
           const uniforms={page:{value:null},frame:{value:new THREE.Vector4()},extent:{value:new THREE.Vector2()},
-            intensity:{value:1},floorMode:{value:0},hero:u.uHero,keeps:u.uKeep,radii:u.uKeepR,keepCount:u.uKeepOn};
+            intensity:{value:1},floorMode:{value:0},highCue:{value:0},hero:u.uHero,keeps:u.uKeep,radii:u.uKeepR,keepCount:u.uKeepOn};
           const m = new THREE.Mesh(geometry ||= new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({
             uniforms,vertexShader,fragmentShader,transparent:true,depthTest:true,depthWrite:false,toneMapped:false,
             side:THREE.DoubleSide,forceSinglePass:true
@@ -845,6 +849,7 @@
         m.position.set(x,y,z); m.visible=true; m.userData.sheet=key;
         u.frame.value.set((i%4)*.25+pad, (1-(i>>2))*.5+pad*2,.25-pad*2,.5-pad*4);
         u.extent.value.set(w,h); u.page.value=tex; u.intensity.value=Math.min(.9,a*gain);
+        u.highCue.value=key==='104-tell' ? 1 : 0;
         u.floorMode.value=ground?1:0; used++; stats.draws++; stats.peak=Math.max(stats.peak,used);
       }
       function burst(fx,key,at,width,alpha=.6,lift=.18,floor=false,follow=false) {
@@ -861,7 +866,7 @@
         if(t==='pop' && e.shot?.kind==='spore') return burst(fx,'012-tail',e.shot,1.9,.48,.2);
         const id=f && kinds[f.kind]; if(!id) return;
         const big=id==='104',rad=big?4.5:1.85,up=big?3.75:1.15;
-        if(t==='windup') burst(fx,id+'-tell',f,rad*.81,.42,up,false,true);
+        if(t==='windup') burst(fx,id+'-tell',f,rad*.81,big?.72:.42,big?5.85:up,false,true);
         else if(t==='stun') burst(fx,id+'-reply',f,rad,.55,up*.63,false,true);
         else if(big) {
           if(t==='notice') burst(fx,'104-entry',f,5.9,.54,2.9);
