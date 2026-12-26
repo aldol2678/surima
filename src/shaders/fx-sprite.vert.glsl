@@ -19,11 +19,11 @@ void main() {
   if (held < 0.5 && (art < 15.5 && mode < 1.5 || mode > 3.5)) p.y = max(p.y, iF.w + size * (mode > 3.5 ? (art > 7.5 ? 1.02 : 0.62) : bit > 0.5 ? 0.3 : 0.55)); // 바닥에 반쯤 묻히지 않게
   if (mode > 1.5 && mode < 2.5) p.y = iF.w + 0.07 + iE.z * 0.01;
   if (art > 9.5 && art < 10.5 && t > 0.9) size *= 1.0 + (t - 0.9) * 3.0;
-  vec2 q = position.xy; float s = sin(iE.z), c = cos(iE.z); vec3 w; vec3 toEye = normalize(cameraPosition - p);
+  vec2 q = position.xy; float s = sin(iE.z), c = cos(iE.z); vec3 w; vec3 toEye = normalize(cameraPosition - p + vec3(0.00001, 0.0, 0.0));
   if (mode < 0.5) { float a = iE.z + (art > 3.5 && art < 5.5 || art > 12.5 && art < 13.5 ? age * (3.0 + 5.0 * fract(iE.z * 3.7)) * sign(iE.z - 3.14) : (art > 0.5 && art < 1.5 || art > 14.5) && art < 15.5 ? age * 0.35 * sign(iE.z - 3.14) : 0.0); s = sin(a); c = cos(a); vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), toEye)), y = cross(toEye, x); w = p + (x * (q.x * c - q.y * s) + y * (q.x * s + q.y * c)) * size; }
   else if (mode < 1.5) { vec3 f = now / (length(now) + 0.001), x = cross(f, toEye); x /= length(x) + 0.02; float l = size * (1.0 + iD.w * min(length(now) * 0.12, 3.0)); w = p + x * q.x * size + f * q.y * l; }
   else if (mode < 2.5) { w = p + vec3(q.x * c - q.y * s, 0.0, q.x * s + q.y * c) * size; w.y += dugAt(w.xz) - dugAt(p.xz); }
-  else if (mode < 3.5) { vec3 f = v / (length(v) + 0.001), x = normalize(cross(vec3(0.0, 1.0, 0.0), f)), y = cross(f, x); w = p + (x * (q.x * c - q.y * s) + y * (q.x * s + q.y * c)) * size; }
+  else if (mode < 3.5) { vec3 f = length(v) > 0.0001 ? normalize(v) : vec3(0.0, 0.0, 1.0), x = cross(vec3(0.0, 1.0, 0.0), f); x = length(x) > 0.0001 ? normalize(x) : vec3(1.0, 0.0, 0.0); /* 멈춘 것과 곧게 위를 보는 것도 자리가 있게 */ vec3 y = cross(f, x); w = p + (x * (q.x * c - q.y * s) + y * (q.x * s + q.y * c)) * size; }
   else { vec3 x = normalize(vec3(toEye.z, 0.0, -toEye.x)); float lean = sin(iE.z * 5.0 + uTime * (art > 7.5 ? 1.8 : 7.0)) * (art > 13.5 ? 0.02 : 0.12) + dot(uBlow, x.xz) * 0.03 * (1.0 - held) + clamp(dot(v.xz, x.xz) * 0.09, -0.42, 0.42); w = p + x * (q.x * sign(iE.z - 3.14) + (q.y + 1.0) * lean) * size + vec3(0.0, 1.0, 0.0) * q.y * size * 1.15; }
   int row = int(iD.y + 0.5); vec2 rk = uRowK[row];
   vL = shade(uAmb * 0.95 + uSunC * 0.4 + spellLight(p, vec3(0.0, 1.0, 0.0), 0.8) * 0.55, rk.x);

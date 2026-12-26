@@ -117,7 +117,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `src/bolt-rules.ts` | 규칙과 값. 화면을 모른다 |
-| `src/bolt-view.ts` | 번개 줄, 잔빛, 미리 보기, 소리 |
+| `src/bolt-view.ts` | 번개 줄, 잔빛, 미리 보기, 소리. 모으기와 착탄은 [공용 부품](SPELL_VFX.md)이 그린다 |
 | `src/shaders/bolt.vert.glsl`, `bolt.frag.glsl` | 번개 줄 (GLSL) |
 | `src/field-view.ts` | 들판에 잇기: 누가 젖었는지, 무엇이 가리는지, 단추와 글쇠 |
 | `src/hud-rules.ts`, `hud-view.ts`, `hud-seat.ts`, `settings-rules.ts` | 단추 자리와 그림, 글쇠 |

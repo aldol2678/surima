@@ -437,7 +437,7 @@ const ELEMENTS: Record<string, Element> = {
     mark: { kind: 17, row: 'ice', life: 8, grass: { flat: 0.3, char: 0, wet: 0.35 } },
   },
 };
-for (const k in ELEMENTS) if (ELEMENTS[k].skin.row === 'storm') ELEMENTS[k].wave = 'spark'; // 불폭풍의 고리는 불티 색, 흙의 고리는 먼지 색
+for (const k in ELEMENTS) if (ELEMENTS[k].skin.row === 'storm') ELEMENTS[k].wave = 'spark'; // 불바람의 고리는 불티 색, 흙의 고리는 먼지 색
 ELEMENTS.earth.wave = 'dust'; ELEMENTS.wind.soil = ELEMENTS.steam.soil = 0.5;
 
 /* ============================================================ 표에 없는 속성: 짙은 것, 겹친 것, 새로 생긴 것 ============================================================ */
@@ -572,7 +572,7 @@ const WAYS: Record<Way, Path> = {
   clump(i, n, T, c, o) { const f = clamp(c * 1.25 - i / n * 0.6 + 0.15, 0, 1), a = i * 2.399, h = 1 - 2 * ((i + 0.5) / n), q = Math.sqrt(1 - h * h), far = mix(0.5, 0.09 + 0.09 * c, smooth(0, 1, f)), turn = T * 0.9; o.x = Math.sin(a + turn) * q * far; o.z = Math.cos(a + turn) * q * far; o.y = h * far - (1 - f) * 0.55 + Math.abs(Math.sin(T * 5 + i * 2)) * 0.05 * (1 - f); o.size = 0.8 + 0.55 * c + 0.25 * frac(i * 0.37); o.heat = 0.55 + 0.3 * frac(i * 0.61); o.alpha = smooth(0, 0.2, f); o.roll = a; },
   /* 증기: 숨 쉬듯 부풀었다 줄고, 반대로 도는 두 겹 */
   breathe(i, _n, T, c, o) { const side = i % 2 ? 1 : -1, b = 0.5 + 0.5 * Math.sin(T * 2.6 + (i % 2) * 1.2), a = i * 2.399 + T * 1.1 * side, q = (0.09 + 0.22 * c) * (0.55 + 0.6 * b); o.x = Math.sin(a) * q; o.z = Math.cos(a) * q; o.y = Math.sin(i * 1.7 + T) * 0.09 + 0.1 * b; o.size = 1.1 + 0.8 * b; o.heat = 0.7; o.alpha = 0.7; o.roll = a * 0.4; },
-  /* 불폭풍: 옆으로 누운 두 가닥 나선이 손끝을 빨아올린다 (불은 곧게 서고, 이것은 옆으로 넓게 감긴다) */
+  /* 불바람: 옆으로 누운 두 가닥 나선이 손끝을 빨아올린다 (불은 곧게 서고, 이것은 옆으로 넓게 감긴다) */
   vortex(i, n, T, c, o) { const u = (i + 0.5) / n, arm = i % 2, a = u * 7 - T * 12 + arm * Math.PI, q = 0.05 + (0.18 + 0.42 * c) * Math.pow(u, 0.8); o.x = Math.sin(a) * q; o.z = Math.cos(a) * q; o.y = (0.5 - u) * -(0.12 + 0.26 * c) + 0.02; o.size = 0.55 + 0.65 * u; o.heat = 1 - 0.35 * u; o.alpha = 0.95; o.roll = a; },
   /* 용암: 무거운 덩이가 처져 돌다가 뚝뚝 떨어진다 */
   drip(i, _n, T, c, o) { const drop = i % 4 === 3, a = i * 2.399 + T * 1.5; if (drop) { const f = frac(T * 1.1 + i * 0.41); o.x = Math.sin(i * 3.1) * 0.07; o.z = Math.cos(i * 3.1) * 0.07; o.y = -0.08 - 0.62 * f * f; o.size = 0.75 * (1 - f * 0.5); o.heat = 1 - 0.7 * f; o.alpha = 1; } else { const q = 0.08 + 0.15 * c; o.x = Math.sin(a) * q; o.z = Math.cos(a) * q; o.y = -0.05 + Math.sin(a * 2 + i) * 0.05; o.size = 0.9 + 0.7 * c; o.heat = 0.5 + 0.45 * Math.sin(T * 2 + i); o.alpha = 1; } o.roll = a; },

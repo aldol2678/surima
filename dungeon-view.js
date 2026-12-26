@@ -374,7 +374,7 @@
   let fx = null;
   function fxReady() { if (sh) return; for (let i = 0; i < 4; i++) { U.uL.value.push(new THREE.Vector4(0, -9, 0, 1)); U.uLc.value.push(new THREE.Vector3()); } makeFx(); fx = Vfx.make({ tier: Vfx.tier(gfx.particles, IS_TOUCH), cell: Vfx.cell(IS_TOUCH) }); }
   const DIM = { amb: { x: 0.5, y: 0.5, z: 0.6 }, dir: { x: 0.2, y: 1, z: 0.1 }, sun: { x: 0.08, y: 0.1, z: 0.16 } }; // 달빛만 드는 방
-  function stand(o) { here = o || HERE; U.uDay.value = here.day || 0; if (bus) bus.wet.gain.value = here.wet; lights.length = 0; dec.list.length = 0; glo.list.length = 0; sh.live = 0; hold = kick = quake = dim = gather = 0; fx.reset(); fx.world({ ground: (x, z) => here.floorAt(x, z), light: DIM, first: !here.day, dug: !!here.dug }); }
+  function stand(o) { here = o || HERE; U.uDay.value = here.day || 0; if (bus) bus.wet.gain.value = here.wet; lights.length = 0; dec.list.length = 0; glo.list.length = 0; sh.live = 0; hold = kick = quake = dim = gather = 0; fx.reset(); fx.world({ ground: (x, z) => here.floorAt(x, z), light: DIM, first: !here.day, dug: !!here.dug, dark: here.day ? 0 : 0.7 }); }
   function makeFx() {
     const cap = CAP();
     sh = inst(new THREE.BoxGeometry(1, 1, 1), cap, [['iA', 4], ['iC', 4]], new THREE.ShaderMaterial({

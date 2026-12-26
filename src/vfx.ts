@@ -21,7 +21,7 @@ export type CleaveInfo = { at: V3; n: V3; from: V3; half: number; c: number };
 export type Craft = { info: CraftInfo; t: number; seed: number; from: V3; due: number[]; last: V3; stop(): void; done: boolean };
 export type Warn = { x0: number; z0: number; x1?: number; z1?: number; r: number };
 /* 엔진이 놓이는 곳: 땅의 높이, 세상의 빛, 1인칭인가, 파인 땅의 지도를 읽는가 */
-export type World = { ground: (x: number, z: number) => number; light: { amb: V3; dir: V3; sun: V3 }; first?: boolean; dug?: boolean };
+export type World = { ground: (x: number, z: number) => number; light: { amb: V3; dir: V3; sun: V3 }; first?: boolean; dug?: boolean; dark?: number };
 type Lamp = { x: number; y: number; z: number; range: number; c: RGB; power: number; t: number; life: number; peak: number; v: number };
 type Act = { shape: number; x: number; y: number; z: number; r: number; dir: V3; skin: Skin; t: number; wait: number; rise: number; hold: number; fade: number; len: number; seed: number; alpha: number; layers: number; sx: number; sz: number };
 type Trail = { p: Linger; x: number; z: number; w: number; l: number; rot: number; t: number; due: number; k: number; r: number; swirlAt: boolean; end: number };
@@ -75,7 +75,7 @@ export class SpellFx {
   /* 세상의 빛. 화면 색에 곱하는 값이다 */
   setLight(amb: V3, sunDir: V3, sun: V3): void { this.u.uAmb.value.copy(amb); this.u.uSun.value.copy(sunDir).normalize(); this.u.uSunC.value.copy(sun); }
   /* 모드가 바뀔 때 한 번: 땅과 빛을 그 모드의 것으로 */
-  world(w: World): void { this.ground = w.ground; this.dug = !!w.dug; this.u.uDugAt.value.z = 0; this.setLight(w.light.amb, w.light.dir, w.light.sun); this.hero(0, -99, 0, w.first ? 0 : 0.55); Object.assign(this.air, { wet: 0, cold: 0, dry: 0, dark: 0 }); this.air.wind = [0, 0]; }
+  world(w: World): void { this.ground = w.ground; this.dug = !!w.dug; this.u.uDugAt.value.z = 0; this.setLight(w.light.amb, w.light.dir, w.light.sun); this.hero(0, -99, 0, w.first ? 0 : 0.55); Object.assign(this.air, { wet: 0, cold: 0, dry: 0, dark: w.dark || 0 }); this.air.wind = [0, 0]; for (const c of this.u.uLc.value) c.set(0, 0, 0); /* 앞 자리의 지팡이 빛이 따라오지 않게 */ }
   /* 가리지 않을 주인공. r이 0이면 1인칭이다 */
   hero(x: number, y: number, z: number, r = 0.55): void { this.u.uHero.value.set(x, y, z, r); this.first = r < 0.01; }
   /* 적의 예고가 놓인 자리 (줄이면 두 끝을 준다. 많으면 부르는 쪽이 가까운 것부터 준다). 그 위에 온 바닥 그림과 연기는 비켜 준다. 다음에 다시 부를 때까지 이어진다 */
@@ -123,8 +123,8 @@ export class SpellFx {
     const r = this.rng, F = FORMS[form] || FORMS.bolt, T = this.tier, many = whole || p.sure ? p.n : p.n * F.count[p.at] * k * (p.art === 'smoke' ? T.smoke : T.count) * this.room, n = Math.floor(many) + (r.next() < many % 1 ? 1 : 0), fat = Math.pow((form === 'wall' ? Math.min(big, 3) : big) / 3, 0.72), cube = p.art === 'cube';
     for (let i = 0; i < n; i++) {
       F.place(p.at, r, big, way, spot); if (p.sure && !cube) { spot.x = spot.z = 0; spot.wait = 0; }
-      const v = p.v ? r.in(p.v[0], p.v[1]) : 1, size = r.in(p.size[0], p.size[1]) * fat * spot.size, life = r.in(p.life[0], p.life[1]), wait = spot.wait + (p.wait ? r.in(p.wait[0], p.wait[1]) : 0), h = p.heat || [0.8, 0.5]; let vx = spot.vx * v, vz = spot.vz * v, vy = spot.vy * v + (p.lift ? p.lift * r.in(3.2, 6.5) : 0), px = x + spot.x, pz = z + spot.z;
-      if (p.pull) { const l = Math.hypot(spot.vx, spot.vz) || 1, far = big * r.in(0.75, 1.15); px = x + spot.vx / l * far; pz = z + spot.vz / l * far; vx = -spot.vx / l * far / life * 0.96; vz = -spot.vz / l * far / life * 0.96; vy = Math.abs(vy) * 0.2; }
+      const v = p.v ? r.in(p.v[0], p.v[1]) : 1, size = Math.min(r.in(p.size[0], p.size[1]) * fat * spot.size, p.sure && p.art === 'ring' ? big * 1.12 : 99) /* 크게 하나 서는 고리는 판정의 폭을 넘지 않는다 */, life = r.in(p.life[0], p.life[1]), wait = spot.wait + (p.wait ? r.in(p.wait[0], p.wait[1]) : 0), h = p.heat || [0.8, 0.5]; let vx = spot.vx * v, vz = spot.vz * v, vy = spot.vy * v + (p.lift ? p.lift * r.in(3.2, 6.5) : 0), px = x + spot.x, pz = z + spot.z;
+      if (p.pull) { const l = Math.hypot(spot.vx, spot.vz) || 1, far = big * r.in(0.75, 1.15), line = form === 'blade' || form === 'wall' ? 1 : 0; /* 칼날과 벽은 한 점이 아니라 제 폭의 줄로 모인다 */ px = x + spot.x * line + spot.vx / l * far; pz = z + spot.z * line + spot.vz / l * far; vx = -spot.vx / l * far / life * 0.96; vz = -spot.vz / l * far / life * 0.96; vy = Math.abs(vy) * 0.2; }
       const floor = this.rough ? this.ground(px + vx * Math.min(0.35, life * 0.5), pz + vz * Math.min(0.35, life * 0.5)) : this.floor, py = spot.y < -8 ? floor + 0.12 : Math.max(floor + 0.05, y + spot.y);
       if (cube) {
         const at = this.layers.cubes.spawn(this.time + wait + life), sharp = p.pointed ? SHARP : 0;
@@ -389,7 +389,7 @@ export class SpellFx {
 
   /* ============================================================ 매 프레임. dt는 느리게 보기까지 곱한 시간, wall은 진짜 시간 ============================================================ */
   update(dt: number, wall = dt): void {
-    const t0 = performance.now(), U = this.u, A = this.air; this.time += dt; U.uTime.value = this.time; this.liveLamps.length = 0; this.pressed.length = 0; U.uBlow.value.set(A.wind[0], A.wind[1]); U.uGain.value.set(1 - 0.16 * A.dark, 0.16 + 0.3 * A.dark); // 밤: 스스로 빛나는 색은 누르고, 흙처럼 빛을 받는 색은 이만큼은 보이게
+    const t0 = performance.now(), U = this.u, A = this.air; if (this.time > 1800 && !this.busy && !this.bents.length && !U.uKeepOn.value.x) { this.reset(); this.time = 0; } /* 오래 켜 두면 흐르는 결의 자릿수가 모자라므로, 쉴 때 시계를 되돌린다 */ this.time += dt; U.uTime.value = this.time; this.liveLamps.length = 0; this.pressed.length = 0; U.uBlow.value.set(A.wind[0], A.wind[1]); U.uGain.value.set(1 - 0.16 * A.dark, 0.16 + 0.3 * A.dark); // 밤: 스스로 빛나는 색은 누르고, 흙처럼 빛을 받는 색은 이만큼은 보이게
     const live = this.count(), most = this.tier.most; this.room = clamp((most * 0.94 - live) / (most * 0.5), 0, 1); this.stats.over = Math.max(this.stats.over, live);
     for (let i = this.later.length - 1; i >= 0; i--) { const q = this.later[i]; if ((q.t -= dt) <= 0) { this.later.splice(i, 1); q.f(); } }
     for (let i = this.crafts.length - 1; i >= 0; i--) { const c = this.crafts[i]; if (c.done) { this.crafts.splice(i, 1); continue; } this.drawCraft(c, dt); }

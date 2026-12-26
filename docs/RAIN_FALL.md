@@ -57,7 +57,7 @@
 |---|---|
 | `rust-core/src/pillar.rs` | 쌓인 조각을 하나로 묶어 기울이고 넘긴다. 함수는 [CORE.md](CORE.md)의 ABI v6 |
 | `src/rain-rules.ts` | 땅의 젖음, 미리 보기, 마법 셋, 틈, 도미노. 값은 모두 `T` 표에 있다. 화면 없이 돌아간다 |
-| `src/rain-view.ts` | 비, 젖음 지도, 바닥 표시, 소리, 겨누기 |
+| `src/rain-view.ts` | 비, 젖음 지도, 바닥 표시, 소리, 겨누기. 튀는 것과 먼지는 [공용 부품](SPELL_VFX.md)의 장면(`MOMENTS`)을 부른다 |
 | `src/shaders/` | `rain` · `storm` · `weather` · `wet-ground` · `ground-mark` · `fall-arrow` |
 
 기둥을 만들지 않으면 물리 계산은 v5와 비트까지 같다. 자유 모드 기준값 21개가 그대로다.

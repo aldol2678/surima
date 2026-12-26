@@ -44,7 +44,7 @@ void main() {
   }
   else if (kind < 8.0) { float r = max(0.0, 1.0 - length(vP) / rx); col = ramp(0.62) * r * r * (1.0 - t) * 0.8; }
   else if (kind < 9.0) { // 베인 금: 곧고 얇다. 처음에는 빛나고 곧 검은 금만 남는다
-    float side = abs(vP.x), taper = smoothstep(vR.y, vR.y * 0.55, abs(vP.y)), w = 0.055 * taper, line = smoothstep(w, w * 0.4, side) * step(0.001, taper), hot = exp(-age * 2.4), glow = exp(-side * 7.0) * taper * hot; a = line * 0.85 * end; col = mix(vec3(0.05, 0.045, 0.06), ramp(0.85), hot) * a + ramp(0.5) * glow * 0.55; a = max(a, glow * 0.3);
+    float side = abs(vP.x), taper = smoothstep(vR.y, vR.y * 0.55, abs(vP.y)), w = max(0.055 * taper, 0.0001), line = smoothstep(w, w * 0.4, side) * step(0.001, taper), hot = exp(-age * 2.4), glow = exp(-side * 7.0) * taper * hot; a = line * 0.85 * end; col = mix(vec3(0.05, 0.045, 0.06), ramp(0.85), hot) * a + ramp(0.5) * glow * 0.55; a = max(a, glow * 0.3);
   }
   else if (kind < 11.0) { // 번개 가지: 처음에는 희게 타고, 곧 나뭇가지 모양의 그을음만 남는다
     float big = crack(q, 6.0, 0.17), thin = crack(q * 1.35 + 0.02, 15.0, 0.09) * smoothstep(0.22, 0.5, d), hot = exp(-age * 5.5), e = max(big, thin) * smoothstep(1.02, 0.9, d), sear = smoothstep(0.42, 0.0, d + rough * 0.4);
