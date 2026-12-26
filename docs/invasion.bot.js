@@ -1,11 +1,12 @@
 'use strict';
 /* 침략 시험이 함께 쓰는 도구: 시계·난수를 고정한 페이지 열기와, 페이지 안에서 도는 봇(__T). invasion.e2e.js와 invasion.play.js가 쓴다. */
-const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
+const http = require('node:http');
 const { chromium } = require('playwright');
-const ROOT = path.join(__dirname, '..');
+const buildPreview = require('../tools/preview-modes.js');
 
 const serve = () => new Promise(res => {
-  const s = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); fs.createReadStream(path.join(ROOT, 'index.html')).pipe(r); });
+  const html = buildPreview();
+  const s = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(html); });
   s.listen(0, '127.0.0.1', () => res({ url: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() }));
 });
 
@@ -19,7 +20,7 @@ async function open(browser, url, o = {}) {
   p.on('console', m => { if (/error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text())) p.logs.push(m.text()); });
   await p.addInitScript((gfx) => {
     window.AudioContext = window.webkitAudioContext = undefined;
-    localStorage.setItem('wizard-sandbox:gfx:v1', JSON.stringify(gfx));
+    localStorage.setItem('surima-modes:gfx:v1', JSON.stringify(gfx));
     document.addEventListener('mousemove', e => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
     window.setInterval = () => 0;
     let vt = 1000, q = [], s = 7;

@@ -1,6 +1,7 @@
-// node docs/title-modes.js [index.html]
+// node docs/title-modes.js [modes.html]
 const {chromium}=require('playwright'), assert=require('node:assert/strict'), path=require('node:path'), {pathToFileURL}=require('node:url');
-const file=process.argv[2]||path.join(__dirname,'..','index.html'), url=pathToFileURL(file).href;
+const file=process.argv[2], url=file?pathToFileURL(path.resolve(file)).href:'https://preview.test/';
+const preview=file?null:require('../tools/preview-modes.js')();
 (async()=>{
  const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
@@ -11,6 +12,7 @@ const file=process.argv[2]||path.join(__dirname,'..','index.html'), url=pathToFi
    const hit=sel=>touch?p.locator(sel).tap():p.locator(sel).click();
    p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(32000);
    await p.addInitScript(()=>{window.AudioContext=window.webkitAudioContext=undefined});
+   if(!file)await p.route(url,r=>r.fulfill({contentType:'text/html;charset=utf-8',body:preview}));
    await p.goto(url);await p.waitForFunction(()=>typeof physReady!=='undefined' && physReady);
    await hit('#sr-pick');await hit('#'+id);await p.waitForFunction(m=>m==='shop'?shop.open&&shop.neo:started&&playing&&rule===InvasionRules.MODES[m],mode);
    assert.equal(await p.locator('#sr-dialog[open]').count(),0);
