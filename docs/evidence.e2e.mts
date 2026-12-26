@@ -145,7 +145,7 @@ test('처음 가진 마법만으로 한 바퀴: 새 저장에서 걸어서 셋�
 });
 
 (async () => {
-  const s = await B.serve(), list = tests.filter(t => t[0].includes(which)), bad: string[] = []; let ok = 0;
-  const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const [name, o, f] = t, at = Date.now(); let p; try { p = await B.open(b, s.url, o); await f(p); assert.equal(await p.evaluate(() => document.querySelector<any>('#error-box').textContent), ''); assert.deepEqual(p.logs, []); ok++; console.log(`확인  ${name}  (${Math.round((Date.now() - at) / 1000)}초)`); } catch (e: any) { bad.push(name); console.log(`실패  ${name}\n      ${String(e.stack).slice(0, 1800)}\n      ${p ? p.logs.join('\n      ') : ''}`); } finally { if (p) await p.context().close(); } } await b.close(); };
+  const s = await B.serve({ fieldOnly: true }), list = tests.filter(t => t[0].includes(which)), bad: string[] = []; let ok = 0;
+  const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const [name, o, f] = t, at = Date.now(); let p; try { p = await B.open(b, s.url, { ...o, fieldOnly: true }); await f(p); assert.equal(await p.evaluate(() => document.querySelector<any>('#error-box').textContent), ''); assert.deepEqual(p.logs, []); ok++; console.log(`확인  ${name}  (${Math.round((Date.now() - at) / 1000)}초)`); } catch (e: any) { bad.push(name); console.log(`실패  ${name}\n      ${String(e.stack).slice(0, 1800)}\n      ${p ? p.logs.join('\n      ') : ''}`); } finally { if (p) await p.context().close(); } } await b.close(); };
   await Promise.all([lane(), lane(), lane()]); s.close(); console.log(`${ok}가지 확인${bad.length ? `, ${bad.length}가지 실패` : ''}`); process.exit(bad.length ? 1 : 0);
 })();

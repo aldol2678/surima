@@ -143,7 +143,7 @@ test('PC: 진짜로 마우스를 붙잡은 채 B로 열고 닫으면, 멈춤 화
 });
 
 (async () => {
-  const s = await B.serve(), list = tests.filter(t => t[0].includes(only)), fails = []; let ok = 0;
-  const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const [name, o, f] = t, at = Date.now(); let p; try { p = await B.open(b, s.url, o); await f(p); assert.equal(await p.evaluate(() => document.getElementById('error-box').textContent), ''); assert.deepEqual(p.logs, []); ok++; console.log('확인  ' + name + '  (' + Math.round((Date.now() - at) / 1000) + '초)'); } catch (e) { fails.push(name); console.log('실패  ' + name + '\n      ' + String(e.stack || e).split('\n').slice(0, 14).join('\n      ')); } if (p) await p.context().close(); } await b.close(); };
+  const s = await B.serve({ fieldOnly: true }), list = tests.filter(t => t[0].includes(only)), fails = []; let ok = 0;
+  const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const [name, o, f] = t, at = Date.now(); let p; try { p = await B.open(b, s.url, { ...o, fieldOnly: true }); await f(p); assert.equal(await p.evaluate(() => document.getElementById('error-box').textContent), ''); assert.deepEqual(p.logs, []); ok++; console.log('확인  ' + name + '  (' + Math.round((Date.now() - at) / 1000) + '초)'); } catch (e) { fails.push(name); console.log('실패  ' + name + '\n      ' + String(e.stack || e).split('\n').slice(0, 14).join('\n      ')); } if (p) await p.context().close(); } await b.close(); };
   await Promise.all([lane(), lane(), lane()]); s.close(); console.log(ok + '가지 확인' + (fails.length ? ', ' + fails.length + '가지 실패' : '')); process.exit(fails.length ? 1 : 0);
 })();
