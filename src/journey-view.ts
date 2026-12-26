@@ -157,13 +157,13 @@ const Journey = (() => {
       <div class="jn-nums">${num('위력', (p.count > 1 ? p.count + '×' : '') + Math.round(p.damage) + (q.form === 'whirl' ? '/초' : ''))}${num('마력', String(p.mana))}${num(q.form === 'blade' ? '폭' : '반경', near1(CR.radiusAt(p.radius, 1)) + 'm')}${num('한 발에', near1(CR.interval(p, 1)) + '초')}</div><p class="jn-tell">${esc(CR.describe(q))}</p>${need ? `<p class="jn-made"><small>들어간 재료</small>${need}</p>` : ''}`
       + (home() ? `<p class="jn-hint">${slot < 0 ? '끼울 칸을 고른다' : `${slot + 1}번 칸에 끼워 두었다`}</p><div class="jn-put">${[0, 1, 2, 3].map(i => `<button type="button" class="jn-btn${slot === i ? ' on' : ''}" data-do="equip" data-val="${i}" aria-pressed="${slot === i}" aria-label="${i + 1}번 칸에 끼우기">${i + 1}</button>`).join('')}<button type="button" class="jn-btn" data-do="unequip"${slot < 0 ? ' disabled' : ''}>빼기</button></div>` : `<p class="jn-hint">${slot < 0 ? '' : `${slot + 1}번 칸에 있다. `}칸은 마을에서 바꿀 수 있다.</p>`) + '</aside>';
   }
-  /* 도감: 쓰러뜨릴수록 채워진다. 만나지 못한 적은 그림자만 보인다 */
+  /* 도감: 쓰러뜨릴수록 채워진다. 우두머리는 쓰러뜨리지 않고 이긴다. 만나지 못한 적은 그림자만 보인다 */
   type Beast = { live: string; tale: string; how: string[] };
   function drawFoes() {
     const s = save(); return '<div class="jn-roll"><div class="jn-list">' + Object.keys(kinds).filter(k => (STORY.foes as Record<string, Beast>)[k]).map(k => {
       const t = (STORY.foes as Record<string, Beast>)[k], o = J.known(s, k, k === 'giant'), lock = (text: string) => `<p class="jn-lock">${text}</p>`;
-      return `<article class="jn-foe${o.met ? '' : ' none'}" data-id="${k}"><div class="jn-who"><span class="jn-pic" data-beast="${k}" data-met="${o.met ? 1 : 0}"></span><div><h4>${o.met ? esc(kinds[k].name) : '?'}</h4>${o.met ? `<p>${esc(t.live)}</p><p>쓰러뜨린 수 <b>${o.n}</b></p>` : '<p>아직 만나지 못했다</p>'}</div></div>` + (!o.met ? '' : `<p class="jn-tell">${esc(t.tale)}</p>`
-        + `<h5>떨어뜨리는 것</h5>${o.drop ? `<div class="jn-pay">${mats(CR.drop(k, null))}</div>` : lock('한 마리 쓰러뜨리면 알 수 있다')}<h5>상대하는 법</h5>${o.how ? `<ul>${t.how.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : lock(o.drop ? `${o.left}마리 더 쓰러뜨리면 알 수 있다` : k === 'giant' ? '한 번 이기면 알 수 있다' : '세 마리 쓰러뜨리면 알 수 있다')}`) + '</article>';
+      return `<article class="jn-foe${o.met ? '' : ' none'}" data-id="${k}"><div class="jn-who"><span class="jn-pic" data-beast="${k}" data-met="${o.met ? 1 : 0}"></span><div><h4>${o.met ? esc(kinds[k].name) : '?'}</h4>${o.met ? `<p>${esc(t.live)}</p><p>${k === 'giant' ? '이긴' : '쓰러뜨린'} 수 <b>${o.n}</b></p>` : '<p>아직 만나지 못했다</p>'}</div></div>` + (!o.met ? '' : `<p class="jn-tell">${esc(t.tale)}</p>`
+        + `<h5>${k === 'giant' ? '이기면 얻는 것' : '떨어뜨리는 것'}</h5>${o.drop ? `<div class="jn-pay">${mats(CR.drop(k, null))}</div>` : lock(k === 'giant' ? '한 번 이기면 알 수 있다' : '한 마리 쓰러뜨리면 알 수 있다')}<h5>상대하는 법</h5>${o.how ? `<ul>${t.how.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : lock(o.drop ? `${o.left}마리 더 쓰러뜨리면 알 수 있다` : k === 'giant' ? '한 번 이기면 알 수 있다' : '세 마리 쓰러뜨리면 알 수 있다')}`) + '</article>';
     }).join('') + '</div></div>';
   }
   /* 캐릭터: 옷 색과 지나온 기록. 레벨과 장비가 생기면 여기에 온다 */

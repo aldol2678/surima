@@ -8,7 +8,7 @@ const enter = (p) => p.evaluate(() => {
   canvas.requestPointerLock = () => {}; __seed(11); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   window.F = FieldRules; window.V = FieldView; window.HV = HeroView; __T.frames(5);
   window.at = (x, z, yaw, pitch) => { player.pos.set(x, F.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); if (yaw !== undefined) player.yaw = yaw; if (pitch !== undefined) player.pitch = pitch; };
-  window.onlyFoe = () => { run.foes = run.foes.filter(f => (V.dropFoe(f.id), false)); };
+  window.onlyFoe = () => { run.foes = run.foes.filter(f => (V.dropFoe(f.id), false)); const g = V.field.boss; if (g && g.hz < 500) { g.z += 400; g.hz += 400; } }; /* 화면에서만 지운 거인이 등장 장면으로 카메라와 조작을 가져가지 않게 멀리 옮긴다 */
   window.ready = () => { V.field.dodgeRest = 0; V.field.slowRest = 0; mana = 100; };
   // 서 있는 자리가 온전한가. 막힌 것 속이면 이름을 돌려준다
   window.stuck = () => { const P = player.pos, y = P.y - 1.7; if (![P.x, P.y, P.z].every(Number.isFinite)) return '수가 아님'; if (F.edge(P.x, P.z) > 0) return '구역 밖'; if (F.slide(P.x, P.z, 0.3, y).bump) return '나무·바위 속'; if (pieces.length && physEngine.walk(P.x, y, P.z, 0, 0, 0, 0.3, 1.7, 0.45)[4]) return '조각 속'; return ''; };
@@ -104,7 +104,7 @@ test('선돌이 주인공을 가리면, 서 있든 기울든 성글게 비친다
 });
 for (const [name, vp, touch] of [['세로 390×844', { width: 390, height: 844 }, true], ['가로 844×390', { width: 844, height: 390 }, true], ['PC 1280×720', { width: 1280, height: 720 }, false]]) test(`선돌을 등지고 막판에 피해도 카메라가 몸속으로 들어오지 않고 주인공이 늘 보인다. 피했다는 말은 0.8초 넘게 남는다: ${name}`, { vp, touch, gfx: PHONE }, async (p) => {
   for (const [kind, back] of [['step', 1.25], ['step', 2], ['blink', 2.8], ['blink', 3.5]]) { await enter(p); const r = await p.evaluate(([kind, back]) => {
-    const f = run.foes.find(q => q.kind === 'giant'), S = F.STONES[2], m = F.MARKS.ring, l = Math.hypot(m.x - S.x, m.z - S.z), ux = (m.x - S.x) / l, uz = (m.z - S.z) / l; run.foes = run.foes.filter(q => q === f || (V.dropFoe(q.id), false)); at(m.x, m.z + 3, 0, -0.1); __T.frames(400);
+    const f = run.foes.find(q => q.kind === 'giant'), S = F.STONES[2], m = F.MARKS.ring, l = Math.hypot(m.x - S.x, m.z - S.z), ux = (m.x - S.x) / l, uz = (m.z - S.z) / l; run.foes = run.foes.filter(q => q === f || (V.dropFoe(q.id), false)); at(m.x, m.z + 3, 0, -0.1); __T.frames(400); V.skip(); /* 그 사이 시작된 등장 장면은 건너뛴다 */
     f.x = S.x + ux * (12 + back); f.z = S.z + uz * (12 + back); f.act = 'chase'; f.t = 0; f.n = 2; for (let i = 0; i < 900 && !(f.act === 'dash' && V.field.threat(0.13)); i++) { at(S.x + ux * back, S.z + uz * back, Math.atan2(S.x + ux * back - f.x, S.z + uz * back - f.z)); V.field.hp = 100; V.field.hurtRest = 0; __frame(); }
     ready(); mana = kind === 'blink' ? 100 : 0; const full = HV.cam.dist, hits = V.field.stats.hits, e = V.roll(), say = document.getElementById('den-say'); let least = 99, fade = 9, kept = 0, stun = false; const word = kind === 'blink' ? '딱 맞춰 피했다' : '아슬아슬하게 피했다';
     for (let i = 0; i < 110; i++) { __frame(); least = Math.min(least, HV.cam.dist); if (i > 12) fade = Math.min(fade, HV.cam.fade); const on = say.classList.contains('on'); if (on && say.textContent === word && kept === i) kept++; if (on && say.textContent.includes('선돌에 부딪혀')) stun = true; }

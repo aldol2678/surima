@@ -8,7 +8,7 @@ const enter = (p) => p.evaluate(() => {
   canvas.requestPointerLock = () => {}; __seed(11); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   window.F = FieldRules; window.V = FieldView; window.HV = HeroView; __T.frames(5);
   window.at = (x, z, yaw, pitch) => { player.pos.set(x, F.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); if (yaw !== undefined) player.yaw = yaw; if (pitch !== undefined) player.pitch = pitch; };
-  window.clearFoes = () => { run.foes = run.foes.filter(f => (V.dropFoe(f.id), false)); };
+  window.clearFoes = () => { run.foes = run.foes.filter(f => (V.dropFoe(f.id), false)); const g = V.field.boss; if (g && !run.foes.includes(g) && g.hz < 500) { g.z += 400; g.hz += 400; } }; /* 화면에서만 지운 거인이 등장 장면으로 카메라를 가져가지 않게 멀리 옮긴다 */
   window.pick = (slot) => { charging = false; charge = 0; mana = 100; craftRest = 0; pickCraft(slot); };
 });
 

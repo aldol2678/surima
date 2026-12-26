@@ -8,7 +8,7 @@ export type Data = { quests: Quest[]; steps: Step[] };
 // got: 목표마다 센 수, made: 받은 뒤에 만든 마법의 id ("새 마법으로 맞히기"가 쓴다)
 export type Taken = { state: 'on' | 'done'; got: number[]; made: number[] };
 export type Guide = { state: 'new' | 'on' | 'done' | 'skip'; step: string; got: number };
-// foes: 만난 적의 종류마다 쓰러뜨린 수 (만나기만 했으면 0)
+// foes: 만난 적의 종류마다 쓰러뜨린 수, 우두머리는 이긴 수 (만나기만 했으면 0)
 export type Save = { v: 1; quests: Record<string, Taken>; track: string; guide: Guide; foes: Record<string, number> };
 export type Phase = 'open' | 'on' | 'ready' | 'done';
 export type News = { type: 'count' | 'ready' | 'step' | 'end'; id: string };

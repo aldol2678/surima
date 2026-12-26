@@ -19,7 +19,7 @@ async function check(browser, url, width, rage) {
       player.pos.set(boss.x,F.groundY(boss.x,boss.z-6.95)+1.7,boss.z-6.95);
       player.vel.set(0,0,0); player.yaw=Math.PI; player.pitch=.035;
       window.untilBoss = act => {
-        for (let i=0;i<480;i++) {
+        for (let i=0;i<900;i++) {
           __frame();
           if (boss.act===act && boss.move==='slam') {
             // 2단계는 최초 타격을 피하고 바깥 띠만 맞도록 예고 중에 거리를 벌린다.
