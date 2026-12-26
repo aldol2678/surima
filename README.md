@@ -1,17 +1,20 @@
-# 마법사 샌드박스 (Wizard Sandbox)
+# 수리마 (Surima)
 
-1인칭 마법사 샌드박스 — 초원 위 집과 석탑을 주문으로 부수는 Three.js 웹 게임.
-프로토타입 단계이며, 게임 이름은 미정.
+[필드 사냥 본편](https://surima.aldol.app/) · [별도 모드 프리뷰](https://surima-modes-preview.aldol-lab.workers.dev/)
 
-> Inspired by **Small Magic** (@blendi, patch.gg) — 1인칭 마법사 샌드박스.
-> 이 프로젝트는 Small Magic의 카피가 아니라, 원소 조합(불·물·바람·흙) 융합표를
-> 1인칭 실시간으로 번역한 별개 프로토타입이다.
+## 개발 기준
 
-라이브: https://mabeobsa-saendeubagseu.pages.dev/
+수리마의 기본 플레이는 필드 사냥이다. 신규 콘텐츠와 밸런스, UI, 성능은 필드에서 탐험하고 사냥해 재료를 모은 뒤 마을 공방에서 마법을 만들고 장착하는 흐름을 기준으로 설계하고 검증한다.
+
+- 본편의 모험 시작은 필드에 바로 진입한다. 마을 공방은 필드 안에서 유지한다.
+- 던전 모험, 자유 모드, 침략 모드, 독립 연금술 공방은 별도 프리뷰에서만 제공한다. 프리뷰의 비교용 필드와 본편은 저장 공간이 분리된다.
+- 본편 변경은 `node docs/title-field.js`로 진입과 복귀를 확인한다. 저장 변경은 `node docs/title-transfer.js`, 모드 공용 기능 변경은 `node docs/title-modes.js`로 함께 확인한다. [검사와 저장 이전 안내](docs/TITLE_TRANSFER.md)
+
+[이전 Pages 주소](https://mabeobsa-saendeubagseu.pages.dev/)의 기록은 자동으로 옮겨지지 않는다. 이전 주소에서 저장 코드를 내보낸 뒤 본편의 저장 이전 메뉴로 불러올 수 있다.
 
 ## 필드 사냥
 
-이 브랜치의 본편은 모험 시작으로 필드 사냥에 들어간다. 마을 공방에서 마법을 만들고 장착한다. PC는 WASD 이동, Shift 블링크, 1~4 마법 선택, F 가르기, 마우스 왼쪽 버튼으로 시전한다. 휴대폰에서는 왼쪽 조이스틱으로 이동하고 오른쪽 마법 버튼을 끌어 조준한 뒤 놓는다.
+마을 공방에서 마법을 만들고 장착한다. PC는 WASD 이동, Shift 블링크, 1~4 마법 선택, F 가르기, 마우스 왼쪽 버튼으로 시전한다. 휴대폰에서는 왼쪽 조이스틱으로 이동하고 오른쪽 마법 버튼을 끌어 조준한 뒤 놓는다.
 
 ## 별도 모드 프리뷰
 
@@ -91,11 +94,12 @@ python3 -m http.server
 
 또는 Cloudflare Pages에 `index.html`과 `music/` 폴더를 함께 배포하면 된다. `music/`이 없어도 게임은 돌고 배경음악만 나지 않는다.
 
-## 상태
+## 이전 개발 기록
+
+초기 마법사 샌드박스는 **Small Magic** (@blendi, patch.gg)에서 영감을 받아 원소 조합을 실시간 주문으로 구현했다. 아래 항목은 초기 단계의 작업 기록이다.
 
 - P0 7종, 모바일 터치, 그래픽 설정(기기에 저장), Rust 물리, 마이크로복셀 배경, 화려한 스킬 모션
 - 모바일 최적화(`mobile-opt`): 낭비 제거·터치 보강·설정 저장·시작 시점 — 실기기 측정은 아직 (`docs/MOBILE_OPT.md`)
-- 미정: 게임 이름, 카드 배틀러와 같은 세계관인지 여부
 - P1 가르기(`cleave-p1`): 구현·자동 테스트 완료, 실기기 확인과 독립 QA는 아직 (`docs/CLEAVE.md`)
 - 침략 모드 M1(`m1-first-invasion`): 구현·자동 시험 완료, 실기기·재미 확인과 독립 QA는 아직 (`docs/INVASION.md`)
 - 연금술 공방 시험판 M3a(`workshop-m3a`): 구현·자동 시험 완료, 실기기·재미 확인과 독립 QA는 아직 (`docs/WORKSHOP.md`)
