@@ -370,7 +370,7 @@
   const unfour = (a) => { const m = {}; FOUR.forEach((k, i) => { m[k] = a[i]; }); return Object.assign(m, a[4] && typeof a[4] === 'object' ? a[4] : null); };
   const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
   const sum = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
-  function toCode(s, more, set) {
+  function toCode(s, more, set, travel) {
     const tail = (row, more) => (Object.keys(more).length ? [...row, more] : row), paid = (p) => (p ? tail(four(p), named(p)) : 0), extra = (q) => carry(q.heat ? { heat: q.heat } : {}, q, SPELL, 8, 200);
     const pack = { m: four(s.mats), l: s.slots.map(id => s.spells.findIndex(q => q.id === id)), s: s.spells.map(q => tail([q.prop, q.form, q.path || 0, q.end || 0, q.forge || 0, q.name, paid(q.paid)], extra(q))) };
     const n = named(s.mats), u = carry({}, s, TOP, 16, 8192);
@@ -383,6 +383,7 @@
     if (Array.isArray(s.known) && !asOld) pack.b = [s.known.join(','), (s.book || []).join(','), Object.fromEntries(Object.keys(s.shelf || {}).map(k => [k, s.shelf[k].map(paid)])), (s.hints || []).join(',')];
     if (lockedOf(s).length) pack.x = s.locked.map(q => tail([q.prop, q.form, q.path || 0, q.end || 0, q.forge || 0, q.name, q.paid || 0, q.slot], extra(q))); // 잠긴 마법도 함께 옮긴다. 없으면 옛 코드와 글자가 같다
     if (more !== undefined) pack.j = more; if (set !== undefined) pack.k = set;
+    if (travel !== undefined) pack.r = travel; // 지도·꾸미기 등. 옛 판은 이 칸을 무시한다.
     const raw = unescape(encodeURIComponent(JSON.stringify(pack))); let t = '';
     for (let i = 0; i < raw.length; i += 3) {
       const a = raw.charCodeAt(i), b = raw.charCodeAt(i + 1), c = raw.charCodeAt(i + 2), n = a << 16 | (b || 0) << 8 | (c || 0);

@@ -40,7 +40,7 @@ async function open(browser, url, o = {}) {
     locked = playing = true; document.body.classList.add('playing'); pauseOverlay.classList.add('hidden');
   });
   p.begin = async () => {
-    await p.click('#invade-btn'); await wait(p, () => locked); await p.unhook();
+    await p.click('#sr-pick'); await p.click('#invade-btn'); await wait(p, () => locked); await p.unhook();
     await p.evaluate(() => { canvas.requestPointerLock = () => {}; }); // 다시 붙잡지 않는다
   };
   await p.evaluate(() => {
