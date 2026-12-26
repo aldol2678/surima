@@ -213,27 +213,27 @@ const ELEMENTS: Record<string, Element> = {
     linger: [{ at: 'low', art: 'smoke', row: 'steam', n: 1, rate: 9, for: 3.2, v: [0.03, 0.22], size: [0.7, 1.05], grow: 1.6, life: [1.2, 2], g: 0.1, drag: 0.8, alpha: 0.34, heat: [0.6, 0.45] }],
     mark: { kind: 2, row: 'steam', life: 8, grass: { flat: 0.35, char: 0, wet: 0.8 } },
   },
-  /* 불폭풍: 갈라지는 번개가 먼저 뻗고, 불과 바람의 빛줄기가 함께 돈다. 번개는 바람의 색이라 불 속에서도 보인다. 불과 달리 검은 연기를 거의 남기지 않는다 */
+  /* 불바람: 불이 바람에 감긴다. 불의 초승달과 바람의 초승달이 서로 엇갈려 돌고, 솟으면 불 회오리 기둥이 된다. 불과 달리 곧게 선 불길도 검은 연기도 거의 없고, 번개와 달리 꺾인 줄이 없다 */
   storm: {
-    name: '불폭풍', color: '#ffb03a', light: [1, 0.64, 0.2], glow: 0.9, lightK: 0.95, crown: 0,
+    name: '불바람', color: '#ffb03a', light: [1, 0.64, 0.2], glow: 0.9, lightK: 0.95, crown: 0,
     skin: { row: 'storm', row2: 'wind', two: 0.46, cut: 0.72, streak: 0.95, crust: 0, soft: 0.1, flow: 2.3, heat: 1 },
-    gather: { art: 'ring', row: 'wind', art2: 'bolt', row2: 'volt', way: 'vortex' },
-    fly: { tail: 3.1, rings: 'wind', arcs: 'volt' }, orbit: [{ art: 'flame', row: 'storm', size: [0.3, 0.52], alpha: 0.95, stand: true }, { art: 'flame', row: 'storm', size: [0.3, 0.52], alpha: 0.95, stand: true }, { art: 'ring', frame: 2, row: 'wind', size: [0.85, 0.85], alpha: 0.8, roll: 2 }], sign: [7, 1], wall: { body: 'sheet', art: 'flame', row: 'storm' },
+    gather: { art: 'ring', row: 'wind', art2: 'flame', row2: 'storm', way: 'vortex' },
+    fly: { tail: 3.1, rings: 'wind' }, orbit: [{ art: 'flame', row: 'storm', size: [0.3, 0.52], alpha: 0.95, stand: true }, { art: 'ring', frame: 2, row: 'storm', size: [0.9, 0.9], alpha: 0.9, roll: 2 }, { art: 'ring', frame: 2, row: 'wind', size: [0.85, 0.85], alpha: 0.8, roll: 2 }], sign: [7, 1], wall: { body: 'sheet', art: 'flame', row: 'storm' },
     shed: [
       { at: 'body', art: 'flame', row: 'storm', n: 11, size: [0.16, 0.34], life: [0.16, 0.32], g: 2, heat: [1, 0.25], swirl: 11, upright: true },
       { at: 'body', art: 'ring', row: 'wind', n: 7, v: [0, 0.2], size: [0.32, 0.6], grow: 1.4, life: [0.15, 0.28], alpha: 0.75, heat: [0.72, 0.35], frame: 2, swirl: 12 },
       { at: 'body', art: 'spark', row: 'spark', n: 24, v: [0.4, 1.2], size: [0.05, 0.09], life: [0.3, 0.8], stretch: 2, heat: [1, 0.3], swirl: 9 },
-      { at: 'body', art: 'bolt', row: 'volt', n: 8, v: [0.7, 1.4], size: [0.8, 1.3], life: [0.1, 0.18], drag: 6, stretch: 0.2, heat: [1, 0.85] },
+      { at: 'body', art: 'ring', row: 'storm', n: 7, v: [0, 0.2], size: [0.36, 0.66], grow: 1.3, life: [0.14, 0.26], alpha: 0.9, heat: [1, 0.4], frame: 2, swirl: 13 },
     ],
     hit: [
       { at: 'mote', art: 'smoke', row: 'soot', n: 3, v: [0.3, 0.6], size: [0.5, 0.8], grow: 1.6, life: [0.7, 1.2], g: 1.8, drag: 2.2, alpha: 0.32, heat: [0.7, 0.3], swirl: 3.5, wait: [0.3, 0.5] },
       { at: 'body', art: 'flame', row: 'storm', n: 13, v: [0.5, 1.25], size: [0.35, 1.15], life: [0.32, 0.72], wait: [0.05, 0.13], g: 4, drag: 3.4, heat: [1.15, 0.2], swirl: 8, lift: 0.35, upright: true },
       { at: 'body', art: 'ring', row: 'wind', n: 12, v: [0.4, 1], size: [1, 1.8], grow: 1.4, life: [0.22, 0.42], drag: 2.4, alpha: 0.8, heat: [0.72, 0.3], frame: 2, swirl: 11, wait: [0, 0.2] },
-      { at: 'mote', art: 'bolt', row: 'volt', n: 5, v: [0, 0.1], size: [1.1, 1.9], life: [0.08, 0.16], heat: [1, 0.7], wait: [0, 0.42], lift: 0.5 },
+      { at: 'mote', art: 'ring', row: 'storm', n: 5, v: [0.1, 0.4], size: [0.9, 1.5], grow: 1.3, life: [0.2, 0.36], heat: [1, 0.4], frame: 2, swirl: 10, wait: [0.12, 0.42], lift: 0.5 },
       { at: 'body', art: 'spark', row: 'spark', n: 34, v: [0.9, 2.1], size: [0.05, 0.11], life: [0.5, 1.3], g: 0.5, drag: 1.4, stretch: 2.6, heat: [1, 0.2], swirl: 7, lift: 0.4 },
       { at: 'up', art: 'cube', row: 'fire', n: 14, v: [0.6, 1.4], size: [0.07, 0.18], life: [0.8, 1.4], g: -11, heat: [0.9, 0] },
       { at: 'body', art: 'leaf', row: 'ash', n: 12, v: [0.5, 1.3], size: [0.11, 0.2], life: [0.8, 1.6], g: -1, drag: 1.8, heat: [0.1, 0.8], swirl: 6, lift: 0.6 },
-      { at: 'core', art: 'bolt', row: 'volt', n: 8, v: [2, 3.6], size: [1.5, 2.3], life: [0.2, 0.38], drag: 16, stretch: 0.2, heat: [1, 0.9] }, // 맨 나중에 적어 불 위에 그린다
+      { at: 'core', art: 'ring', row: 'storm', n: 7, v: [0.35, 1], size: [1.4, 2.3], grow: 1.35, life: [0.28, 0.52], drag: 3, heat: [1.15, 0.35], frame: 2, swirl: 12 }, // 맨 나중에 적어 불 위에 그린다
     ],
     linger: [
       { at: 'low', art: 'spark', row: 'spark', n: 1, rate: 14, for: 2.6, v: [0.1, 0.3], size: [0.04, 0.07], life: [0.7, 1.4], g: 0.9, drag: 0.6, stretch: 1.2, heat: [0.9, 0.2], swirl: 3.4 },

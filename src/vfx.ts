@@ -358,7 +358,7 @@ export class SpellFx {
     for (let i = 0; i < KEEP; i++) {
       const r = uKeepR.value[i] as number; if (r <= 0) continue; const q = uKeep.value[i], dx = q.z - q.x, dz = q.w - q.y, dd = Math.max(dx * dx + dz * dz, 1e-4), near = (x: number, z: number, far: number): boolean => { const t = clamp(((x - q.x) * dx + (z - q.y) * dz) / dd, 0, 1); return Math.hypot(x - q.x - dx * t, z - q.y - dz * t) < far + (dd > 0.1 ? 0 : r); }; // 길게 뻗은 예고는 줄 위에 닿을 때만
       const on = this.covers.some(c => near(c.x, c.z, c.r)) || this.crafts.some(c => !c.done && FORMS[c.info.form] && FORMS[c.info.form].up && near(c.info.pos.x, c.info.pos.z, c.info.half ?? c.info.size)), k = this.keepK[i] = mix(this.keepK[i], on ? 1 : 0, 1 - Math.exp(-dt * (on ? 28 : 5))); if (dd < 0.1) this.press(q.x, q.y, r + 0.25, Math.max(0.75, 0.95 * k)); if (k < 0.02) continue;
-      const at = this.layers.edges.flash(); if (at >= 0) { const d = this.layers.edges.data; d[at] = q.x; d[at + 1] = this.lie(q.x, q.y) + 0.08; d[at + 2] = q.y; d[at + 3] = this.time; d[at + 4] = q.z; d[at + 5] = q.w; d[at + 6] = r; d[at + 7] = k; }
+      const at = this.layers.edges.flash(); if (at >= 0) { const d = this.layers.edges.data; d[at] = q.x; d[at + 1] = this.lie(q.x, q.y) + 0.08; d[at + 2] = q.y; d[at + 3] = this.time; d[at + 4] = q.z; d[at + 5] = q.w; d[at + 6] = r; d[at + 7] = dd < 0.1 ? k : k * 0.7; }
     }
   }
   private bend(x0: number, z0: number, x1: number, z1: number, r: number, g: { flat: number; char: number; wet: number }, life: number): void { if (this.bents.length >= BENT) this.bents.shift(); this.bents.push({ x0, z0, x1, z1, r, ...g, t: 0, life }); }
@@ -389,7 +389,7 @@ export class SpellFx {
 
   /* ============================================================ 매 프레임. dt는 느리게 보기까지 곱한 시간, wall은 진짜 시간 ============================================================ */
   update(dt: number, wall = dt): void {
-    const t0 = performance.now(), U = this.u, A = this.air; this.time += dt; U.uTime.value = this.time; this.liveLamps.length = 0; this.pressed.length = 0; U.uBlow.value.set(A.wind[0], A.wind[1]); U.uGain.value.set(1 - 0.16 * A.dark, 0.16 + 0.16 * A.dark);
+    const t0 = performance.now(), U = this.u, A = this.air; this.time += dt; U.uTime.value = this.time; this.liveLamps.length = 0; this.pressed.length = 0; U.uBlow.value.set(A.wind[0], A.wind[1]); U.uGain.value.set(1 - 0.16 * A.dark, 0.16 + 0.3 * A.dark); // 밤: 스스로 빛나는 색은 누르고, 흙처럼 빛을 받는 색은 이만큼은 보이게
     const live = this.count(), most = this.tier.most; this.room = clamp((most * 0.94 - live) / (most * 0.5), 0, 1); this.stats.over = Math.max(this.stats.over, live);
     for (let i = this.later.length - 1; i >= 0; i--) { const q = this.later[i]; if ((q.t -= dt) <= 0) { this.later.splice(i, 1); q.f(); } }
     for (let i = this.crafts.length - 1; i >= 0; i--) { const c = this.crafts[i]; if (c.done) { this.crafts.splice(i, 1); continue; } this.drawCraft(c, dt); }

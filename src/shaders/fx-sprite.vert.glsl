@@ -5,7 +5,7 @@ attribute vec4 iC; // 처음 크기, 커지는 배수, 중력, 저항
 attribute vec4 iD; // 그림(0~15, 16은 빛) + 장 × 32, 색띠, 도는 빠르기, 늘어남
 attribute vec4 iE; // 처음 뜨거움, 끝 뜨거움, 기울기, 짙음
 attribute vec4 iF; // 놓는 법(0 카메라 쪽 1 가는 쪽으로 늘임 2 바닥에 눕힘 3 가는 쪽을 보고 섬 4 곧게 섬) + 8 손에 든 것, 도는 반지름, 도는 각, 바닥 높이
-varying vec2 vP; varying vec4 vT; varying vec4 vK; varying vec3 vL, vW; varying float vG;
+varying vec2 vP; varying vec4 vT; varying vec4 vK; varying vec3 vL, vW; varying vec2 vG; // vG: 자라는 높이, 연기가 땅에서 떨어진 만큼
 void main() {
   float age = uTime - iA.w, life = iB.w;
   if (age < 0.0 || age >= life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -28,7 +28,8 @@ void main() {
   int row = int(iD.y + 0.5); vec2 rk = uRowK[row];
   vL = shade(uAmb * 0.95 + uSunC * 0.4 + spellLight(p, vec3(0.0, 1.0, 0.0), 0.8) * 0.55, rk.x);
   float turn = art < 0.5 ? floor(age * 11.0 + iE.z) : art > 5.5 && art < 6.5 ? floor(age * 26.0 + iE.z) : 0.0, page = floor(iD.x / 32.0); if (art > 9.5 && art < 10.5 && t > 0.9) page = 3.0; // 불길과 번개는 장을 넘기고, 거품은 마지막에 터진 그림이 된다
-  vG = art > 7.5 && art < 8.5 || mode > 3.5 && art > 13.5 && art < 14.5 ? -1.0 + 2.1 * (1.0 - pow(1.0 - clamp(age / 0.42, 0.0, 1.0), 2.0)) : 2.0; // 덩굴과 쇳가루는 밑에서부터 자란다
+  vG.x = art > 7.5 && art < 8.5 || mode > 3.5 && art > 13.5 && art < 14.5 ? -1.0 + 2.1 * (1.0 - pow(1.0 - clamp(age / 0.42, 0.0, 1.0), 2.0)) : 2.0; // 덩굴과 쇳가루는 밑에서부터 자란다
+  vG.y = art > 0.5 && art < 1.5 && held < 0.5 && (mode < 1.5 || mode > 3.5) ? (w.y - iF.w) / (0.4 * size) : 2.0;
   vP = q; vW = w; if (art > 5.5 && art < 6.5 && mode > 0.5) { q.y = -q.y; turn = 0.0; } // 뻗어 나가는 번개는 뿌리가 안쪽이고, 장을 넘기지 않는다 (깜빡이지 않게)
   vT = vec4((q.x * 0.459 + 0.5 + art) / 16.0, (q.y * 0.459 + 0.5 + mod(page + turn, 4.0)) / 4.0, (iD.y + 0.5) / float(ROWS), art);
   vK = vec4(mix(iE.x, iE.y, t), iE.w * clearView(p, size, held) * (1.0 - (mode > 1.5 && mode < 2.5 || art > 0.5 && art < 1.5 || art > 15.5 ? 0.78 : 0.4) * onWarn(p.xz)), smoothstep(art > 9.5 && art < 10.5 ? 0.97 : bit > 0.5 || art > 1.5 && art < 2.5 || art > 7.5 && art < 8.5 ? 0.75 : 0.22, 1.0, t), rk.y);
