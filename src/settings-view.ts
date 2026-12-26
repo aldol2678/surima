@@ -3,6 +3,14 @@
 import R from './settings-rules.ts';
 import type { Item, Page, Value, Values } from './settings-rules.ts';
 
+declare const SaveTravel: {
+  encode(): string;
+  inspect(code: string): unknown;
+  confirmed(code: string): boolean;
+  warn(code: string): string;
+  apply(code: string): { ok: boolean; note: string };
+};
+
 const Settings = (() => {
   const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches), store = (() => { try { return window.localStorage; } catch (e) { return null; } })(), read = (k: string) => { try { return JSON.parse((store && store.getItem(k)) || 'null'); } catch (e) { return null; } };
   /* 예전에 흩어져 있던 값: 들판의 조작(hero:v1의 ctl)과 던전 연출(feel) */
@@ -50,8 +58,8 @@ const Settings = (() => {
     const rows = items.filter(o => o.page === state.page).map(row).join(''), again = (p: string, t: string) => `<div class="st-foot">${btn('ask', p, state.ask === p ? '한 번 더 누르면 되돌린다' : t)}</div>`;
     if (state.page === 'gfx') return '<div id="st-gfx"></div>';
     if (state.page === 'keys') return '<div class="st-keys">' + R.KEYS.map(k => `<div class="st-row key${R.codeOf(book.bind, k.id) !== k.base ? ' new' : ''}"><h4>${k.name}</h4>${btn('key', k.id, state.wait === k.id ? '누르세요' : esc(key(k.id)), ` aria-label="${k.name}, 지금 ${esc(key(k.id))}. 눌러서 바꾸기"`).replace('jn-btn', 'jn-btn' + (state.wait === k.id ? ' on' : ''))}</div>`).join('') + '</div><p class="st-tip">쏘기는 왼쪽 버튼, 적 붙들기는 가운데 버튼, 멈춤은 Esc로 정해져 있다.</p>' + again('keys', '글쇠를 처음으로');
-    if (state.page === 'save') return `<div class="st-row wide"><div><h4>내보내기</h4><p>재료, 마법, 의뢰, 도감, 설정이 이 코드에 모두 들어 있다. 다른 기기나 새 주소로 옮길 때 쓴다.</p></div><textarea id="st-out" readonly rows="3" aria-label="내보내기 코드">${esc(state.code)}</textarea>${btn('copy', '', '코드 복사')}</div>
-      <div class="st-row wide"><div><h4>불러오기</h4><p>지금 재료와 마법이 코드의 것으로 바뀐다. 다른 종류의 기기에서 온 코드면 소리와 눈 편의만 따라온다.</p></div><textarea id="st-in" rows="3" placeholder="WS1.으로 시작하는 코드를 붙여 넣기" aria-label="불러올 코드" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>${btn('load', '', state.ask === 'load' ? '한 번 더 누르면 바꾼다' : '불러오기', busy() ? ' disabled' : '')}${busy() ? '<p class="st-tip">판이 끝나거나 마을에 있을 때 불러올 수 있다.</p>' : ''}</div>
+    if (state.page === 'save') return `<div class="st-row wide"><div><h4>내보내기</h4><p>재료·마법·의뢰·도감과 지도·염색·날씨·던전 안내·전투 원화 설정을 담는다.</p></div><textarea id="st-out" readonly rows="3" aria-label="내보내기 코드">${esc(state.code)}</textarea>${btn('copy', '', '코드 복사')}</div>
+      <div class="st-row wide"><div><h4>불러오기</h4><p>이전 코드에 없는 지도·염색 등은 유지한다. 기기별 조작은 같은 종류의 기기에서만 옮긴다. 직전 백업은 첫 화면의 저장 이전에서 꺼낼 수 있다.</p></div><textarea id="st-in" rows="3" placeholder="WS1.으로 시작하는 코드를 붙여 넣기" aria-label="불러올 코드" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>${btn('load', '', state.ask === 'load' ? '한 번 더 누르면 바꾼다' : '불러오기', busy() ? ' disabled' : '')}${busy() ? '<p class="st-tip">판이 끝나거나 마을에 있을 때 불러올 수 있다.</p>' : ''}</div>
       <div class="st-row wide"><div><h4>설정을 처음으로</h4><p>${touch ? '소리, 눈 편의와 이 폰의 설정' : '소리, 눈 편의와 이 PC의 설정'}을 되돌린다. 재료와 마법은 그대로 남는다.</p></div>${btn('ask', 'all', state.ask === 'all' ? '한 번 더 누르면 되돌린다' : '모든 설정 되돌리기')}</div>`;
     const seat = state.page === 'hud' && touch ? `<div class="st-row"><div><h4>단추 자리</h4><p>시전, 블링크, 뛰기, 마법, 조이스틱을 끌어 옮긴다</p></div>${btn('seat', '', '옮기기')}</div>` : '';
     return rows + seat + (state.page === 'hud' || state.page === 'ctl' ? again(state.page, '이 쪽을 처음으로') : '');
@@ -59,7 +67,7 @@ const Settings = (() => {
   const tabs = () => R.PAGES.filter(p => p.on === 'both' || !touch), nav = (mine: boolean) => `<div class="st-set"><b>${mine ? (touch ? '이 폰' : '이 PC') : '공통'}</b>${tabs().filter(p => p.own === mine).map(p => `<button type="button" role="tab" data-set="page" data-val="${p.id}" aria-selected="${state.page === p.id}">${p.name}</button>`).join('')}</div>`;
   function draw(top?: boolean) {
     if (!root || !root.isConnected) return; const gfx = document.getElementById('gfx-box')!, home = document.getElementById('gfx-home')!; home.appendChild(gfx); const old = root.querySelector('.st-body'), at = old && !top ? old.scrollTop : 0, focus = document.activeElement as HTMLElement | null, was = focus && root.contains(focus) && focus.dataset.set ? [focus.dataset.set, focus.dataset.val] : null, typed = root.querySelector<HTMLTextAreaElement>('#st-in'), keep = typed ? typed.value : '';
-    if (state.page === 'save') state.code = CR.toCode(shopSave(), Journey.pack(), pack());
+    if (state.page === 'save') state.code = SaveTravel.encode();
     root.innerHTML = `<nav role="tablist" aria-label="설정 갈래">${nav(false)}${nav(true)}</nav><div class="st-body">${pageHtml()}</div>`; if (state.page === 'gfx') { document.getElementById('st-gfx')!.appendChild(gfx); syncSettingsUI(); }
     const body = root.querySelector('.st-body')!; body.scrollTop = at; const box = root.querySelector<HTMLTextAreaElement>('#st-in'); if (box) box.value = keep; if (was) { const b = root.querySelector<HTMLElement>(`[data-set="${was[0]}"][data-val="${was[1]}"]`); if (b) b.focus({ preventScroll: true }); }
     const n = document.getElementById('jn-note'); if (n) n.textContent = state.note || (book.ok ? '' : '이 브라우저에는 저장할 수 없다. 창을 닫으면 설정이 처음으로 돌아간다.');
@@ -77,9 +85,20 @@ const Settings = (() => {
   const pack = () => R.pack(book);
   function take(code: string) { const ok = R.unpack(book, CR.setOf(code)); if (ok) { table = R.tableOf(book.bind); R.keep(book, store); tellAll('all'); } return ok; }
   function load(ask: string) {
-    const t = root!.querySelector<HTMLTextAreaElement>('#st-in')!, s = CR.fromCode(t.value); if (busy()) return; if (!s) { state.note = t.value.trim() ? '읽을 수 없는 코드다. 빠진 글자가 없는지 보자.' : '코드를 붙여 넣고 누르자'; return; } if (ask !== 'load') { state.ask = 'load'; state.note = '지금 재료와 마법이 코드의 것으로 바뀐다'; return; }
-    const code = t.value; takeShop(s); const more = Journey.load(CR.moreOf(code)), mine = take(code); t.value = '';
-    state.note = '불러왔다' + (more ? '' : '. 의뢰 진행은 코드에 없어 그대로 두었다') + (mine ? '' : '. 설정은 코드에 없어 그대로 두었다') + (Journey.stored() ? '' : '. 의뢰 진행은 이 기기에 저장하지 못해 새로고침하면 사라진다');
+    const t = root!.querySelector<HTMLTextAreaElement>('#st-in')!;
+    if (busy()) return;
+    if (!SaveTravel.inspect(t.value)) {
+      state.note = t.value.trim() ? '읽을 수 없는 코드다. 빠진 글자가 없는지 보자.' : '코드를 붙여 넣고 누르자';
+      return;
+    }
+    if (ask !== 'load' || !SaveTravel.confirmed(t.value)) {
+      state.ask = 'load';
+      state.note = SaveTravel.warn(t.value);
+      return;
+    }
+    const result = SaveTravel.apply(t.value);
+    state.note = result.note;
+    if (result.ok) t.value = '';
   }
   // 창이 자리를 내주면 그 안에 그린다. 떠날 때는 빌린 그래픽 묶음을 돌려놓는다
   function mount(at: HTMLElement) { root = at; at.classList.add('st-root'); at.addEventListener('click', press); state.note = state.ask = state.wait = ''; draw(true); }
