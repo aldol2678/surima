@@ -618,11 +618,17 @@ const TIERS: Tier[] = [
   { name: '보통', most: 600, count: 0.78, smoke: 0.85, sprites: 900, cubes: 420, lights: 3, marks: 40, orbit: 0.85, body2: true },
   { name: '높음', most: 1500, count: 1, smoke: 1, sprites: 1500, cubes: 700, lights: 3, marks: 48, orbit: 1, body2: true },
 ];
-/* 스스로 줄이기: 진짜 프레임 시간을 받아 단계를 내리고 올린다. 느린 프레임이 1.2초 이어지면 한 단계 내리고, 6초 동안 넉넉하면 올린다 */
+/* 스스로 줄이기: 그린 화면 사이의 진짜 시간을 받아 단계를 내리고 올린다. 느린 프레임이 1.2초 이어지면 한 단계 내리고, 제때 그리는 일이 이어지면 올린다.
+   올렸다가 또 느려지기를 되풀이하지 않게, 내릴 때마다 다시 올리기까지 두 배씩 더 기다린다 (6초에서 1분까지) */
 export class Governor {
-  slow = 0; ok = 0; avg = 16; budget: number; low: number; high: number;
+  slow = 0; ok = 0; avg = 16; rest = 6; budget: number; low: number; high: number;
   constructor(budget: number, low = 0, high = 3) { this.budget = budget; this.low = low; this.high = high; }
-  step(ms: number, tier: number): number { if (ms > 250) return tier; this.avg += (ms - this.avg) * 0.08; const s = ms / 1000; if (this.avg > this.budget * 1.12) { this.slow += s; this.ok = 0; } else if (this.avg < this.budget * 0.8) { this.ok += s; this.slow = 0; } else this.slow = this.ok = 0; if (this.slow > 1.2) { this.slow = 0; return Math.max(this.low, tier - 1); } if (this.ok > 6) { this.ok = 0; return Math.min(this.high, tier + 1); } return tier; }
+  step(ms: number, tier: number): number {
+    if (ms > 250) return tier; this.avg += (ms - this.avg) * 0.08; const s = ms / 1000; // 0.25초를 넘는 틈은 화면을 껐다 켠 것이다
+    if (this.avg > this.budget * 1.12) { this.slow += s; this.ok = 0; } else if (this.avg < this.budget * 1.04) { this.ok += s; this.slow = 0; } else this.slow = this.ok = 0;
+    if (this.slow > 1.2 && tier > this.low) { this.slow = 0; this.rest = Math.min(60, this.rest * 2); return tier - 1; }
+    if (this.ok > this.rest && tier < this.high) { this.ok = 0; return tier + 1; } return tier;
+  }
 }
 /* 번쩍임 세기: 어느 1초 안에서도 셋까지만 허락한다 */
 export class Flashes {

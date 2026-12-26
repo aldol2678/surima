@@ -74,6 +74,12 @@ test('적의 예고 자리는 여섯까지 받고, 비우면 없어진다. 예�
 });
 test('상태 효과: 게임의 상태 열 가지가 모두 몸 둘레에서 그려진다', () => { for (const k of Object.keys(R.STATUS)) { const fx = make(); run(fx, 0.8, () => fx.status(k, 3, 2, 0, 5, 0.5, 1.4, 1 / 60)); const q = fx.counts(); assert.ok(q.sprites + q.cubes > 0, k); assert.ok(sound(fx), k); } assert.ok(Object.keys(R.STATUS).length >= 10); });
 test('스스로 줄이기: 느리면 2.5초 안에 내리고, 넉넉하면 천천히 올린다', () => { const g = new R.Governor(33.3); let t = 2, s = 0; while (t === 2 && s < 9) { t = g.step(45, t); s += 0.045; } assert.ok(t === 1 && s < 2.5, String(s)); s = 0; while (t === 1 && s < 60) { t = g.step(12, t); s += 0.012; } assert.ok(t === 2 && s > 3, String(s)); });
+test('스스로 줄이기는 마법이 떠 있을 때만 일하고, 사람이 고른 단계를 넘지 않으며, 설정을 바꾸면 새로 잰다', () => {
+  const fx = make({ tier: 2 }); fx.setTier(2); for (let i = 0; i < 200; i++) fx.pace(50); assert.equal(fx.tierAt, 2, '아무것도 없으면 그대로다');
+  const heavy = (ms: number, n: number) => { for (let i = 0; i < n; i++) { if (i % 20 === 0) fx.impact({ prop: 'fire', form: 'bolt', c: 1, at: v(0, 0.4, 0), r: 2.5 }); fx.setTier(2); fx.update(1 / 60); fx.pace(ms); } };
+  heavy(50, 45); assert.equal(fx.tierAt, 1, '느리면 내린다'); heavy(33.3, 600); assert.equal(fx.tierAt, 2, '30 fps를 제때 그리면 되돌린다'); heavy(16, 900); assert.equal(fx.tierAt, 2, '고른 단계를 넘지 않는다');
+  heavy(50, 45); assert.equal(fx.tierAt, 1); fx.setTier(3); assert.equal(fx.tierAt, 3, '설정을 바꾸면 새로 잰다');
+});
 test('그림 한 장: 열여섯 모양이 네 장씩이고, 빈 칸이 없으며, 모양이 서로 다르다', () => {
   const C = 48, A = new P.Atlas(C); A.finish(); const cell = (i: number, j: number) => { const m: number[] = []; for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) m.push(A.data[((j * C + y) * A.w + i * C + x) * 4 + 3] > 127 ? 1 : 0); return m; }; assert.deepEqual([A.w, A.h], [C * 16, C * 4]);
   for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { const k = cell(i, j).reduce((s, x) => s + x, 0) / C / C; assert.ok(k > 0.01 && k < 0.9, `${i},${j}: ${k.toFixed(3)}`); }

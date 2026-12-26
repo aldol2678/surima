@@ -47,7 +47,8 @@ const page = (art: string, u: number): number => Math.floor(u * (art === 'bubble
 const flat = (v: V3): [number, number] => (v.y < 0 ? [-v.x, -v.z] : [v.x, v.z]); // 넓은 면의 옆 방향: 셰이더가 y를 양수로 되살린다
 
 export class SpellFx {
-  group: any; u: Uniforms; layers: Layers; atlas: Atlas; rng: Rng; time = 0; tier: Tier; tierAt = 3;
+  group: any; u: Uniforms; layers: Layers; atlas: Atlas; rng: Rng; time = 0; tier: Tier; tierAt = 3; want = 3; cap = 3; gov: any = new R.Governor(33.3); // want: 사람이 고른 단계, cap: 느려서 스스로 내린 단계
+ 
   opts = { shake: true, flash: true, freeze: true }; // 사람이 끌 수 있는 것
   /* 부르는 쪽이 읽어 쓰는 느낌: hold 멈춤(초), shake 0~1, fov 더할 화각, drain 세상의 색이 빠진 정도 */
   feel = { hold: 0, shake: 0, fov: 0, drain: 0 };
@@ -64,11 +65,13 @@ export class SpellFx {
   private rough = false; private pressed: number[][] = []; private due: Record<string, number> = {}; private hand = 0;
 
   constructor(o: { seed?: number; tier?: number; cell?: number; atlas?: Atlas } = {}) {
-    this.rng = new R.Rng(o.seed ?? 40417); const at = o.tier ?? 3, top = TIERS[Math.max(2, at)]; this.tier = TIERS[at]; this.tierAt = at;
+    this.rng = new R.Rng(o.seed ?? 40417); const at = o.tier ?? 3, top = TIERS[Math.max(2, at)]; this.tier = TIERS[at]; this.tierAt = this.want = at;
     this.atlas = o.atlas || new P.Atlas(o.cell ?? 128); this.u = P.makeUniforms(this.atlas); this.layers = new P.Layers(this.u, { sprites: top.sprites, cubes: top.cubes, marks: top.marks, fine: at < 3 ? 6 : 10 });
     this.group = new THREE.Group(); this.group.add(...this.layers.all.map(l => l.mesh), this.layers.veil); this.group.matrixAutoUpdate = false;
   }
-  setTier(i: number): void { this.tierAt = clamp(Math.round(i), 0, 3); this.tier = TIERS[this.tierAt]; }
+  setTier(i: number): void { i = clamp(Math.round(i), 0, 3); if (i !== this.want) { this.want = i; this.cap = 3; this.gov = new R.Governor(33.3); } this.tierAt = Math.min(this.want, this.cap); this.tier = TIERS[this.tierAt]; }
+  /* 화면을 그릴 때마다 앞 화면과의 사이(ms)를 알린다. 마법이 떠 있는 동안 느리면 사람이 고른 단계(want) 밑으로 스스로 내린다 */
+  pace(ms: number): void { if (!this.busy) return; const was = this.cap; this.gov.high = this.want; this.cap = this.gov.step(ms, Math.min(was, this.want)); if (this.cap !== was) this.setTier(this.want); }
   /* 세상의 빛. 화면 색에 곱하는 값이다 */
   setLight(amb: V3, sunDir: V3, sun: V3): void { this.u.uAmb.value.copy(amb); this.u.uSun.value.copy(sunDir).normalize(); this.u.uSunC.value.copy(sun); }
   /* 모드가 바뀔 때 한 번: 땅과 빛을 그 모드의 것으로 */
