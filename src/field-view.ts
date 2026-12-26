@@ -467,6 +467,7 @@ const FieldView = (() => {
     giant: (f) => { tone(70, 34, 2, 0.8, { at: f, type: 'sawtooth', lp: 240, a: 0.3 }); hiss(420, 80, 1.7, 0.5, { at: f, a: 0.25 }); },
   };
   function onField(e) {
+    (globalThis as any).SurimaSheets?.field(K.fx, e);
     const f = e.foe, P = player.pos;
     if (e.type === 'notice') { const v = viewOf(f); if (v) v.alert = 1; CRY[f.kind](f); if (f.kind === 'giant') { tell('땅이 울린다. 이끼 덮인 바위가 일어선다', 3); K.quake = 0.3; dust(f.x, 0.2, f.z, 40, 2.4, 4); buzz(80); } else { bell(1568, 0.05, 0, f); } }
     else if (e.type === 'engage') { if (f.kind === 'giant') { banner('선돌 터의 주인', KIND.giant.name, 2.2, true); } }
@@ -518,6 +519,7 @@ const FieldView = (() => {
   let recent: string[] = [];
   const lately = (m: Record<string, number>): string[] => { const all = WorkshopRules.MATS as string[], pick = [...recent]; for (const c of [...all.filter(c => m[c] > 0), ...all]) if (pick.length < 4 && !pick.includes(c)) pick.push(c); return pick; };
   view.event = (e) => {
+    (globalThis as any).SurimaSheets?.field(K.fx, e);
     const f = e.foe;
     if (e.type === 'hurt') { popDamage(f, e.damage); field.struck(f, null); }
     else if (e.type === 'die') { popDamage(f, e.damage); dying = f; mana = Math.min(WorkshopRules.MANA.max, mana + field.killed(f, e.cause)); dying = null; Journey.tell('kill', f.kind); flick('kill'); killFx(f, e.cause); set.manaGlow = 1; dropFoe(f.id); if (feel().freeze) K.hold = Math.max(K.hold, 0.05); buzz(25); }
