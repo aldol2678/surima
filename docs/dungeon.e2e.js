@@ -72,7 +72,7 @@ test('처음부터 끝까지: 떼 여덟 → 촉매 → 결과 → 공방, 주�
     const k = run.stats.kills, ph = V.room.phase, at = [i, V.room.pack, ...run.foes.map(f => [f.x, f.y, f.z, f.hp, f.act]), player.pos.toArray()]; charging = false; charge = 0; // 제단까지 걸어간다
     for (let j = 0; j < 60 * 20 && V.room.phase === 'clear'; j++) { __T.aim(0, 2, -7); const x = player.pos.x, z = player.pos.z; Math.abs(x) > 1 && z > 0 ? __T.walk(-x, -1) : __T.walk(-x, -7 - z); __frame(); }
     const done = V.room.phase; __T.walk(0, 0); __T.frames(60 * 3); const end = document.getElementById('den-end'), text = end.innerText, shown = end.classList.contains('on'); const got = { ...loot }; (end.querySelector('[data-go=shop]') || { click() {} }).click();
-    return { at, me: player.pos.toArray(), sec: i / 60, k, ph, done, shown, text, got, before: JSON.parse(before), after: { ...mats() }, shop: document.body.classList.contains('shop') || !document.getElementById('shop').classList.contains('hidden'), on: V.on, saved: localStorage.getItem('wizard-sandbox:workshop:v1') };
+    return { at, me: player.pos.toArray(), sec: i / 60, k, ph, done, shown, text, got, before: JSON.parse(before), after: { ...mats() }, shop: document.body.classList.contains('shop') || !document.getElementById('shop').classList.contains('hidden'), on: V.on, saved: localStorage.getItem('surima-modes:workshop:v1') };
   });
   assert.equal(r.ph, 'clear', '방이 끝나지 않음 ' + JSON.stringify(r.at)); assert.equal(r.k, 8); assert.equal(r.done, 'done', '제단에 못 닿음 ' + r.me); assert.ok(r.shown && /방을 넘었다/.test(r.text) && /8 \/ 8/.test(r.text), r.text);
   assert.ok(r.got.stone >= 2 && r.got.tooth >= 1); for (const k of Object.keys(r.got)) assert.equal(r.after[k], r.before[k] + r.got[k], k); assert.ok(r.shop); assert.ok(r.saved);
@@ -132,9 +132,9 @@ test('상자와 항아리는 깨져 파편이 되고, 위에 얹힌 상자도 �
 test('나가면 마을이 그대로: 조각·빛·장면 순서·침략 모드·저장이 같다', {}, async (p) => {
   const r = await p.evaluate(() => {
     canvas.requestPointerLock = () => {}; const snap = () => JSON.stringify({ n: pieces.length, p: pieces.map(p => [p.idx, p.struct, p.state, ...p.pos.toArray().map(v => +v.toFixed(4))]), kids: scene.children.map(o => o.type + (o.geometry ? o.geometry.type : '') + o.visible), sun: sun.intensity, hemi: hemi.intensity, bg: scene.background.getHex(), fog: [scene.fog.near, scene.fog.far, scene.fog.color.getHex()], walk: physEngine.walk(0, 0, -9, 0, 0, -9, 0.35, 1.8, 0.4), wand: wand.children.map(o => o.visible), cls: document.body.className });
-    openShop(); saveShop(); __T.frames(5); const a = snap(), save = localStorage.getItem('wizard-sandbox:workshop:v1'); const outs = [];
+    openShop(); saveShop(); __T.frames(5); const a = snap(), save = localStorage.getItem('surima-modes:workshop:v1'); const outs = [];
     for (let k = 0; k < 3; k++) { enterDungeon(); locked = playing = true; __T.frames(30); DungeonView.skip(); __T.frames(200); openShop(); __T.frames(5); outs.push(snap() === a); }
-    const b = snap(), A = JSON.parse(a), Z = JSON.parse(b), diff = Object.keys(A).filter(k => JSON.stringify(A[k]) !== JSON.stringify(Z[k])).map(k => k + ' ' + JSON.stringify(A[k]).slice(0, 160) + ' → ' + JSON.stringify(Z[k]).slice(0, 160)); startInvasion(3); playing = locked = true; __T.frames(60); return { outs, diff, save: save === localStorage.getItem('wizard-sandbox:workshop:v1'), rule: rule.waves, n: pieces.length, on: DungeonView.on, plate: getComputedStyle(document.getElementById('den')).display };
+    const b = snap(), A = JSON.parse(a), Z = JSON.parse(b), diff = Object.keys(A).filter(k => JSON.stringify(A[k]) !== JSON.stringify(Z[k])).map(k => k + ' ' + JSON.stringify(A[k]).slice(0, 160) + ' → ' + JSON.stringify(Z[k]).slice(0, 160)); startInvasion(3); playing = locked = true; __T.frames(60); return { outs, diff, save: save === localStorage.getItem('surima-modes:workshop:v1'), rule: rule.waves, n: pieces.length, on: DungeonView.on, plate: getComputedStyle(document.getElementById('den')).display };
   });
   assert.deepEqual(r.diff, []); assert.deepEqual(r.outs, [true, true, true]); assert.ok(r.save, '공방 저장이 바뀜'); assert.ok(r.rule && !r.on && r.plate === 'none');
 });
