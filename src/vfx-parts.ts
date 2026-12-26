@@ -190,6 +190,8 @@ export class Layer {
   reset(): void { for (let i = 0; i < this.cap; i++) this.data[i * this.stride + 3] = -1e6; this.head = 0; this.top = 0; this.quiet = -1; this.lo = 0; this.hi = this.cap - 1; this.now = this.was = 0; }
   /* 새 입자의 자리. until: 언제 죽는가 */
   spawn(until: number): number { const span = this.cap - this.live, i = this.live + this.head; this.head = (this.head + 1) % span; if (i >= this.top) this.top = i + 1; if (until > this.quiet) this.quiet = until; if (i < this.lo) this.lo = i; if (i > this.hi) this.hi = i; this.born++; return i * this.stride; }
+  /* 이미 놓은 것을 고쳤다: 다음 걸음에 다시 보낸다 */
+  touch(i: number): void { if (i < this.lo) this.lo = i; if (i > this.hi) this.hi = i; }
   /* 이번 프레임만 보이는 자리. 없으면 -1 */
   flash(): number { return this.now < this.live ? this.now++ * this.stride : -1; }
   flush(time: number): void {
@@ -212,18 +214,22 @@ export class Layers {
   marks: Layer; cubes: Layer; sprites: Layer; edges: Layer; bodies: Layer[]; all: Layer[]; veil: any;
   constructor(u: Uniforms, o: { sprites: number; cubes: number; marks: number; fine: number }) {
     const box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.IcosahedronGeometry(1, 3), two = { ...PRE, side: THREE.DoubleSide }, low = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, head = `#define ROWS ${R.ROW_KEYS.length}\n#define KEEP ${KEEP}\n`;
-    const material = (v: string, f: string, p: object, defines: object = {}): any => new THREE.ShaderMaterial({ uniforms: u, vertexShader: head + common + warnG + v, fragmentShader: head + 'uniform float uTime;\n' + warnG + f, defines, ...p });
+    /* Raw: 보통의 ShaderMaterial은 장면의 빛 개수나 톤매핑이 바뀔 때마다 새로 번역된다. 이쪽은 어느 방에 가도 한 번 번역한 것을 그대로 쓴다 (머리말은 우리가 적는다) */
+    const raw = { glslVersion: THREE.GLSL3 }, both = 'precision highp float; precision highp int; precision highp sampler2D;\n#define texture2D texture\nuniform mat4 viewMatrix; uniform vec3 cameraPosition;\n', vs = both + '#define attribute in\n#define varying out\nuniform mat4 projectionMatrix; in vec3 position; in vec3 normal;\n', fs = both + '#define varying in\nlayout(location = 0) out vec4 outColor;\n#define gl_FragColor outColor\n';
+    const material = (v: string, f: string, p: object, own: Uniforms = {}): any => new THREE.RawShaderMaterial({ uniforms: { ...u, ...own }, vertexShader: vs + head + common + warnG + v, fragmentShader: fs + head + 'uniform float uTime;\n' + warnG + f, ...raw, ...p });
     this.marks = new Layer(lie(o.fine), material(markV, markF, { ...two, ...low }), ['iA', 'iB', 'iC'], o.marks, 8, 2);
     this.cubes = new Layer({ index: box.index, attributes: { position: box.attributes.position, normal: box.attributes.normal } }, material(cubeV, cubeF, {}), ['iA', 'iB', 'iC', 'iD', 'iE'], o.cubes, 200, 0);
     this.sprites = new Layer(quad(), material(spriteV, spriteF, two), ['iA', 'iB', 'iC', 'iD', 'iE', 'iF'], o.sprites, 160, 4);
     this.edges = new Layer(lie(o.fine), material(edgeV, edgeF, { ...two, ...low }), ['iA', 'iB'], 0, KEEP, 5); // 우리 그림의 맨 위, 적의 예고(6)의 바로 아래
     const shapes = [{ index: null, attributes: { position: ball.attributes.position } }, sheet(2, 12, -1), sheet(28, 6, -1), back(sheet(28, 14, 0)), back(sheet(24, 14, 0)), sheet(2, 12, -1), sheet(20, 8, -1)];
-    this.bodies = shapes.map((g, i) => new Layer(g, material(bodyV, bodyF, i === SHAPE.sheet ? { ...two, depthTest: false } : i ? two : PRE, { SHAPE: i }), ['iA', 'iB', 'iC', 'iD', 'iE', 'iF'], 0, 14, 3));
+    this.bodies = shapes.map((g, i) => new Layer(g, material(bodyV, bodyF, i === SHAPE.sheet ? { ...two, depthTest: false } : i ? two : PRE, { uShape: { value: i } }), ['iA', 'iB', 'iC', 'iD', 'iE', 'iF'], 0, 14, 3));
     /* 가르기의 정적: 세상만 어두워지고, 뒤에 그리는 선과 예고는 그대로 밝다 */
-    const veil = this.veil = new THREE.Mesh(quad(), new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform float uK; void main() { gl_FragColor = vec4(vec3(0.13, 0.115, 0.2) * uK, uK); }', ...PRE, depthTest: false })); veil.frustumCulled = false; veil.renderOrder = 1; veil.visible = false;
+    const veil = this.veil = new THREE.Mesh(quad(), new THREE.RawShaderMaterial({ uniforms: { uK: { value: 0 } }, vertexShader: vs + 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: fs + 'uniform float uK; void main() { gl_FragColor = vec4(vec3(0.13, 0.115, 0.2) * uK, uK); }', ...raw, ...PRE, depthTest: false })); veil.frustumCulled = false; veil.renderOrder = 1; veil.visible = false;
     this.all = [this.marks, this.cubes, this.sprites, this.edges, ...this.bodies];
   }
   flush(time: number): void { for (const l of this.all) l.flush(time); }
+  /* 처음 그리는 순간에 셰이더가 마저 번역되어 끊긴다. 층마다 빈 자리 하나씩을 보이지 않게 미리 그린다 */
+  warm(draw: () => void): void { for (const l of this.all) { l.geo.instanceCount = 1; l.mesh.visible = true; } this.veil.visible = true; draw(); for (const l of this.all) { l.geo.instanceCount = 0; l.mesh.visible = false; } this.veil.visible = false; }
   get drawn(): number { let n = 0; for (const l of this.all) if (l.mesh.visible) n++; return n + (this.veil.visible ? 1 : 0); }
 }
 export type Size = Pick<Tier, 'sprites' | 'cubes' | 'marks'> & { fine: number };

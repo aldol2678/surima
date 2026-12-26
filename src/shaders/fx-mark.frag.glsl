@@ -24,7 +24,7 @@ void main() {
   }
   else if (kind < 3.0) { // 젖은 땅: 짙어지고, 물결이 돌고, 하늘이 비친다
     float spread = 1.0 - exp(-age * 7.0), e = smoothstep(1.0, 0.86, d / max(spread, 0.05) + rough * 0.7), wave = sin(length(q) * 9.0 - age * 11.0) * exp(-age * 1.1), shine = smoothstep(0.72, 0.9, m.r + wave * 0.12 + 0.06 * sin(uTime * 1.6 + q.x * 3.0)) * smoothstep(1.0, 0.7, d);
-    a = e * 0.62 * end; col = mix(vec3(0.075, 0.085, 0.1), ramp(0.12) * 0.55, 0.45) * vL * a; float rim = smoothstep(0.06, 0.0, abs(d / max(spread, 0.05) + rough * 0.7 - 0.93)) * exp(-age * 1.6);
+    a = e * 0.46 * end; col = mix(vec3(0.075, 0.095, 0.1), ramp(0.12) * 0.55, 0.4) * vL * a; float rim = smoothstep(0.06, 0.0, abs(d / max(spread, 0.05) + rough * 0.7 - 0.93)) * exp(-age * 1.6);
     col += ramp(0.8) * vL * (shine * 0.42 + rim * 0.6 + max(0.0, wave) * 0.28 * e) * end * e; a = max(a, (shine * 0.4 + rim * 0.6) * end * e);
   }
   else if (kind < 4.0) { // 누운 풀: 한쪽으로 쓸린 결

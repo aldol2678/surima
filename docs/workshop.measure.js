@@ -13,7 +13,7 @@ const label = (r) => C.partsOf(r);
 
 /* 장면 하나를 조합 하나로 끝낸다. 겨눔은 가장 많이 맞는 자리를 고르되 조금씩 빗나간다(반경 0.9 m 안). 적은 제 속도로 걸어온다 */
 const inPage = () => {
-  const noop = () => {}; spawnP = burst = spawnShockwave = flashLight = addShake = explode = spawnBeam = playThump = noop; for (const k of Object.keys(SFX)) SFX[k] = noop;
+  const noop = () => {}; spawnP = burst = spawnShockwave = flashLight = addShake = explode = playThump = noop; for (const k of ['splash', 'dress', 'bolt', 'trail', 'pool', 'trap', 'zap', 'shove', 'haze']) SpellView[k] = (u) => Object.assign(k === 'dress' ? u : {}, k === 'dress' ? { fx: { stop: noop, info: {} } } : { stop: noop }); for (const k of Object.keys(SFX)) SFX[k] = noop;
   openShop(); shop.fire = 0; pieces.length = 0; dvoxels.length = 0; rule = InvasionRules.MODES.range;
   const near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
   const X = RANGE.x, Z = RANGE.z;

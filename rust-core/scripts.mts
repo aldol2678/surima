@@ -18,6 +18,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/vfx-rules.ts', global: 'VfxRules' },
   { file: 'src/vfx-parts.ts', global: 'VfxParts' },
   { file: 'src/vfx.ts', global: 'Vfx' },
+  { file: 'src/spell-view.ts', global: 'SpellView' },
   { file: 'src/spell-sounds.ts', global: 'SpellSounds' },
   { file: 'src/spell-sfx.ts', global: 'SpellSfx' },
   { file: 'src/music.ts', global: 'Music' },

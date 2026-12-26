@@ -205,7 +205,7 @@ const ELEMENTS: Record<string, Element> = {
     ],
     hit: [
       { at: 'core', art: 'flame', row: 'fire', n: 8, v: [0.4, 0.9], size: [0.45, 0.8], life: [0.16, 0.3], drag: 3, heat: [0.9, 0.2], upright: true },
-      { at: 'low', art: 'smoke', row: 'steam', n: 22, v: [0.9, 1.5], size: [0.65, 1.15], grow: 2, life: [1.3, 2.6], g: 0.12, drag: 2.7, alpha: 0.46, heat: [0.6, 0.36] },
+      { at: 'low', art: 'smoke', row: 'steam', n: 22, v: [0.6, 1.1], size: [0.6, 1.05], grow: 1.75, life: [1.3, 2.6], g: 0.12, drag: 2.7, alpha: 0.46, heat: [0.6, 0.36] },
       { at: 'body', art: 'smoke', row: 'steam', n: 13, v: [0.4, 0.9], size: [0.75, 1.25], grow: 1.8, life: [0.8, 1.7], g: 1.5, drag: 3.2, alpha: 0.52, heat: [0.72, 0.42], lift: 0.6 },
       { at: 'body', art: 'drop', row: 'water', n: 18, v: [0.7, 1.5], size: [0.1, 0.2], life: [0.4, 0.8], g: -13, stretch: 1, heat: [0.9, 0.6], lift: 0.5 },
       { at: 'body', art: 'spark', row: 'spark', n: 10, v: [1, 2], size: [0.05, 0.09], life: [0.25, 0.5], g: -4, stretch: 2, heat: [0.9, 0.2] },
@@ -493,7 +493,7 @@ const set = (o: Spot, x: number, y: number, z: number, vx: number, vy: number, v
 const FORMS: Record<string, FormShape> = {
   /* 탄: 한 점에서 둥글게 터진다 */
   bolt: {
-    wave: 1.15, turn: -1, up: false, gather: [0, 1, 1], count: { core: 1, body: 1, low: 1, up: 1, mote: 1, root: 1 }, mark: (R) => [R * 0.72, R * 0.72],
+    wave: 1.15, turn: -1, up: false, gather: [0, 1, 1], count: { core: 1, body: 1, low: 1, up: 1, mote: 1, root: 1 }, mark: (R) => [R * 0.9, R * 0.9],
     place(at, r, R, _way, o) {
       const a = r.next() * TAU, s = Math.sin(a), c = Math.cos(a);
       if (at === 'core') { const h = r.in(-0.3, 1), q = Math.sqrt(1 - h * h); set(o, s * q * R * 0.1, h * R * 0.08, c * q * R * 0.1, s * q * R * 1.6, h * R * 1.3 + 0.6, c * q * R * 1.6, r.next() * 0.03, 1); }
@@ -506,16 +506,16 @@ const FORMS: Record<string, FormShape> = {
   },
   /* 칼날: 옆으로 긴 줄에서 앞으로 스쳐 나간다 */
   blade: {
-    wave: 0, turn: 0, up: false, gather: [1, 0.3, 0.45], count: { core: 0.9, body: 1, low: 0.75, up: 0.8, mote: 0.8, root: 1.5 }, mark: (R) => [R * 0.38, R * 1.9],
+    wave: 0, turn: 0, up: false, gather: [1, 0.3, 0.45], count: { core: 0.9, body: 1, low: 0.75, up: 0.8, mote: 0.8, root: 1.5 }, mark: (R) => [R * 0.6, R * 1.6],
     place(at, r, R, way, o) {
-      const u = r.in(-1, 1), side = u * R * 1.45, x = way.z * side, z = -way.x * side, push = 9.5 * (1 - 0.45 * Math.abs(u)), wide = u * 2.6;
+      const u = r.in(-1, 1), side = u * R * 0.92, /* 베는 폭(R)을 넘지 않는다 */ x = way.z * side, z = -way.x * side, push = 9.5 * (1 - 0.45 * Math.abs(u)), wide = u * 0.9;
       const vx = way.x * push + way.z * wide, vz = way.z * push - way.x * wide, w = 0.05 + 0.04 * Math.abs(u);
       if (at === 'core') set(o, x * 0.7, r.in(-0.1, 0.12), z * 0.7, vx * 0.7, r.in(-0.3, 0.9), vz * 0.7, 0, 1.8);
       else if (at === 'body') set(o, x, r.in(-0.15, 0.2), z, vx, r.in(0, 2.2), vz, r.next() * w, 1.75);
       else if (at === 'low') set(o, x * 0.8, -9, z * 0.8, vx * 0.75, 0.2, vz * 0.75, r.next() * w, 1.2);
       else if (at === 'up') set(o, x * 0.7, 0, z * 0.7, vx * 0.4 + r.in(-1.4, 1.4), 3 + 3.6 * r.next(), vz * 0.4 + r.in(-1.4, 1.4), r.next() * 0.04, 1.3);
       else if (at === 'mote') set(o, x + way.x * r.in(-0.5, 1.6), r.in(0, 0.6), z + way.z * r.in(-0.5, 1.6), vx * 0.25, 1, vz * 0.25, r.next() * 0.1, 1.15);
-      else { const l = r.in(-1, 1), k = l * R * 1.6, b = (0.35 - 0.75 * l * l + r.in(-0.08, 0.08)) * R; set(o, way.x * b + way.z * k, 0, way.z * b - way.x * k, 0, 0, 0, Math.abs(l) * 0.07, 2.9 - 1.5 * Math.abs(l)); o.tx = way.z * 0.35; o.tz = -way.x * 0.35; } // 칼날의 모양대로 옆으로 휘어 늘어선 돌: 가운데가 높고 앞으로 기운다
+      else { const l = r.in(-1, 1), k = l * R * 0.98, b = (0.35 - 0.75 * l * l + r.in(-0.08, 0.08)) * R; set(o, way.x * b + way.z * k, 0, way.z * b - way.x * k, 0, 0, 0, Math.abs(l) * 0.07, 2.9 - 1.5 * Math.abs(l)); o.tx = way.z * 0.35; o.tz = -way.x * 0.35; } // 칼날의 모양대로 옆으로 휘어 늘어선 돌: 가운데가 높고 앞으로 기운다
     },
   },
   /* 회오리: 돌던 것이 풀리며 옆으로 흩어진다 */
@@ -535,7 +535,7 @@ const FORMS: Record<string, FormShape> = {
       const a = r.next() * TAU, q = Math.sqrt(r.next()), s = Math.sin(a), c = Math.cos(a);
       if (at === 'core') set(o, s * q * R * 0.16, 0.1, c * q * R * 0.16, s * 0.7, r.in(7, 13), c * 0.7, r.next() * 0.34, 1);
       else if (at === 'body') set(o, s * q * R * 0.34, 0.1, c * q * R * 0.34, s * q * 2.6, r.in(5.5, 13), c * q * 2.6, r.next() * 0.42, 0.95);
-      else if (at === 'low') set(o, s * R * 0.4, -9, c * R * 0.4, s * R * 2.1, 0.3, c * R * 2.1, r.next() * 0.16, 1);
+      else if (at === 'low') set(o, s * R * 0.4, -9, c * R * 0.4, s * R * 1.75, 0.3, c * R * 1.75, r.next() * 0.16, 1);
       else if (at === 'up') set(o, s * q * R * 0.5, 0, c * q * R * 0.5, s * r.in(0.5, 3.4), r.in(7, 13), c * r.in(0.5, 3.4), r.next() * 0.26, 1.05);
       else if (at === 'mote') set(o, s * q * R * 0.5, r.in(0.4, 3.2), c * q * R * 0.5, s * 1.4, r.in(1, 3), c * 1.4, 0.12 + r.next() * 0.3, 1.05);
       else { const d = R * Math.pow(r.next(), 0.7) * 0.72; set(o, s * d, 0, c * d, 0, 0, 0, d / R * 0.12, mix(2, 0.75, d / R / 0.72)); o.tx = c * d / R * 0.75; o.tz = -s * d / R * 0.75; } // 가운데가 가장 높은 돌 무더기

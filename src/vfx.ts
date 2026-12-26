@@ -8,6 +8,7 @@ import R, { type Art, type Bit, type Element, type Flat, type Flashes, type Ling
 import P, { type Layers, type Uniforms, type Atlas } from './vfx-parts.ts';
 
 const { ART, FORMS, MARK, NEXT, ROW, STATUS, TAU, TIERS, WAYS, clamp, mix, smooth, recipe } = R, { SHAPE, KEEP, BENT } = P;
+const STAIN = (kind: number): boolean => kind !== MARK.ring && kind !== MARK.call && kind !== MARK.pool && kind !== MARK.seam && kind !== MARK.rays; // 바닥에 배는 얼룩인가 (빛과 선은 아니다)
 R.learn((WorkshopRules as any).PROPS); // 짙은 것·겹친 것·새로 생긴 속성의 줄을 채운다
 
 export type V3 = { x: number; y: number; z: number };
@@ -58,6 +59,7 @@ export class SpellFx {
   /* 풀이 눕고 타는 자리 (풀 셰이더가 읽는다): a = 시작 xz·끝 xz, b = 반지름·누움·그을음·젖음 */
   flashes: Flashes = new R.Flashes(); hits: number[] = []; floor = 0; ms = 0; stats = { impacts: 0, flashes: 0, softened: 0, over: 0 };
   covers: { x: number; z: number; r: number; t: number }[] = []; keepK: number[] = new Array(KEEP).fill(0); // covers: 방금 터진 자리, keepK: 적의 예고마다 테두리의 짙음
+  flashed = false; // 마지막 착탄이 번쩍여도 됐는가. 게임이 진짜 빛을 켤 때 읽는다
   full = false; gathering: GatherInfo | null = null; gatherT = 0; aiming: CleaveInfo | null = null; drainTo = 0; kick = 0; quake = 0; held = -9; room = 1; // room: 입자 예산이 얼마나 남았나 (1 넉넉, 0에 가까우면 새로 태어나는 것을 줄인다)
   private rough = false; private pressed: number[][] = []; private due: Record<string, number> = {}; private hand = 0;
 
@@ -70,7 +72,7 @@ export class SpellFx {
   /* 세상의 빛. 화면 색에 곱하는 값이다 */
   setLight(amb: V3, sunDir: V3, sun: V3): void { this.u.uAmb.value.copy(amb); this.u.uSun.value.copy(sunDir).normalize(); this.u.uSunC.value.copy(sun); }
   /* 모드가 바뀔 때 한 번: 땅과 빛을 그 모드의 것으로 */
-  world(w: World): void { this.ground = w.ground; this.dug = !!w.dug; this.setLight(w.light.amb, w.light.dir, w.light.sun); this.hero(0, -99, 0, w.first ? 0 : 0.55); Object.assign(this.air, { wet: 0, cold: 0, dry: 0, dark: 0 }); this.air.wind = [0, 0]; }
+  world(w: World): void { this.ground = w.ground; this.dug = !!w.dug; this.u.uDugAt.value.z = 0; this.setLight(w.light.amb, w.light.dir, w.light.sun); this.hero(0, -99, 0, w.first ? 0 : 0.55); Object.assign(this.air, { wet: 0, cold: 0, dry: 0, dark: 0 }); this.air.wind = [0, 0]; }
   /* 가리지 않을 주인공. r이 0이면 1인칭이다 */
   hero(x: number, y: number, z: number, r = 0.55): void { this.u.uHero.value.set(x, y, z, r); this.first = r < 0.01; }
   /* 적의 예고가 놓인 자리 (줄이면 두 끝을 준다. 많으면 부르는 쪽이 가까운 것부터 준다). 그 위에 온 바닥 그림과 연기는 비켜 준다. 다음에 다시 부를 때까지 이어진다 */
@@ -98,8 +100,14 @@ export class SpellFx {
   }
   /* 자국의 높이: 파인 땅의 지도를 셰이더가 더해 주면 바닥(0)을, 아니면 그 자리의 높이를 적는다 */
   private lie(x: number, z: number): number { return this.dug ? 0 : this.ground(x, z); }
-  private mark(kind: number, row: string, x: number, z: number, w: number, l: number, rot: number, life: number, alpha = 1, wait = 0): void {
-    const m = this.layers.marks, at = m.spawn(this.time + wait + life), d = m.data; d[at] = x; d[at + 1] = this.lie(x, z) + 0.045 + (m.born % 7) * 0.002; d[at + 2] = z; d[at + 3] = this.time + wait; d[at + 4] = w; d[at + 5] = l; d[at + 6] = rot; d[at + 7] = life; d[at + 8] = kind; d[at + 9] = ROW[row]; d[at + 10] = this.rng.next(); d[at + 11] = alpha;
+  private mark(kind: number, row: string, x: number, z: number, w: number, l: number, rot: number, life: number, alpha = 1, wait = 0): number {
+    const m = this.layers.marks, d = m.data; if (STAIN(kind)) alpha *= this.stained(kind, x, z, l); const at = m.spawn(this.time + wait + life); d[at] = x; d[at + 1] = this.lie(x, z) + 0.045 + (m.born % 7) * 0.002; d[at + 2] = z; d[at + 3] = this.time + wait; d[at + 4] = w; d[at + 5] = l; d[at + 6] = rot; d[at + 7] = life; d[at + 8] = kind; d[at + 9] = ROW[row]; d[at + 10] = this.rng.next(); d[at + 11] = alpha; return at;
+  }
+  /* 같은 얼룩이 이미 있는 자리에 또 놓으면 옅게 놓는다. 여러 발을 맞은 바닥이 새까매지지 않는다 */
+  private stained(kind: number, x: number, z: number, l: number): number {
+    const m = this.layers.marks, d = m.data, S = m.stride; let k = 1; for (let i = m.live; i < m.top; i++) {
+      const o = i * S; if (d[o + 8] !== kind || d[o + 3] + d[o + 7] < this.time + 0.5) continue; const dx = x - d[o], dz = z - d[o + 2], w = d[o + 4], sn = Math.sin(d[o + 6]), cs = Math.cos(d[o + 6]), far = Math.hypot(dx * cs - dz * sn, Math.max(0, Math.abs(dx * sn + dz * cs) - Math.max(0, d[o + 5] - w))) / Math.max(w, l * 0.6); if (far < 1) k *= 0.42 + 0.58 * far;
+    } return Math.max(0.16, k);
   }
   private liveMark(kind: number, row: string, x: number, z: number, r: number, l: number, rot: number, t: number, alpha: number, seed: number): void { const m = this.layers.marks, at = m.flash(); if (at < 0) return; const d = m.data; d[at] = x; d[at + 1] = this.lie(x, z) + 0.07; d[at + 2] = z; d[at + 3] = this.time - t; d[at + 4] = r; d[at + 5] = l; d[at + 6] = rot; d[at + 7] = 1.0001; d[at + 8] = kind; d[at + 9] = ROW[row]; d[at + 10] = seed; d[at + 11] = alpha; }
   lamp(p: V3, dy: number, range: number, c: RGB, power: number, life: number, peak: number): void { if (power > 0) this.lamps.push({ x: p.x, y: p.y + dy, z: p.z, range, c, power: power * (this.opts.flash ? 1 : 0.5), t: 0, life, peak, v: 0 }); }
@@ -273,13 +281,13 @@ export class SpellFx {
     for (const p of E.hit) if (p.at !== 'root' || ground && whole) this.puff(p, form, at.x, y, at.z, big, way, k); if (ground) for (const p of DEBRIS[o.grass ? 'grass' : 'stone']) this.puff(p, form, at.x, y, at.z, big, way, k * (E.soil ?? 1) * (1 + 0.4 * A.dry));
     if (ground && A.wet > 0.2 && hot) this.puff(AIR.hiss, form, at.x, y, at.z, big, way, k * A.wet); if (ground && A.cold > 0.2 && E.mark.grass.wet > 0.4) this.puff(AIR.rime, form, at.x, y, at.z, big, way, k * A.cold); if (ground && A.dry > 0.2) this.puff(AIR.dust, form, at.x, y, at.z, big, way, k * A.dry);
     /* 빛과 번쩍임. 가득 모은 것만 한복판이 희게 번쩍인다 */
-    const flash = this.mayFlash(), S = this.layers.sprites, peak = flash ? 0.08 : 0.3, dim = flash ? 1 : 0.45, rise = up ? 1.6 : 0.3;
+    const flash = this.flashed = whole && this.mayFlash(), S = this.layers.sprites, peak = flash ? 0.08 : 0.3, dim = flash ? 1 : 0.45, rise = up ? 1.6 : 0.3;
     this.lamp({ x: at.x, y, z: at.z }, 0.4 + rise * 0.6, 4.5 + Math.min(big, 4) * 2.1, E.light, E.lightK * (1.3 + 2 * c) * size * dim, form === 'blade' ? 0.36 : up ? 0.95 : 0.66, peak);
     if (E.glow > 0) { const glow = (s: number, a: number, life: number, h: number, grow: number): void => { const i = S.spawn(this.time + life); this.sprite(i, at.x, y + rise, at.z, 0, 0, 0, 0, life, s, grow, 0, 0, ART.glow, ROW[E.skin.row], 0, 0, h, h * 0.7, 0, a, 0, 0, 0, floor); }, w = Math.min(big, 3.4); glow(w * 1.05, 0.5 * E.glow * size * dim, 0.5, 0.55, 1.3); if (flash) glow(w * 0.42, 0.62 * E.glow * size, 0.14, 0.8, 1.6); }
     /* 솟는 몸 */
     const column = (x: number, z: number, r: number, len: number, wait: number, rise2: number, hold: number, fade: number, alpha: number, layers: number): void => { this.acts.push({ shape: SHAPE.column, x, y: this.ground(x, z) - 0.05, z, r, dir: { x: 0, y: 1, z: 0 }, skin: E.skin, t: 0, wait, rise: rise2, hold, fade, len, seed: this.rng.next(), alpha, layers, sx: 0, sz: 0 }); }, twice = this.tier.body2 || E.dense ? 2 : 1;
     if (up && whole) column(at.x, at.z, big * 0.44, 2.6 + Math.min(4, big) * 1.2, 0, 0.13, 0.3 + 0.12 * c, 0.36, E.fly.solid ? 0.55 : 0.95, twice);
-    else if (E.crown > 0 && ground && whole && form !== 'wall') { if (form === 'blade') for (const u of [-0.75, 0, 0.75]) column(at.x + way.z * u * big, at.z - way.x * u * big, big * 0.24, big * (1.15 - 0.5 * Math.abs(u)) * E.crown, Math.abs(u) * 0.07, 0.1, 0.04, 0.26, 0.9, 1); else column(at.x, at.z, big * 0.34, big * 0.95 * E.crown, 0, 0.13, 0.06, 0.34, 0.92, twice); }
+    else if (E.crown > 0 && ground && whole && form !== 'wall') { if (form === 'blade') for (const u of [-0.68, 0, 0.68]) column(at.x + way.z * u * big, at.z - way.x * u * big, big * 0.24, big * (1.15 - 0.5 * Math.abs(u)) * E.crown, Math.abs(u) * 0.07, 0.1, 0.04, 0.26, 0.9, 1); else column(at.x, at.z, big * 0.34, big * 0.95 * E.crown, 0, 0.13, 0.06, 0.34, 0.92, twice); }
     const wave = E.wave === undefined ? E.skin.row : E.wave; if (ground && F.wave && wave) this.mark(MARK.ring, wave, at.x, at.z, big * F.wave, big * F.wave, 0, 0.42, 0.85 * size * (E.lightK > 0 ? 1 : 0.7));
     if (ground && E.dense && F.wave) this.mark(MARK.ring, E.skin.row, at.x, at.z, big * F.wave * 0.72, big * F.wave * 0.72, 0, 0.5, 0.95 * size, 0.07); // 짙은 것은 고리가 두 겹이다
     /* 남는 흔적 */
@@ -292,8 +300,12 @@ export class SpellFx {
     }
     if (whole && c >= 0.95) { if (this.opts.freeze && this.time - this.held > 0.5) { this.feel.hold = 0.06; this.held = this.time; } this.quake = Math.max(this.quake, form === 'blade' ? 0.5 : 1); this.kick = 0.4; }
   }
-  /* 장판: 마법이 남긴 자리(자취·서리·덩굴·안개)가 살아 있는 동안 속성의 자국과 잔여물이 이어진다. 크기와 시간은 게임의 것 */
-  zone(prop: string, at: V3, r: number, life: number): void { const E = recipe(prop); this.stand(at.x, at.z, r); this.mark(E.mark.kind, E.mark.row, at.x, at.z, r, r, this.rng.next() * TAU, life, 0.9); for (const p of E.linger) this.trails.push({ p, x: at.x, z: at.z, w: r * 0.85, l: r * 0.85, rot: 0, t: 0, due: 0, k: 0.8, r: Math.max(1.6, r), swirlAt: true, end: Math.max(0.2, life - 0.4) }); }
+  /* 장판: 마법이 남긴 자리(자취·서리·덩굴·안개)가 살아 있는 동안 속성의 자국과 잔여물이 이어진다. 크기와 시간은 게임의 것. 게임이 자리를 먼저 치우면 stop()을 부른다: 0.3초에 스러진다 */
+  zone(prop: string, at: V3, r: number, life: number): { stop(): void } {
+    const E = recipe(prop), m = this.layers.marks, d = m.data; this.stand(at.x, at.z, r); const i = this.mark(E.mark.kind, E.mark.row, at.x, at.z, r, r, this.rng.next() * TAU, life, 0.9), born = d[i + 3]; d[i + 11] = Math.max(d[i + 11], 0.6); /* 겹쳐도 자리는 보여야 한다 */
+    const mine = E.linger.map((p): Trail => ({ p, x: at.x, z: at.z, w: r * 0.85, l: r * 0.85, rot: 0, t: 0, due: 0, k: 0.8, r: Math.max(1.6, r), swirlAt: true, end: Math.max(0.2, life - 0.4) })); this.trails.push(...mine);
+    return { stop: () => { for (const q of mine) q.end = 0; const age = this.time - born; if (d[i + 3] !== born || age > life - 0.3) return; d[i + 7] = age + 0.3; m.touch(i / m.stride); } };
+  }
 
   /* ============================================================ 상태 효과: 매 프레임 부른다. r·h는 적의 반지름과 키, id는 적마다 다른 이름 ============================================================ */
   status(name: string, id: number, x: number, y: number, z: number, r: number, h: number, dt: number, k = 1): void {

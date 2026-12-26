@@ -579,7 +579,6 @@
   }
   function dress(u, kind, cast, o) {
     u.den = { kind, plan: cast.plan, ...o }; u.fx = fx.craft({ prop: cast.plan.prop, form: kind, c: cast.c, vel: REST, ...o }); // 움직임은 u.step이, 그림은 엔진이 맡는다. u가 사라질 때 dropCraft가 멈춘다
-    if (u.mesh) u.mesh.visible = false; // 기본 도형은 자리만 맡는다
     if (kind === 'erupt' && !cast.den) { cast.den = 1; if (!picked('cast_burst')) { tone(46, 88, 0.62, 0.34 * (0.4 + cast.c), { at: o.pos, a: 0.12 }); hiss(120, 700, 0.6, 0.2, { at: o.pos, a: 0.3 }); } }
     if (kind === 'bolt' && (castOf.has(cast) || !picked('cast_projectile'))) hiss(900, 3000, 0.16, 0.16, { type: 'bandpass' });
     return u;
@@ -587,9 +586,9 @@
   const REST = { x: 0, y: 0, z: 0 };
   // 옮겨붙는 이빨: 두 점을 잇는 속성의 줄기
   function bolt(from, to, prop) { fx.beam(from, to, prop, 0.16, 0.3); hiss(5200, 1500, 0.2, 0.2, { at: to, type: 'highpass' }); }
-  function pool(at, r) { const L = WorkshopRules.LAVA_POOL; fx.zone('lava', at, r, L.life); light(at.x, 0.7, at.z, 7, [1, 0.42, 0.1], 1.6, L.life, 0.2); }
+  function pool(at, r) { const L = WorkshopRules.LAVA_POOL; light(at.x, 0.7, at.z, 7, [1, 0.42, 0.1], 1.6, L.life, 0.2); return fx.zone('lava', at, r, L.life); }
   // 남은 자리: 속성의 빛깔과 잔여물이 남아 있다가 꺼진다
-  function trail(at, r, prop, life) { fx.zone(prop, at, r, life); }
+  function trail(at, r, prop, life) { return fx.zone(prop, at, r, life); }
   // 시전하는 순간: 지팡이 고리가 번쩍인다
   const handK = () => (here.day ? 1 : 0.4 * wandBase.s); // 1인칭의 손끝은 눈앞이라 작게 그린다
   function castFlash(k) {
