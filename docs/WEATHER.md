@@ -57,7 +57,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `src/weather-rules.ts` | 값, 달력, 배율, 바람, 들불, 얼음. 화면을 모른다 |
-| `src/weather-view.ts` | 비·눈·모래바람, 소리, 예보, 저장 |
+| `src/weather-view.ts` | 비·눈·모래바람, 소리, 예보, 저장. 들불·얼어붙음·미끄러짐은 [공용 부품](SPELL_VFX.md)의 장면을 부른다 |
 | `src/shaders/weather-fall.*.glsl` | 내리는 것. 그리기 한 번 |
 | `src/shaders/weather.glsl` | 눈, 마른 풀, 언 물, 하늘빛 |
 

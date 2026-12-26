@@ -420,7 +420,7 @@ function shoot() {
   Brew.origin(v); to.set(t[0] + (far ? -1.3 : 0.35), ground + 0.75, t[1]); d.copy(to).sub(v).normalize();
   // 들판의 미리 보기는 마을을 부수지 않는다. 부수는 것은 훈련장의 일이다
   castCraft(shop.field ? { ...p, struct: 0 } : p, 1, v.clone(), d, to.clone().setY(ground));
-  burst(pFire, v, 10, { speed: 2.2, life: 0.35, color: hexRGB(p.color), grav: 0 }); st.shots++;
+  SpellView.muzzle(p, v, d); st.shots++;
 }
 /** 프레임마다 (본편의 stepShop이 부른다) */
 function step(dt: number) {

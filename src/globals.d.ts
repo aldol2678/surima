@@ -6,7 +6,7 @@ declare module '*.woff2' { const base64: string; export default base64; }
 declare const THREE: any;
 // 먼저 담긴 자바스크립트 스크립트
 declare const Settings: any, HudSeat: any, HeroRules: any, Journey: any;
-declare const Music: any, SpellSfx: any, InvasionRules: any, WorkshopRules: any, DungeonView: any, HeroView: any, FieldRules: any, HudRules: any, HUD: any;
+declare const Vfx: any, SpellView: any, Music: any, SpellSfx: any, InvasionRules: any, WorkshopRules: any, DungeonView: any, HeroView: any, FieldRules: any, HudRules: any, HUD: any;
 // 뒤에 담기는 것. 부를 때에는 이미 있다
 declare const FieldView: any, Portrait: any;
 // 화면과 세계
@@ -22,6 +22,8 @@ declare let physEngine: any, physReady: boolean, physSuspended: boolean, buildTa
 declare const cleave: any, cleaveMode: any, cleaveHud: any, cleavePreview: any, cleaveCancel: any, screenRay: any, sendSupports: any, setPieceScale: any, disturb: any;
 declare let cleaveFade: any;
 // 마법과 공방
+declare const hillMeshes: any[], wandTipWorld: any;
+declare let curSpell: number;
 declare const SPELLS: any[], CR: any, crafts: any, curPlan: any, loadout: any, craftBar: HTMLElement, craftHud: any, craftMark: any, pickCraft: any, prepareKits: any, gain: any, shop: any, openShop: any, shopHide: any, shopSave: any, saveShop: any, takeShop: any;
 declare let craftKit: any, craftSel: number, craftRest: any, mana: number, towerUp: any, loot: any;
 // 판의 진행
