@@ -77,6 +77,7 @@ flowchart LR
 | [PLAN_ELEMENTS.md](PLAN_ELEMENTS.md) | **날씨와 속성.** 41가지, 섞는 식, 순서, 반응, 폰에서 되는지 |
 | [PLAN_SPELLBOOK.md](PLAN_SPELLBOOK.md) | **마법서.** 읽는 법과 찾아보기. [1~3](PLAN_SPELLBOOK_1-3.md), [4~6](PLAN_SPELLBOOK_4-6.md), [7~9서클](PLAN_SPELLBOOK_7-9.md) |
 | [PLAN_DATA.md](PLAN_DATA.md) | **스킬 데이터(JSON).** 무엇을 JSON에 두고 무엇을 코드에 두나, id, 필드 정의, 예시 |
+| [PLAN_BESTIARY.md](PLAN_BESTIARY.md) | **생태도감 120종**: 몬스터 90·보스 18·솔로 레이드 12 (기획·시안, 런타임 미연결) |
 | [PLAN_CLASSES.md](PLAN_CLASSES.md) | **서클, 전직, 스탯, 장비** |
 | [PLAN_ACTION.md](PLAN_ACTION.md) | **3인칭 액션.** 카메라, 조작, 적의 눈, 미니맵 |
 | [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) | 지금 게임의 공방. 부품, 벼리기, 재료, 시험판에서 잰 값 |
@@ -176,3 +177,4 @@ Small Magic에서는 "작은 초원에서 마법으로 부순다"는 발상만 �
 제작자가 [Time Rewind를 8번째 주문으로 소개](https://x.com/BlendiByl/status/2122194008382521718)했으므로, 우리는 세계의 시간을 되감는 전투 기술을 만들지 않는다. 시간술사의 "기억" 갈래도 무너진 구조물 하나만 다시 세운다([결정 35번](PLAN_DECISIONS.md)).
 모아가 든 다른 게임들(날씨나 원소를 다루는 액션과 샌드박스)도 발상법만 참고했다. 이름, 화면, 마법을 옮기지 않았다. 스탯의 셈법은 널리 쓰이는 방식만 따랐다.
 날씨가 땅을 바꾸고 그 땅이 무기가 되는 고리, 순서를 세는 셋 섞기, 구조물 하나를 되세워 다시 무너뜨리기, 재료를 정하는 쓰러뜨리기가 우리 쪽 결정이다.
+
