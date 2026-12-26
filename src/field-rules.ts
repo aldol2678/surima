@@ -283,7 +283,7 @@ const FieldRules = (() => {
 
   /* ---------------- 사냥감 ----------------
      sight: 알아채는 거리, notice: 알아채고 덤비기까지, leash: 자기 자리에서 이만큼 벗어나면 돌아간다 */
-  const LEASH = 36, LOSE = 44, ATTACKERS = 2; // 사냥감에 leash가 따로 있으면 그것을 쓴다
+  const LEASH = 36, LOSE = 44, ATTACKERS = 2, FIRST_GAP = .7; // 사냥감에 leash가 따로 있으면 그것을 쓴다
   const KINDS = {
     ...B.byKind,
     fox: { name: '덤불여우', hp: 45, speed: 5.4, radius: 0.42, height: 1, reach: 1.25, windup: 0.55, rest: 1, damage: 9, gauge: 0.12, sight: 15, notice: 0.75, leash: 28, leap: 6.2, air: 0.5 },
@@ -307,7 +307,7 @@ const FieldRules = (() => {
     const field = {
       hp: HERO.hp, phase: 'play', down: 0, time: 0, calm: 9, inVillage: true, falls: 0,
       dash: 0, dashX: 0, dashZ: 0, safe: 0, dodgeRest: 0, dodgeFull: 1, slow: 0, slowRest: 0, hurtRest: 0, killer: null,
-      expanded: false, practice: null, trails: [], drag: 1, expand, encounter, clearPractice,
+      expanded: false, practice: null, quickUntil: 0, trails: [], drag: 1, expand, encounter, clearPractice,
       shots: [], drops: [], events: [], boss: null, packs: PACKS.map((p, i) => ({ ...p, single: '', i, foes: [], gone: 0 })), sense: null as unknown as ReturnType<typeof E.createSense>, hidden: false, stats: { hits: 0, blinks: 0, steps: 0, perfect: 0, boss: 0 },
       fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, react, sweep, killed, dazed, trapped, washed, manaRate, take, noiseAt, io: {} as IO,
     };
@@ -319,7 +319,10 @@ const FieldRules = (() => {
     field.sense = sense;
     const turn = (f, act) => {
       f.act = act; f.t = 0;
-      if (act === 'back' || act === 'idle') f.mark = f.openUntil = 0;
+      if (act === 'back' || act === 'idle') {
+        f.mark = f.openUntil = f.flankUntil = 0;
+        f.startedAttack = false;
+      }
     };
     const awake = (f) => f.act !== 'idle' && f.act !== 'back';
     const R = Math.random, W = WeatherRules.T, sky = () => field.io.air ? field.io.air() : null, iced = (f) => field.io.ice && f.kind !== 'spore' ? field.io.ice(f.x, f.z) : 0;
@@ -328,12 +331,14 @@ const FieldRules = (() => {
     // 살아 있는 무리를 늘리지 않는다. M0를 마친 뒤 마을에서 한 번만 새 편성으로 교체한다.
     function populate(p, r, trial = false) {
       p.gone = 0;
+      // 한 번에 나온 무리끼리만 공유한다. 이미 날아간 탄도 발사 당시의 무리를 기억한다.
+      const rhythm = p.kinds.length > 1 ? { next: 0, hit: -Infinity, by: -1 } : null;
       p.kinds.forEach((kind, k) => {
         const a = k * TAU / p.kinds.length + p.i, l = p.boss || p.single ? 0 : 2 + k * .4;
         const s = slide(p.x + Math.sin(a) * l, p.z + Math.cos(a) * l, KINDS[kind].radius), f = r.place(kind, s.x, s.z);
         Object.assign(f, { act: 'idle', pack: p.i, hx: s.x, hz: s.z, face: p.boss || p.single ? Math.PI : a * 2.3,
           wander: p.single ? 999 : 1 + k * 1.7, tx: s.x, tz: s.z, burn: 0, wet: 0, blind: 0, daze: 0,
-          mark: 0, markUntil: 0, linkReady: 0, openUntil: 0,
+          mark: 0, markUntil: 0, linkReady: 0, openUntil: 0, flankUntil: 0, rhythm, startedAttack: false,
           covered: kind === 'isle-057' && trial, max: KINDS[kind].hp, side: k % 2 ? 1 : -1, n: 0, rage: false, trial });
         p.foes.push(f); sense.add(f, { pack: p.i, home: { x: s.x, z: s.z } });
         if (p.boss) field.boss = f;
@@ -465,7 +470,7 @@ const FieldRules = (() => {
           const dir = d > far ? 1 : -1;
           walk(f,f.x + dir * (me.x-f.x),f.z + dir * (me.z-f.z),k.speed,dt);
         }
-        if (d <= far && t >= .55 && !lost(f) && mayAttack() && (!shoot || sense.mayShoot(f))) {
+        if (d <= far && t >= .55 && !lost(f) && mayAttack(f) && (!shoot || sense.mayShoot(f))) {
           f.face = yaw(); f.n++; f.travel = 0; f.burst = 0; f.bit = false;
           const length = rush ? Math.min(13,d + 2.8) : shoot ? 16 : a === 'hop' ? d : reach;
           wind(f, { ax: me.x, az: me.z, len: length, move: a });
@@ -550,6 +555,7 @@ const FieldRules = (() => {
         sense.calm(); fill(run); say('wake'); return;
       }
       const home = Math.hypot(me.x - VILLAGE.x, me.z - VILLAGE.z) < VILLAGE.r;
+      if (home) field.quickUntil = 0;
       if (home !== field.inVillage) { field.inVillage = home; say(home ? 'home' : 'out'); }
       if (home) {
         clearPractice();
@@ -609,7 +615,25 @@ const FieldRules = (() => {
     // 적은 주인공 몸 안으로 파고들지 못한다
     function apart(f) { const k = KINDS[f.kind], dx = f.x - me.x, dz = f.z - me.z, l = Math.hypot(dx, dz), m = BODY.r + k.radius + 0.45; if (l < m && l > 0.01 && Math.abs(me.y - f.y) < k.height) shift(f, dx / l * Math.min(0.15, m - l), dz / l * Math.min(0.15, m - l)); }
     // 덤비는 수를 둘로 묶는다. 나머지는 둘레를 돈다
-    function mayAttack() { let n = 0; for (const p of field.packs) for (const f of p.foes) if (f.act === 'windup' || f.act === 'dash' || f.act === 'leap') n++; return n < ATTACKERS; }
+    // 첫 동작은 먼저 준비한 동료의 예상 도착 시각과 간격을 둔다. 대기 중에는 계속 추격한다.
+    function firstArrival(f) {
+      const k = KINDS[f.kind], d = toMe(f), skill = B.byKind[f.kind]?.skill;
+      let travel = 0;
+      if (f.kind === 'fox') travel = k.air * Math.max(0, d - k.reach) / Math.min(k.leap, Math.max(2,d+.5));
+      else if (f.kind === 'horn') travel = Math.max(0, d - k.reach - BODY.r) / k.dash + .04;
+      else if (f.kind === 'spore') travel = Math.max(0, d - .55 - BODY.r) / k.shot;
+      else if (skill === 'soak') travel = Math.max(0,d - .39 - BODY.r) / 10;
+      else if (skill === 'ambush' || skill === 'weave') travel = Math.max(0,d-k.radius-BODY.r-.36) / (skill === 'weave' ? 8 : 14);
+      return field.time + k.windup + travel;
+    }
+    function mayAttack(f) {
+      if (f.rhythm && !f.startedAttack && firstArrival(f) < f.rhythm.next) return false;
+      let n = 0;
+      for (const p of field.packs) for (const o of p.foes) {
+        if (!o.dead && (o.act === 'windup' || o.act === 'dash' || o.act === 'leap') && ++n >= ATTACKERS) return false;
+      }
+      return true;
+    }
 
     // 그만두고 돌아간다. 무리가 함께 간다 (뛰어드는 중인 동료는 내려앉은 다음 저마다 정한다)
     function quit(f) { for (const o of field.packs[f.pack].foes) if (awake(o) && (o === f || o.act === 'chase' || o.act === 'rest' || o.act === 'notice')) { if (o.act === 'windup') sense.cancel(o.swing); turn(o, 'back'); sense.giveUp(o); say('lose', { foe: o }); } }
@@ -679,7 +703,16 @@ const FieldRules = (() => {
       if (B.byKind[f.kind]) return Math.max(SOON,Math.max(0,k.windup-f.t)-EARLY+Math.max(0,d-k.radius-1)/21);
       return Math.max(SOON, left - EARLY + (f.kind === 'fox' ? rush(k.reach, k.leap / k.air) : f.kind === 'horn' ? rush(k.reach + BODY.r, k.dash) : f.kind === 'spore' ? rush(0.55 + BODY.r, k.shot) : f.move === 'slam' ? 0 : f.move === 'throw' ? 0.95 : rush(k.radius + BODY.r + 0.7, k.dash)));
     }
-    const wind = (f, more?) => { turn(f, 'windup'); f.swing = { missed: false }; f.move = undefined; Object.assign(f, more); f.t = -sense.attack({ key: f.swing, foe: f, in: due(f) }); say('windup', { foe: f }); };
+    const wind = (f, more?) => {
+      turn(f, 'windup');
+      const first = f.startedAttack ? null : f.rhythm;
+      f.startedAttack = true;
+      f.swing = { missed: false, first, owner: f.id };
+      f.move = undefined; Object.assign(f, more);
+      f.t = -sense.attack({ key: f.swing, foe: f, in: due(f) });
+      if (first) first.next = firstArrival(f) - f.t + FIRST_GAP;
+      say('windup', { foe: f });
+    };
     // 매 프레임: 준비하는 동안 화면 밖이면 0.5초를 채울 만큼 늦춘다. 달려들기 시작하면 늦추지 못하고 알리기만 한다. 물었거나 지나쳤으면 그친다
     function aimed(f) {
       if (f.act === 'windup') { f.t -= sense.attack({ key: f.swing, foe: f, in: due(f) }); return; } if (f.act !== 'dash' && f.act !== 'leap') return;
@@ -711,7 +744,7 @@ const FieldRules = (() => {
         if (f.act === 'chase') {
           face(f, me.x, me.z, 8, dt); const want = 4.6, a = Math.atan2(f.x - me.x, f.z - me.z) + f.side * 0.75;
           if (d > 8) walk(f, me.x, me.z, k.speed, dt); else if (walk(f, me.x + Math.sin(a) * want, me.z + Math.cos(a) * want, k.speed * 0.78, dt)) f.side = -f.side;
-          if (d < 6 && f.t > 0.7 + 0.35 * (f.id % 4) && !lost(f)) { if (beyond(f)) quit(f); else if (mayAttack()) wind(f); }
+          if (d < 6 && f.t > 0.7 + 0.35 * (f.id % 4) && !lost(f)) { if (beyond(f)) quit(f); else if (mayAttack(f)) wind(f); }
         } else if (f.act === 'windup') {
           if (f.t < k.windup * 0.7) { face(f, me.x, me.z, 7, dt); const l = within(f, Math.min(k.leap, Math.max(2, d + 0.5))); f.ax = f.x + Math.sin(f.face) * l; f.az = f.z + Math.cos(f.face) * l; }
           if (f.t >= k.windup) { turn(f, 'leap'); f.bit = false; f.sx = f.x; f.sz = f.z; say('leap', { foe: f }); }
@@ -725,7 +758,7 @@ const FieldRules = (() => {
       horn(f, k, d, dt) {
         if (f.act === 'chase') {
           face(f, me.x, me.z, 4, dt);
-          if (d > k.from) walk(f, me.x, me.z, k.speed, dt); else if (d < 5 && f.t < 2.2) { const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side * 0.5; walk(f, me.x + Math.sin(a) * 9, me.z + Math.cos(a) * 9, k.speed, dt); } else if (!lost(f) && f.t > 0.4 && mayAttack()) wind(f, { len: k.dash * k.run });
+          if (d > k.from) walk(f, me.x, me.z, k.speed, dt); else if (d < 5 && f.t < 2.2) { const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side * 0.5; walk(f, me.x + Math.sin(a) * 9, me.z + Math.cos(a) * 9, k.speed, dt); } else if (!lost(f) && f.t > 0.4 && mayAttack(f)) wind(f, { len: k.dash * k.run });
         } else if (f.act === 'windup') { if (f.t < k.windup * 0.75) face(f, me.x, me.z, 3.2, dt); if (f.t >= k.windup) { turn(f, 'dash'); f.bit = false; say('dash', { foe: f }); } }
         else if (f.act === 'dash') {
           if (slips(f)) return; if (missed(f)) brush(f, dt); else face(f, me.x, me.z, 0.55, dt); const v = k.dash * slow(f) * Math.min(1, 0.5 + f.t * 4), bump = shift(f, Math.sin(f.face) * v * dt, Math.cos(f.face) * v * dt); f.vx = Math.sin(f.face) * v; f.vz = Math.cos(f.face) * v;
@@ -738,7 +771,7 @@ const FieldRules = (() => {
         face(f, me.x, me.z, 5, dt);
         if (f.act === 'chase') {
           const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side * 0.35, want = d < k.near ? k.far : d > k.far ? k.near + 2 : d; if (walk(f, me.x + Math.sin(a) * want, me.z + Math.cos(a) * want, d < k.near ? k.speed * 1.5 : k.speed, dt)) f.side = -f.side;
-          if (d < k.far + 4 && f.t > 0.9 + 0.5 * (f.id % 3) && !lost(f) && sense.mayShoot(f)) wind(f);
+          if (d < k.far + 4 && f.t > 0.9 + 0.5 * (f.id % 3) && !lost(f) && sense.mayShoot(f) && mayAttack(f)) wind(f);
         } else if (f.act === 'windup') { if (f.t >= k.windup) { const y = 1.5 + low(f.x, f.z), l = d || 1, v = k.shot, t = l / v; field.shots.push({ kind: 'spore', x: f.x, y, z: f.z, vx: (me.x - f.x) / t, vy: (me.y + 1.1 - y) / t, vz: (me.z - f.z) / t, r: 0.55, damage: k.damage, life: 3.2, who: k.name, turn: 0.9, swing: f.swing }); say('shoot', { foe: f }); turn(f, 'rest'); } }
         else { const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side; walk(f, me.x + Math.sin(a) * 11, me.z + Math.cos(a) * 11, k.speed * 0.6, dt); if (f.t >= k.rest) { f.side = R() < 0.5 ? 1 : -1; turn(f, 'chase'); } }
       },
@@ -748,7 +781,7 @@ const FieldRules = (() => {
         const quick = f.rage ? 0.78 : 1;
         if (f.act === 'chase') {
           const off = face(f, me.x, me.z, 2.4, dt); if (d > 5) walk(f, me.x, me.z, k.speed * (f.rage ? 1.35 : 1), dt);
-          if (f.t < 0.5 || off > 0.5 || lost(f)) return; f.n++;
+          if (f.t < 0.5 || off > 0.5 || lost(f) || !mayAttack(f)) return; f.n++;
           if ((f.n % 3 === 0 || d >= 7.5 && !sense.onScreen(f.x, 4, f.z)) && d > 5) wind(f, { move: 'charge', len: k.dash * k.run }); else if (d < 7.5) wind(f, { move: 'slam', ax: f.x + Math.sin(f.face) * 2.6, az: f.z + Math.cos(f.face) * 2.6 }); else if (d < 26) wind(f, { move: 'throw', ax: me.x, az: me.z }); else f.n--;
         } else if (f.act === 'windup') {
           const full = k.windup * quick * (f.move === 'throw' ? 1.1 : 1);
@@ -791,7 +824,7 @@ const FieldRules = (() => {
         s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
         if (s.kind === 'rock') { if (s.life > 0) return true; blow(s.tx, s.tz, s.boom, s.damage, s.who, { x: s.tx, z: s.tz, swing: s.swing }); if (!s.trial && field.io.smash) field.io.smash(s.tx, 0.6 + low(s.tx, s.tz), s.tz, s.boom, 26, 9); say('boom', { shot: s, x: s.tx, z: s.tz, r: s.boom }); return false; }
         const dy = clamp(s.y, me.y, me.y + BODY.h) - s.y, near = Math.hypot(me.x - s.x, dy, me.z - s.z) < s.r + BODY.r;
-        if (near && hurt(s.damage, s.who, s)) { say('pop', { shot: s }); return false; }
+        if (near && (crowded(s.swing) || hurt(s.damage, s.who, s))) { say('pop', { shot: s }); return false; }
         if (s.y < 0.15 + low(s.x, s.z) || s.life <= 0 || trace(ax, ay, az, s.x, s.y, s.z, 0.1) >= 0 || field.io.wall && field.io.wall(ax, ay, az, s.x, s.y, s.z)) { say('pop', { shot: s }); return false; }
         return true;
       });
@@ -836,7 +869,17 @@ const FieldRules = (() => {
       // 광역과 연쇄로 여러 적에게 빈틈은 열되 마력은 그 시전에 한 번만 돌려준다.
       const mana = refunded.has(cast) ? 0 : link.mana;
       refunded.add(cast);
-      say('opening', { foe: f, mana });
+      // 실전 무리에서만 동료에게 짧은 빈틈을 준다. 재발동·마력 환급·도감 기록은 전파하지 않는다.
+      let allies = 0;
+      if (f.rhythm && !f.trial && !field.inVillage) {
+        for (const o of field.packs[f.pack].foes) {
+          if (o === f || o.dead || o.act === 'back' || Math.hypot(o.x-f.x,o.z-f.z) > link.radius) continue;
+          o.flankUntil = now + link.duration;
+          allies++;
+        }
+        if (allies) field.quickUntil = now + link.duration;
+      }
+      say('opening', { foe: f, mana, allies });
     }
     function react(f, plan, cast, wasWet = f.wet > 0) {
       const b = B.byKind[f.kind];
@@ -935,11 +978,24 @@ const FieldRules = (() => {
       if (f.kind === 'giant') { field.stats.boss++; field.shots.length = 0; say('victory', { foe: f }); }
       return MANA.kill;
     }
+    // 돌진 중 이동이나 투사체의 비행으로 순서가 바뀌어도 한 무리의 서로 다른 첫 타만 보호한다.
+    // 같은 공격의 연타, 일반 피격 보호, 보스, 다른 무리에는 추가 시간을 적용하지 않는다.
+    function crowded(swing) {
+      const first = swing?.first;
+      return first && !swing.landed && first.by !== swing.owner && field.time - first.hit < FIRST_GAP - 1e-9;
+    }
     function hurt(damage, who, from?) {
-      if (field.phase !== 'play' || field.hurtRest > 0 || field.safe > 0 || missed(from)) return false;
+      if (field.phase !== 'play' || field.hurtRest > 0 || field.safe > 0 || missed(from) || crowded(from?.swing)) return false;
+      const first = from?.swing?.first;
+      if (first && !from.swing.landed) {
+        from.swing.landed = true;
+        first.hit = field.time;
+        first.by = from.swing.owner;
+        first.next = Math.max(first.next, field.time + FIRST_GAP);
+      }
       field.hp = Math.max(0, field.hp - damage); field.hurtRest = HERO.hurtRest; field.stats.hits++; field.calm = 0;
       if (field.hp > 0) { say('hurt', { damage, who, from }); return true; }
-      field.phase = 'down'; field.down = HERO.down; field.falls++; field.killer = who; field.dash = field.slow = 0; say('down', { who }); return true;
+      field.quickUntil = 0; field.phase = 'down'; field.down = HERO.down; field.falls++; field.killer = who; field.dash = field.slow = 0; say('down', { who }); return true;
     }
     // 피하기. rich: 블링크를 쓸 마력이 있는가, to(ux, uz): 건너갈 곳을 찾는 함수
     function dodge(dx, dz, rich, to?) {
@@ -985,7 +1041,7 @@ const FieldRules = (() => {
     return field;
   }
 
-  return { CELL, BOUNDS, ZONES, zoneOf, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
+  return { CELL, BOUNDS, ZONES, zoneOf, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, FIRST_GAP, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
     rng, noise, edge, lakeAt, groundY, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
 })();
 export default FieldRules;

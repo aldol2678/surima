@@ -212,6 +212,11 @@ const Journey = (() => {
     return '<p class="isle-tip"><b>3 연계</b> '+esc(CR.PROPS[q.prop].name+' '+CR.FORMS[q.form].name)+
       ' · 마력 '+plan.mana+' · <b>4</b> 흙 탄</p>';
   }
+  function packHint() {
+    const k = Isle.link;
+    return '<p>실전에서 빈틈을 열면 '+k.radius+'m 안의 같은 무리에도 청록색 ‘틈’이 생긴다. '+
+      '틈이 생긴 동료는 '+k.duration+'초간 피해를 '+k.flank+'배 받고, 내 주문 충전은 '+k.charge+'배 빨라진다. 완벽 회피와 겹치면 더 빠른 쪽만 적용된다.</p>';
+  }
   function drawFoes() {
     const s = save(), trial = FieldView.field.practice;
     const index = regions.indexOf(region), sample = Isle.list.filter(b => b.region===region);
@@ -225,6 +230,7 @@ const Journey = (() => {
         '<details class="isle-help"><summary>주문 조합과 지형 활용법</summary>'+
         '<p>융합은 원소를 순서대로 넣자. 형태는 자유다. 공방 공략은 형태와 촉매 자리가 맞으면 어느 성질도 된다.</p>'+
         '<p>같은 적에게 '+Isle.link.interval+'초 안에 두 조건을 모두 맞히면 '+Isle.link.duration+'초간 피해 배율이 '+Isle.link.power+'배가 된다. 마력은 시전당 최대 '+Isle.link.mana+' 회복하며 같은 적에게는 '+Isle.link.cooldown+'초 뒤 다시 발동한다. 뒤영벌과 늪왕은 제외한다.</p>'+
+        packHint()+
         '<p>일반적인 밀림 뒤에는 공격 준비를 이어 간다. 빙결이나 자세 붕괴로 끊어 보자. 피해는 한 타 기준이며 연타는 ×로 표시한다.</p>'+
         '<p>물 성분은 잔불, 바람은 구름, 흙은 진흙 자국을 걷어 낸다. 비나 물에 젖은 일반 생물에게 번개 성분을 맞히면 1.8초 동안 발이 느려진다.</p></details><div class="jn-list">'+sample.map(b=>{
         const t = all[b.key], result = FieldView.practiceResults[b.key];
@@ -242,7 +248,10 @@ const Journey = (() => {
         routes(b.skill,s.findings?.[b.key]||0,false,!!(studied||o.how))+'</article>';
     }).join('');
     const note = FieldView.field.expanded ? '골짜기 '+found.length+'/7 · 비가 올 때 못가도 살펴보자. 돌 축대 앞 무리를 정리하면 늪왕에 도전할 수 있다.' : '실험일지를 마치고 마을에 돌아오면 골짜기에 새로운 생물이 나타난다.';
-    return '<div class="jn-roll">'+head+'<p class="isle-note">'+note+'</p><div class="jn-list">'+newOnes+Object.keys(kinds).filter(k => !Isle.byKind[k] && all[k]).map(k => {
+    return '<div class="jn-roll">'+head+'<p class="isle-note">'+note+'</p>'+
+      (FieldView.field.expanded ? '<details class="isle-help"><summary>무리 공략</summary>'+
+        '<p>한 적에게 융합과 공방 조건을 함께 맞히거나 '+Isle.link.interval+'초 안에 이어 맞혀 빈틈을 열자.</p>'+packHint()+'</details>' : '')+
+      '<div class="jn-list">'+newOnes+Object.keys(kinds).filter(k => !Isle.byKind[k] && all[k]).map(k => {
       const t = (STORY.foes as Record<string, Beast>)[k], o = J.known(s, k, k === 'giant'), lock = (text: string) => `<p class="jn-lock">${text}</p>`;
       return `<article class="jn-foe${o.met ? '' : ' none'}" data-id="${k}"><div class="jn-who"><span class="jn-pic" data-beast="${k}" data-met="${o.met ? 1 : 0}"></span><div><h4>${o.met ? esc(kinds[k].name) : '?'}</h4>${o.met ? `<p>${esc(t.live)}</p><p>쓰러뜨린 수 <b>${o.n}</b></p>` : '<p>아직 만나지 못했다</p>'}</div></div>` + (!o.met ? '' : `<p class="jn-tell">${esc(t.tale)}</p>`
         + `<h5>떨어뜨리는 것</h5>${o.drop ? `<div class="jn-pay">${mats(CR.drop(k, null))}</div>` : lock('한 마리 쓰러뜨리면 알 수 있다')}<h5>상대하는 법</h5>${o.how ? `<ul>${t.how.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : lock(o.drop ? `${o.left}마리 더 쓰러뜨리면 알 수 있다` : k === 'giant' ? '한 번 이기면 알 수 있다' : '세 마리 쓰러뜨리면 알 수 있다')}`) + '</article>';

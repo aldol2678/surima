@@ -408,8 +408,12 @@ const FieldView = (() => {
     const put = []; for (const v of list) {
       if (!v.plate) { const p = set.plates.find(o => !o.v); p.v = v; v.plate = p; const b = KIND[v.f.kind]; setText(p.name, b.level ? 'Lv.'+b.level+' '+b.name : b.name); } const f = v.f, p = v.plate; _a.set(f.x, f.y + KIND[f.kind].height * BIG[f.kind] + 0.45, f.z).project(camera);
       const sx = (_a.x + 1) / 2 * W, sy = (1 - _a.y) / 2 * H, plain = f.act === 'idle' && f !== aimed && f.hp >= f.max && !v.mind.mark, near = plain && put.some(q => Math.abs(q[0] - sx) < 58 && Math.abs(q[1] - sy) < 30); // 감은 눈은 다른 표시와 겹치면 양보한다
-      const off = _a.z > 1 || Math.abs(_a.x) > 1.05 || near, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : '') + knows(v, bang, f === aimed) + (f.openUntil > field.time ? ' opening' : ''); if (off) continue; put.push([sx, sy]); ring(p, v.mind);
-      width(p.bar, clamp(f.hp / f.max, 0, 1) * 100); p.el.style.transform = 'translate(' + ((_a.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - _a.y) / 2 * H).toFixed(1) + 'px) translate(-50%,-100%) scale(' + k.toFixed(2) + ')';
+      const off = _a.z > 1 || Math.abs(_a.x) > 1.05 || near, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : '') + knows(v, bang, f === aimed) + (f.openUntil > field.time ? ' opening' : f.flankUntil > field.time ? ' flank' : ''); if (off) continue; put.push([sx, sy]); ring(p, v.mind);
+      // 틈 표식을 붙인 이름이 화면 끝에 잘리지 않게 한다. 매 프레임 DOM 너비를 재지 않는다.
+      const marked = f.openUntil > field.time || f.flankUntil > field.time;
+      const inset = marked ? Math.min(W/2, (KIND[f.kind].level ? 88 : 57)*k) : 0;
+      const labelX = marked ? clamp(sx,inset,W-inset) : sx;
+      width(p.bar, clamp(f.hp / f.max, 0, 1) * 100); p.el.style.transform = 'translate(' + labelX.toFixed(1) + 'px,' + ((1 - _a.y) / 2 * H).toFixed(1) + 'px) translate(-50%,-100%) scale(' + k.toFixed(2) + ')';
     }
     // 이름이 크게 뜨는 동안에는 체력 띠를 미뤄 둔다. 낮은 가로 화면에서 겹친다
     const lord = run.foes.find(f => f.kind === 'isle-101' && !f.dead && f.act !== 'idle' && f.act !== 'back');
@@ -556,7 +560,9 @@ const FieldView = (() => {
       if (f.trial && field.practice !== f) return;
       const gain = Math.min(e.mana, WorkshopRules.MANA.max - mana);
       mana += gain;
-      tell('빈틈 · '+Isle.link.duration+'초간 피해 ×'+Isle.link.power+(gain >= 1 ? ' · 마력 +'+Math.floor(gain) : ''), 2);
+      const message = e.allies ? '무리 빈틈 · '+Isle.link.duration+'초간 충전 ×'+Isle.link.charge :
+        '빈틈 · '+Isle.link.duration+'초간 피해 ×'+Isle.link.power;
+      tell(message+(gain >= 1 ? ' · 마력 +'+Math.floor(gain) : ''), 2);
     }
     else if (e.type === 'notice') { const v = viewOf(f); if (v) v.alert = 1; (CRY[f.kind] || (KIND[f.kind].hp > 100 ? CRY.horn : CRY.spore))(f); if (f.kind === 'giant') { tell('땅이 울린다. 이끼 덮인 바위가 일어선다', 3); K.quake = 0.3; dust(f.x, 0.2, f.z, 40, 2.4, 4); buzz(80); } else { bell(1568, 0.05, 0, f); } }
     else if (e.type === 'engage') { if (f.kind === 'giant') { banner('선돌 터의 주인', KIND.giant.name, 2.2, true); } }
@@ -681,7 +687,8 @@ const FieldView = (() => {
     return o;
   };
   view.runs = () => (!joyVec.mag || joyVec.mag > 0.92) && !keys.KeyC; // 폰은 끝까지 밀면 달린다. PC는 늘 달리고, C를 누르는 동안 살금살금 걷는다 (Shift는 블링크)
-  view.chargeRate = () => field && field.slow > 0 ? F.SLOW.charge : 1;
+  view.chargeRate = () => field && field.slow > 0 ? F.SLOW.charge :
+    field && field.quickUntil > field.time ? Isle.link.charge : 1;
   view.time = (wdt, dt) => { if (K.hold > 0) { K.hold -= dt; if (K.hold <= 0 || dt > 0.03) K.hold = 0; return 0; } return field && field.slow > 0 && ctl.slow ? wdt * F.SLOW.rate : wdt; };
   view.dress = (u, kind, cast, o) => { DV.dress(u, kind, cast, o); u.den.cast = cast; return u; };
   view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; if (field) scar(cast, at, r, size, dir); DV.splash(cast, at, r, size, dir); if (field && size > 0) {
@@ -870,6 +877,9 @@ const FieldView = (() => {
   body.field #pops .miss { font-size: 18px; color: #eef2f8; font-weight: 800; -webkit-text-stroke: 0; text-shadow: 0 1px 2px #10141c, 0 0 5px #10141c, 0 0 9px rgba(16,20,28,.8); }
   .fp { position: absolute; left: 0; top: 0; width: 92px; text-align: center; opacity: 0; transition: opacity .15s; } .fp.on { opacity: 1; } .fp b { display: block; font-size: 12.5px; font-weight: 800; color: #fff3da; text-shadow: 0 1px 2px #000, 0 0 5px #000; } .fp span { display: block; height: 7px; margin: 2px 8px 0; border-radius: 4px; background: rgba(18,9,6,.85); border: 1px solid #000; overflow: hidden; } .fp span i { display: block; height: 100%; background: linear-gradient(180deg, #ff8a5c, #cf3424); } .fp u { display: none; font-size: 44px; line-height: .9; font-weight: 900; text-decoration: none; color: #ffd23c; text-shadow: 0 0 0 #000, 2px 2px 0 #5a1c08, -2px 2px 0 #5a1c08, 2px -2px 0 #5a1c08, -2px -2px 0 #5a1c08; } .fp.bang u { display: block; animation: fbang .3s ease-out; } .fp.away { opacity: .45; }
   .fp b { white-space:nowrap; width:max-content; position:relative; left:50%; transform:translateX(-50%); }
+  .fp.flank b { color:#b8f1ed; }
+  .fp.flank b::after { content:'틈'; margin-left:4px; color:#dcfffe; background:#17555e; padding:1px 3px; }
+  .fp.flank span i { background:#73dedb; }
   .fp.opening b { color:#ffea7c; }
   .fp.opening b::after { content:'빈틈'; margin-left:4px; color:#fff9cf; background:#88411e; border-radius:3px; padding:1px 3px; }
   .fp.opening span i { background:#ffcd59; }

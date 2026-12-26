@@ -125,7 +125,7 @@ function matches(plan: Plan, route: ReturnType<typeof paths>[number]) {
 }
 
 // 두 공략을 이어 맞히면 잠시 빈틈이 생긴다. 관찰종과 별도 파쇄 규칙이 있는 늪왕은 제외한다.
-const link = { interval: 3, duration: 3, power: 1.6, mana: 8, cooldown: 6 } as const;
+const link = { interval: 3, duration: 3, power: 1.6, mana: 8, cooldown: 6, radius: 8, flank: 1.35, charge: 1.5 } as const;
 const canLink = (b: Species) => !!b.level && b.skill !== 'pollen';
 function combined(b: Species) {
   const [fusion, craft] = counters[b.skill];
@@ -133,19 +133,22 @@ function combined(b: Species) {
 }
 
 // 분신은 대상 목록에 넣지 않는다. 엄폐·정면 방어는 직접 공격에도 최소 피해가 남는다.
-function power(f: { kind: string; x: number; z: number; face: number; act: string; focus?: number; shell?: number; exposed?: number; covered?: boolean; openUntil?: number }, x: number, z: number, prop?: string, now = Infinity) {
-  const b = byKind[f.kind]; if (!b) return 1;
+function power(f: { kind: string; x: number; z: number; face: number; act: string; focus?: number; shell?: number; exposed?: number; covered?: boolean; openUntil?: number; flankUntil?: number }, x: number, z: number, prop?: string, now = Infinity) {
+  const b = byKind[f.kind];
+  const flank = (f.flankUntil || 0) > now ? link.flank : 1;
+  if (!b) return flank;
   const a = b.skill, front = Math.cos(Math.atan2(x - f.x, z - f.z) - f.face) > .42;
   // 취약 배율끼리 곱하지 않는다. 비·엄폐 보정은 이 뒤에 별도로 적용된다.
   if ((f.openUntil || 0) > now) return link.power;
   if (f.act === 'stun') return 1.55;
+  if (has(prop,'wind') && ['ambush','veil','ash'].includes(a) || has(prop,'water') && ['mirage','mirror','ember'].includes(a)) return 1.4;
+  if (flank > 1) return flank;
   if (a === 'hide' && (f.shell || 0) > 0) return .28;
   if (a === 'cover' && !f.covered) return 1.35;
   if (a === 'guard' || a === 'parry' || a === 'cover' || a === 'breach') {
     if (f.act === 'rest' || !front || (f.exposed || 0) > 0) return 1.35;
     return a === 'breach' ? .76 : .32;
   }
-  if (has(prop,'wind') && ['ambush','veil','ash'].includes(a) || has(prop,'water') && ['mirage','mirror','ember'].includes(a)) return 1.4;
   return (f.focus || 0) > 0 ? 1.35 : 1;
 }
 function center(b: Species) {
