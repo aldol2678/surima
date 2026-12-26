@@ -428,7 +428,12 @@ const FieldView = (() => {
     const T = clock;
     for (const s of field.shots) {
       if (s.kind === 'spore') { now(s.x, s.y, s.z, 0.34, [0.98, 1, 0.6], 0.1); for (let i = 0; i < 6; i++) { const a = T * 6 + i * 1.05; now(s.x + Math.sin(a) * 0.4, s.y + Math.sin(a * 1.7) * 0.3, s.z + Math.cos(a) * 0.4, 0.12, i % 2 ? [0.7, 0.9, 0.25] : [1, 1, 0.8], i * 0.15); } glow(s.x, s.y, s.z, 1.5, [0.8, 1, 0.3], 0.8); put(0, s.x, 0.05, s.z, 0.6, [0, 0, 0], 0.4); }
-      else if (s.kind === 'ring') { put(3, s.x, 0.06, s.z, s.r / 0.92, [1, 0.5, 0.15], 1, 1); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + s.r; now(s.x + Math.sin(a) * s.r, 0.22 + 0.14 * Math.sin(i * 5), s.z + Math.cos(a) * s.r, 0.3, i % 2 ? [0.75, 0.55, 0.38] : [1, 0.6, 0.25], i * 0.07); } }
+      else if (s.kind === 'ring') {
+        // 피해 반경을 따라가는 붉은 점선. 맞은 뒤에는 다시 다치지 않으므로 지운다.
+        put(3, s.x, 0.06, s.z, s.r / 0.92, [1, 0.12, 0.04], s.hit ? 0.12 : 0.48, 1);
+        if (!s.hit) put(5, s.x, 0.09, s.z, s.r / 0.95, [1, 0.015, 0.005], 2.6, 1);
+        for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + s.r; now(s.x + Math.sin(a) * s.r, 0.22 + 0.14 * Math.sin(i * 5), s.z + Math.cos(a) * s.r, 0.3, i % 2 ? [0.62, 0.43, 0.33] : [1, 0.22, 0.055], i * 0.07); }
+      }
       else { boulder(s.x, s.y, s.z, 0.85, T * 2); const p = 1 - s.life / s.full; circle(s.tx, s.tz, s.boom, 0.25 + 0.75 * p, 0.9); quad(s.x, s.z, 1.4, 0.9, SUNROT, 0, 0, 0, SHADE, 0.4); }
     }
     for (const d of field.drops) { const c = GOODS[d.cat], y = d.y + (d.vy === 0 ? 0.14 + Math.sin(T * 3 + d.id) * 0.08 : 0); now(d.x, y, d.z, 0.24, c, (d.id * 0.37) % 1); now(d.x, y, d.z, 0.15, [1, 1, 0.9], (d.id * 0.71) % 1); glow(d.x, y, d.z, 0.75, c, 0.6); if (d.t > 1) glow(d.x, y + 0.7, d.z, 0.35, c, 0.3); }
@@ -472,6 +477,7 @@ const FieldView = (() => {
     giant: (f) => { tone(70, 34, 2, 0.8, { at: f, type: 'sawtooth', lp: 240, a: 0.3 }); hiss(420, 80, 1.7, 0.5, { at: f, a: 0.25 }); },
   };
   function onField(e) {
+    (globalThis as any).SurimaSheets?.field(K.fx, e);
     const f = e.foe, P = player.pos;
     if (f && f.kind === 'giant' && stage.on(e)) return; // 거인의 장면과 예고는 giant-view.ts가 맡는다
     if (e.type === 'notice') { const v = viewOf(f); if (v) v.alert = 1; CRY[f.kind](f); if (f.kind === 'giant') { tell('땅이 울린다. 이끼 덮인 바위가 일어선다', 3); K.quake = 0.3; dust(f.x, 0.2, f.z, 40, 2.4, 4); buzz(80); } else { bell(1568, 0.05, 0, f); } }
@@ -491,7 +497,7 @@ const FieldView = (() => {
     else if (e.type === 'stun') { bell(660, 0.06, 0.1, f); bell(554, 0.06, 0.28, f); if (f.kind === 'giant') say(e.by === 'stone' ? '선돌에 부딪혀 비틀거린다. 지금이다!' : '부딪혀 잠깐 비틀거린다', 2.6); }
     else if (e.type === 'shoot') { tone(900, 320, 0.16, 0.14, { at: f }); puff(f.x, 1.5, f.z, 1, [0.85, 1, 0.4], 0.7, 0.25, 0.8); }
     else if (e.type === 'pop') { const s = e.shot; for (let i = some(16); i > 0; i--) { const a = RND() * TAU, v = fr(0.6, 3); shard(s.x, s.y, s.z, Math.sin(a) * v, fr(-0.4, 2), Math.cos(a) * v, fr(0.4, 0.9), fr(0.05, 0.13), [1, 1, 0.75], [0.6, 0.8, 0.25], { g: -1.5, d: 2 }); } hiss(1700, 500, 0.12, 0.14, { at: s }); }
-    else if (e.type === 'slam' || e.type === 'boom') { const big = e.type === 'slam'; dust(e.x, 0.2, e.z, big ? 44 : 22, e.r * 0.6, 5); chips(e.x, 0.4, e.z, big ? 28 : 16, 7); mark(3, e.x, e.z, e.r * 1.25, [1, 0.75, 0.45], 0.45, (t) => ({ a: 1 - t, p: Math.sqrt(t) })); mark(1, e.x, e.z, e.r * 0.8, [0.4, 0.28, 0.16], 7, (t) => ({ a: Math.min(1, (1 - t) * 3) * 0.7, p: 0 })); thud(e, big ? 1.1 : 0.8); hiss(1200, 70, 0.7, 0.6, { at: e }); K.quake = Math.max(K.quake, (big ? 0.42 : 0.22) / (1 + Math.hypot(P.x - e.x, P.z - e.z) * 0.03)); buzz(big ? 60 : 30); }
+    else if (e.type === 'slam' || e.type === 'boom') { const big = e.type === 'slam'; dust(e.x, 0.2, e.z, big ? 44 : 22, e.r * 0.6, 5); chips(e.x, 0.4, e.z, big ? 28 : 16, 7); mark(3, e.x, e.z, e.r * 1.25, big && f?.rage ? [0.26, 0.18, 0.1] : [1, 0.75, 0.45], 0.45, (t) => ({ a: 1 - t, p: Math.sqrt(t) })); mark(1, e.x, e.z, e.r * 0.8, [0.4, 0.28, 0.16], 7, (t) => ({ a: Math.min(1, (1 - t) * 3) * 0.7, p: 0 })); thud(e, big ? 1.1 : 0.8); hiss(1200, 70, 0.7, 0.6, { at: e }); K.quake = Math.max(K.quake, (big ? 0.42 : 0.22) / (1 + Math.hypot(P.x - e.x, P.z - e.z) * 0.03)); buzz(big ? 60 : 30); }
     else if (e.type === 'throw') { hiss(400, 1200, 0.3, 0.4, { at: f, a: 0.05 }); }
     else if (e.type === 'rage') { CRY.giant(f); tell('이끼거인이 성났다', 2); K.quake = 0.34; puff(f.x, 3, f.z, 5, [1, 0.35, 0.12], 0.8, 0.8, 0.6); }
     else if (e.type === 'hurt') { HV.hit(); hurtT = 0.85; if (feel().shake) shake = Math.max(shake, 0.24); buzz(35); tone(150, 60, 0.18, 0.45); hiss(900, 200, 0.14, 0.32); }
@@ -523,6 +529,7 @@ const FieldView = (() => {
   let recent: string[] = [];
   const lately = (m: Record<string, number>): string[] => { const all = WorkshopRules.MATS as string[], pick = [...recent]; for (const c of [...all.filter(c => m[c] > 0), ...all]) if (pick.length < 4 && !pick.includes(c)) pick.push(c); return pick; };
   view.event = (e) => {
+    (globalThis as any).SurimaSheets?.field(K.fx, e);
     const f = e.foe;
     if (e.type === 'hurt') { popDamage(f, e.damage); field.struck(f, null); }
     else if (e.type === 'die') { popDamage(f, e.damage); dying = f; mana = Math.min(WorkshopRules.MANA.max, mana + field.killed(f, e.cause)); dying = null; Journey.tell('kill', f.kind); flick('kill'); killFx(f, e.cause); set.manaGlow = 1; if (field.rested !== f) dropFoe(f.id); if (feel().freeze) K.hold = Math.max(K.hold, 0.05); buzz(25); }

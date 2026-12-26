@@ -80,7 +80,7 @@ export class SpellFx {
   hero(x: number, y: number, z: number, r = 0.55): void { this.u.uHero.value.set(x, y, z, r); this.first = r < 0.01; }
   /* 적의 예고가 놓인 자리 (줄이면 두 끝을 준다. 많으면 부르는 쪽이 가까운 것부터 준다). 그 위에 온 바닥 그림과 연기는 비켜 준다. 다음에 다시 부를 때까지 이어진다 */
   warnings(list: Warn[]): void { const { uKeep, uKeepR, uKeepOn } = this.u; for (let i = 0; i < KEEP; i++) { const q = list[i]; uKeepR.value[i] = q ? q.r : 0; if (q) uKeep.value[i].set(q.x0, q.z0, q.x1 ?? q.x0, q.z1 ?? q.z0); else this.keepK[i] = 0; } uKeepOn.value.x = Math.min(KEEP, list.length); }
-  reset(): void { for (const l of this.layers.all) l.reset(); for (const l of [this.lamps, this.crafts, this.acts, this.trails, this.bents, this.arcs, this.later, this.hits, this.covers]) l.length = 0; this.flashes.at.length = 0; this.keepK.fill(0); this.feel = { hold: 0, shake: 0, fov: 0, drain: 0 }; this.kick = this.quake = this.drainTo = 0; this.held = -9; this.gathering = this.aiming = null; this.due = {}; this.warnings([]); }
+  reset(): void { for (const l of this.layers.all) l.reset(); for (const l of [this.lamps, this.crafts, this.acts, this.trails, this.bents, this.arcs, this.later, this.hits, this.covers]) l.length = 0; this.flashes.at.length = 0; (globalThis as any).SurimaSheets?.reset(); this.keepK.fill(0); this.feel = { hold: 0, shake: 0, fov: 0, drain: 0 }; this.kick = this.quake = this.drainTo = 0; this.held = -9; this.gathering = this.aiming = null; this.due = {}; this.warnings([]); }
   get busy(): boolean { return this.crafts.length + this.acts.length + this.trails.length + this.later.length + this.lamps.length + this.arcs.length > 0 || !!this.gathering || !!this.aiming || this.feel.drain > 0 || this.layers.all.some(l => l.quiet > this.time || l.was > 0 || l.now > 0); }
 
   /* ============================================================ 입자 하나를 적는 자리 ============================================================ */
@@ -141,6 +141,7 @@ export class SpellFx {
   puffs(list: Puff[], at: V3, r: number, k = 1, form = 'bolt', dir?: V3): void { const l = dir ? Math.hypot(dir.x, dir.z) || 1 : 1; this.stand(at.x, at.z, r); for (const p of list) this.puff(p, form, at.x, Math.max(this.floor + 0.1, at.y), at.z, r, { x: dir ? dir.x / l : 0, z: dir ? dir.z / l : 1 }, k); }
   /* 순간 하나 (MOMENTS). r: 반지름 (줄이면 길이의 반), dir: 바라보는 쪽 (줄이면 그 옆), k: 개수의 몫 */
   play(name: string, at: V3, r: number, o: { dir?: V3; k?: number } = {}): void {
+    (globalThis as any).SurimaSheets?.play(this, name, at, r);
     const M = MOMENTS[name]; if (!M) return; const form = M.form || 'bolt', line = form === 'wall', k = o.k ?? 1, l = o.dir ? Math.hypot(o.dir.x, o.dir.z) || 1 : 1, dx = o.dir ? o.dir.x / l : 0, dz = o.dir ? o.dir.z / l : 1; this.puffs(M.puffs || [], at, r, k, form, o.dir);
     if (at.y > this.floor + 1.6) return; const w = line ? 0.8 : r * 1.05; this.covers.push({ x: at.x, z: at.z, r: r * 1.1, t: 0.9 });
     if (M.ring) this.mark(MARK.ring, M.ring[0], at.x, at.z, r * M.ring[1], r * M.ring[1], 0, M.ring[2], 0.85); if (M.stain) this.mark(MARK[M.stain[0]], M.stain[1], at.x, at.z, r * M.stain[2], r * M.stain[3], line ? Math.atan2(dx, dz) + Math.PI / 2 : this.rng.next() * TAU, M.stain[4]);
@@ -204,6 +205,7 @@ export class SpellFx {
 
   /* ============================================================ 2. 발사: 손끝에서 떠나는 순간 ============================================================ */
   launch(o: { prop: string; form: string; c: number; tip: V3; dir: V3; k?: number }): void {
+    (globalThis as any).SurimaSheets?.launch(this, o);
     const { form, c, tip, dir } = o, E = recipe(o.prop), r = this.rng, S = this.layers.sprites, k = o.k ?? 1; this.gathering = null; this.floor = this.first ? -99 : this.ground(tip.x, tip.z); this.rough = false; if (this.first) this.hand = HELD;
     const ring = (size: number, wait: number, frame: number, row: string, a: number, art: Art = 'ring'): void => { const at = S.spawn(this.time + wait + 0.26); this.sprite(at, tip.x + dir.x * 0.25 * k, tip.y + dir.y * 0.25 * k, tip.z + dir.z * 0.25 * k, wait, dir.x * 5, dir.y * 5, dir.z * 5, 0.26, size * k, 3.2, 0, 6, ART[art] + NEXT * frame, ROW[row], 0, 0, 0.95, 0.35, r.next() * TAU, a, 3, 0, 0, this.floor); };
     const F = FORMS[form] || FORMS.bolt, beats = E.fly.beats; if (!F.up) { const half = E.skin.two > 0.4; ring(0.16 + 0.12 * c, 0, form === 'blade' ? 2 : 1, half ? E.skin.row2 : E.skin.row, 0.9); if (c > 0.6) ring(0.1 + 0.08 * c, 0.05, 0, half ? E.skin.row : E.skin.row2, 0.7); } if (beats) for (let i = 0; i < 3; i++) ring(0.14 + 0.06 * c, i * 0.07, 3, beats, 0.8, 'wave'); // 형태마다 다른 고리
@@ -295,6 +297,7 @@ export class SpellFx {
   /* 큰 번쩍임은 어느 1초 안에서도 셋까지. 넘치면 빛이 부드럽게 오르기만 한다 */
   mayFlash(): boolean { if (!this.opts.flash || !this.flashes.ask(this.time)) { this.stats.softened++; return false; } this.stats.flashes++; return true; }
   impact(o: ImpactInfo): void {
+    (globalThis as any).SurimaSheets?.impact(this, o);
     const { form, c, at, r: big } = o, E = recipe(o.prop), F = FORMS[form] || FORMS.bolt, size = o.size ?? 1, whole = size >= 1, l = o.dir ? Math.hypot(o.dir.x, o.dir.z) || 1 : 1, way = { x: o.dir ? o.dir.x / l : 0, z: o.dir ? o.dir.z / l : 1 }; this.stats.impacts++; const floor = this.stand(at.x, at.z, big);
     while (this.hits.length && this.time - this.hits[0] > CROWD) this.hits.shift(); const crowd = 1 / (1 + 0.28 * this.hits.length); this.hits.push(this.time); // 한꺼번에 많이 터지면 하나하나를 덜 그린다
     const k = (0.42 + 0.58 * c) * size * crowd * (o.share ?? 1), ground = at.y < floor + 2.2, up = form === 'erupt', y = F.up ? floor + 0.2 : Math.max(floor + 0.35, at.y), A = this.air, hot = E.mark.grass.char > 0.5;
@@ -331,6 +334,7 @@ export class SpellFx {
 
   /* ============================================================ 상태 효과: 매 프레임 부른다. r·h는 적의 반지름과 키, id는 적마다 다른 이름 ============================================================ */
   status(name: string, id: number, x: number, y: number, z: number, r: number, h: number, dt: number, k = 1): void {
+    (globalThis as any).SurimaSheets?.status(this, name, id, x, y, z, r, h);
     const S = STATUS[name]; if (!S) return; const T = this.time, q = this.rng; this.floor = this.ground(x, z); this.rough = false;
     (S.on || []).forEach((p, i) => { const key = name + id + ':' + i; let due = (this.due[key] ?? q.next()) + dt * p.rate * Math.max(0.6, Math.min(h, 3)) * k * this.room * (p.art === 'smoke' ? this.tier.smoke : this.tier.count); if (due > 4) due = 1; while (due > 1) { due -= 1; const a = q.next() * TAU, e = r * (p.band[1] > 1 ? 0.5 : 0.85); this.one(p, x + Math.sin(a) * e, z + Math.cos(a) * e, 3, null, 0, 0, p.flat ? this.floor : y + h * q.in(p.band[0], p.band[1]) + 0.05); } this.due[key] = due; });
     if (S.ring) { const g = S.ring, s = g.size * (0.75 + 0.25 * Math.min(2, h)); for (let i = 0; i < g.n; i++) { const a = T * g.spin + i * TAU / g.n + id; this.live(g.art, g.frame ?? i % 3, g.row, x + Math.sin(a) * (g.n > 1 ? r + 0.18 : 0), g.y < 0.2 ? y + 0.08 : y + h * g.y + Math.sin(a * 2) * 0.07, z + Math.cos(a) * (g.n > 1 ? r + 0.18 : 0), g.n > 1 ? s : g.size * r * 1.8, 0.9, g.alpha * k, g.art === 'star' ? T * 2 + i : 0, g.y < 0.2 ? 2 : 0); } }
@@ -402,6 +406,7 @@ export class SpellFx {
       while (q.due > 1) { q.due -= 1; const r = this.rng, a = r.next() * TAU, s = Math.sqrt(r.next()), u = Math.sin(a) * s * q.w, v = q.l > q.w ? r.in(-1, 1) * q.l : Math.cos(a) * s * q.w, x = u * Math.cos(q.rot) + v * Math.sin(q.rot), z = -u * Math.sin(q.rot) + v * Math.cos(q.rot); this.one(q.p, q.x + x, q.z + z, q.r, q.swirlAt ? q : null, x, z); }
     }
     this.drawArcs(dt); this.drawGather(dt); this.guard(dt); if (this.aiming) this.drawAim(this.aiming);
+    (globalThis as any).SurimaSheets?.frame(this, dt);
     this.stepLamps(dt); this.stepBents(dt); this.stepFeel(wall); this.layers.veil.visible = this.feel.drain > 0; this.layers.veil.material.uniforms.uK.value = this.feel.drain * (this.opts.flash ? 0.52 : 0.3); this.layers.flush(this.time); if (!this.atlas.done && this.layers.sprites.mesh.visible) this.atlas.finish(); this.ms = performance.now() - t0;
   }
   private one(p: Puff, x: number, z: number, big: number, around: { x: number; z: number } | null, ox: number, oz: number, high?: number): void { // 흔적의 입자 하나
