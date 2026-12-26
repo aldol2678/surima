@@ -63,7 +63,7 @@ test('들판을 나가면 날씨의 그림이 남지 않고, 자유 모드와 �
 });
 
 (async () => {
-  const s = await B.serve(), br = await B.launch(); let bad = 0;
-  try { for (const [name, opt, f] of tests.filter(t => t[0].includes(pick))) { const p = await B.open(br, s.url, opt); try { await f(p); const err = await p.evaluate(() => document.getElementById('error-box')!.textContent); assert.equal(err, ''); assert.deepEqual(p.logs, []); console.log('확인  ' + name); } catch (e: any) { bad++; console.log('실패  ' + name + '\n      ' + String(e.message).slice(0, 900)); } await p.context().close(); } } finally { await br.close(); s.close(); }
+  const s = await B.serve({ fieldOnly: true }), br = await B.launch(); let bad = 0;
+  try { for (const [name, opt, f] of tests.filter(t => t[0].includes(pick))) { const p = await B.open(br, s.url, { ...opt, fieldOnly: true }); try { await f(p); const err = await p.evaluate(() => document.getElementById('error-box')!.textContent); assert.equal(err, ''); assert.deepEqual(p.logs, []); console.log('확인  ' + name); } catch (e: any) { bad++; console.log('실패  ' + name + '\n      ' + String(e.message).slice(0, 900)); } await p.context().close(); } } finally { await br.close(); s.close(); }
   if (bad) { console.log(`${bad}가지 실패`); process.exit(1); } console.log('모두 확인');
 })();

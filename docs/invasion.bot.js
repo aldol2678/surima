@@ -10,6 +10,11 @@ const serve = (o = {}) => new Promise(res => {
   s.listen(0, '127.0.0.1', () => res({ url: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() }));
 });
 
+// 자유 모드 시험(cleave·regression·wind)이 쓴다. 자유 모드는 본편에서 빠졌으므로 모드 프리뷰로 바꿔 내보낸다.
+// 시작 화면에 자유 모드 단추가 아직 있는 옛 기준본은 파일 그대로 내보낸다
+const freeHtml = (file) => { const html = fs.readFileSync(file, 'utf8'); return html.includes('id="start-btn"') ? html : buildPreview(html); };
+const enterFree = async (p, press = 'click') => { if (await p.locator('#sr-pick').count()) await p[press]('#sr-pick'); await p[press]('#start-btn'); };
+
 const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const wait = (p, f) => p.waitForFunction(f, null, { polling: 50 }); // 시험이 requestAnimationFrame을 가져가므로 시간으로 확인한다
 
@@ -127,4 +132,4 @@ async function open(browser, url, o = {}) {
   return p;
 }
 
-module.exports = { serve, launch, open, wait };
+module.exports = { serve, launch, open, wait, freeHtml, enterFree };

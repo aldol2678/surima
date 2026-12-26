@@ -6,16 +6,16 @@ import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import Music from '../src/music.ts';
-const require = createRequire(import.meta.url), B = require('./invasion.bot.js'), { chromium } = require('playwright');
+const require = createRequire(import.meta.url), B = require('./invasion.bot.js'), buildPreview = require('../tools/preview-modes.js'), { chromium } = require('playwright');
 const ROOT = path.join(import.meta.dirname, '..'), only = process.argv[2] || '';
 const tests: [string, (b: any) => Promise<void>][] = [], test = (name: string, f: (b: any) => Promise<void>) => { tests.push([name, f]); };
 let asked: string[] = [];
-// kind: real 파일 그대로, html 없는 파일 대신 첫 화면을 주는 서버, none 404, noogg ogg만 없음
+// kind: real 파일 그대로, modes 파일 그대로인데 화면은 모드 프리뷰(침략과 던전은 본편에 없다), html 없는 파일 대신 첫 화면을 주는 서버, none 404, noogg ogg만 없음
 const servers: any[] = [];
 const serve = (kind: string) => new Promise<string>(res => {
   const s = http.createServer((q, r) => {
     const f = (q.url || '').split('?')[0].slice(1), type = f.endsWith('.ogg') ? 'audio/ogg' : 'audio/mp4';
-    if (!f.startsWith('music/')) { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); fs.createReadStream(path.join(ROOT, 'index.html')).pipe(r); return; }
+    if (!f.startsWith('music/')) { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(kind === 'modes' ? buildPreview() : fs.readFileSync(path.join(ROOT, 'index.html'))); return; }
     asked.push(kind + ' ' + f);
     if (kind === 'none' || kind === 'noogg' && f.endsWith('.ogg')) { r.writeHead(404); r.end(); return; }
     if (kind === 'html') { r.writeHead(200, { 'content-type': 'text/html' }); fs.createReadStream(path.join(ROOT, 'index.html')).pipe(r); return; }
@@ -25,7 +25,7 @@ const serve = (kind: string) => new Promise<string>(res => {
 });
 const open = async (b: any, kind = 'real') => {
   const keep = { newContext: async (c: any) => { const x = await b.newContext(c); await x.addInitScript(() => { (window as any).realAudio = window.AudioContext; }); return x; } };
-  const p = await B.open(keep, await serve(kind));
+  const p = await B.open(keep, await serve(kind), { fieldOnly: kind !== 'modes' });
   await p.evaluate(`window.AudioContext = realAudio; canvas.requestPointerLock = () => {}; window.wait = (ms) => new Promise(r => setTimeout(r, ms));
     window.until = async (song, ms = 8000) => { for (let t = 0; t < ms; t += 50) { stepMusic(); if (Music.playing() === song) return song; await wait(50); } return Music.playing(); };
     window.go = () => { started = playing = locked = true; startOverlay.classList.add('hidden'); }`);
@@ -51,7 +51,7 @@ test('실제 게임: 들판 → 싸움 → 들판 → 공방, 풀어 둔 곡은 
   assert.deepEqual(r, { o: ['field', 'field,battle', 'battle', 'field', 'workshop', 'field', 'field'], most: 2 });
 });
 test('실제 게임: 침략은 준비 때 들판, 웨이브 때 전투. 던전은 싸울 때만', async (b) => {
-  const p = await open(b), r = await p.evaluate(`(async () => { audio(); go(); startInvasion(3); const o = [await until('field')]; run.phase = 'wave'; o.push(await until('battle')); leaveInvasion();
+  const p = await open(b, 'modes'), r = await p.evaluate(`(async () => { audio(); go(); startInvasion(3); const o = [await until('field')]; run.phase = 'wave'; o.push(await until('battle')); leaveInvasion();
     enterDungeon(); go(); __T.frames(20); o.push(await until(null)); DungeonView.skip(); __T.frames(3); o.push(DungeonView.room.phase, await until('battle')); return o; })()`);
   assert.deepEqual(r, ['field', 'battle', null, 'fight', 'battle']);
 });
