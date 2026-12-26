@@ -34,7 +34,7 @@ test('여우 자기 자리에서 29.87 m 밖에 서서 짧게 쏜 불꽃탄 한 
 test('마을에서 선돌 터까지 걸어서: 로딩 없이 이어지고, 끼거나 떨어지지 않는다', {}, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => {
-    only('none', 0); let low = 9, high = 0, stuck = 0, most = 0; const seen = [], log = [], cellsSeen = new Set();
+    only('none', 0); V.field.boss.z += 400; V.field.boss.hz += 400; /* 화면에서만 지운 거인이 등장 장면으로 걸음을 막지 않게 멀리 옮긴다 */ let low = 9, high = 0, stuck = 0, most = 0; const seen = [], log = [], cellsSeen = new Set();
     const go = (x, z) => { let still = 0; for (let i = 0; i < 60 * 60; i++) { const dx = x - player.pos.x, dz = z - player.pos.z; if (Math.hypot(dx, dz) < 1.2) return true; __T.walk(dx, dz); const a = player.pos.x, b = player.pos.z; __frame(); low = Math.min(low, player.pos.y - 1.7 - F.groundY(player.pos.x, player.pos.z)); high = Math.max(high, player.pos.y); cellsSeen.add(V.awake); if (V.awake !== 'village') most = Math.max(most, pieces.length); still = Math.hypot(player.pos.x - a, player.pos.z - b) < 0.01 ? still + 1 : 0; if (still > 90) { log.push([x, z, player.pos.x, player.pos.z]); return false; } } return false; };
     const t0 = V.clock(); let ok = true; for (const [x, z] of F.PATHS[0].slice(2)) ok = ok && go(x, z); const out = V.clock() - t0, ring = V.awake;
     for (const [x, z] of F.PATHS[0].slice(2).reverse()) ok = ok && go(x, z); ok = ok && go(2, 32); __T.walk(0, 0); __T.frames(3);

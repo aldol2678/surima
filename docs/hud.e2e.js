@@ -6,7 +6,7 @@ const tests = [], test = (name, opt, f) => tests.push([name, opt, f]), PHONE = {
 const enter = (p) => p.evaluate(() => {
   canvas.requestPointerLock = () => {}; __seed(11); enterField(); locked = false; playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   window.F = FieldRules; window.V = FieldView; __T.frames(5); window.at = (x, z, yaw, pitch) => { player.pos.set(x, F.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); if (yaw !== undefined) player.yaw = yaw; if (pitch !== undefined) player.pitch = pitch; };
-  window.onlyFoe = (keep) => { run.foes = run.foes.filter(f => f === keep || (V.dropFoe(f.id), false)); }; window.mid = (id) => { const e = typeof id === 'string' ? document.getElementById(id) : craftBar.children[id], r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  window.onlyFoe = (keep) => { run.foes = run.foes.filter(f => f === keep || (V.dropFoe(f.id), false)); const g = V.field.boss; if (g && !run.foes.includes(g) && g.hz < 500) { g.z += 400; g.hz += 400; } }; /* 화면에서만 지운 거인이 등장 장면으로 카메라를 가져가지 않게 멀리 옮긴다 */ window.mid = (id) => { const e = typeof id === 'string' ? document.getElementById(id) : craftBar.children[id], r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   // 화면 가운데에서 그 자리까지의 각 (도)
   window.off = (x, y, z) => { camera.updateMatrixWorld(); const o = camera.position, dy = Math.atan2(-(x - o.x), -(z - o.z)) - player.yaw, l = Math.hypot(x - o.x, z - o.z); return [Math.atan2(Math.sin(dy), Math.cos(dy)) * 57.2958, (Math.atan2(y - o.y, l) - player.pitch) * 57.2958]; };
 });

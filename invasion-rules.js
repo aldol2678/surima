@@ -147,7 +147,7 @@
 
     // 몸 피해. (kx, ky, kz)는 밀려나는 속도
     function wound(f, damage, cause, kx, ky, kz) {
-      if (f.dead || !(damage > 0)) return;
+      if (f.dead || f.hold || !(damage > 0)) return; // hold: 장면 중이라 다치지 않는다 (field-rules.ts의 거인)
       f.hp -= damage; f.flash = 0.14;
       const K = KINDS[f.kind], heavy = K.firm !== undefined ? K.firm : K.hp > 100 ? 0.35 : 1; // firm: 밀리는 정도를 따로 정한 적
       f.kx += (kx || 0) * heavy; f.ky += (ky || 0) * heavy; f.kz += (kz || 0) * heavy;

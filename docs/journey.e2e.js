@@ -9,7 +9,7 @@ const enter = (p, skip = true) => p.evaluate((skip) => {
   canvas.requestPointerLock = () => {}; __seed(11); enterField(); locked = false; playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   window.F = FieldRules; window.V = FieldView; window.J = JourneyRules; if (skip) J.skip(Journey.save()); __T.frames(5);
   window.at = (x, z, yaw, pitch) => { player.pos.set(x, F.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); if (yaw !== undefined) player.yaw = yaw; if (pitch !== undefined) player.pitch = pitch; }; window.tank = () => { V.field.hp = 100; mana = 100; };
-  window.only = (kind, n) => { let k = 0; run.foes = run.foes.filter(f => f.kind === kind && k++ < n || (V.dropFoe(f.id), false)); return run.foes[0]; };
+  window.only = (kind, n) => { let k = 0; run.foes = run.foes.filter(f => f.kind === kind && k++ < n || (V.dropFoe(f.id), false)); const g = V.field.boss; if (g && !run.foes.includes(g) && g.hz < 500) { g.z += 400; g.hz += 400; } return run.foes[0]; }; /* 화면에서만 지운 거인이 등장 장면으로 카메라를 가져가지 않게 멀리 옮긴다 */
   window.aim = (f) => { __T.aim(f.x, f.y + InvasionRules.KINDS[f.kind].height * 0.5, f.z); __T.look(); }; window.shoot = (slot) => { charging = false; charge = 0; mana = 100; craftRest = 0; pickCraft(slot); release(1); };
   window.hunt = (most) => { for (let i = 0; i < most && run.foes.length; i++) { tank(); const g = run.foes[0]; if (Math.hypot(g.x - player.pos.x, g.z - player.pos.z) > 12) at(g.x + 6, g.z + 5); aim(g); if (i % 45 === 0) shoot(0); __frame(); } }; window.stand = () => { at(10.5, 15); __T.frames(3); };
   window.pick = (d, v) => { const b = document.querySelector('#jn-win [data-do="' + d + '"]' + (v === undefined ? '' : '[data-val="' + v + '"]')); if (!b) throw new Error('단추 없음 ' + d + ' ' + v); b.click(); }; window.text = (id) => document.getElementById(id).textContent; window.phase = (id) => J.phase(Journey.save(), Journey.data.quests.find(q => q.id === id));
@@ -71,13 +71,13 @@ test('재료 의뢰: 주운 목재만큼 오른다', TALL, async (p) => {
 });
 test('의뢰 알림: 큰 지명이 떠 있으면 사라진 뒤에 나온다', TALL, async (p) => {
   await enter(p); const r = await p.evaluate(() => {
-    const ui = DungeonView.kit.ui(), look = () => [ui.title.classList.contains('on'), ui.say.classList.contains('on') && ui.say.textContent.includes('의뢰를 마쳤다')]; stand(); J.accept(Journey.save(), Journey.data.quests[0]); __T.frames(200); run.foes.slice().forEach(f => V.dropFoe(f.id)); run.foes.length = 0;
+    const ui = DungeonView.kit.ui(), look = () => [ui.title.classList.contains('on'), ui.say.classList.contains('on') && ui.say.textContent.includes('의뢰를 마쳤다')]; stand(); J.accept(Journey.save(), Journey.data.quests[0]); __T.frames(200); only('none', 0);
     const m = F.MARKS.ruin; at(m.x, m.z); for (let i = 0; i < 60 && !look()[0]; i++) __T.frames(1); Journey.tell('kill', 'fox', 4); const o = { phase: phase('q.hunt.fox'), during: look(), both: 0, gap: 0 }; for (let i = 0; i < 400 && !look()[1]; i++) { __T.frames(1); if (look()[0] && look()[1]) o.both++; if (!look()[0] && !look()[1]) o.gap++; } o.after = look(); return o;
   }); assert.equal(r.phase, 'ready'); assert.deepEqual(r.during, [true, false]); assert.equal(r.both, 0); assert.ok(r.gap >= 26, '큰 지명이 다 흐려지기 전에 나왔다 ' + r.gap); assert.deepEqual(r.after, [false, true]);
 });
 test('기둥 의뢰: 쏘아 넘긴 기둥을 한 번씩만 세고, 다녀와도 다시 세지 않으며, 모자라면 새로 선다', TALL, async (p) => {
   await enter(p); const r = await p.evaluate(() => {
-    const o = {}, S = F.STONES; run.foes.slice().forEach(f => V.dropFoe(f.id)); run.foes.length = 0; const fell = () => Journey.save().quests['q.fell.pillar'].got[0];
+    const o = {}, S = F.STONES; only('none', 0); const fell = () => Journey.save().quests['q.fell.pillar'].got[0];
     const topple = (k) => { const s = S[k], d = Math.hypot(s.x - F.MARKS.ring.x, s.z - F.MARKS.ring.z), nx = (F.MARKS.ring.x - s.x) / d, nz = (F.MARKS.ring.z - s.z) / d; for (let i = 0; i < 60 * 25; i++) { tank(); if (i % 30 === 0) { at(s.x + nx * 7, s.z + nz * 7); __T.aim(s.x, F.groundY(s.x, s.z) + 1.0, s.z); __T.look(); shoot(3); } __frame(); if (gone(k)) return i; } return -1; }, gone = (k) => { const l = pieces.filter(p => p.den && p.cell === 'ring' && p.den.tag === k + 1); return l.filter(p => !(p.disturbed || p.chunk)).length <= l.length / 2; };
     at(S[0].x, S[0].z - 8); __T.frames(30); o.free = topple(0); __T.frames(120); stand(); __T.frames(30); J.accept(Journey.save(), Journey.data.quests[2]); V.accepted(Journey.data.quests[2]); o.zero = fell(); o.kept = V.pillars();
     at(S[1].x, S[1].z - 8); __T.frames(30); o.back = fell(); o.a = topple(1); __T.frames(200); o.one = fell(); o.b = topple(2); __T.frames(200); o.two = fell(); stand(); __T.frames(60); at(S[1].x, S[1].z - 8); __T.frames(60); o.revisit = fell(); o.c = topple(3); __T.frames(200); o.three = fell(); o.phase = phase('q.fell.pillar');

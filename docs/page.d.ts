@@ -19,3 +19,4 @@ declare const MageTower: any, MageTowerRules: any; // 마탑 (src/mage-tower.ts,
 declare const site: any, run1: any; // world-dig.e2e.mts가 페이지에 심는 것
 declare const WeatherRules: any, WeatherView: any; // 오늘의 날씨 (src/weather-rules.ts, src/weather-view.ts)
 declare const Evidence: any, EvidenceRules: any, X: any, act: any, press: any, board: any, stone: any, stand: any, watch: any, got: any, kept: any, solve: any, trip: any, tick: any, projectiles: any[], heard: any; // evidence.e2e.mts가 페이지에 심는 것
+declare const GiantRules: any, GiantView: any, G: any, wake: any, win: any, until: any, dim: any, end: any; // 이끼거인 (src/giant-rules.ts, src/giant-view.ts)과 giant.e2e.mts가 페이지에 심는 것
