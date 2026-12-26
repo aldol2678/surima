@@ -6,7 +6,7 @@ declare module '*.woff2' { const base64: string; export default base64; }
 declare const THREE: any;
 // 먼저 담긴 자바스크립트 스크립트
 declare const Settings: any, HudSeat: any, HeroRules: any, Journey: any;
-declare const Music: any, SpellSfx: any, InvasionRules: any, WorkshopRules: any, DungeonView: any, HeroView: any, FieldRules: any, HudRules: any, HUD: any;
+declare const Vfx: any, Music: any, SpellSfx: any, InvasionRules: any, WorkshopRules: any, DungeonView: any, HeroView: any, FieldRules: any, HudRules: any, HUD: any;
 // 뒤에 담기는 것. 부를 때에는 이미 있다
 declare const FieldView: any, Portrait: any;
 // 화면과 세계
