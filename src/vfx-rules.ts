@@ -28,7 +28,7 @@ export type Ramp = { c: [string, string, string, string, string]; a: [number, nu
 const RAMPS: Record<string, Ramp> = {
   fire: { c: ['#3a0d08', '#a81f06', '#f0530c', '#ff9d24', '#ffe08c'], a: [0.85, 0.9, 0.88, 0.8, 0.7], lit: 0, hot: 0 },
   water: { c: ['#0b3a86', '#1a66c8', '#3f9fee', '#9fd8fa', '#eefaff'], a: [0.72, 0.78, 0.8, 0.86, 0.92], lit: 0.75, hot: 2 },
-  wind: { c: ['#1c6a48', '#3c9f5c', '#78cf72', '#b9ee93', '#ecffc4'], a: [0.55, 0.55, 0.6, 0.66, 0.75], lit: 0.45, hot: 2 },
+  wind: { c: ['#275f4c', '#4f9170', '#8fc28f', '#cbe5b2', '#f5fbe0'], a: [0.55, 0.55, 0.6, 0.66, 0.75], lit: 0.45, hot: 2 },
   earth: { c: ['#352314', '#5e4126', '#8e623a', '#ba8850', '#e4bf82'], a: [1, 1, 1, 1, 1], lit: 1, hot: 2 },
   steam: { c: ['#5b6b98', '#8797bd', '#b0bfd9', '#d3dcea', '#f0f1f2'], a: [0.55, 0.62, 0.7, 0.76, 0.82], lit: 0.8, hot: 2 },
   storm: { c: ['#4a1408', '#c23a06', '#ff8516', '#ffc43a', '#f3f7a6'], a: [0.82, 0.88, 0.85, 0.8, 0.72], lit: 0, hot: 0 },
@@ -42,7 +42,7 @@ const RAMPS: Record<string, Ramp> = {
   volt: { c: ['#0f5a4a', '#2fae86', '#8df0b4', '#e2ffe0', '#ffffff'], a: [0.9, 0.85, 0.8, 0.8, 0.8], lit: 0, hot: 0 },
   cut: { c: ['#241a3e', '#5c449c', '#a68be6', '#dccffc', '#fbf7ff'], a: [0.5, 0.5, 0.5, 0.55, 0.6], lit: 0, hot: 0 },
   ash: { c: ['#4a1408', '#8e2a0a', '#5a4a44', '#7d6d66', '#a09088'], a: [0.8, 0.8, 0.8, 0.8, 0.8], lit: 0.7, hot: 2 },
-  zap: { c: ['#7a3a00', '#d88a06', '#ffd22e', '#fff08a', '#ffffff'], a: [0.85, 0.82, 0.8, 0.8, 0.85], lit: 0, hot: 0 },
+  zap: { c: ['#7a4e00', '#dd9f0a', '#ffdb3a', '#fff4a0', '#ffffff'], a: [0.85, 0.82, 0.8, 0.8, 0.85], lit: 0, hot: 0 },
   vine: { c: ['#17380f', '#2f6a1c', '#57a02c', '#93cc48', '#d8f08c'], a: [1, 1, 1, 1, 1], lit: 0.95, hot: 2 },
   petal: { c: ['#8a2f4e', '#c9587a', '#ec8fa6', '#f9c2c8', '#fff0e6'], a: [1, 1, 1, 1, 1], lit: 0.85, hot: 2 },
   cloud: { c: ['#8494bb', '#a9b7d6', '#cbd6ea', '#e6ecf6', '#ffffff'], a: [0.72, 0.78, 0.84, 0.88, 0.92], lit: 0.85, hot: 2 },
@@ -610,6 +610,45 @@ const STATUS: Record<string, Status> = {
   slow: { ring: { art: 'ring', row: 'frost', n: 1, size: 0.8, y: 0.08, spin: 0.5, alpha: 0.5, frame: 0 }, on: [{ at: 'body', art: 'snow', row: 'frost', n: 1, rate: 7, for: 1, band: [0.35, 1.05], v: [0, 0.12], size: [0.08, 0.15], life: [0.6, 1], g: -1.2, drag: 1, heat: [1, 0.7] }, { at: 'low', art: 'smoke', row: 'frost', n: 1, rate: 2.4, for: 1, band: [0, 0.1], v: [0, 0.2], size: [0.2, 0.34], grow: 1.4, life: [0.7, 1.1], drag: 1.5, alpha: 0.5, heat: [0.9, 0.6] }] },
 };
 
+/* ============================================================ 순간: 속성 × 형태로 말할 수 없는 것. 전용 마법, 날씨, 무너지는 돌이 부르는 작은 조합 ============================================================
+   puffs: 한 번 터지는 것 (play), on: 이어지는 것 (emit, rate는 1초에 내는 개수). 놓을 자리는 형태(form)가 정한다: 줄을 따라 놓으려면 wall이다
+   ring: 퍼지는 고리 [색띠, 반지름의 몫, 초], stain: 남는 자국 [종류, 색띠, 폭의 몫, 길이의 몫, 초], grass: 풀이 눕고 타고 젖는 정도 */
+export type Moment = { form?: string; puffs?: Puff[]; on?: Linger[]; ring?: [string, number, number]; stain?: [keyof typeof MARK, string, number, number, number]; grass?: { flat: number; char: number; wet: number } };
+const MOMENTS: Record<string, Moment> = {
+  /* 낙뢰가 내리칠 자리: 땅에서 불똥이 곤두서 오른다 */
+  charge: { on: [{ at: 'low', art: 'spark', row: 'zap', n: 1, rate: 34, for: 1, v: [0, 0.05], size: [0.04, 0.08], life: [0.3, 0.6], g: 7, stretch: 2.6, heat: [0.7, 1], lift: 0.3 }, { at: 'low', art: 'bolt', row: 'volt', n: 1, rate: 12, for: 1, v: [0, 0.05], size: [0.35, 0.7], life: [0.07, 0.13], flat: true, heat: [1, 0.7] }] },
+  /* 젖은 땅을 타고 번진 번개 */
+  conduct: { ring: ['volt', 1.05, 0.34], puffs: [{ at: 'low', art: 'bolt', row: 'volt', n: 12, v: [0.7, 1.3], size: [0.8, 1.4], life: [0.14, 0.34], drag: 5, flat: true, heat: [1, 0.6], wait: [0, 0.2] }, { at: 'low', art: 'smoke', row: 'steam', n: 10, v: [0.5, 1], size: [0.5, 0.9], grow: 1.8, life: [0.6, 1.4], g: 1.1, drag: 3, alpha: 0.4, heat: [0.8, 0.5], wait: [0.08, 0.3] }, { at: 'up', art: 'drop', row: 'water', n: 14, v: [0.5, 1], size: [0.07, 0.14], life: [0.4, 0.8], g: -14, stretch: 1, heat: [0.9, 0.6] }] },
+  /* 소나기를 부르는 동안: 물방울이 땅에서 하늘로 거슬러 오른다 */
+  raincall: { on: [{ at: 'mote', art: 'drop', row: 'water', n: 1, rate: 46, for: 1, v: [0, 0.04], size: [0.06, 0.13], life: [0.7, 1.3], g: 5, stretch: 1.6, heat: [0.95, 0.7], lift: 0.4 }, { at: 'low', art: 'ring', row: 'water', n: 1, rate: 14, for: 1, v: [0, 0], size: [0.24, 0.5], grow: 0.3, life: [0.4, 0.7], flat: true, alpha: 0.7, heat: [0.7, 0.9], frame: 0 }] },
+  /* 비가 땅에 닿는 자리: 동그란 물결과 튀는 방울. 부른 소나기와 비 오는 날이 함께 쓴다 */
+  rain: { on: [{ at: 'low', art: 'ring', row: 'water', n: 1, rate: 40, for: 1, v: [0, 0], size: [0.09, 0.2], grow: 2.6, life: [0.28, 0.5], flat: true, alpha: 0.75, heat: [0.95, 0.7], frame: 0 }, { at: 'low', art: 'drop', row: 'water', n: 1, rate: 34, for: 1, v: [0, 0.14], size: [0.03, 0.055], life: [0.16, 0.3], g: -11, stretch: 0.8, heat: [1, 0.8], lift: 0.6 }] },
+  /* 돌기둥이 올라올 자리: 자갈이 튀고 흙먼지가 샌다 */
+  rumble: { on: [{ at: 'low', art: 'cube', row: 'dirt', n: 1, rate: 34, for: 1, v: [0.02, 0.2], size: [0.05, 0.14], life: [0.35, 0.6], g: -13, heat: [0.8, 0.5], lift: 1 }, { at: 'low', art: 'cube', row: 'stone', n: 1, rate: 12, for: 1, v: [0.02, 0.16], size: [0.06, 0.16], life: [0.35, 0.6], g: -13, heat: [0.85, 0.5], lift: 1.1 }, { at: 'low', art: 'smoke', row: 'dust', n: 1, rate: 14, for: 1, v: [0.1, 0.3], size: [0.35, 0.65], grow: 1.8, life: [0.6, 1.1], drag: 2.4, alpha: 0.42, heat: [0.85, 0.5] }] },
+  /* 떠민 바람이 바닥을 쓸고 가며 일으키는 흙먼지 */
+  sweep: { on: [{ at: 'low', art: 'smoke', row: 'dust', n: 1, rate: 46, for: 1, v: [0.1, 0.4], size: [0.4, 0.8], grow: 1.9, life: [0.5, 1], g: 0.3, drag: 2.6, alpha: 0.4, heat: [0.95, 0.6] }, { at: 'low', art: 'leaf', row: 'leaf', n: 1, rate: 50, for: 1, v: [0.2, 0.7], size: [0.1, 0.19], life: [0.7, 1.4], g: -2, drag: 1.8, heat: [0.85, 0.5], lift: 0.8 }] },
+  /* 돌이 깨지는 자리 */
+  chip: { puffs: [{ at: 'body', art: 'cube', row: 'stone', n: 18, v: [0.5, 1.4], size: [0.07, 0.24], life: [0.7, 1.4], g: -16, heat: [0.85, 0.5], lift: 0.4 }, { at: 'body', art: 'smoke', row: 'dust', n: 7, v: [0.3, 0.8], size: [0.45, 0.85], grow: 1.8, life: [0.5, 1.1], drag: 3, alpha: 0.5, heat: [0.95, 0.6] }, { at: 'core', art: 'spark', row: 'spark', n: 6, v: [0.6, 1.4], size: [0.04, 0.07], life: [0.15, 0.35], g: -8, stretch: 3, heat: [1, 0.4] }] },
+  /* 밑동이 갈리며 기운다 */
+  grind: { puffs: [{ at: 'low', art: 'smoke', row: 'dust', n: 9, v: [0.4, 0.9], size: [0.5, 0.9], grow: 1.9, life: [0.7, 1.4], drag: 3, alpha: 0.5, heat: [0.9, 0.5] }, { at: 'up', art: 'cube', row: 'stone', n: 9, v: [0.3, 0.7], size: [0.07, 0.2], life: [0.6, 1.1], g: -16, heat: [0.85, 0.5] }] },
+  /* 넘어진 기둥이 땅을 친다: 누운 길이를 따라 먼지가 양옆으로 터진다 */
+  slam: { form: 'wall', grass: { flat: 0.95, char: 0, wet: 0 }, puffs: [{ at: 'low', art: 'smoke', row: 'dust', n: 26, v: [0.7, 1.3], size: [0.8, 1.4], grow: 1.9, life: [0.8, 1.7], drag: 3.2, alpha: 0.58, heat: [0.95, 0.5] }, { at: 'up', art: 'cube', row: 'stone', n: 26, v: [0.5, 1.2], size: [0.1, 0.36], life: [0.8, 1.5], g: -17, heat: [0.85, 0.5] }, { at: 'up', art: 'cube', row: 'dirt', n: 18, v: [0.5, 1.1], size: [0.07, 0.2], life: [0.7, 1.3], g: -16, heat: [0.7, 0.4] }, { at: 'up', art: 'leaf', row: 'leaf', n: 10, v: [0.4, 0.9], size: [0.12, 0.2], life: [0.9, 1.6], g: -5, drag: 1.6, heat: [0.7, 0.4] }] },
+  /* 진흙에 넘어지면 먼지 대신 낮게 튄다 */
+  splat: { form: 'wall', grass: { flat: 0.95, char: 0, wet: 0.7 }, puffs: [{ at: 'up', art: 'drop', row: 'earth', n: 34, v: [0.4, 1], size: [0.14, 0.3], life: [0.5, 1], g: -15, stretch: 0.8, heat: [0.35, 0.12] }, { at: 'up', art: 'cube', row: 'earth', n: 16, v: [0.4, 0.8], size: [0.08, 0.2], life: [0.6, 1.1], g: -17, heat: [0.3, 0.12] }, { at: 'up', art: 'drop', row: 'water', n: 12, v: [0.4, 0.9], size: [0.08, 0.15], life: [0.4, 0.8], g: -15, stretch: 1, heat: [0.9, 0.6] }] },
+  /* 땅이 갈라진 줄 */
+  rift: { form: 'wall', grass: { flat: 0.9, char: 0, wet: 0 }, puffs: [{ at: 'up', art: 'cube', row: 'dirt', n: 28, v: [0.5, 1.2], size: [0.09, 0.26], life: [0.7, 1.4], g: -16, heat: [0.7, 0.4] }, { at: 'up', art: 'cube', row: 'stone', n: 12, v: [0.4, 1], size: [0.09, 0.26], life: [0.7, 1.3], g: -17, heat: [0.8, 0.5] }, { at: 'low', art: 'smoke', row: 'dust', n: 16, v: [0.5, 1], size: [0.6, 1.1], grow: 1.8, life: [0.7, 1.4], drag: 3.2, alpha: 0.5, heat: [0.85, 0.5] }, { at: 'up', art: 'leaf', row: 'leaf', n: 9, v: [0.4, 0.8], size: [0.1, 0.18], life: [0.8, 1.4], g: -5, drag: 1.6, heat: [0.7, 0.4] }] },
+  /* 틈에 발이 빠진다 */
+  scuff: { puffs: [{ at: 'low', art: 'smoke', row: 'dust', n: 7, v: [0.4, 0.8], size: [0.5, 0.9], grow: 1.7, life: [0.5, 1], drag: 3, alpha: 0.5, heat: [0.9, 0.5] }, { at: 'up', art: 'cube', row: 'dirt', n: 9, v: [0.3, 0.7], size: [0.08, 0.2], life: [0.5, 1], g: -16, heat: [0.7, 0.4] }] },
+  /* 젖은 적이 한꺼번에 얼어붙는다 */
+  freeze: { ring: ['frost', 1.3, 0.4], puffs: [{ at: 'body', art: 'crystal', row: 'ice', n: 18, v: [0.5, 1.2], size: [0.2, 0.42], life: [0.4, 0.8], g: -11, stretch: 0.5, heat: [0.85, 0.5], lift: 0.4 }, { at: 'low', art: 'smoke', row: 'frost', n: 9, v: [0.5, 1], size: [0.5, 0.9], grow: 1.7, life: [0.7, 1.4], drag: 3, alpha: 0.5, heat: [0.8, 0.5] }, { at: 'mote', art: 'snow', row: 'frost', n: 14, v: [0.1, 0.5], size: [0.1, 0.19], life: [0.9, 1.7], g: -0.7, drag: 1.4, heat: [1, 0.7], lift: 0.6 }] },
+  /* 언 땅에서 미끄러진다 */
+  slip: { puffs: [{ at: 'low', art: 'snow', row: 'frost', n: 14, v: [0.4, 1], size: [0.09, 0.17], life: [0.4, 0.8], g: -5, drag: 2, heat: [1, 0.7], lift: 0.5 }, { at: 'up', art: 'crystal', row: 'ice', n: 7, v: [0.3, 0.6], size: [0.12, 0.24], life: [0.4, 0.7], g: -14, heat: [0.85, 0.5] }] },
+  /* 가뭄의 들불 */
+  wildfire: { on: [{ at: 'low', art: 'flame', row: 'fire', n: 1, rate: 20, for: 1, v: [0, 0.03], size: [0.5, 1.05], life: [0.35, 0.7], g: 1.4, heat: [1, 0.2], upright: true }, { at: 'mote', art: 'spark', row: 'spark', n: 1, rate: 9, for: 1, v: [0, 0.2], size: [0.035, 0.065], life: [0.7, 1.5], g: 1.6, drag: 0.8, stretch: 1.4, heat: [1, 0.3], lift: 0.6 }, { at: 'mote', art: 'smoke', row: 'soot', n: 1, rate: 4, for: 1, v: [0, 0.08], size: [0.5, 0.9], grow: 2, life: [1, 1.9], g: 1.4, drag: 0.7, alpha: 0.4, heat: [0.7, 0.4], lift: 0.8 }] },
+  /* 비에 식은 불, 가뭄에 마른 물: 힘이 빠졌다는 표시 */
+  quench: { puffs: [{ at: 'body', art: 'smoke', row: 'steam', n: 9, v: [0.15, 0.4], size: [0.5, 0.9], grow: 1.7, life: [0.6, 1.2], g: 1.6, drag: 2.6, alpha: 0.6, heat: [0.9, 0.6] }] },
+};
+
 /* ============================================================ 줄이는 단계. 조각 → 연기 → 빛의 차례로 줄인다. most는 한꺼번에 살아 있을 입자의 예산이다. 적의 예고와 피해는 이 표에 없다: 줄이지 않는다 ============================================================ */
 export type Tier = { name: string; most: number; count: number; smoke: number; sprites: number; cubes: number; lights: number; marks: number; orbit: number; body2: boolean };
 const TIERS: Tier[] = [
@@ -636,4 +675,4 @@ export class Flashes {
   ask(t: number): boolean { while (this.at.length && t - this.at[0] > 1.02) this.at.shift(); if (this.at.length >= 3) return false; this.at.push(t); return true; }
 }
 
-export default { Rng, Governor, Flashes, clamp, mix, smooth, TAU, ART, COLS, NEXT, RAMPS, ROW, ROW_KEYS, MARK, ELEMENTS, FORMS, WAYS, STATUS, TIERS, learn, recipe };
+export default { Rng, Governor, Flashes, clamp, mix, smooth, TAU, ART, COLS, NEXT, RAMPS, ROW, ROW_KEYS, MARK, ELEMENTS, FORMS, WAYS, STATUS, MOMENTS, TIERS, learn, recipe };

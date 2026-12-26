@@ -7,7 +7,7 @@ import WorkshopRules from '../workshop-rules.js';
 import R, { type Art, type Bit, type Element, type Flat, type Flashes, type Linger, type Mote, type Puff, type Rng, type Skin, type Spot, type Tier } from './vfx-rules.ts';
 import P, { type Layers, type Uniforms, type Atlas } from './vfx-parts.ts';
 
-const { ART, FORMS, MARK, NEXT, ROW, STATUS, TAU, TIERS, WAYS, clamp, mix, smooth, recipe } = R, { SHAPE, KEEP, BENT } = P;
+const { ART, FORMS, MARK, MOMENTS, NEXT, ROW, STATUS, TAU, TIERS, WAYS, clamp, mix, smooth, recipe } = R, { SHAPE, KEEP, BENT } = P;
 const STAIN = (kind: number): boolean => kind !== MARK.ring && kind !== MARK.call && kind !== MARK.pool && kind !== MARK.seam && kind !== MARK.rays; // 바닥에 배는 얼룩인가 (빛과 선은 아니다)
 R.learn((WorkshopRules as any).PROPS); // 짙은 것·겹친 것·새로 생긴 속성의 줄을 채운다
 
@@ -26,7 +26,7 @@ type Lamp = { x: number; y: number; z: number; range: number; c: RGB; power: num
 type Act = { shape: number; x: number; y: number; z: number; r: number; dir: V3; skin: Skin; t: number; wait: number; rise: number; hold: number; fade: number; len: number; seed: number; alpha: number; layers: number; sx: number; sz: number };
 type Trail = { p: Linger; x: number; z: number; w: number; l: number; rot: number; t: number; due: number; k: number; r: number; swirlAt: boolean; end: number };
 type Bent = { x0: number; z0: number; x1: number; z1: number; r: number; flat: number; char: number; wet: number; t: number; life: number };
-type Arc = { a: V3; b: V3; w: number; t: number; life: number; row: string; seed: number; forks: number };
+type Arc = { a: V3; b: V3; w: number; t: number; life: number; row: string; seed: number; forks: number; jag: number };
 
 const spot: Spot = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wait: 0, size: 1, tx: 0, tz: 0 }, mote: Mote = { x: 0, y: 0, z: 0, size: 1, heat: 1, alpha: 1, roll: 0, stand: false, odd: false };
 const LIVE = 2, STUCK = 3, SHARP = 4, HELD = 8, CROWD = 0.5; // 덩이를 놓는 법 (fx-cube.vert.glsl), HELD: 손에 든 것
@@ -139,6 +139,23 @@ export class SpellFx {
   }
   /* 아무 데나 놓는 부품: 전용 마법과 날씨가 쓴다. k는 개수의 몫 */
   puffs(list: Puff[], at: V3, r: number, k = 1, form = 'bolt', dir?: V3): void { const l = dir ? Math.hypot(dir.x, dir.z) || 1 : 1; this.stand(at.x, at.z, r); for (const p of list) this.puff(p, form, at.x, Math.max(this.floor + 0.1, at.y), at.z, r, { x: dir ? dir.x / l : 0, z: dir ? dir.z / l : 1 }, k); }
+  /* 순간 하나 (MOMENTS). r: 반지름 (줄이면 길이의 반), dir: 바라보는 쪽 (줄이면 그 옆), k: 개수의 몫 */
+  play(name: string, at: V3, r: number, o: { dir?: V3; k?: number } = {}): void {
+    const M = MOMENTS[name]; if (!M) return; const form = M.form || 'bolt', line = form === 'wall', k = o.k ?? 1, l = o.dir ? Math.hypot(o.dir.x, o.dir.z) || 1 : 1, dx = o.dir ? o.dir.x / l : 0, dz = o.dir ? o.dir.z / l : 1; this.puffs(M.puffs || [], at, r, k, form, o.dir);
+    if (at.y > this.floor + 1.6) return; const w = line ? 0.8 : r * 1.05; this.covers.push({ x: at.x, z: at.z, r: r * 1.1, t: 0.9 });
+    if (M.ring) this.mark(MARK.ring, M.ring[0], at.x, at.z, r * M.ring[1], r * M.ring[1], 0, M.ring[2], 0.85); if (M.stain) this.mark(MARK[M.stain[0]], M.stain[1], at.x, at.z, r * M.stain[2], r * M.stain[3], line ? Math.atan2(dx, dz) + Math.PI / 2 : this.rng.next() * TAU, M.stain[4]);
+    if (M.grass) { const e = line ? Math.max(0, r - w) : 0; this.bend(at.x - dz * e, at.z + dx * e, at.x + dz * e, at.z - dx * e, w, M.grass, 5); }
+  }
+  /* 이어지는 순간: 매 프레임 부른다. key: 같은 이름을 여러 자리에서 부를 때의 이름표, k: 세기 */
+  emit(name: string, key: string | number, at: { x: number; z: number }, r: number, dt: number, k = 1): void {
+    const M = MOMENTS[name], q = this.rng; if (!M || !M.on || k <= 0) return; this.floor = this.ground(at.x, at.z); this.rough = true;
+    M.on.forEach((p, i) => {
+      const id = '~' + name + key + ':' + i; let due = Math.min(6, (this.due[id] ?? q.next()) + dt * p.rate * k * this.room * (p.art === 'smoke' ? this.tier.smoke : this.tier.count));
+      while (due > 1) { due -= 1; const a = q.next() * TAU, s = Math.sqrt(q.next()) * r; this.one(p, at.x + Math.sin(a) * s, at.z + Math.cos(a) * s, 3, null, 0, 0); } this.due[id] = due;
+    });
+  }
+  /* 적의 몸에 맞은 표시: 속성의 대표 조각만 조금 튄다 */
+  react(prop: string, at: V3, r: number, k = 1): void { const E = recipe(prop); this.puffs(E.sign.map(i => E.hit[i]), at, r, 0.34 * k); }
   /* 자국 하나: 종류와 색띠의 이름으로 부른다 */
   stamp(kind: keyof typeof MARK, row: string, x: number, z: number, w: number, l = w, rot = 0, life = 6, alpha = 1): void { this.mark(MARK[kind], row, x, z, w, l, rot, life, alpha); }
 
@@ -289,7 +306,9 @@ export class SpellFx {
     if (E.glow > 0) { const glow = (s: number, a: number, life: number, h: number, grow: number): void => { const i = S.spawn(this.time + life); this.sprite(i, at.x, y + rise, at.z, 0, 0, 0, 0, life, s, grow, 0, 0, ART.glow, ROW[E.skin.row], 0, 0, h, h * 0.7, 0, a, 0, 0, 0, floor); }, w = Math.min(big, 3.4); glow(w * 1.05, 0.5 * E.glow * size * dim, 0.5, 0.55, 1.3); if (flash) glow(w * 0.42, 0.62 * E.glow * size, 0.14, 0.8, 1.6); }
     /* 솟는 몸 */
     const column = (x: number, z: number, r: number, len: number, wait: number, rise2: number, hold: number, fade: number, alpha: number, layers: number): void => { this.acts.push({ shape: SHAPE.column, x, y: this.ground(x, z) - 0.05, z, r, dir: { x: 0, y: 1, z: 0 }, skin: E.skin, t: 0, wait, rise: rise2, hold, fade, len, seed: this.rng.next(), alpha, layers, sx: 0, sz: 0 }); }, twice = this.tier.body2 || E.dense ? 2 : 1;
-    if (up && whole) column(at.x, at.z, big * 0.44, 2.6 + Math.min(4, big) * 1.2, 0, 0.13, 0.3 + 0.12 * c, 0.36, E.fly.solid ? 0.55 : 0.95, twice);
+    if (up && whole && E.fly.arcs) { // 번개는 덩어리로 솟지 않는다: 땅에서 하늘로 거꾸로 갈라지는 줄기 셋
+      const H = 2.6 + Math.min(4, big) * 1.1; for (let i = 0; i < 3; i++) { const a = i * 2.094 + this.rng.next(), d = big * (0.12 + 0.5 * this.rng.next()); this.later.push({ t: i * 0.09, f: () => this.arc({ x: at.x + Math.sin(a) * big * 0.12, y: floor + 0.05, z: at.z + Math.cos(a) * big * 0.12 }, { x: at.x + Math.sin(a) * d, y: floor + H * (1 - 0.16 * i), z: at.z + Math.cos(a) * d }, { w: 0.62 * Math.min(1.6, 0.5 + big * 0.22), life: 0.3 + 0.1 * c, row: i === 1 ? 'volt' : E.skin.row, forks: 2, jag: 0.8 }) }); }
+    } else if (up && whole) column(at.x, at.z, big * 0.44, 2.6 + Math.min(4, big) * 1.2, 0, 0.13, 0.3 + 0.12 * c, 0.36, E.fly.solid ? 0.55 : 0.95, twice);
     else if (E.crown > 0 && ground && whole && form !== 'wall') { if (form === 'blade') for (const u of [-0.68, 0, 0.68]) column(at.x + way.z * u * big, at.z - way.x * u * big, big * 0.24, big * (1.15 - 0.5 * Math.abs(u)) * E.crown, Math.abs(u) * 0.07, 0.1, 0.04, 0.26, 0.9, 1); else column(at.x, at.z, big * 0.34, big * 0.95 * E.crown, 0, 0.13, 0.06, 0.34, 0.92, twice); }
     const wave = E.wave === undefined ? E.skin.row : E.wave; if (ground && F.wave && wave) this.mark(MARK.ring, wave, at.x, at.z, big * F.wave, big * F.wave, 0, 0.42, 0.85 * size * (E.lightK > 0 ? 1 : 0.7));
     if (ground && E.dense && F.wave) this.mark(MARK.ring, E.skin.row, at.x, at.z, big * F.wave * 0.72, big * F.wave * 0.72, 0, 0.5, 0.95 * size, 0.07); // 짙은 것은 고리가 두 겹이다
@@ -321,11 +340,11 @@ export class SpellFx {
 
   /* ============================================================ 번개 줄과 빛살: 두 점을 잇는다 ============================================================ */
   /* 꺾인 줄. 카메라를 보는 번개 그림을 이어 붙인다. forks: 옆으로 갈라지는 가지의 수 */
-  arc(a: V3, b: V3, o: { w?: number; life?: number; row?: string; forks?: number } = {}): void { this.arcs.push({ a: { ...a }, b: { ...b }, w: o.w ?? 0.5, t: 0, life: o.life ?? 0.22, row: o.row ?? 'zap', seed: this.rng.next() * 97, forks: o.forks ?? 1 }); if (this.arcs.length > 16) this.arcs.shift(); }
+  arc(a: V3, b: V3, o: { w?: number; life?: number; row?: string; forks?: number; jag?: number } = {}): void { this.arcs.push({ a: { ...a }, b: { ...b }, w: o.w ?? 0.5, t: 0, life: o.life ?? 0.22, row: o.row ?? 'zap', seed: this.rng.next() * 97, forks: o.forks ?? 1, jag: o.jag ?? 0.55 }); if (this.arcs.length > 24) this.arcs.shift(); }
   private drawArcs(dt: number): void {
     for (let i = this.arcs.length - 1; i >= 0; i--) { const q = this.arcs[i]; q.t += dt; if (q.t >= q.life) { this.arcs.splice(i, 1); continue; }
       const dx = q.b.x - q.a.x, dy = q.b.y - q.a.y, dz = q.b.z - q.a.z, L = Math.hypot(dx, dy, dz) || 1, n = clamp(Math.round(L / 1.1), 1, 14), fade = 1 - Math.pow(q.t / q.life, 2), h = (k: number): number => frac(Math.sin(k * 12.9898 + q.seed) * 43758.5) - 0.5; let px = q.a.x, py = q.a.y, pz = q.a.z;
-      for (let j = 1; j <= n; j++) { const u = j / n, e = j < n ? Math.min(0.55, L * 0.09) : 0, x = q.a.x + dx * u + h(j) * e * 2, y = q.a.y + dy * u + h(j + 40) * e * 1.6, z = q.a.z + dz * u + h(j + 80) * e * 2, vx = x - px, vy = y - py, vz = z - pz, l = Math.hypot(vx, vy, vz) || 1, w = q.w * (1 - 0.3 * u); const at = this.live('spark', 2, q.row, (px + x) / 2, (py + y) / 2, (pz + z) / 2, w * 0.7, 1, fade, 0, 1, vx / l * 0.01, vy / l * 0.01, vz / l * 0.01, 0); if (at >= 0) { this.layers.sprites.data[at + 15] = Math.max(0, l * 0.72 / (w * 0.7) - 1) / 0.0012; } if (j <= q.forks * 3 && j % 2) this.live('bolt', j % 4, q.row, x, y, z, w * 1.5, 0.95, fade * 0.85, h(j + 7) * 6, 0); px = x; py = y; pz = z; }
+      for (let j = 1; j <= n; j++) { const u = j / n, e = j < n ? Math.min(q.jag, L * 0.09) : 0, x = q.a.x + dx * u + h(j) * e * 2, y = q.a.y + dy * u + h(j + 40) * e * 1.6, z = q.a.z + dz * u + h(j + 80) * e * 2, vx = x - px, vy = y - py, vz = z - pz, l = Math.hypot(vx, vy, vz) || 1, w = q.w * (1 - 0.3 * u); const at = this.live('spark', 2, q.row, (px + x) / 2, (py + y) / 2, (pz + z) / 2, w * 0.7, 1, fade, 0, 1, vx / l * 0.01, vy / l * 0.01, vz / l * 0.01, 0); if (at >= 0) { this.layers.sprites.data[at + 15] = Math.max(0, l * 0.72 / (w * 0.7) - 1) / 0.0012; } if (j <= q.forks * 3 && j % 2) this.live('bolt', j % 4, q.row, x, y, z, w * 1.5, 0.95, fade * 0.85, h(j + 7) * 6, 0); px = x; py = y; pz = z; }
     }
   }
   beam(a: V3, b: V3, prop: string, w: number, life = 0.18): void { const E = recipe(prop), x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, l = Math.hypot(x, y, z) || 1; if (E.fly.arcs) { this.arc(a, b, { w: w * 3, life, row: E.fly.arcs, forks: 2 }); return; } this.acts.push({ shape: SHAPE.tail, x: b.x, y: b.y, z: b.z, r: w, dir: { x: x / l, y: y / l, z: z / l }, skin: { ...E.skin, cut: E.skin.cut * 0.4, streak: 1 }, t: 0, wait: 0, rise: 0.02, hold: life * 0.4, fade: life * 0.6, len: l, seed: this.rng.next(), alpha: 0.95, layers: 1, sx: 0, sz: 0 }); }

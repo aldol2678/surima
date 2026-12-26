@@ -1,4 +1,5 @@
-/* 비와 무너짐의 화면: 빗줄기와 구름, 젖은 땅의 지도, 넘어질 자리·기둥 위의 화살·땅의 틈·겨눈 자리, 소리와 먼지, 누르고 끌어 겨누는 조작.
+/* 비와 무너짐의 화면: 빗줄기와 구름, 젖은 땅의 지도, 넘어질 자리·기둥 위의 화살·땅의 틈·겨눈 자리, 소리, 누르고 끌어 겨누는 조작.
+ * 외우고, 솟고, 밀고, 무너지고, 튀는 그림은 마법 그림의 공용 부품(K.fx, src/vfx.ts)이 그린다: 돌기둥은 흙 솟음, 떠밀기는 바람 칼날과 같은 그림이다.
  * 언제 무엇이 일어나는지는 rain-rules.ts가 정하고, 들판의 재질은 field-land.ts가 나눠 쓴다 (land.U). 셰이더는 src/shaders/에 있다.
  */
 import RainRules, { type Look, type Pillar, type Rain, type RainEvent, type Spell } from './rain-rules.ts';
@@ -94,35 +95,44 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
     else U.uRain.value.w = 0; near = r ? Math.hypot(me.x - r.x, me.z - r.z) : 99; const gloom = Math.max(U.mood || 0, cloud * smooth(T.rain.r * 2.6, T.rain.r * 0.9, r ? Math.hypot(eye.x - r.x, eye.z - r.z) : 99)); /* U.mood: 그 구역의 하늘이 본디 흐린 정도 (field-view가 넣는다) */ U.uGloom.value += (gloom - U.uGloom.value) * Math.min(1, dt * 5);
     drops.visible = on > 0.01; storm.visible = cloud > 0.01; seen.drops = drops.visible ? drops.geometry.instanceCount : 0;
     if ((mapT -= dt) <= 0) { mapT = T.wet.every; if (rain.wet.size || !dry || air && air.frost() > 0) wetMap(rain, me, air); }
-    marks(rain, me, eye, aim);
+    marks(rain, me, eye, aim); parts(dt, rain);
   }
-  function off() { on = 0; U.uRain.value.w = 0; U.uGloom.value = 0; drops.visible = storm.visible = false; arrows.off(); px.fill(0); tex.needsUpdate = true; dry = true; }
+  /* 이어지는 그림: 외우는 자리, 하늘이 바뀌는 동안, 밀려 나가는 바람 */
+  type Push = { x: number; z: number; ux: number; uz: number; t: number; info: any; stop(): void }; let push: Push | null = null; const RUN = 0.42; // 바람이 끝까지 가는 초
+  function parts(dt: number, rain: Rain) {
+    const F = K.fx, c = rain.casting; if (c && c.spell === 'stone') F.emit('rumble', '', c.spot, 1.05, dt, 0.4 + 0.9 * c.t / c.full); if (c && c.spell === 'rain') F.emit('raincall', '', c.spot, T.rain.r, dt, 0.4 + c.t / c.full);
+    for (const r of rain.rains) if (r.t < T.rain.lead + 0.4) F.emit('raincall', 'up', r, T.rain.r, dt, 1.2 * (1 - r.t / (T.rain.lead + 0.4)));
+    if (push) { // 폭은 떠미는 부채꼴(G.angle) 그대로, 거리는 G.foe까지
+      const p = push, k = clamp((p.t += dt) / RUN, 0, 1), d = 0.6 + (T.gust.foe - 0.6) * (1 - (1 - k) * (1 - k)), half = Math.max(0.5, d * Math.tan(T.gust.angle * Math.PI / 180)); p.info.pos.x = p.x + p.ux * d; p.info.pos.z = p.z + p.uz * d; p.info.pos.y = (land.dug ? land.dug(p.info.pos.x, p.info.pos.z) : 0) + 0.75; p.info.size = half;
+      F.emit('sweep', '', p.info.pos, half, dt, 1 - 0.6 * k); F.press(p.info.pos.x, p.info.pos.z, half * 1.1, 0.95 * (1 - k * 0.5)); if (k >= 1) { p.stop(); push = null; }
+    }
+  }
+  function off() { if (push) { push.stop(); push = null; } on = 0; U.uRain.value.w = 0; U.uGloom.value = 0; drops.visible = storm.visible = false; arrows.off(); px.fill(0); tex.needsUpdate = true; dry = true; }
 
   /* ---------------- 소리와 먼지 ---------------- */
-  const { hiss, tone, dust, chips, puff, light, shard, buzz } = K, R = Math.random, jit = (a: number) => (R() - 0.5) * 2 * a;
+  const { hiss, tone, buzz } = K, play = (name: string, x: number, y: number, z: number, r: number, k = 1, dir?: { x: number; z: number }) => K.fx.play(name, { x, y, z }, r, { k, dir: dir && { x: dir.x, y: 0, z: dir.z } });
   const thud = (x: number, z: number, big: number) => { const at = { x, z }; tone(58, 24, 0.9, 0.55 * big, { at }); hiss(420, 70, 0.8, 0.5 * big, { at }); hiss(1700, 300, 0.18, 0.3 * big, { at }); };
   const WORK: Record<string, (e: any, me: P3) => void> = {
-    cast(e) { if (e.spell === 'rain') { tone(196, 392, 1.1, 0.12); hiss(500, 1900, 1.1, 0.1); } else if (e.spell === 'stone') { tone(70, 46, 0.6, 0.3); hiss(240, 120, 0.6, 0.26, { at: e }); for (let i = 0; i < 6; i++) dust(e.x + jit(0.8), 0.05, e.z + jit(0.8), 1, 0.4, 0.8); } },
+    cast(e) { if (e.spell === 'rain') { tone(196, 392, 1.1, 0.12); hiss(500, 1900, 1.1, 0.1); } else if (e.spell === 'stone') { tone(70, 46, 0.6, 0.3); hiss(240, 120, 0.6, 0.26, { at: e }); } },
     rain(e) { hiss(160, 60, 1.6, 0.34, { at: e, a: 0.3 }); tone(48, 34, 1.8, 0.3, { at: e, a: 0.4 }); },
-    rise(e) { thud(e.x, e.z, 0.7); dust(e.x, 0.1, e.z, 16, 1.0, 2.4); chips(e.x, 0.4, e.z, 14, 6); K.quake = Math.max(K.quake, 0.16); },
+    rise(e) { thud(e.x, e.z, 0.7); K.fx.impact({ prop: 'earth', form: 'erupt', c: 0.9, at: { x: e.x, y: 0.05, z: e.z }, r: 1.6, size: 0.95, share: 0.9, grass: true }); K.quake = Math.max(K.quake, 0.16); },
     stuck(e) { hiss(700, 300, 0.12, 0.25, { at: e }); },
     gust(e, me) {
-      hiss(380, 2400, 0.34, 0.5); hiss(1400, 500, 0.4, 0.26, { w: 0.05 }); const s = { x: e.uz, z: -e.ux };
-      for (let i = 0; i < (phone ? 16 : 30); i++) { const f = i % 5 - 2, l = i % 5 === 4 ? 0.2 : 1.2 - Math.abs(f) * 0.12, side = f * 0.28 + jit(0.1), v = 9 + R() * 6; shard(me.x + e.ux * l + s.x * side, 0.5 + R() * 1.1, me.z + e.uz * l + s.z * side, e.ux * v + s.x * f * 1.3, R() * 0.8, e.uz * v + s.z * f * 1.3, 0.35 + R() * 0.3, 0.07 + R() * 0.08, [0.86, 0.80, 0.66], [0.62, 0.55, 0.42], { g: -1.5 }); }
-      for (let i = 1; i < 6; i++) dust(me.x + e.ux * i * 1.3, 0.15, me.z + e.uz * i * 1.3, 2, 0.5, 1.4); if (e.g.pillar) hiss(260, 110, 0.7, 0.3, { at: e.g.pillar, w: 0.12 });
+      hiss(380, 2400, 0.34, 0.5); hiss(1400, 500, 0.4, 0.26, { w: 0.05 }); if (push) push.stop(); const vel = { x: e.ux * 18, y: 0, z: e.uz * 18 }, info = { prop: 'wind', form: 'blade', c: 0.95, pos: { x: me.x + e.ux * 0.6, y: 0.75, z: me.z + e.uz * 0.6 }, vel, size: 0.5 };
+      K.fx.launch({ prop: 'wind', form: 'blade', c: 0.9, tip: { x: me.x + e.ux * 0.5, y: 1.1, z: me.z + e.uz * 0.5 }, dir: { x: e.ux, y: 0, z: e.uz } }); const c = K.fx.craft(info); push = { x: me.x, z: me.z, ux: e.ux, uz: e.uz, t: 0, info: c.info, stop: () => c.stop() };
+      if (e.g.pillar) hiss(260, 110, 0.7, 0.3, { at: e.g.pillar, w: 0.12 });
     },
-    fall(e) { const at = { x: e.x, z: e.z }; tone(52, 26, 1.3, 0.55, { at, a: 0.2 }); hiss(300, 90, 1.1, 0.4, { at, a: 0.2 }); dust(e.x, 0.2, e.z, 10, 0.8, 2.2); },
-    knock(e) { const q = e.p as Pillar; hiss(2100, 500, 0.12, 0.45, { at: e }); tone(120, 60, 0.2, 0.4, { at: e }); chips(e.x, q.foot + q.h * 0.7, e.z, 10, 5); },
+    fall(e) { const at = { x: e.x, z: e.z }; tone(52, 26, 1.3, 0.55, { at, a: 0.2 }); hiss(300, 90, 1.1, 0.4, { at, a: 0.2 }); play('grind', e.x, 0.1, e.z, 1.6); },
+    knock(e) { const q = e.p as Pillar; hiss(2100, 500, 0.12, 0.45, { at: e }); tone(120, 60, 0.2, 0.4, { at: e }); play('chip', e.x, q.foot + q.h * 0.7, e.z, 1.4); },
     land(e) { slam(e, 1); }, break(e) { slam(e, 0.7); },
-    rammed(e) { hiss(900, 200, 0.25, 0.5, { at: e }); chips(e.x, 0.8, e.z, 14, 6); },
-    gap(e) { tone(44, 22, 1.4, 0.6, { at: e }); hiss(900, 120, 0.7, 0.45, { at: e }); const l = Math.hypot(e.bx - e.ax, e.bz - e.az); for (let i = 0; i < l * 2; i++) { const t = (i + R()) / l / 2; chips(e.ax + (e.bx - e.ax) * t, 0.1, e.az + (e.bz - e.az) * t, 1, 4.5); if (i % 2) dust(e.ax + (e.bx - e.ax) * t, 0.1, e.az + (e.bz - e.az) * t, 1, 0.5, 1.2); } K.quake = Math.max(K.quake, 0.2); buzz(22); },
-    trap(e) { dust(e.x, 0.2, e.z, 8, 0.7, 1.6); hiss(500, 160, 0.3, 0.4, { at: e }); },
+    rammed(e) { hiss(900, 200, 0.25, 0.5, { at: e }); play('chip', e.x, 0.8, e.z, 1.7, 1.2); },
+    gap(e) { tone(44, 22, 1.4, 0.6, { at: e }); hiss(900, 120, 0.7, 0.45, { at: e }); const l = Math.hypot(e.bx - e.ax, e.bz - e.az); play('rift', (e.ax + e.bx) / 2, 0.05, (e.az + e.bz) / 2, l / 2, Math.min(1.6, 0.5 + l / 9), { x: e.az - e.bz, z: e.bx - e.ax }); K.quake = Math.max(K.quake, 0.2); buzz(22); },
+    trap(e) { play('scuff', e.x, 0.2, e.z, 1.2); hiss(500, 160, 0.3, 0.4, { at: e }); },
   };
-  // 땅에 누운 기둥: 길이를 따라 먼지가 인다. 진흙이면 낮게 튄다
+  // 땅에 누운 기둥: 길이를 따라 먼지가 양옆으로 터진다. 진흙이면 낮게 튄다
   function slam(e: any, big: number) {
-    thud(e.x + e.hx * e.h * 0.6, e.z + e.hz * e.h * 0.6, big); const n = phone ? 5 : 8, mud = e.soft > 0.5; for (let i = 0; i <= n; i++) { const t = i / n * e.h; dust(e.x + e.hx * t + jit(0.5), 0.12, e.z + e.hz * t + jit(0.5), mud ? 1 : 3, 0.8, mud ? 1 : 2.4); }
-    const tx = e.x + e.hx * e.h, tz = e.z + e.hz * e.h; if (mud) for (let i = 0; i < (phone ? 14 : 26); i++) { const t = R() * e.h, a = R() * 6.283, v = 1.5 + R() * 3; shard(e.x + e.hx * t, 0.1, e.z + e.hz * t, Math.sin(a) * v, 2.5 + R() * 3.5, Math.cos(a) * v, 0.5 + R() * 0.4, 0.06 + R() * 0.09, [0.16, 0.11, 0.07], [0.09, 0.06, 0.04], { g: -14 }); }
-    chips(tx, 0.4, tz, 16, 6); puff(tx, 0.4, tz, 1.8, [0.5, 0.42, 0.32], 0.7, 0.3, 0.5); light(tx, 0.8, tz, 5, [1, 0.7, 0.4], 0.8, 0.15); K.quake = Math.max(K.quake, 0.34 * big); buzz(30);
+    const mud = e.soft > 0.5, half = e.h / 2, side = { x: e.hz, z: -e.hx }, tx = e.x + e.hx * e.h, tz = e.z + e.hz * e.h; thud(e.x + e.hx * e.h * 0.6, e.z + e.hz * e.h * 0.6, big);
+    play(mud ? 'splat' : 'slam', e.x + e.hx * half, 0.1, e.z + e.hz * half, half, big, side); play('chip', tx, 0.4, tz, 1.7, big); K.fx.lamp({ x: tx, y: 0.8, z: tz }, 0, 5, [1, 0.7, 0.4], 0.5, 0.18, 0.04); K.quake = Math.max(K.quake, 0.34 * big); buzz(30);
   }
   const event = (e: RainEvent, me: P3) => { const f = WORK[e.type]; if (f) f(e, me); };
   return { frame, event, off, seen, get near() { return near; }, get on() { return on; } };

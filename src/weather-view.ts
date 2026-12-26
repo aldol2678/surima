@@ -25,7 +25,7 @@ function makeView(K: any, land: any, o: { group: any; phone: boolean; mark: (x: 
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (let i = 0; i < n * 4; i++) a[i] = rnd(); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, ...own }, vertexShader: land.COMMON + fallV, fragmentShader: land.COMMON + fallF.replace('//OUT', '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n') })); m.frustumCulled = false; m.renderOrder = 4.2; m.visible = false; group.add(m); return m;
   })();
-  const { hiss, tone, shard, glow, bell } = K, R = Math.random, jit = (a: number) => (R() - 0.5) * 2 * a;
+  const { hiss, tone, glow, bell } = K, R = Math.random;
   function frame(dt: number, air: Weather, eye: P3) {
     const s = (k: Sky) => air.inSky(k), g = (k: Sky) => air.onLand(k), sum = (f: (k: Sky) => number) => KINDS.reduce((n, k) => n + s(k) * f(k), 0);
     U.uSky.value.set(s('rain'), s('drought'), s('gale'), s('cold')); U.uLand.value.set(air.damp(), g('drought'), g('gale'), g('cold')); U.uSun.value.set(sum(k => LOOK[k].sun[0]), sum(k => LOOK[k].sun[1]), sum(k => LOOK[k].sun[2])); U.uHaze.value = sum(k => LOOK[k].haze);
@@ -36,7 +36,7 @@ function makeView(K: any, land: any, o: { group: any; phone: boolean; mark: (x: 
   function burn(f: { x: number; z: number; t: number }, dt: number, eye: P3) {
     const k = Math.min(1, f.t * 3, (T.fire.life - f.t) * 1.6); if (Math.hypot(f.x - eye.x, f.z - eye.z) > 60 || k <= 0) return; const r = T.fire.r, y = low(f.x, f.z); // 파인 땅에서는 그 바닥에서 탄다
     seen.fireY = y;
-    for (let n = dt * (phone ? 16 : 30) * k; n > 0; n--) if (R() < n) shard(f.x + jit(r) * 0.8, y + 0.1, f.z + jit(r) * 0.8, jit(0.3), 1.2 + R() * 2, jit(0.3), 0.35 + R() * 0.35, 0.1 + R() * 0.16, [1, 0.78, 0.25], [0.9, 0.2, 0.04], { g: 2 });
+    K.fx.emit('wildfire', f.x.toFixed(1) + f.z.toFixed(1), f, r * 0.85, dt, k);
     glow(f.x, y + 0.5, f.z, 1.7, [1, 0.45, 0.1], 0.5 * k); mark(f.x, f.z, r * 1.35, [0.05, 0.035, 0.02], 0.75 * Math.min(1, (T.fire.life - f.t) * 0.8)); if (R() < dt * 2.5) hiss(2600, 900, 0.12, 0.05, { at: f });
   }
   function off() { U.uSky.value.set(0, 0, 0, 0); U.uLand.value.set(0, 0, 0, 0); U.uSun.value.set(...LOOK.clear.sun); U.uHaze.value = LOOK.clear.haze; U.uBlow.value.set(land.CAST[0], land.CAST[1]); U.uWind.value = 1; fall.visible = false; seen.fall = seen.fires = 0; }
@@ -54,8 +54,8 @@ function makeView(K: any, land: any, o: { group: any; phone: boolean; mark: (x: 
   };
   const change = (k: Sky) => VOICE[k]();
   /** 젖은 적이 얼어붙는다. whole: 다 얼었는가 (우두머리는 느려지기만 한다) */
-  function freeze(f: P3, r: number, h: number, whole: boolean) { for (let i = 0; i < (phone ? 12 : 24); i++) { const a = R() * 6.283, v = 0.6 + R() * 2; shard(f.x + Math.sin(a) * r, f.y + R() * h, f.z + Math.cos(a) * r, Math.sin(a) * v, R() * 1.6, Math.cos(a) * v, 0.4 + R() * 0.5, 0.06 + R() * 0.12, [0.92, 1, 1], [0.35, 0.7, 0.95], { g: -5, d: 2 }); } hiss(6000, 2200, 0.22, 0.2, { at: f }); if (whole) for (let i = 0; i < 3; i++) bell(1760 + i * 440, 0.05, i * 0.05, f); }
-  function slip(f: P3) { hiss(3400, 700, 0.35, 0.3, { at: f }); for (let i = 0; i < 12; i++) shard(f.x + jit(0.6), f.y + 0.1, f.z + jit(0.6), jit(2.4), 1 + R() * 2, jit(2.4), 0.5, 0.05 + R() * 0.08, [0.92, 1, 1], [0.5, 0.75, 0.9], { g: -9 }); }
+  function freeze(f: P3, r: number, h: number, whole: boolean) { K.fx.play('freeze', { x: f.x, y: f.y + h * 0.45, z: f.z }, r + 0.7, { k: whole ? 1 : 0.6 }); hiss(6000, 2200, 0.22, 0.2, { at: f }); if (whole) for (let i = 0; i < 3; i++) bell(1760 + i * 440, 0.05, i * 0.05, f); }
+  function slip(f: P3) { hiss(3400, 700, 0.35, 0.3, { at: f }); K.fx.play('slip', { x: f.x, y: f.y + 0.1, z: f.z }, 1.3); }
 
   /* ---------------- 말: 이름과 예보 ---------------- */
   return { frame, off, sounds, volume, hush, change, freeze, slip, seen };

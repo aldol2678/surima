@@ -599,7 +599,7 @@
   const _feet = { x: 0, y: 0, z: 0 };
   function stepGather(dt) {
     const on = charging && charge > 0 && playing, p = on ? curPlan() : null; gather += ((on ? charge : 0) - gather) * Math.min(1, dt * 9);
-    if (!p) { fx.gather(null); if (hum) { try { hum.o.stop(); } catch (e) {} hum = null; } return; }
+    if (!p) { fx.gather(view.kit.chant || null); if (hum) { try { hum.o.stop(); } catch (e) {} hum = null; } return; }
     _feet.x = player.pos.x; _feet.z = player.pos.z; fx.gather({ prop: p.prop, form: p.form, c: charge, tip: wandTipWorld(), feet: _feet, dir: aimDir(), aim: here.canAim() ? aimAt : null, r: aimR, k: handK() });
     const ac = bus && bus.ac; if (ac) { if (!hum) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; g.gain.value = 0.035; o.connect(g); g.connect(bus.dry); o.start(); hum = { o, g }; } hum.o.frequency.value = 110 + 210 * charge; hum.g.gain.value = 0.02 + 0.035 * charge; }
   }
