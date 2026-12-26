@@ -28,8 +28,8 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
 
   /* ---------------- 빗줄기, 구름, 장막 ---------------- */
   const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n', shader = (v: string, f: string, side: number) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side, uniforms: U, vertexShader: land.COMMON + v, fragmentShader: land.COMMON + f.replace('//OUT', OUT) });
-  const drops = (() => {
-    const n = phone ? 520 : 1300, g = new THREE.InstancedBufferGeometry(), a = new Float32Array(n * 4); let s = 77; const rnd = () => (s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0, (s >>> 0) / 4294967296);
+  const many = phone ? 520 : 1300, drops = (() => {
+    const n = many, g = new THREE.InstancedBufferGeometry(), a = new Float32Array(n * 4); let s = 77; const rnd = () => (s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0, (s >>> 0) / 4294967296);
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (let i = 0; i < n; i++) { a[i * 4] = rnd(); a[i * 4 + 1] = rnd() * 6.2832; a[i * 4 + 2] = rnd(); a[i * 4 + 3] = rnd(); }
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; const m = new THREE.Mesh(g, shader(fallV, fallF, THREE.DoubleSide)); m.frustumCulled = false; m.renderOrder = 4; m.visible = false; group.add(m); return m;
   })();
@@ -89,13 +89,13 @@ function makeView(K: any, land: any, o: { group: any; quad: Quad; phone: boolean
     else { const g = gust!; quad(k.x, k.z, T.gust.foe, 3.4, rot(k.ux, k.uz), 6, 0, 0.05, col, 0.75); if (g.pillar) { const p = g.pillar; lane(p.x, p.z, p.h, p.w, rot(g.dir.x, g.dir.z), clamp(p.a / p.limit, 0, 1), 0.055, WIND, 0.85); quad(p.x, p.z, p.w + 0.55, p.w + 0.55, 0, 5, 0, 0.055, WIND, 1); } }
   }
   /* ---------------- 한 프레임 ---------------- */
-  function frame(dt: number, rain: Rain, me: P3, eye: P3, aim: Aim | null, air?: Weather) {
+  function frame(dt: number, rain: Rain, me: P3, eye: P3, aim: Aim | null, air?: Weather, quiet = 0, bare = false) {
     const r = rain.rains[rain.rains.length - 1], L = T.rain.lead, end = L + T.rain.last;
-    on = r ? smooth(L * 0.45, L + 0.5, r.t) * (1 - smooth(end - 0.7, end, r.t)) : 0; const cloud = r ? smooth(0, L + 0.4, r.t) * (1 - smooth(end - 1.5, end, r.t)) : 0; if (r) U.uRain.value.set(r.x, r.z, T.rain.r, cloud);
+    on = r ? smooth(L * 0.45, L + 0.5, r.t) * (1 - smooth(end - 0.7, end, r.t)) : 0; drops.geometry.instanceCount = Math.round(many * (1 - 0.75 * quiet)); /* quiet: 거인의 공격이 닿기 직전에는 빗줄기를 줄인다 */ const cloud = r ? smooth(0, L + 0.4, r.t) * (1 - smooth(end - 1.5, end, r.t)) : 0; if (r) U.uRain.value.set(r.x, r.z, T.rain.r, cloud);
     else U.uRain.value.w = 0; near = r ? Math.hypot(me.x - r.x, me.z - r.z) : 99; const gloom = Math.max(U.mood || 0, cloud * smooth(T.rain.r * 2.6, T.rain.r * 0.9, r ? Math.hypot(eye.x - r.x, eye.z - r.z) : 99)); /* U.mood: 그 구역의 하늘이 본디 흐린 정도 (field-view가 넣는다) */ U.uGloom.value += (gloom - U.uGloom.value) * Math.min(1, dt * 5);
     drops.visible = on > 0.01; storm.visible = cloud > 0.01; seen.drops = drops.visible ? drops.geometry.instanceCount : 0;
     if ((mapT -= dt) <= 0) { mapT = T.wet.every; if (rain.wet.size || !dry || air && air.frost() > 0) wetMap(rain, me, air); }
-    marks(rain, me, eye, aim); parts(dt, rain);
+    if (bare) { arrows.off(); seen.marks = 0; } else marks(rain, me, eye, aim); parts(dt, rain); // bare: 거인의 장면에서는 넘어질 쪽을 가리키는 화살표를 감춘다. 그동안 주인공은 다치지 않는다
   }
   /* 이어지는 그림: 외우는 자리, 하늘이 바뀌는 동안, 밀려 나가는 바람 */
   type Push = { x: number; z: number; ux: number; uz: number; t: number; info: any; stop(): void }; let push: Push | null = null; const RUN = 0.42; // 바람이 끝까지 가는 초

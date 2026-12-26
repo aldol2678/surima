@@ -2,24 +2,25 @@
 /* 침략 시험이 함께 쓰는 도구: 시계·난수를 고정한 페이지 열기와, 페이지 안에서 도는 봇(__T). invasion.e2e.js와 invasion.play.js가 쓴다. */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require('playwright');
-const ROOT = path.join(__dirname, '..');
+const buildPreview = require('../tools/preview-modes.js');
 
-const serve = () => new Promise(res => {
-  const s = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); fs.createReadStream(path.join(ROOT, 'index.html')).pipe(r); });
+const serve = (o = {}) => new Promise(res => {
+  const html = o.fieldOnly ? fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8') : buildPreview();
+  const s = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(html); });
   s.listen(0, '127.0.0.1', () => res({ url: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() }));
 });
 
 const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const wait = (p, f) => p.waitForFunction(f, null, { polling: 50 }); // 시험이 requestAnimationFrame을 가져가므로 시간으로 확인한다
 
-// o: { vp, touch, gfx, scale }
+// o: { vp, touch, gfx, scale, fieldOnly }
 async function open(browser, url, o = {}) {
   const p = await (await browser.newContext({ viewport: o.vp || { width: 640, height: 360 }, hasTouch: !!o.touch, isMobile: !!o.touch, deviceScaleFactor: o.scale || 1 })).newPage(); p.logs = [];
   p.on('pageerror', e => p.logs.push('pageerror: ' + e.message));
   p.on('console', m => { if (/error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text())) p.logs.push(m.text()); });
-  await p.addInitScript((gfx) => {
+  await p.addInitScript(({gfx, fieldOnly}) => {
     window.AudioContext = window.webkitAudioContext = undefined;
-    localStorage.setItem('wizard-sandbox:gfx:v1', JSON.stringify(gfx));
+    localStorage.setItem(fieldOnly ? 'wizard-sandbox:gfx:v1' : 'surima-modes:gfx:v1', JSON.stringify(gfx));
     document.addEventListener('mousemove', e => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
     window.setInterval = () => 0;
     let vt = 1000, q = [], s = 7;
@@ -29,7 +30,7 @@ async function open(browser, url, o = {}) {
     window.__seed = (x) => { s = x; };
     window.__draw = () => { vt += 1000 / 60; const c = q; q = []; lastRenderTs = 0; shadowDirty = true; lastShadowT = -1e9; c.forEach(f => f(vt)); };
     window.__frame = (ms) => { vt += ms > 0 ? ms : 1000 / 60; const c = q; q = []; lastRenderTs = 1e15; c.forEach(f => f(vt)); };
-  }, o.gfx || { v: 1, preset: 'low' });
+  }, { gfx: o.gfx || { v: 1, preset: 'low' }, fieldOnly: !!o.fieldOnly });
   await p.goto(url);
   await wait(p, () => typeof physReady !== 'undefined' && physReady);
   // 마우스를 붙잡은 채로 두면 헤드리스 브라우저가 가짜 마우스 신호를 끝없이 보내 시험이 몇 배 느려진다 → 풀어 주고, 게임은 붙잡은 상태로 여기게 한다
@@ -40,7 +41,7 @@ async function open(browser, url, o = {}) {
     locked = playing = true; document.body.classList.add('playing'); pauseOverlay.classList.add('hidden');
   });
   p.begin = async () => {
-    await p.click('#invade-btn'); await wait(p, () => locked); await p.unhook();
+    await p.click('#sr-pick'); await p.click('#invade-btn'); await wait(p, () => locked); await p.unhook();
     await p.evaluate(() => { canvas.requestPointerLock = () => {}; }); // 다시 붙잡지 않는다
   };
   await p.evaluate(() => {
