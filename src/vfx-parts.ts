@@ -15,7 +15,7 @@ import bodyF from './shaders/fx-body.frag.glsl';
 import edgeV from './shaders/fx-edge.vert.glsl';
 import edgeF from './shaders/fx-edge.frag.glsl';
 
-const { clamp, mix, smooth, TAU, COLS } = R, KEEP = 6; // KEEP: 한꺼번에 비켜 주는 적의 예고
+const { clamp, mix, smooth, TAU, COLS } = R, KEEP = 6, BENT = 8; // KEEP: 한꺼번에 비켜 주는 적의 예고, BENT: 한꺼번에 누운 풀의 자리
 const make = (seed: number): Rng => new R.Rng(seed);
 
 /* ============================================================ 입자 그림 한 장: 열여섯 모양 × 네 장 ============================================================
@@ -169,7 +169,7 @@ function makeUniforms(atlas: Atlas): Uniforms {
   const four = (f: () => any): any[] => Array.from({ length: 4 }, f), none = new THREE.DataTexture(new Uint8Array([0, 128, 0, 255]), 1, 1, THREE.RGBAFormat); none.needsUpdate = true;
   return {
     uTime: { value: 0 }, uAmb: { value: new THREE.Vector3(0.62, 0.6, 0.62) }, uSun: { value: new THREE.Vector3(-0.6, 0.3, 0.74) }, uSunC: { value: new THREE.Vector3(0.72, 0.56, 0.36) }, uGain: { value: new THREE.Vector2(1, 0.2) }, uBlow: { value: new THREE.Vector2() },
-    uL: { value: four(() => new THREE.Vector4(0, -99, 0, 1)) }, uLc: { value: four(() => new THREE.Vector3()) }, uDug: { value: none }, uDugAt: { value: new THREE.Vector3() },
+    uL: { value: four(() => new THREE.Vector4(0, -99, 0, 1)) }, uLc: { value: four(() => new THREE.Vector3()) }, uDug: { value: none }, uDugAt: { value: new THREE.Vector3() }, uBentA: { value: Array.from({ length: BENT }, () => new THREE.Vector4()) }, uBentB: { value: Array.from({ length: BENT }, () => new THREE.Vector4()) }, uBentOn: { value: 0 },
     uKeep: { value: Array.from({ length: KEEP }, () => new THREE.Vector4()) }, uKeepR: { value: new Array(KEEP).fill(0) }, uKeepOn: { value: new THREE.Vector2(0, 0) },
     uHero: { value: new THREE.Vector4(0, -99, 0, 0.55) }, uRowK: { value: R.ROW_KEYS.map(k => new THREE.Vector2(R.RAMPS[k].lit, R.RAMPS[k].hot)) },
     uAtlas: { value: atlas.tex }, uRamp: { value: rampTexture() }, uFlow: { value: flowTexture() }, uPixel: { value: 16 },
@@ -227,4 +227,4 @@ export class Layers {
   get drawn(): number { let n = 0; for (const l of this.all) if (l.mesh.visible) n++; return n + (this.veil.visible ? 1 : 0); }
 }
 export type Size = Pick<Tier, 'sprites' | 'cubes' | 'marks'> & { fine: number };
-export default { Atlas, Layers, makeUniforms, SHAPE, KEEP };
+export default { Atlas, Layers, makeUniforms, SHAPE, KEEP, BENT };

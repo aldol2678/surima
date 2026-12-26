@@ -5,6 +5,7 @@
 import Minimap from './minimap-view.ts';
 import F from './field-rules.ts';
 import L from './field-land.ts';
+import VfxRules from './vfx-rules.ts';
 import HUD from './hud-view.ts';
 import RainRules, { type Rain, type Post, type Spell, type Look } from './rain-rules.ts';
 import RainView from './rain-view.ts'; // 비와 무너짐의 그림·소리·겨누기
@@ -253,7 +254,7 @@ const FieldView = (() => {
   const topple = (x, z, dx, dz) => rain.ram(x, z, dx, dz, 2.9);
 
   /* ============================================================ 바닥에 눕는 그림자와 돌진 예고 ============================================================ */
-  function quad(x, z, len, w, rot, kind, p, y, c, a) { const q = set.quads; if (q.n >= q.cap) return; const i = q.n++ * 4; q.a.iA.set([x, z, len, w], i); q.a.iB.set([rot, kind, p, y + over(x, z, len, w, rot, kind)], i); q.a.iC.set([c[0], c[1], c[2], a], i); }
+  function quad(x, z, len, w, rot, kind, p, y, c, a, q = set.quads) { if (q.n >= q.cap) return; const i = q.n++ * 4; q.a.iA.set([x, z, len, w], i); q.a.iB.set([rot, kind, p, y + over(x, z, len, w, rot, kind)], i); q.a.iC.set([c[0], c[1], c[2], a], i); }
 
   /* ============================================================ 사냥감 ============================================================ */
   // 부위: 이름, 자리 x·y·z
@@ -299,13 +300,15 @@ const FieldView = (() => {
     }
   }
   const thud = (at, k) => { tone(70, 30, 0.22, k, { at }); hiss(420, 90, 0.16, k * 0.6, { at }); };
+  view.struckBy = (f, prop) => { const v = views.get(f.id); if (v) v.by = prop; }; // 무엇에 맞아 비틀거리는가: 그림만 갈린다 (감전, 덩굴, 눈부심)
   // 몸에 걸린 원소: 불은 타오르고, 물은 뚝뚝 흐르고, 증기는 눈앞을 가리고, 흙과 어질어질함은 별이 돈다
   function foeFx(f, v, k, dt, wind, stun) {
     const T = clock, h = k.height, r = k.radius, act = f.act;
-    if (f.burn > 0) { for (let i = some(dt * (24 + h * 14)); i > 0; i--) shard(f.x + fr(-r, r) * 0.8, f.y + fr(0.2, h * 0.9), f.z + fr(-r, r) * 0.8, fr(-0.3, 0.3), fr(1.2, 3), fr(-0.3, 0.3), fr(0.25, 0.5), fr(0.08, 0.2), pal.fire[0 + (RND() * 2 | 0)], pal.fire[2], { g: 2 }); glow(f.x, f.y + h * 0.5, f.z, h * 0.8, [1, 0.5, 0.14], 0.5); }
-    if (f.wet > 0 && RND() < dt * 26) shard(f.x + fr(-r, r), f.y + fr(0.3, h), f.z + fr(-r, r), 0, 0, 0, 0.5, fr(0.03, 0.08), pal.water[0], pal.water[1], { g: -12 });
-    if (f.blind > 0) for (let i = some(dt * 40); i > 0; i--) { const a = RND() * TAU; shard(f.x + Math.sin(a) * r * 0.7, f.y + h * fr(0.65, 1), f.z + Math.cos(a) * r * 0.7, fr(-0.4, 0.4), fr(0.1, 0.8), fr(-0.4, 0.4), 0.8, fr(0.14, 0.34), pal.steam[2], pal.steam[3], { g: 0.4, d: 1.5 }); }
-    if (stun) for (let i = 0; i < 5; i++) { const a = T * 4 + i * TAU / 5; now(f.x + Math.sin(a) * (r + 0.2), f.y + h + 0.25 + Math.sin(a * 2) * 0.06, f.z + Math.cos(a) * (r + 0.2), 0.08 + h * 0.02, [1, 0.86, 0.3], i * 0.2); }
+    const sick = (name) => K.fx.status(name, f.id, f.x, f.y, f.z, r, h, dt), bind = v.by && VfxRules.recipe(v.by).bind, ice = f.frozen > 0;
+    if (f.burn > 0) { sick('burn'); glow(f.x, f.y + h * 0.5, f.z, h * 0.8, [1, 0.5, 0.14], 0.5); }
+    if (ice) sick('frozen'); else { if (f.wet > 0) sick('wet'); if (f.chill > 0) sick('slow'); }
+    if (f.blind > 0) sick(bind === 'dazzle' ? bind : 'fog');
+    if (stun && !ice) { sick('stun'); if (bind === 'shock' || bind === 'vine') sick(bind); }
     if (f.kind === 'spore') { const q = 0.35 + 0.6 * wind; glow(f.x, f.y + 1.45, f.z, 0.9 + wind * 0.7, [0.85, 1, 0.4], q); if (RND() < dt * 7) shard(f.x + fr(-0.6, 0.6), f.y + fr(1, 2.1), f.z + fr(-0.6, 0.6), 0.3, -0.15, 0.2, 1.6, 0.035, [1, 0.98, 0.7], [0.8, 0.9, 0.4], { g: -0.05, d: 0.3 }); }
     if (f.kind === 'giant' && act !== 'idle') glow(f.x + Math.sin(f.face) * 1.2, f.y + 3.05, f.z + Math.cos(f.face) * 1.2, 1.5, f.rage ? [1, 0.35, 0.15] : [0.25, 0.65, 1], 0.45 + 0.2 * Math.sin(T * 4));
     if (act === 'stun' && f.kind === 'giant') glow(f.x + Math.sin(f.face) * 1.3, f.y + 2.4, f.z + Math.cos(f.face) * 1.3, 2.6, [0.4, 0.8, 1], 0.7 + 0.3 * Math.sin(T * 12));
@@ -313,11 +316,13 @@ const FieldView = (() => {
     /* 공격 예고: 어디가 위험한지 땅에 먼저 보인다 */
     const RED = [1, 0.27, 0.08]; if (!wind) return; const p = wind;
     if (f.kind === 'fox') circle(f.ax || f.x, f.az || f.z, 1.15, p, 0.4 + 0.5 * p);
-    else if (f.kind === 'horn') quad(f.x, f.z, f.len || 14, r + 0.45, f.face, 1, p, 0.03, RED, 0.9);
+    else if (f.kind === 'horn') lane(f.x, f.z, f.len || 14, r + 0.45, f.face, p, RED, 0.9);
     else if (f.kind === 'spore') { for (let i = 0; i < 4; i++) { const a = T * 9 + i * 1.57, q = (1 - p) * 1.1 + 0.3; now(f.x + Math.sin(a) * q, f.y + 1.3 + Math.cos(a * 1.3) * 0.25, f.z + Math.cos(a) * q, 0.09, [0.95, 1, 0.5], i * 0.2); } }
-    else if (f.move === 'slam') circle(f.ax, f.az, k.slam, p, 0.9); else if (f.move === 'charge') quad(f.x, f.z, f.len || 20, r + 0.6, f.face, 1, p, 0.03, RED, 1); else if (v.hand) { boulder(v.hand[0], v.hand[1], v.hand[2], 0.75 * ease(p * 1.6), T); circle(f.ax, f.az, k.boulder, p * 0.25, 0.4 + 0.3 * p); }
+    else if (f.move === 'slam') circle(f.ax, f.az, k.slam, p, 0.9); else if (f.move === 'charge') lane(f.x, f.z, f.len || 20, r + 0.6, f.face, p, RED, 1); else if (v.hand) { boulder(v.hand[0], v.hand[1], v.hand[2], 0.75 * ease(p * 1.6), T); circle(f.ax, f.az, k.boulder, p * 0.25, 0.4 + 0.3 * p); }
   }
-  const HOT = [1, 0.2, 0.05], circle = (x, z, r, p, a) => quad(x, z, r, r, 0, 2, p, 0.03, HOT, a);
+  /* 적의 예고: 마법의 그림보다 나중에 그리고, 마법의 엔진에는 비켜 줄 자리를 알린다 (fx.warnings). 풀도 그 안에서 눕는다 */
+  let warns = []; const HOT = [1, 0.2, 0.05], warn = (x0, z0, r, x1 = x0, z1 = z0) => warns.push({ x0, z0, x1, z1, r, d: Math.hypot((x0 + x1) / 2 - player.pos.x, (z0 + z1) / 2 - player.pos.z) });
+  const circle = (x, z, r, p, a) => { quad(x, z, r, r, 0, 2, p, 0.03, HOT, a, set.alarm); warn(x, z, r); }, lane = (x, z, len, w, rot, p, c, a) => { quad(x, z, len, w, rot, 1, p, 0.03, c, a, set.alarm); warn(x, z, w, x + Math.sin(rot) * len, z + Math.cos(rot) * len); };
   let rockN = 0;
   function boulder(x, y, z, s, spin) { if (rockN >= set.rocks.length) return; const id = set.rocks[rockN++]; _e.set(spin * 2.2, spin, 0); set.beasts.setMatrixAt(id, _m.compose(_a.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(Math.max(0.01, s)))); set.beasts.setVisibleAt(id, true); }
   const FUR = { fox: ['#8a4a22', '#c07a34', '#3a2018'], horn: ['#5c4a3c', '#8a7a58', '#2e2622'], spore: ['#fff4c8', '#c8d86a', '#7c6a34'], giant: ['#7b7268', '#5a5450', '#6c7a34'] };
@@ -358,7 +363,7 @@ const FieldView = (() => {
   // 본체의 맞히기를 감싸 누가 얼마나 다쳤는지 본다
   view.watch = (cast, go) => {
     if (!run) return; const list = run.foes.slice(), was = list.map(f => f.hp); go(); let sum = 0;
-    list.forEach((f, i) => { const d = was[i] - f.hp; if (d <= 0) return; sum += d; if (!f.dead) field.struck(f, cast.plan.prop); if (d > 4) reactFx(f, cast.plan.prop); });
+    list.forEach((f, i) => { const d = was[i] - f.hp; if (d <= 0) return; sum += d; if (!f.dead) { field.struck(f, cast.plan.prop); view.struckBy(f, cast.plan.prop); } if (d > 4) reactFx(f, cast.plan.prop); });
     if (sum > 0) { if (!cast.hit) Journey.tell('hit', cast.plan.id); cast.hit = (cast.hit || 0) + sum; if (clock - lastTick > 0.09) { lastTick = clock; if (crossKind !== 'kill' || cross <= 0) flick('hit'); tone(2100, 1500, 0.045, 0.13, { type: 'triangle' }); hiss(5200, 2600, 0.03, 0.12, { type: 'bandpass', q: 2 }); if (sum > 30) tone(150, 70, 0.1, 0.24); } }
   };
   view.weak = (f, prop?: string) => (f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1) * (rain && prop ? rain.power(WorkshopRules.PROPS[prop].els, f.x, f.z) : 1); // 어질어질한 우두머리는 더, 비 맞는 적은 불에 덜 다친다
@@ -711,10 +716,18 @@ const FieldView = (() => {
     const aimNow = view.wild.shown(); set.sky.frame(dt, rain, player.pos, camera.position, aimNow && !isBolt(aimNow.spell as Wild) ? aimNow : null, air); for (const e of rain.events.splice(0)) { if (e.type === 'stuck') mana += RainRules.T.spells.stone.mana; if (e.type === 'rain') field.washed(e.x, e.z, RainRules.T.rain.r); if (e.type === 'crack') cracked(e.x, e.y, e.z); if (e.type === 'fall') field.noiseAt(e.x, e.z, 'crash'); set.sky.event(e, player.pos); }
     if (earth.frame(wdt, player.pos)) refloor(); set.bolt.frame(dt, bolt, boltShown()); for (const e of bolt.events.splice(0)) onBolt(e); if (titleT <= -FADE) for (let i = hints.length - 1; i >= 0; i--) if ((hints[i].t -= dt) <= 0) { say(hints[i].text, 3); hints.splice(i, 1); }
     set.land.grass(gfx.particles < 0.5 ? 0 : gfx.particles < 0.99 ? 1 : 2); const towerSays = set.land.step(dt, camera.position, camera.rotation.y, camera.fov, camera.aspect * (shop.open ? 2 : 1), { x: HV.root.x, z: HV.root.z, high: Math.max(0, HV.root.y - (HV.state.base || 0)) }); if (towerSays) tell(towerSays, 2.6);
-    drawFoes(wdt > 0 ? dt : 0); drawShots(); for (let i = rockN; i < set.rocks.length; i++) set.beasts.setVisibleAt(set.rocks[i], false); drawLife(wdt > 0 ? dt : 0); dressCuts(); drawPieces(); craftMark(); set.quads.flush(); set.town.visible = visible(0, -6, 34);
-    K.staffLight(1, set.gem); K.effects(dt, wdt); stepSound(dt); hud(dt);
+    drawFoes(wdt > 0 ? dt : 0); drawShots(); for (let i = rockN; i < set.rocks.length; i++) set.beasts.setVisibleAt(set.rocks[i], false); drawLife(wdt > 0 ? dt : 0); dressCuts(); drawPieces(); craftMark(); set.quads.flush(); set.alarm.flush(); set.town.visible = visible(0, -6, 34);
+    tellFx(); K.staffLight(1, set.gem); K.effects(dt, wdt); stepSound(dt); hud(dt);
     HV.gem(pal[(curPlan() || { prop: 'fire' }).prop][1], 0.55 + 0.9 * K.gather + 0.5 * wandFlash); if (!shop.open) { const b = HV.state.base, h = Math.max(0, HV.root.y - b); put(0, HV.root.x, b + 0.04, HV.root.z, 0.55 + h * 0.1, [0, 0, 0], 0.5 / (1 + h * 1.4)); }
   };
+  /* 마법의 그림(src/vfx.ts)에 지금의 빛, 날씨, 주인공의 자리, 적의 예고를 알린다. 햇빛은 풍경의 것(uSun)을 화면 색의 배수로 눌러 쓴다 */
+  const soft = (v) => 1.22 * v / (v + 1.4), AMB = { x: 0, y: 0, z: 0 }, SUNC = { x: 0, y: 0, z: 0 }, SUND = { x: L.SUN[0], y: L.SUN[1], z: L.SUN[2] };
+  function tellFx() {
+    const U = L.U, fx = K.fx, g = U.uGloom.value, wet = Math.max(air.inSky('rain'), U.uRain.value.w > 0 && Math.hypot(player.pos.x - U.uRain.value.x, player.pos.z - U.uRain.value.y) < U.uRain.value.z + 2 ? U.uRain.value.w : 0), dull = 1 - 0.3 * Math.max(g, air.inSky('rain')), s = U.uSun.value, k = 1 - 0.5 * g;
+    AMB.x = 0.46 * dull; AMB.y = 0.48 * dull; AMB.z = 0.56 * dull; SUNC.x = soft(s.x) * k; SUNC.y = soft(s.y) * k; SUNC.z = soft(s.z) * k; fx.setLight(AMB, SUND, SUNC);
+    Object.assign(fx.air, { wet, cold: air.onLand('cold'), dry: air.onLand('drought'), dark: 0.3 * Math.max(g, air.inSky('rain')) }); fx.air.wind[0] = U.uBlow.value.x * 0.5; fx.air.wind[1] = U.uBlow.value.y * 0.5;
+    const D = fx.u.uDugAt.value; fx.u.uDug.value = U.uDug.value; D.set(U.uDugAt.value.x, U.uDugAt.value.y, 1); fx.hero(HV.root.x, HV.root.y + 1, HV.root.z); warns.sort((a, b) => a.d - b.d); fx.warnings(warns); warns = [];
+  }
   function visible(x, z, r) { const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz); if (d > 215) return false; return d < r + 6 || -(dx * Math.sin(camera.rotation.y) + dz * Math.cos(camera.rotation.y)) > -r - d * 0.05; }
   const SEE = 2.6; // 폰에서 지역 이름은 들어설 때, 재료는 주웠을 때 이만큼(초)만 보인다. PC는 자리가 넉넉해 늘 보인다
   function where() { const p = player.pos; if (field.inVillage) return '마을'; for (const m of Object.values(F.MARKS)) if (Math.hypot(p.x - m.x, p.z - m.z) < (m.name === set.place ? 30 : 26)) return m.name; return F.zoneOf(p.z).name; } // 경계에서 서성여도 이름이 거듭 뜨지 않게 나갈 때는 조금 더 멀리서 바뀐다
@@ -809,7 +822,7 @@ const FieldView = (() => {
   /* ============================================================ 들어가고 나오기 ============================================================ */
   function build() {
     K.fxReady(); const phone = IS_TOUCH, world = L.build(K, phone), group = world.group; set = { land: world, group, tick: 0, mid: {}, free: {}, skins: { wood: MAT.wood, stone: MAT.stoneDark } };
-    set.quads = L.makeQuads(K); group.add(set.quads.m); const all = (shapes) => { const flat = [], at = {}; for (const k in shapes) { const l = Array.isArray(shapes[k]) ? shapes[k] : [shapes[k]]; at[k] = [flat.length, l.length]; flat.push(...l); } return [flat, at]; };
+    set.quads = L.makeQuads(K); set.alarm = L.makeQuads(K, 24, 6); group.add(set.quads.m, set.alarm.m); const all = (shapes) => { const flat = [], at = {}; for (const k in shapes) { const l = Array.isArray(shapes[k]) ? shapes[k] : [shapes[k]]; at[k] = [flat.length, l.length]; flat.push(...l); } return [flat, at]; };
     /* 필드의 물건 */
     const [pf, pat] = all(L.pieceShapes()), defs = F.SPOTS.map(s => F.pieces(s.id)), props = L.batch(K, pf, defs.reduce((n, d) => n + d.length, SLOTS * TALL)); set.props = props.b; set.col = props.b.material.uniforms.uCol = { value: 0 }; group.add(props.b);
     F.SPOTS.forEach((s, k) => { defs[k].forEach((d, i) => { const [first, n] = pat[d.kind]; d.bid = props.b.addInstance(props.ids[first + (d.kind === 'slab' ? (d.floor === 1 ? 1 : 0) : (i * 7 + d.floor) % n)]); props.b.setColorAt(d.bid, _c.setRGB(0, 0, 0)); }); cells[s.id] = { defs: defs[k], k, list: [], cuts: [], all: [] }; set.mid[s.id] = [s.x, s.z, s.r]; });
@@ -826,7 +839,7 @@ const FieldView = (() => {
   }
   function enter() {
     if (!physReady) return false; leaveRange(); shopHide(); if (run) leaveInvasion(); resetInstant(); prepareKits(); if (!set) { build(); makeUi(); set.map = makeMap(); } view.rubble = set.rubble;
-    set.group.add(...K.meshes()); earth.off(); K.stand({ floorAt: (x, z, kind) => kind === 3 ? Math.max(0, low(x, z)) : low(x, z), /* 퍼지는 고리(3)는 구덩이 위에 뜬다 */ wet: 0.12, day: 1, canAim: () => !!field && field.phase === 'play' }); ui.lives.parentNode.style.display = 'none';
+    set.group.add(...K.meshes()); earth.off(); K.stand({ floorAt: (x, z, kind) => kind === 3 ? Math.max(0, low(x, z)) : low(x, z), /* 퍼지는 고리(3)는 구덩이 위에 뜬다 */ wet: 0.12, day: 1, dug: 1, canAim: () => !!field && field.phase === 'play' }); ui.lives.parentNode.style.display = 'none';
     const pole = pieces.find(p => p.mesh.userData.flag), keep = new Set([camera, projGroup, craftKit.mark, cleavePreview, pole && pole.mesh]), rest = scene.children.filter(o => !(keep.has(o) || o.isLight || o.isPoints));
     out = { children: scene.children.slice(), rest: new Set(rest), bg: scene.background.clone(), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], hemi: hemi.intensity, sun: sun.intensity, sunAt: sun.position.clone(), sunC: sun.color.clone(), shaft: wand.children.filter(o => o !== crystal && !o.isLight) };
     scene.children = scene.children.filter(o => !out.rest.has(o)); scene.add(set.group); scene.background.setRGB(0.5, 0.42, 0.4); scene.fog.color.setRGB(0.55, 0.45, 0.4); scene.fog.near = 60; scene.fog.far = 330; hemi.intensity = 0.8; sun.intensity = 2.6; sun.position.set(L.SUN[0] * 60, L.SUN[1] * 60, L.SUN[2] * 60); sun.color.setRGB(1, 0.72, 0.42);

@@ -16,6 +16,9 @@ void main() {
   float far = length(q0), along = clamp(dot(q0, line) / max(dot(line, line), 0.01), 0.0, 1.0), aside = length(q0 - line * along);
   h *= mix(0.42, 1.0, max(smoothstep(0.5, 1.5, aside), smoothstep(0.93, 1.0, along))) * smoothstep(0.4, 1.8, far) * (1.0 - smoothstep(66.0, 80.0, far)); // 멀리서는 땅에서 자라나듯 나타난다
 
+  vec3 bent = bentAt(p);
+  h *= (1.0 - 0.6 * bent.x) * (1.0 - 0.66 * warned(p)); // 마법에 눕고, 적의 예고를 가리지 않게 낮아진다
+
   float wide = 1.0 + 1.5 * smoothstep(10.0, 55.0, far);
   vec3 q = vec3((position.x * c + position.z * s) * wide, position.y * h, (-position.x * s + position.z * c) * wide);
   // 바람과 발밑: 몸이 지나가면 옆으로 눕는다
@@ -29,7 +32,7 @@ void main() {
   vec3 leaf = vec3(0.10, 0.27, 0.13);
   vC = mix(leaf * 0.35, mix(leaf, leaf * 1.7 + vec3(0.09, 0.085, 0.02), iG.w), aU);
   vC = mix(vC, vec3(0.82, 0.76, 0.64), aHead) * (0.82 + 0.36 * fract(iG.w * 7.0));
-  vC = season(vC, 0.55 * aU);
+  vC = season(vC, 0.55 * aU) * (1.0 - 0.8 * bent.y) * (1.0 - 0.35 * bent.z);
   vec4 m = texture2D(uMap, mapUv(p));
   vK = vec2(aU, m.g * cloudShade(p));
   vW = vec3(p.x, -0.04, p.y) + q;

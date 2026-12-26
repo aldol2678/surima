@@ -7,7 +7,7 @@ import WorkshopRules from '../workshop-rules.js';
 import R, { type Art, type Bit, type Element, type Flat, type Flashes, type Linger, type Mote, type Puff, type Rng, type Skin, type Spot, type Tier } from './vfx-rules.ts';
 import P, { type Layers, type Uniforms, type Atlas } from './vfx-parts.ts';
 
-const { ART, FORMS, MARK, NEXT, ROW, STATUS, TAU, TIERS, WAYS, clamp, mix, smooth, recipe } = R, { SHAPE, KEEP } = P;
+const { ART, FORMS, MARK, NEXT, ROW, STATUS, TAU, TIERS, WAYS, clamp, mix, smooth, recipe } = R, { SHAPE, KEEP, BENT } = P;
 R.learn((WorkshopRules as any).PROPS); // 짙은 것·겹친 것·새로 생긴 속성의 줄을 채운다
 
 export type V3 = { x: number; y: number; z: number };
@@ -28,7 +28,7 @@ type Bent = { x0: number; z0: number; x1: number; z1: number; r: number; flat: n
 type Arc = { a: V3; b: V3; w: number; t: number; life: number; row: string; seed: number; forks: number };
 
 const spot: Spot = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wait: 0, size: 1, tx: 0, tz: 0 }, mote: Mote = { x: 0, y: 0, z: 0, size: 1, heat: 1, alpha: 1, roll: 0, stand: false, odd: false };
-const LIVE = 2, STUCK = 3, SHARP = 4, HELD = 8, CROWD = 0.5, BENT = 8; // 덩이를 놓는 법 (fx-cube.vert.glsl), HELD: 손에 든 것
+const LIVE = 2, STUCK = 3, SHARP = 4, HELD = 8, CROWD = 0.5; // 덩이를 놓는 법 (fx-cube.vert.glsl), HELD: 손에 든 것
 /* 맞은 바닥에서 튀는 것: 속성과 상관없이 땅이 정한다 */
 const DEBRIS: { grass: Puff[]; stone: Puff[] } = {
   grass: [{ at: 'up', art: 'cube', row: 'dirt', n: 11, v: [0.5, 1.2], size: [0.07, 0.2], life: [0.8, 1.4], g: -16, heat: [0.7, 0.4] }, { at: 'up', art: 'leaf', row: 'leaf', n: 6, v: [0.4, 0.9], size: [0.07, 0.13], life: [0.7, 1.2], g: -7, drag: 1.5, heat: [0.6, 0.4] }],
@@ -56,7 +56,6 @@ export class SpellFx {
   ground: (x: number, z: number) => number = () => 0; dug = false; first = false; // first: 1인칭
   lamps: Lamp[] = []; liveLamps: Lamp[] = []; crafts: Craft[] = []; acts: Act[] = []; trails: Trail[] = []; bents: Bent[] = []; arcs: Arc[] = []; later: { t: number; f: () => void }[] = [];
   /* 풀이 눕고 타는 자리 (풀 셰이더가 읽는다): a = 시작 xz·끝 xz, b = 반지름·누움·그을음·젖음 */
-  grassA: Float32Array = new Float32Array(BENT * 4); grassB: Float32Array = new Float32Array(BENT * 4);
   flashes: Flashes = new R.Flashes(); hits: number[] = []; floor = 0; ms = 0; stats = { impacts: 0, flashes: 0, softened: 0, over: 0 };
   covers: { x: number; z: number; r: number; t: number }[] = []; keepK: number[] = new Array(KEEP).fill(0); // covers: 방금 터진 자리, keepK: 적의 예고마다 테두리의 짙음
   full = false; gathering: GatherInfo | null = null; gatherT = 0; aiming: CleaveInfo | null = null; drainTo = 0; kick = 0; quake = 0; held = -9; room = 1; // room: 입자 예산이 얼마나 남았나 (1 넉넉, 0에 가까우면 새로 태어나는 것을 줄인다)
@@ -383,7 +382,12 @@ export class SpellFx {
     for (let i = this.lamps.length - 1; i >= 0; i--) { const l = this.lamps[i]; l.t += dt; if (l.t >= l.life) { this.lamps.splice(i, 1); continue; } l.v = l.t < l.peak ? smooth(0, l.peak, l.t) : Math.pow(1 - (l.t - l.peak) / (l.life - l.peak), 1.7); }
     const all = this.lit = this.lamps.concat(this.liveLamps).sort((a, b) => b.power * b.v - a.power * a.v).slice(0, this.tier.lights), V = this.u.uL.value, C = this.u.uLc.value; for (let i = 1; i < 4; i++) { const l = all[i - 1]; if (!l) { C[i].set(0, 0, 0); continue; } V[i].set(l.x, l.y, l.z, l.range); const k = l.power * l.v; C[i].set(l.c[0] * k, l.c[1] * k, l.c[2] * k); }
   }
-  private stepBents(dt: number): void { for (let i = this.bents.length - 1; i >= 0; i--) { const b = this.bents[i]; b.t += dt; if (b.t > b.life) this.bents.splice(i, 1); } this.grassB.fill(0); this.bents.forEach((b, i) => { const k = smooth(0, 0.14, b.t), back = 1 - smooth(b.life * 0.55, b.life, b.t); this.grassA.set([b.x0, b.z0, b.x1, b.z1], i * 4); this.grassB.set([b.r, b.flat * k * back, b.char * k * back, b.wet * k * back], i * 4); }); this.pressed.forEach((q, j) => { const i = BENT - 1 - j; if (this.bents.length > i) return; this.grassA.set([q[0], q[1], q[0], q[1]], i * 4); this.grassB.set([q[2], q[3], 0, 0], i * 4); }); }
+  private stepBents(dt: number): void { for (let i = this.bents.length - 1; i >= 0; i--) { const b = this.bents[i]; b.t += dt; if (b.t > b.life) this.bents.splice(i, 1); } const { uBentA, uBentB, uBentOn } = this.u; if (!this.bents.length && !this.pressed.length) { uBentOn.value = 0; return; } uBentOn.value = 1; // 풀 셰이더가 읽는다 (bent-grass.glsl)
+    for (let i = 0; i < BENT; i++) {
+      const b = this.bents[i], q = this.pressed[BENT - 1 - i]; if (b) { const k = smooth(0, 0.14, b.t) * (1 - smooth(b.life * 0.55, b.life, b.t)); uBentA.value[i].set(b.x0, b.z0, b.x1, b.z1); uBentB.value[i].set(b.r, b.flat * k, b.char * k, b.wet * k); }
+      else if (q) { uBentA.value[i].set(q[0], q[1], q[0], q[1]); uBentB.value[i].set(q[2], q[3], 0, 0); } else uBentB.value[i].set(0, 0, 0, 0);
+    }
+  }
   private stepFeel(dt: number): void {
     const f = this.feel; f.hold = Math.max(0, f.hold - dt); if (f.hold <= 0) { this.quake = Math.max(0, this.quake - dt / 0.25); this.kick = Math.max(0, this.kick - dt); } f.shake = this.opts.shake ? this.quake * this.quake : 0; f.fov = this.opts.shake ? 4 * Math.pow(this.kick / 0.4, 2) : 0;
     const to = this.drainTo; f.drain += (to - f.drain) * (1 - Math.exp(-dt * (to > f.drain ? 16 : 4.5))); if (f.drain < 0.003) f.drain = 0;

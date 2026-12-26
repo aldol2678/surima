@@ -370,8 +370,11 @@
   // 효과는 던전과 필드가 한 벌을 나눠 쓴다. here: 지금 있는 곳의 바닥 높이, 파편이 튕기는 벽, 조준 원을 보일 때, 울림
   const denFloor = (x, z) => { let y = 0; for (const [h, top] of AL.tiers) if (Math.abs(x - AL.x) < h && Math.abs(z - AL.z) < h) y = top; return y; };
   const HERE = { floorAt: denFloor, wall: R3.x, wet: 0.5, canAim: () => !intro && (room.phase === 'fight' || room.phase === 'clear') }; let here = HERE;
-  function fxReady() { if (sh) return; for (let i = 0; i < 4; i++) { U.uL.value.push(new THREE.Vector4(0, -9, 0, 1)); U.uLc.value.push(new THREE.Vector3()); } makeFx(); }
-  function stand(o) { here = o || HERE; U.uDay.value = here.day || 0; if (bus) bus.wet.gain.value = here.wet; lights.length = 0; dec.list.length = 0; glo.list.length = 0; lowSteam.length = 0; sh.live = 0; hold = kick = quake = dim = gather = 0; }
+  /* 마법의 그림은 공용 엔진(src/vfx.ts)이 그린다. 여기 남은 파편·무늬·빛무리는 짐승, 돌, 화로 같은 방의 것이 쓴다 */
+  let fx = null;
+  function fxReady() { if (sh) return; for (let i = 0; i < 4; i++) { U.uL.value.push(new THREE.Vector4(0, -9, 0, 1)); U.uLc.value.push(new THREE.Vector3()); } makeFx(); fx = Vfx.make({ tier: Vfx.tier(gfx.particles, IS_TOUCH), cell: Vfx.cell(IS_TOUCH) }); }
+  const DIM = { amb: { x: 0.5, y: 0.5, z: 0.6 }, dir: { x: 0.2, y: 1, z: 0.1 }, sun: { x: 0.08, y: 0.1, z: 0.16 } }; // 달빛만 드는 방
+  function stand(o) { here = o || HERE; U.uDay.value = here.day || 0; if (bus) bus.wet.gain.value = here.wet; lights.length = 0; dec.list.length = 0; glo.list.length = 0; sh.live = 0; hold = kick = quake = dim = gather = 0; fx.reset(); fx.world({ ground: (x, z) => here.floorAt(x, z), light: DIM, first: !here.day, dug: !!here.dug }); }
   function makeFx() {
     const cap = CAP();
     sh = inst(new THREE.BoxGeometry(1, 1, 1), cap, [['iA', 4], ['iC', 4]], new THREE.ShaderMaterial({
@@ -460,8 +463,9 @@
   function light(x, y, z, range, c, power, life, peak) { if (!feel.flash) power *= 0.45; lights.push({ x, y, z, range, c, power, life, t: 0, peak: peak || 0.03 }); }
   function stepLights(dt) {
     for (let i = lights.length - 1; i >= 0; i--) { const l = lights[i]; l.t += dt; l.v = l.t < l.peak ? 0.35 + 0.65 * l.t / l.peak : Math.pow(Math.max(0, 1 - (l.t - l.peak) / (l.life - l.peak)), 1.7); if (l.t >= l.life) lights.splice(i, 1); }
-    lights.sort((a, b) => b.power * b.v - a.power * a.v);
-    for (let i = 0; i < 3; i++) { const l = lights[i], v = U.uL.value[i + 1], c = U.uLc.value[i + 1]; if (!l) { c.set(0, 0, 0); continue; } v.set(l.x, l.y, l.z, l.range); const k = l.power * l.v; c.set(l.c[0] * l.c[0] * k, l.c[1] * l.c[1] * k, l.c[2] * l.c[2] * k); }
+    const all = lights.concat(fx.lit).sort((a, b) => b.power * b.v - a.power * a.v), E = fx.u; // 방의 빛과 마법의 빛(fx.lit) 가운데 센 셋
+    for (let i = 0; i < 3; i++) { const l = all[i], v = U.uL.value[i + 1], c = U.uLc.value[i + 1]; if (!l) { c.set(0, 0, 0); continue; } v.set(l.x, l.y, l.z, l.range); const k = l.power * l.v; c.set(l.c[0] * l.c[0] * k, l.c[1] * l.c[1] * k, l.c[2] * l.c[2] * k); }
+    for (let i = 0; i < 4; i++) { E.uL.value[i].copy(U.uL.value[i]); E.uLc.value[i].copy(U.uLc.value[i]); } // 마법의 연기와 조각도 같은 빛을 받는다
   }
 
   /* ---------------- 방 안의 공기: 달빛 기둥, 떠도는 먼지, 화로의 불꽃 ---------------- */
@@ -560,118 +564,44 @@
   const buzz = (ms) => { if (feel.buzz && IS_TOUCH && navigator.vibrate) navigator.vibrate(ms); };
 
   /* ============================================================ 마법: 성질은 색과 움직임, 형태는 모양을 정한다 ============================================================ */
-  // 성질마다의 버릇: g 중력, up 위로, smoke 바깥 껍질이 오래 떠 있는가, big 조각 크기
-  const WAY = { fire: { g: 1.5, up: 1, big: 1 }, water: { g: -15, up: 1.25, big: 0.8 }, wind: { g: 0, up: 0.8, big: 0.6, swirl: 9 }, earth: { g: -17, up: 1.1, big: 1.75 }, steam: { g: 1.4, up: 1, big: 1.25, smoke: 1 }, storm: { g: 1.5, up: 1, big: 0.9, swirl: 6 }, lava: { g: -14, up: 1.35, big: 1.2 } };
   const around = (r) => { const a = RND() * 6.283, d = Math.sqrt(RND()) * r; return [Math.sin(a) * d, Math.cos(a) * d, a]; };
-  const FX = {
-    // 둥글게 터진다 (탄)
-    bolt(at, r, k, c, w, prop) {
-      const ball = (n, sp, size, life, c0, c1, o) => { for (let i = some(n * k); i > 0; i--) { const a = RND() * 6.283, u = RND() * 1.7 - 0.55, h = Math.sqrt(Math.max(0, 1 - Math.min(1, u * u))), v = sp * fr(0.55, 1.1); shard(at.x + Math.sin(a) * h * r * 0.12, Math.max(0.1, at.y), at.z + Math.cos(a) * h * r * 0.12, Math.sin(a) * h * v, u * v * w.up + 1.6, Math.cos(a) * h * v, life * fr(0.6, 1.1), size * w.big * fr(0.6, 1.15), c0, c1, { g: w.g, d: 2.6, w: RND() * 0.05, ...o }); } };
-      ball(20, r * 1.5, 0.3, 0.42, c[0], c[1]); ball(46, r * 2.9, 0.23, 0.6, c[1], c[2]); ball(34, r * 4, 0.16, 0.75, c[2], c[3], { w: 0.05 });
-      ball(w.smoke ? 46 : 16, r * 1.9, w.smoke ? 0.34 : 0.2, w.smoke ? 1.7 : 1.1, c[3], c[3], { w: 0.1 + RND() * 0.1, d: 2, g: w.smoke ? 1.2 : w.g * 0.6 });
-      ball(14, r * 2.2, 0.055, 1.9, c[1], c[2], { g: -2.4, d: 0.8 });
-    },
-    // 땅에서 기둥으로 솟는다: 심 → 불 → 껍질 → 바깥이 안에서부터 차례로 (솟음)
-    erupt(at, r, k, c, w) {
-      const col = (n, rad, v0, v1, out, size, life, c0, c1, w0, w1, o) => { for (let i = some(n * k); i > 0; i--) { const [x, z, a] = around(rad); shard(at.x + x, 0.15 + RND() * 0.4, at.z + z, Math.sin(a) * out * RND(), fr(v0, v1) * w.up, Math.cos(a) * out * RND(), life * fr(0.65, 1.15), size * w.big * fr(0.55, 1.2), c0, c1, { g: -13, d: 0.5, w: fr(w0, w1), ...o }); } };
-      // 0.5초 동안 아래에서 계속 밀어 올려 하나의 굵은 기둥으로 읽히게 한다
-      col(46, r * 0.16, 9, 17, 0.35, 0.34, 0.72, c[0], c[1], 0, 0.42, { d: 1.7 }); col(96, r * 0.3, 7, 15.5, 0.9, 0.29, 0.85, c[1], c[2], 0.01, 0.46, { d: 1.6 }); col(54, r * 0.42, 4, 12, 2.1, 0.2, 0.95, c[2], c[3], 0.06, 0.4, { d: 1.2 });
-      // 심지: 기둥 허리에 뭉쳐 끝까지 밝다. 눈이 갈 한 곳
-      for (let i = some(30 * k); i > 0; i--) { const [x, z, a] = around(r * 0.3); shard(at.x + x * 0.7, fr(1.1, 2.4), at.z + z * 0.7, Math.sin(a) * fr(0, 0.7), fr(0.6, 2.6), Math.cos(a) * fr(0, 0.7), fr(0.55, 1), fr(0.18, 0.36) * w.big, c[0].map((v, q) => mix(v, c[1][q], 0.3)), c[1], { g: 0.4, d: 1.8, w: fr(0.02, 0.34) }); }
-      if (w.smoke) col(140, r * 0.34, 7, 15, 1.0, 0.3, 2.2, c[2], c[3], 0.1, 0.6, { g: -0.9, d: 1.9 }); else col(30, r * 0.6, 2, 8, 2.4, 0.18, 1.2, c[3], c[3], 0.1, 0.4);
-      col(22, r * 0.5, 7, 13, 2.8, 0.06, 2.5, c[1], c[2], 0.1, 0.5, { g: -5, d: 0.5 });
-      for (let i = some(13 * k); i > 0; i--) { const [x, z, a] = around(r * 0.8), v = fr(2, 5.5); shard(at.x + x, 0.2, at.z + z, Math.sin(a) * v, fr(4, 9), Math.cos(a) * v, 1.5, fr(0.14, 0.36), STONE[i % 3], STONE[1], { g: -16, w: 0.03 }); }
-    },
-    // 옆으로 길게 베고 지나간다 (칼날)
-    blade(at, r, k, c, w, prop, dir) {
-      const l = dir ? Math.hypot(dir.x, dir.z) || 1 : 1, dx = dir ? dir.x / l : 0, dz = dir ? dir.z / l : 1, y = Math.max(0.5, Math.min(2.2, at.y));
-      for (let i = some(44 * k); i > 0; i--) { const u = RND() * 2 - 1, v = fr(5, 13) * (1 - 0.5 * Math.abs(u)), q = i % 3; shard(at.x - dz * u * r * 1.5, y + fr(-0.12, 0.12), at.z + dx * u * r * 1.5, dx * v - dz * u * 2.5, fr(-0.4, 2.2), dz * v + dx * u * 2.5, fr(0.25, 0.55), fr(0.07, 0.2) * w.big, c[q], c[q + 1], { g: w.g * 0.4, d: 3.4 }); }
-      for (let i = some(12 * k); i > 0; i--) shard(at.x, y, at.z, fr(-3, 3) + dx * 3, fr(1, 5), fr(-3, 3) + dz * 3, 0.8, 0.07, c[1], c[2], { g: -6 });
-    },
-    // 돌던 것이 풀리며 흩어진다 (회오리)
-    whirl(at, r, k, c, w) { for (let i = some(56 * k); i > 0; i--) { const a = RND() * 6.283, y = RND() * 4, q = r * (0.3 + y * 0.16); shard(at.x + Math.sin(a) * q, 0.2 + y, at.z + Math.cos(a) * q, 0, fr(0.5, 3), 0, fr(0.5, 1), fr(0.1, 0.24) * w.big, c[i % 3], c[i % 3 + 1], { g: 0, d: 1.6, sw: 7, cx: at.x, cz: at.z }); } },
-  };
   const castOf = new WeakMap();
   let hold = 0, dim = 0, kick = 0, quake = 0, gather = 0;
-  // 터지는 순간. size 1이 본 타격이고, 끝까지 차지한 마법만 멈춤·흔들림·화각이 함께 온다
+  // 터지는 순간. size 1이 본 타격이고, 끝까지 차지한 마법만 멈춤·흔들림·화각이 함께 온다. 그림은 엔진이, 소리와 느낌은 여기서 맡는다
   function splash(cast, at, r, size, dir) {
-    const { form } = cast.plan, prop = lookOf(cast.plan.prop), c = palOf(cast.plan.prop), w = WAY[prop], /* prop: 그림을 빌려 온 옛 속성 */ full = cast.c >= 0.95, k = (0.3 + 0.7 * cast.c) * size * (cast.plan.count > 1 ? 0.6 : 1), first = size >= 1 && !castOf.has(cast);
-    (FX[size >= 1 ? form : 'bolt'])(at, r * (size >= 1 ? 1 : 0.8), k, c, w, prop, dir);
-    const y = Math.max(0.6, at.y), up = form === 'erupt', away = Math.hypot(at.x - camera.position.x, at.z - camera.position.z), far = Math.min(1, Math.max(0.16, (away - 1.5) / 9)); // 코앞에서 터질수록 번지는 빛을 줄인다: 화면이 하얗게 덮이면 아무것도 읽히지 않는다
-    const fl = (a) => a * (feel.flash ? 1 : 0.5) * size * far, hot = c[0].map((v, q) => mix(v, c[1][q], 0.55));
-    light(at.x, y + (up ? 1.6 : 0.5), at.z, 5 + r * 2.4, c[1], (1.0 + 1.9 * cast.c) * size * (0.55 + 0.45 * far), form === 'blade' ? 0.3 : up ? 0.95 : 0.62, 0.08);
-    puff(at.x, y + (up ? 1.3 : 0), at.z, r * (1.1 + 0.7 * cast.c), c[1], fl(0.42), 0.42, 1.2); puff(at.x, y, at.z, r * 0.42, c[0], fl(0.7), 0.16, 1.5);
-    if (size >= 1 && full && form !== 'blade') { puff(at.x, y + (up ? 1.6 : 0.2), at.z, r * 1.25, c[1], fl(0.5), 0.95, 0.5); puff(at.x, y + (up ? 1.1 : 0), at.z, r * 0.5, hot, fl(0.65), up ? 1.05 : 0.6, 0.4); }
-    if (at.y < 1.8 && form !== 'blade') {
-      mark(3, at.x, at.z, r * 1.5, c[1], 0.42, (t) => ({ a: (1 - t) * 0.9, p: Math.sqrt(t) }));
-      if (size >= 1) mark(1, at.x, at.z, r * 0.95, prop === 'water' || prop === 'wind' ? c[2] : c[1], 6.5, (t) => ({ a: Math.min(1, (1 - t) * 3) * (prop === 'water' || prop === 'wind' ? 0.35 : 1), p: Math.pow(Math.max(0, 1 - t * 2), 2) * (prop === 'water' ? 0.3 : 0.9) }));
-      if (prop === 'steam' && full) lowSteam.push({ x: at.x, z: at.z, r, t: 0 });
-    }
+    const { form, prop: own, count } = cast.plan, prop = lookOf(own), /* 소리를 빌려 온 옛 속성 */ full = cast.c >= 0.95, first = size >= 1 && !castOf.has(cast);
+    fx.impact({ prop: own, form: size >= 1 || form === 'wall' && dir ? form : 'bolt', c: cast.c, at, r, dir, size, grass: here.day > 0, share: count > 1 ? 0.6 : 1 });
     if (size < 1) return;
     if (first) {
       castOf.set(cast, 1); boom(prop, at, cast.c); dim = Math.max(dim, 0.2 + 0.4 * cast.c);
       if (full) { hold = feel.freeze ? 0.06 : 0; kick = 0.4; quake = form === 'blade' ? 0.16 : 0.34; buzz(60); }
     } else if (form !== 'blade') boom(prop, at, cast.c * 0.5);
   }
-  const lowSteam = [];
-  /* 날아가고 도는 것의 모습. crafts마다 매 프레임 그린다 */
-  function drawCraft(u, dt) {
-    const o = u.den, p = o.plan, L = lookOf(p.prop), c = palOf(p.prop), w = WAY[L], t = o.t = (o.t || 0) + dt, pos = o.pos;
-    if (o.kind === 'bolt') {
-      const bit = o.size < 0.25, s = o.size * (bit ? 1.7 : L === 'earth' ? 1.55 : 1.15); // bit: 끝 촉매 목재로 튀어 나간 불붙은 조각
-      now(pos.x, pos.y, pos.z, s * 1.15, c[L === 'earth' ? 1 : 0], 0.13);
-      for (let i = 0; i < 6; i++) { const a = t * 13 + i * 1.047, b = i * 2.1 + t * 5; now(pos.x + Math.sin(a) * Math.cos(b) * s * 0.75, pos.y + Math.sin(b) * s * 0.75, pos.z + Math.cos(a) * Math.cos(b) * s * 0.75, s * 0.52, c[1 + i % 2], i * 0.13); }
-      glow(pos.x, pos.y, pos.z, s * 4.6, c[1], 0.8); o.lamp.x = pos.x; o.lamp.y = pos.y; o.lamp.z = pos.z; o.lamp.t = 0.05;
-      for (let i = some(dt * (bit ? 110 : 150)); i > 0; i--) { const q = RND(); shard(pos.x - o.vel.x * dt * q + fr(-s, s) * 0.6, pos.y - o.vel.y * dt * q + fr(-s, s) * 0.6, pos.z - o.vel.z * dt * q + fr(-s, s) * 0.6, fr(-0.8, 0.8), fr(-0.6, 0.9), fr(-0.8, 0.8), fr(0.18, 0.45) * (bit ? 1.9 : 1), s * fr(0.25, 0.65), c[bit && RND() < 0.4 ? 0 : 1], bit && L === 'steam' ? pal.fire[2] : c[L === 'steam' ? 3 : 2], { g: w.g * 0.3 }); }
-    } else if (o.kind === 'blade') {
-      const l = Math.hypot(o.vel.x, o.vel.z) || 1, dx = o.vel.x / l, dz = o.vel.z / l, n = 17, R = o.size;
-      for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * 2.7, s = Math.cos(a / 2.7 * Math.PI) * 0.17 + 0.05, f = Math.cos(a) * R - R * 0.35, q = Math.sin(a) * R * 1.12; now(pos.x + dx * f - dz * q, pos.y, pos.z + dz * f + dx * q, s, c[i % 3 === 1 ? 1 : 0], 0); if (i % 2) now(pos.x + dx * (f - 0.17) - dz * q, pos.y, pos.z + dz * (f - 0.17) + dx * q, s * 0.75, c[2], 0); if (RND() < 0.45) shard(pos.x + dx * f - dz * q, pos.y, pos.z + dz * f + dx * q, fr(-0.5, 0.5), fr(-0.3, 0.6), fr(-0.5, 0.5), 0.26, s * 0.8, c[1], c[2], { g: 0 }); }
-      glow(pos.x, pos.y, pos.z, R * 1.9, c[1], 0.5); o.lamp.x = pos.x; o.lamp.y = pos.y + 0.4; o.lamp.z = pos.z; o.lamp.t = 0.05;
-    } else if (o.kind === 'whirl') {
-      // 세 가닥의 띠가 감겨 오르는 깔때기. 심은 밝고 바깥은 짙다
-      const g = o.grow(), n = some(132), R = o.size, wob = (h) => Math.sin(t * 2.2 + h * 0.9) * 0.16 * h * 0.5;
-      for (let i = 0; i < n; i++) { const f = (Math.floor(i / 3) * 3 + 1.5) / n, k = i % 3, h = f * 5 * g, a = f * 8.5 - t * 10 + k * 2.094 + (i * 0.37 % 1) * 0.35, q = R * (0.2 + 0.72 * Math.pow(f, 1.35)) * g; now(pos.x + wob(h) + Math.sin(a) * q, 0.12 + h, pos.z + Math.cos(a) * q, (0.17 + 0.15 * f + 0.08 * ((i * 7) % 5) / 4) * w.big, c[(i * 5) % 7 === 0 ? 0 : 1 + (i >> 2) % 2], (i * 0.37) % 1); }
-      for (let i = some(18); i > 0; i--) { const f = i / 18, a = -t * 14 + i * 2.4; now(pos.x + wob(f * 4.4) + Math.sin(a) * R * 0.12, f * 4.4 * g, pos.z + Math.cos(a) * R * 0.12, 0.15, c[0], i * 0.11); }
-      for (let i = some(dt * 60); i > 0; i--) { const a = RND() * 6.283; shard(pos.x + Math.sin(a) * R, fr(0.1, 3), pos.z + Math.cos(a) * R, 0, fr(0.5, 2.4), 0, 0.5, fr(0.05, 0.13), c[1 + (i & 1)], c[3], { g: 0, sw: 7, d: 0.7, cx: pos.x, cz: pos.z }); }
-      put(4, pos.x, floorAt(pos.x, pos.z) + 0.05, pos.z, R * 1.5, c[1], 0.5 * g); glow(pos.x, 1.6, pos.z, R * 1.7, c[1], 0.22 * g); o.lamp.x = pos.x; o.lamp.y = 1.6; o.lamp.z = pos.z; o.lamp.t = 0.05;
-    } else if (o.kind === 'erupt') {
-      const k = o.wait(); if (k >= 1) return; const R = o.size, y = floorAt(pos.x, pos.z) + 0.06;
-      put(2, pos.x, y, pos.z, R, L === 'steam' ? c[1] : c[1], 0.45 + 0.55 * k, k, o.rot);
-      o.lamp.x = pos.x; o.lamp.y = 0.5; o.lamp.z = pos.z; o.lamp.t = 0.05; o.lamp.power = 1.6 * k * k;
-      if (RND() < dt * 46 * (0.4 + k)) { const [x, z] = around(R * 0.85); shard(pos.x + x, 0.05, pos.z + z, 0, fr(0.7, 2.2) * (0.5 + k), 0, 0.5, fr(0.05, 0.15), RND() < 0.65 ? STONE[0] : c[1], STONE[1], { g: 0.6 }); }
-    }
-  }
-  const lampOf = (p, power, range) => { const l = { x: 0, y: -9, z: 0, range, c: palOf(p.prop)[1], power: feel.flash ? power : power * 0.6, life: 0.4, t: 0, peak: 0.03, v: 0 }; lights.push(l); return l; };
   function dress(u, kind, cast, o) {
-    u.den = { kind, plan: cast.plan, rot: RND() * 6, ...o, lamp: lampOf(cast.plan, kind === 'erupt' ? 0.1 : kind === 'whirl' ? 1.1 : 1.3 + 1.2 * cast.c, kind === 'whirl' ? 6 : 8) };
-    if (u.mesh) u.mesh.visible = false; // 기본 도형은 숨기고 파편으로 그린다
+    u.den = { kind, plan: cast.plan, ...o }; u.fx = fx.craft({ prop: cast.plan.prop, form: kind, c: cast.c, vel: REST, ...o }); // 움직임은 u.step이, 그림은 엔진이 맡는다. u가 사라질 때 dropCraft가 멈춘다
+    if (u.mesh) u.mesh.visible = false; // 기본 도형은 자리만 맡는다
     if (kind === 'erupt' && !cast.den) { cast.den = 1; if (!picked('cast_burst')) { tone(46, 88, 0.62, 0.34 * (0.4 + cast.c), { at: o.pos, a: 0.12 }); hiss(120, 700, 0.6, 0.2, { at: o.pos, a: 0.3 }); } }
     if (kind === 'bolt' && (castOf.has(cast) || !picked('cast_projectile'))) hiss(900, 3000, 0.16, 0.16, { type: 'bandpass' });
     return u;
   }
-  function bolt(from, to, prop, c) { // 옮겨붙는 이빨: 꺾이며 이어지는 빛줄기
-    const pc = palOf(prop), n = 16; let ox = 0, oy = 0;
-    for (let i = 0; i <= n; i++) { const t = i / n; ox = i % 3 ? ox * 0.5 : fr(-0.3, 0.3); oy = i % 3 ? oy * 0.5 : fr(-0.25, 0.35); shard(mix(from.x, to.x, t) + ox, mix(from.y, to.y, t) + oy, mix(from.z, to.z, t) - ox, 0, 0.3, 0, 0.32, 0.16, pc[0], pc[1], { g: 0 }); }
-    puff(to.x, to.y, to.z, 1.4, pc[1], 0.8, 0.3); hiss(5200, 1500, 0.2, 0.2, { at: to, type: 'highpass' });
-  }
-  function pool(at, r) { const L = WorkshopRules.LAVA_POOL; mark(6, at.x, at.z, r * 1.15, [1, 1, 1], L.life, (t) => ({ a: Math.min(1, t * 9, (1 - t) * 4) })); mark(4, at.x, at.z, r * 2.6, [1, 0.35, 0.06], L.life, (t) => ({ a: 0.5 * Math.min(1, t * 9, (1 - t) * 4) })); light(at.x, 0.7, at.z, 7, [1, 0.42, 0.1], 1.6, L.life, 0.2); }
-  // 약한 불의 자취: 속성의 빛깔로 남아 있다가 꺼지기 전에 깜박인다
-  function trail(at, r, prop, life) { const c = palOf(prop); mark(4, at.x, at.z, r * 2.3, c[1], life, (t) => ({ a: 0.55 * Math.min(1, t * 12, (1 - t) * 5) * (t > 0.85 && Math.sin(t * life * 34) < 0 ? 0.3 : 1) })); mark(3, at.x, at.z, r * 1.05, c[1], life, (t) => ({ a: 0.5 * Math.min(1, t * 12, (1 - t) * 5), p: 0.86 + 0.14 * Math.sin(t * life * 5) })); }
+  const REST = { x: 0, y: 0, z: 0 };
+  // 옮겨붙는 이빨: 두 점을 잇는 속성의 줄기
+  function bolt(from, to, prop) { fx.beam(from, to, prop, 0.16, 0.3); hiss(5200, 1500, 0.2, 0.2, { at: to, type: 'highpass' }); }
+  function pool(at, r) { const L = WorkshopRules.LAVA_POOL; fx.zone('lava', at, r, L.life); light(at.x, 0.7, at.z, 7, [1, 0.42, 0.1], 1.6, L.life, 0.2); }
+  // 남은 자리: 속성의 빛깔과 잔여물이 남아 있다가 꺼진다
+  function trail(at, r, prop, life) { fx.zone(prop, at, r, life); }
   // 시전하는 순간: 지팡이 고리가 번쩍인다
+  const handK = () => (here.day ? 1 : 0.4 * wandBase.s); // 1인칭의 손끝은 눈앞이라 작게 그린다
   function castFlash(k) {
-    const t = wandTipWorld(), p = curPlan(), c = palOf(p ? p.prop : 'fire');
-    puff(t.x, t.y, t.z, 0.35 + 0.35 * k, c[1], 0.9, 0.16); light(t.x, t.y, t.z, 8, c[1], 1.4 + 1.6 * k, 0.22);
-    const d = aimDir(); for (let i = some(8 + 12 * k); i > 0; i--) shard(t.x, t.y, t.z, d.x * fr(1, 4) + fr(-1, 1), d.y * 2 + fr(-0.8, 1), d.z * fr(1, 4) + fr(-1, 1), fr(0.15, 0.35), fr(0.01, 0.025), c[0], c[1], { g: 0, d: 3 });
+    const p = curPlan(); if (p) fx.launch({ prop: p.prop, form: p.form, c: k, tip: wandTipWorld(), dir: aimDir(), k: handK() });
     tone(520 + 260 * k, 210, 0.1, 0.2); hiss(2600, 700, 0.12, 0.2, { type: 'bandpass' });
   }
-  // 차지: 불씨가 고리로 감겨 들고, 방이 조금 어두워진다
+  // 차지: 속성의 조각이 고리로 감겨 들고, 방이 조금 어두워진다
+  const _feet = { x: 0, y: 0, z: 0 };
   function stepGather(dt) {
-    const on = charging && charge > 0 && playing; gather += ((on ? charge : 0) - gather) * Math.min(1, dt * 9);
-    if (!on) { if (hum) { try { hum.o.stop(); } catch (e) {} hum = null; } return; }
-    const t = wandTipWorld(), p = curPlan(); if (!p) return; const c = palOf(p.prop), s = wandBase.s;
-    for (let i = 0; i < 9; i++) { const f = (U.uTime.value * 1.5 + i / 9) % 1, a = i * 2.4 + U.uTime.value * 7 + f * 5, q = (1 - f) * 0.34 * s * (0.5 + charge); _a.set(Math.sin(a) * q, Math.cos(a) * q, (1 - f) * 0.1).applyQuaternion(camera.quaternion); now(t.x + _a.x, t.y + _a.y, t.z + _a.z, (0.008 + 0.017 * f) * s * (0.5 + charge), c[i % 3], i * 0.11); }
-    glow(t.x, t.y, t.z, (0.14 + 0.3 * charge) * s, c[1], 0.35 + 0.55 * charge);
-    if (charge >= 0.99) glow(t.x, t.y, t.z, 0.2 * s, c[0], 0.5 + 0.3 * Math.sin(U.uTime.value * 26));
+    const on = charging && charge > 0 && playing, p = on ? curPlan() : null; gather += ((on ? charge : 0) - gather) * Math.min(1, dt * 9);
+    if (!p) { fx.gather(null); if (hum) { try { hum.o.stop(); } catch (e) {} hum = null; } return; }
+    _feet.x = player.pos.x; _feet.z = player.pos.z; fx.gather({ prop: p.prop, form: p.form, c: charge, tip: wandTipWorld(), feet: _feet, dir: aimDir(), aim: here.canAim() ? aimAt : null, r: aimR, k: handK() });
     const ac = bus && bus.ac; if (ac) { if (!hum) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; g.gain.value = 0.035; o.connect(g); g.connect(bus.dry); o.start(); hum = { o, g }; } hum.o.frequency.value = 110 + 210 * charge; hum.g.gain.value = 0.02 + 0.035 * charge; }
   }
   let hum = null;
@@ -923,12 +853,12 @@
 
   // 이번 프레임의 마법·파편·바닥 무늬·빛무리를 모아 그릴 준비를 한다
   function effects(dt, wdt) {
-    for (const u of crafts) if (u.den) drawCraft(u, wdt); if (wdt > 0 || !playing) stepGather(dt);
-    for (let i = lowSteam.length - 1; i >= 0; i--) { const s = lowSteam[i]; s.t += wdt; if (s.t > 3.2) { lowSteam.splice(i, 1); continue; } if (RND() < wdt * 14) { const [x, z] = around(s.r); shard(s.x + x, 0.12, s.z + z, fr(-0.4, 0.4), fr(0.1, 0.5), fr(-0.4, 0.4), 1.4, fr(0.12, 0.3), pal.steam[3], [0.4, 0.45, 0.55], { g: 0, d: 0.6 }); } }
+    aimMark(); fx.setTier(Vfx.tier(gfx.particles, IS_TOUCH)); fx.opts.flash = feel.flash; fx.opts.shake = feel.shake; fx.opts.freeze = false; // 멈춤과 흔들림은 방이 맡는다
+    if (wdt > 0 || !playing) stepGather(dt); fx.update(cleave.on ? dt * 0.06 : wdt, dt);
     stepShards(wdt > 0 ? wdt : playing && hold <= 0 && !cleave.on ? 0 : 0);
     for (let i = dec.list.length - 1; i >= 0; i--) { const m = dec.list[i]; m.t += wdt; if (m.t >= m.life) { dec.list.splice(i, 1); continue; } const v = m.at(m.t / m.life); put(m.kind, m.x, m.y, m.z, m.r, m.c, v.a, v.p, m.rot); }
     for (const p of pieces) if (p.chunk && p.pos.y > 0.8) put(0, p.pos.x, 0.05, p.pos.z, 1.1, [0, 0, 0], Math.max(0, 0.6 - p.pos.y * 0.05));
-    aimMark(); for (let i = glo.list.length - 1; i >= 0; i--) { const g = glo.list[i]; g.t += wdt || (hold > 0 ? 0 : dt); if (g.t >= g.life) { glo.list.splice(i, 1); continue; } const k = 1 - g.t / g.life; glow(g.x, g.y, g.z, g.r * (1 + g.grow * (1 - k)), g.c, g.a * k * k); }
+    for (let i = glo.list.length - 1; i >= 0; i--) { const g = glo.list[i]; g.t += wdt || (hold > 0 ? 0 : dt); if (g.t >= g.life) { glo.list.splice(i, 1); continue; } const k = 1 - g.t / g.life; glow(g.x, g.y, g.z, g.r * (1 + g.grow * (1 - k)), g.c, g.a * k * k); }
     dec.flush(); glo.flush(); stepLights(wdt);
   }
 
@@ -960,9 +890,10 @@
     if (endT > 0 && !resultShown && playing && (endT -= dt) <= 0) showEnd();
   };
   let stride = 0, relicGone = false;
+  let aimAt = null, aimR = 2;
   function aimMark() { // 솟음·회오리를 놓을 자리
-    if (!playing || !here.canAim()) return; const p = curPlan(); if (!p || (p.form !== 'erupt' && p.form !== 'whirl' && p.form !== 'wall')) return;
-    const s = craftSpot(p, player.pos, aimDir()); put(5, s.x, floorAt(s.x, s.z) + 0.055, s.z, WorkshopRules.radiusAt(p.radius, Math.max(0.12, charge)), palOf(p.prop)[1], charging ? 0.85 : 0.4);
+    aimAt = null; if (!playing || !here.canAim()) return; const p = curPlan(); if (!p || (p.form !== 'erupt' && p.form !== 'whirl' && p.form !== 'wall')) return;
+    const s = aimAt = craftSpot(p, player.pos, aimDir()); aimR = WorkshopRules.radiusAt(p.radius, Math.max(0.12, charge)); put(5, s.x, floorAt(s.x, s.z) + 0.055, s.z, aimR, palOf(p.prop)[1], charging ? 0.85 : 0.4);
   }
   function onRoom(e) {
     if (e.type === 'pack') { for (const f of e.foes) if (!views.has(f.id)) addFoe(f); if (e.n === 1) wake = e.foes; else { for (const f of e.foes) growl(f, RND() * 0.4); say('어둠 속에서 더 나온다', 1.8); } }
@@ -1051,7 +982,7 @@
     for (const p of den) { p.homeSupporters = p.supporters.slice(); if (p.den.kind === 'crate') p.den.size = p.half.x; kit.stones.setVisibleAt(p.bid, true); p.shown = true; _c.setRGB(0, 0, 1); kit.stones.setColorAt(p.bid, _c); p.mesh.updateMatrix(); kit.stones.setMatrixAt(p.bid, p.mesh.matrix); }
   }
   function enter() {
-    if (!physReady) return false; leaveRange(); shopHide(); if (run) leaveInvasion(); resetInstant(); if (!ui) makeUi(); prepareKits(); if (!set) build(); set.group.add(sh.m, dec.m, glo.m); stand(); titleText(R3.floor, R3.name); ui.lives.parentNode.style.display = '';
+    if (!physReady) return false; leaveRange(); shopHide(); if (run) leaveInvasion(); resetInstant(); if (!ui) makeUi(); prepareKits(); if (!set) build(); set.group.add(sh.m, dec.m, glo.m, fx.group); stand(); titleText(R3.floor, R3.name); ui.lives.parentNode.style.display = '';
     /* 마을 치우기 */
     const keep = new Set([camera, projGroup, craftKit.mark, cleavePreview]), rest = scene.children.filter(o => !(keep.has(o) || o.isLight || o.isPoints));
     out = { children: scene.children.slice(), rest: new Set(rest), pieces: pieces.slice(), bg: scene.background.clone(), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], hemi: hemi.intensity, sun: sun.intensity, shaft: wand.children.filter(o => o !== crystal && !o.isLight) };
@@ -1063,7 +994,7 @@
   // 방 한 판을 처음부터
   function start() {
     clearFoes(); views.clear(); kit.free = kit.foes.map((_, i) => i); for (const s of kit.foes) for (const id of s) kit.batch.setVisibleAt(id, false); kit.batch.setVisibleAt(kit.relic, true); relicGone = false;
-    run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); room = D.createRoom(); runEnd = 0; hideResult(); hideEnd(); falls = []; endT = 0; hurtT = 0; hold = kick = quake = dim = gather = eyeY = titleT = 0; lights.length = 0; dec.list.length = 0; glo.list.length = 0; lowSteam.length = 0; sh.live = 0; lit.fill(0); wake = [];
+    run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); room = D.createRoom(); runEnd = 0; hideResult(); hideEnd(); falls = []; endT = 0; hurtT = 0; hold = kick = quake = dim = gather = eyeY = titleT = 0; lights.length = 0; dec.list.length = 0; glo.list.length = 0; sh.live = 0; fx.reset(); lit.fill(0); wake = [];
     mana = WorkshopRules.MANA.max; towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(rule.start); updatePointSizeCapHere(); ui.title.classList.remove('on'); ui.say.classList.remove('on');
     saveShop(); pickCraft(Math.max(0, loadout.findIndex(Boolean))); room.begin(run); for (const e of room.events.splice(0)) onRoom(e); run.events.length = 0; startIntro(seen()); view.camera(0);
     try { renderer.compile(scene, camera); } catch (e) {} preStartDirty = true;
@@ -1081,7 +1012,7 @@
     view.on = false; room = null; out = null; fovNow = 0; applyViewport(); shadowDirty = true; preStartDirty = true;
   };
   // 필드가 함께 쓰는 도구 (field-view.ts)
-  view.kit = { Geo, C, U, jit, blend, batch, inst, gemMesh, staffShape, fxReady, stand, meshes: () => [sh.m, dec.m, glo.m], effects, staffLight, holdStaff, zoom, shard, now, mark, put, glow, puff, light, some, fr, RND, rgbOf, pal, around, dust, chips,
+  view.kit = { get fx() { return fx; }, Geo, C, U, jit, blend, batch, inst, gemMesh, staffShape, fxReady, stand, meshes: () => [sh.m, dec.m, glo.m, fx.group], effects, staffLight, holdStaff, zoom, shard, now, mark, put, glow, puff, light, some, fr, RND, rgbOf, pal, around, dust, chips,
     hiss, tone, bell, step, growl, buzz, snd, bus: () => bus, ui: () => { if (!ui) makeUi(); return ui; }, titleText, width, fade, say, stepSay(dt) { if (sayT > 0 && (sayT -= dt) <= 0) ui.say.classList.remove('on'); }, store, seed(n) { sd = n; }, rnd, rr, mix, clamp, ease, updateCap: updatePointSizeCapHere, hushHum() { if (hum) { try { hum.o.stop(); } catch (e) {} hum = null; } }, resetFov() { fovNow = 0; } };
   for (const k of ['hold', 'dim', 'kick', 'quake', 'gather']) Object.defineProperty(view.kit, k, { get: () => ({ hold, dim, kick, quake, gather })[k], set: (v) => { if (k === 'hold') hold = v; else if (k === 'dim') dim = v; else if (k === 'kick') kick = v; else if (k === 'quake') quake = v; else gather = v; } });
   view.lights = () => [...lit, U.uMoon.value]; // 시험이 연출의 순서를 볼 때 쓴다

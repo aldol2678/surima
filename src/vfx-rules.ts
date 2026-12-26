@@ -85,6 +85,7 @@ export type Element = {
   mark: { kind: number; row: string; life: number; grass: { flat: number; char: number; wet: number } };
   mark2?: { kind: number; row: string };
   crown: number;  // 착탄에 솟는 몸(기둥)의 몫
+  bind?: string;  // 이 속성에 맞아 멈칫하거나 눈이 먼 적에게 그릴 상태 (STATUS의 이름). 없으면 별이 돈다
   wave?: string;  // 바닥에 퍼지는 고리의 색띠. 빈 글자면 고리가 없다. 적지 않으면 몸의 색
   soil?: number;  // 맞은 땅에서 튀는 흙과 돌의 몫 (적지 않으면 1)
   dense?: boolean; over?: [string, string];
@@ -270,6 +271,7 @@ const ELEMENTS: Record<string, Element> = {
   },
   /* 번개는 꺾인다: 굵은 줄기가 한순간에 뻗고 사라진다. 남는 것은 나뭇가지 모양으로 탄 자국과 잔 불꽃뿐이다 */
   lightning: {
+    bind: 'shock',
     name: '번개', color: '#ffe45c', light: [1, 0.88, 0.42], glow: 0.7, lightK: 0.9, crown: 0, wave: '', soil: 0.7,
     skin: { row: 'zap', row2: 'volt', two: 0.2, cut: 0.82, streak: 1, crust: 0, soft: 0.06, flow: 3.6, heat: 1.1 },
     gather: { art: 'bolt', row: 'zap', art2: 'spark', row2: 'zap', way: 'strike' },
@@ -293,6 +295,7 @@ const ELEMENTS: Record<string, Element> = {
   },
   /* 식물은 자란다: 덩굴이 땅에서 뻗어 감고, 잎과 꽃잎이 늦게 진다 */
   plant: {
+    bind: 'vine',
     name: '식물', color: '#5fbf4a', light: [0.5, 0.95, 0.35], glow: 0.08, lightK: 0.12, crown: 0, wave: 'vine',
     skin: { row: 'vine', row2: 'leaf', two: 0.3, cut: 0.36, streak: 0.75, crust: 0, soft: 0.1, flow: 0.9, heat: 0.8 },
     gather: { art: 'vine', row: 'vine', art2: 'petal', row2: 'petal', way: 'grow' },
@@ -331,6 +334,7 @@ const ELEMENTS: Record<string, Element> = {
   },
   /* 빛은 곧다: 굽지도 떨어지지도 않는 살과 네 갈래 별. 연기도 조각도 없다 */
   light: {
+    bind: 'dazzle',
     name: '빛', color: '#fff3b0', light: [1, 0.93, 0.66], glow: 1, lightK: 1, crown: 0.9, soil: 0.3,
     skin: { row: 'ray', row2: 'ray', two: 0, cut: 0.42, streak: 1, crust: 0, soft: 0.34, flow: 0.5, heat: 0.82 },
     gather: { art: 'star', row: 'ray', art2: 'spark', row2: 'ray', way: 'shine' },
@@ -597,13 +601,13 @@ const STATUS: Record<string, Status> = {
   burn: { on: [{ at: 'body', art: 'flame', row: 'fire', n: 1, rate: 16, for: 1, band: [0.1, 0.9], v: [0, 0.1], size: [0.2, 0.42], life: [0.28, 0.5], g: 2, heat: [1, 0.2], upright: true }, { at: 'body', art: 'spark', row: 'spark', n: 1, rate: 8, for: 1, band: [0.3, 1], v: [0.1, 0.4], size: [0.035, 0.06], life: [0.5, 0.9], g: 1.4, heat: [1, 0.2] }, { at: 'body', art: 'smoke', row: 'soot', n: 1, rate: 3, for: 1, band: [0.8, 1.1], v: [0, 0.1], size: [0.2, 0.32], grow: 1.8, life: [0.6, 1], g: 1.2, alpha: 0.35, heat: [0.6, 0.3] }], glow: { row: 'fire', size: 1.1, alpha: 0.3 } },
   wet: { on: [{ at: 'body', art: 'drop', row: 'water', n: 1, rate: 18, for: 1, band: [0.25, 1], v: [0, 0.04], size: [0.07, 0.13], life: [0.35, 0.55], g: -11, stretch: 0.9, heat: [0.9, 0.6] }, { at: 'low', art: 'ring', row: 'water', n: 1, rate: 2.6, for: 1, band: [0, 0], v: [0, 0], size: [0.2, 0.32], grow: 2.2, life: [0.4, 0.65], alpha: 0.75, heat: [0.9, 0.6], flat: true, frame: 0 }] },
   frozen: { cling: { art: 'cube', row: 'ice', n: 9, size: 0.2, band: [0, 0.65], pointed: true }, on: [{ at: 'body', art: 'snow', row: 'frost', n: 1, rate: 4, for: 1, band: [0.4, 1], v: [0, 0.1], size: [0.06, 0.11], life: [0.7, 1.2], g: -0.7, heat: [1, 0.7] }, { at: 'low', art: 'smoke', row: 'frost', n: 1, rate: 3, for: 1, band: [0, 0.2], v: [0.05, 0.2], size: [0.25, 0.4], grow: 1.6, life: [0.7, 1.1], g: -0.1, alpha: 0.35, heat: [0.8, 0.5] }] },
-  shock: { on: [{ at: 'body', art: 'bolt', row: 'zap', n: 1, rate: 17, for: 1, band: [0.15, 1], v: [0, 0.05], size: [0.24, 0.5], life: [0.08, 0.15], heat: [1, 0.8] }, { at: 'body', art: 'spark', row: 'zap', n: 1, rate: 12, for: 1, band: [0.3, 1], v: [0.3, 0.8], size: [0.03, 0.055], life: [0.2, 0.4], g: -8, stretch: 2.4, heat: [1, 0.4] }] },
+  shock: { on: [{ at: 'body', art: 'bolt', row: 'zap', n: 1, rate: 26, for: 1, band: [0.15, 1], v: [0, 0.05], size: [0.3, 0.62], life: [0.08, 0.15], heat: [1, 0.8] }, { at: 'body', art: 'spark', row: 'zap', n: 1, rate: 12, for: 1, band: [0.3, 1], v: [0.3, 0.8], size: [0.03, 0.055], life: [0.2, 0.4], g: -8, stretch: 2.4, heat: [1, 0.4] }] },
   vine: { cling: { art: 'vine', row: 'vine', n: 6, size: 0.42, band: [0, 0] }, on: [{ at: 'body', art: 'leaf', row: 'vine', n: 1, rate: 3, for: 1, band: [0.2, 0.7], v: [0, 0.2], size: [0.07, 0.12], life: [0.6, 1], g: -2.4, drag: 1.4, heat: [0.8, 0.5] }] },
   fog: { on: [{ at: 'body', art: 'smoke', row: 'steam', n: 1, rate: 13, for: 1, band: [0.6, 1.05], v: [0, 0.2], size: [0.24, 0.42], grow: 1.5, life: [0.6, 1], g: 0.3, drag: 1.5, alpha: 0.6, heat: [0.8, 0.5] }] },
-  dazzle: { ring: { art: 'star', row: 'ray', n: 4, size: 0.2, y: 0.95, spin: 1.6, alpha: 0.95, frame: 0 }, glow: { row: 'ray', size: 0.7, alpha: 0.35 }, on: [{ at: 'body', art: 'spark', row: 'ray', n: 1, rate: 5, for: 1, band: [0.7, 1.1], v: [0.1, 0.3], size: [0.04, 0.07], life: [0.3, 0.6], heat: [1, 0.4] }] },
+  dazzle: { ring: { art: 'star', row: 'ray', n: 4, size: 0.28, y: 1.06, spin: 1.6, alpha: 0.95, frame: 0 }, glow: { row: 'ray', size: 0.7, alpha: 0.35 }, on: [{ at: 'body', art: 'spark', row: 'ray', n: 1, rate: 5, for: 1, band: [0.7, 1.1], v: [0.1, 0.3], size: [0.04, 0.07], life: [0.3, 0.6], heat: [1, 0.4] }] },
   stun: { ring: { art: 'star', row: 'zap', n: 5, size: 0.17, y: 1.12, spin: 4, alpha: 1, frame: 1 } },
   lift: { ring: { art: 'bubble', row: 'foam', n: 3, size: 0.3, y: 0.55, spin: 0.9, alpha: 0.9 }, on: [{ at: 'body', art: 'bubble', row: 'foam', n: 1, rate: 6, for: 1, band: [0, 0.6], v: [0, 0.1], size: [0.07, 0.17], life: [0.6, 1.1], g: 1.1, heat: [0.85, 1] }] },
-  slow: { ring: { art: 'ring', row: 'frost', n: 1, size: 0.8, y: 0.08, spin: 0.5, alpha: 0.5, frame: 0 } },
+  slow: { ring: { art: 'ring', row: 'frost', n: 1, size: 0.8, y: 0.08, spin: 0.5, alpha: 0.5, frame: 0 }, on: [{ at: 'body', art: 'snow', row: 'frost', n: 1, rate: 7, for: 1, band: [0.35, 1.05], v: [0, 0.12], size: [0.08, 0.15], life: [0.6, 1], g: -1.2, drag: 1, heat: [1, 0.7] }, { at: 'low', art: 'smoke', row: 'frost', n: 1, rate: 2.4, for: 1, band: [0, 0.1], v: [0, 0.2], size: [0.2, 0.34], grow: 1.4, life: [0.7, 1.1], drag: 1.5, alpha: 0.5, heat: [0.9, 0.6] }] },
 };
 
 /* ============================================================ 줄이는 단계. 조각 → 연기 → 빛의 차례로 줄인다. most는 한꺼번에 살아 있을 입자의 예산이다. 적의 예고와 피해는 이 표에 없다: 줄이지 않는다 ============================================================ */
