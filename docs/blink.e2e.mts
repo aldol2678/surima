@@ -8,7 +8,7 @@ const enter = (p) => p.evaluate(() => {
   canvas.requestPointerLock = () => {}; __seed(11); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   window.F = FieldRules; window.V = FieldView; window.HV = HeroView; __T.frames(5);
   window.at = (x, z, yaw, pitch) => { player.pos.set(x, F.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); if (yaw !== undefined) player.yaw = yaw; if (pitch !== undefined) player.pitch = pitch; };
-  window.onlyFoe = () => { run.foes = run.foes.filter(f => (V.dropFoe(f.id), false)); };
+  window.onlyFoe = () => { run.foes = run.foes.filter(f => (V.dropFoe(f.id), false)); const g = V.field.boss; if (g && g.hz < 500) { g.z += 400; g.hz += 400; } }; /* 화면에서만 지운 거인이 등장 장면으로 카메라와 조작을 가져가지 않게 멀리 옮긴다 */
   window.ready = () => { V.field.dodgeRest = 0; V.field.slowRest = 0; mana = 100; };
   // 서 있는 자리가 온전한가. 막힌 것 속이면 이름을 돌려준다
   window.stuck = () => { const P = player.pos, y = P.y - 1.7; if (![P.x, P.y, P.z].every(Number.isFinite)) return '수가 아님'; if (F.edge(P.x, P.z) > 0) return '구역 밖'; if (F.slide(P.x, P.z, 0.3, y).bump) return '나무·바위 속'; if (pieces.length && physEngine.walk(P.x, y, P.z, 0, 0, 0, 0.3, 1.7, 0.45)[4]) return '조각 속'; return ''; };
@@ -97,7 +97,7 @@ test('선돌 앞에서 딱 맞춰 피하면 거인은 주인공을 돌아 선돌
 test('선돌이 주인공을 가리면, 서 있든 기울든 성글게 비친다. 가리지 않으면 비치는 재질을 쓰지 않는다', { vp: { width: 390, height: 844 }, touch: true, gfx: PHONE }, async (p) => {
   await enter(p); const r = await p.evaluate(() => {
     const S = F.STONES[2], m = F.MARKS.ring, l = Math.hypot(m.x - S.x, m.z - S.z), ux = (m.x - S.x) / l, uz = (m.z - S.z) / l, thin = () => { let n = 0; scene.traverseVisible(o => { if (o.isMesh && o.material.defines && 'SEE' in o.material.defines) n++; }); return n; };
-    onlyFoe(); V.field.boss.z += 400; V.field.boss.hz += 400; /* 화면에서만 지운 거인이 등장 장면으로 카메라를 가져가지 않게 멀리 옮긴다 */ at(m.x, m.z + 3, Math.PI, 0); __T.frames(60); const open = thin(); at(S.x + ux * 3, S.z + uz * 3, Math.atan2(-ux, -uz), -0.1); __T.frames(60); const wall = thin(); V.field.io.topple(S.x, S.z, uz, -ux); let most = 0, hid = 0;
+    onlyFoe(); at(m.x, m.z + 3, Math.PI, 0); __T.frames(60); const open = thin(); at(S.x + ux * 3, S.z + uz * 3, Math.atan2(-ux, -uz), -0.1); __T.frames(60); const wall = thin(); V.field.io.topple(S.x, S.z, uz, -ux); let most = 0, hid = 0;
     for (let i = 0; i < 90; i++) { __frame(); const P = player.pos, c = camera.position, d = Math.hypot(c.x - P.x, c.z - P.z), cut = pieces.some(q => { const t = ((q.pos.x - P.x) * (c.x - P.x) + (q.pos.z - P.z) * (c.z - P.z)) / d / d; return t > 0.1 && t < 0.9 && q.half.length() > 1 && Math.abs(q.pos.y - 1) < 0.8 && Math.hypot(q.pos.x - P.x - (c.x - P.x) * t, q.pos.z - P.z - (c.z - P.z) * t) < 0.5; }); if (cut) { hid++; if (thin()) most++; } }
     return { open, wall, hid, most }; });
   console.log('      ' + JSON.stringify(r)); assert.ok(r.open === 0 && r.wall > 0 && r.hid > 10 && r.most === r.hid, JSON.stringify(r)); // 서 있는 선돌도 카메라를 당기지 않고 비친다
