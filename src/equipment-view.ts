@@ -103,14 +103,14 @@ function create(api:Api,ui:Host,place:Place|null) {
   const rankAt = (n:number) => Math.min(n,forge.filter(f => f.level <= level()).length);
   const pendingKey = (r:Reward) => r.boss + '/' + r.win;
   const rewardGrade = (r:Reward) => r.win === 1 ? boss.first : boss.choice;
-  const tag = (n:number) => `<span class="eq-grade" style="color:${tone[n]}">${grades[n].name}<i aria-hidden="true">${'◆'.repeat(n+1)}</i></span>`;
+  const tag = (n:number) => `<span class="eq-grade" style="--tone:${tone[n]}">${grades[n].name}<i aria-hidden="true">${'◆'.repeat(n+1)}</i></span>`;
   const switcher = (type:string,id:string,label:string,chosen:boolean,extra='') =>
     btn('eq-'+type,id,label,false,`aria-pressed="${chosen}" ${extra}`);
   const action = (type:string,id:string,label:string,disabled=false,primary=false) =>
     btn('eq-'+type,id,label,disabled || !api.editable(),primary ? 'class="gr-gold"' : '');
   let selected = '', mode = 'all', slot = '', source = '', stat = '', ticket = '';
   let deal:Deal | null = null;
-  const gold = (n:number) => fmt(n)+'골드';
+  const gold = (n:number) => fmt(n)+' 골드';
   const npc = merchant ? '상인 루미' : '대장장이 단우';
   const greeting = merchant ? '어서 와요! 같은 장비는 차액만 내면 돼요.' : '아끼는 장비를 골라 봐. 강화는 꼭 성공하니까.';
   function header() {
@@ -202,11 +202,14 @@ function create(api:Api,ui:Host,place:Place|null) {
       const applied = (remove ? before : then) - base, excess = total-applied;
       const note = blocked ? '7서클부터 적용' : excess > 1e-6 ?
         `${remove ? '현재' : '변경 후'} 장비 +${fmt(total)}${unit} 중 +${fmt(applied)}${unit} 적용 · 상한 초과 ${fmt(excess)}${unit}` : '';
-      return `<div class="eq-row"><span>${icon(art,21)}${name}</span><span>${fmt(before)}${unit} → <strong class="${then < before ? 'eq-alert' : ''}">${fmt(then)}${unit}</strong></span></div>${note ? `<small class="eq-alert">${note}</small>` : ''}`;
+      const change = then-before;
+      const delta = Math.abs(change) > 1e-6 ? `<span class="eq-delta">${change > 0 ? '+' : '−'}${fmt(Math.abs(change))}${unit}</span>` : '';
+      return `<div class="eq-row"><span>${icon(art,21)}${name}</span>
+        <span class="eq-values">${fmt(before)}${unit} → <strong class="${change < 0 ? 'eq-alert' : ''}">${fmt(then)}${unit}${delta}</strong></span></div>${note ? `<small class="eq-alert">${note}</small>` : ''}`;
     }).join('');
     const other = worn(g,i);
     const name = remove ? '해제' : on(g,i) ? '변경' : '장착';
-    return `<div class="eq-compare"><small>${name} 전 → 후 · 현재 ${other?.name || '빈 칸'}</small>${rows || '<small>상시 스탯 변화 없음</small>'}</div>`;
+    return `<div class="eq-compare"><small>${name} 시 변화 · 현재 ${other?.name || '빈 칸'}</small>${rows || '<small>상시 스탯 변화 없음</small>'}</div>`;
   }
 
   function price(g:Growth,i:Item,n:number) {
@@ -234,7 +237,7 @@ function create(api:Api,ui:Host,place:Place|null) {
     }).join('');
     return `<div class="eq-shop"><h4>${held >= 0 ? grades[held].name+' 보유 · 차액 구매' : '구매할 등급 선택'}</h4>
       <div class="eq-flex">${choices}</div><small>${i.family === 'magic' ? '4서클부터 장착하고 각성하면 주문을 배웁니다.' :
-        '골드로 구매한 뒤 장비 창에서 장착하세요.'}</small></div>`;
+        '상위 등급으로 바꿀 땐 차액만 내면 됩니다.'}</small></div>`;
   }
   function smithy(g:Growth,i:Item,rank:number,n:number) {
     const next = forge[rank], canWear = n >= 0;
@@ -311,7 +314,7 @@ function create(api:Api,ui:Host,place:Place|null) {
     const t = api.eq.tier(g,id,level()), equipped = on(g,i);
     const n = reward ? claim : t < 0 ? first(i) : t;
     const gr = grades[n], effective = rankAt(rank);
-    let sub = held < 0 ? '미보유 · 수치 미리보기' : (equipped ? '장착 중' : '보유') + ' · ' + grades[held].name;
+    let sub = held < 0 ? '미보유 · 수치 미리보기' : (equipped ? '장착 중' : '보유') + (held > t ? ' · '+grades[held].name : '');
     if (reward) sub = claim <= held ? `중복 · ${gold(gr.duplicate)}` : held < 0 ? '새 품목 선택' : '등급 상승 · 강화 유지';
     else if (held > t && t >= 0) sub += ` · Lv.${grades[t+1].level}부터 ${grades[t+1].name} 적용`;
     else if (t < 0 && first(i)) sub += ' · Lv.5부터 장착';
@@ -372,6 +375,8 @@ function create(api:Api,ui:Host,place:Place|null) {
       if (source && i.family !== source && !bosses[source]?.items.includes(i.id)) return false;
       return !stat || i.main === stat || i.options.includes(stat);
     });
+    // 도감에서 가진 장비를 먼저 보여 준다. 같은 등급 안의 원래 부위 순서는 유지한다.
+    if (gear && !reward) list.sort((a,b)=>index(g.grade[b.id])-index(g.grade[a.id]));
     const current = list.find(i => i.id === selected) || list[0];
     selected = current?.id || '';
     const slotsBar = Object.entries(slots).map(([key,name]) => {
@@ -391,7 +396,7 @@ function create(api:Api,ui:Host,place:Place|null) {
        ${api.data.attributes.map(a => opt(a.key,a.name,stat)).join('')}</select></div>`;
     const tiles = list.map(i => {
       const n = index(g.grade[i.id]), active = on(g,i), rank = g.gear[i.id] || 0;
-      let desc = n < 0 ? '미보유' : tag(n) + ' +' + rank;
+      let desc = n < 0 ? '미보유' : tag(n) + (rank ? ' +' + rank : '');
       if (merchant) {
         const next = nextPurchase(g,i);
         desc = next >= economy.standardPrice.length ? '보유 · '+grades[n].name :
@@ -399,26 +404,29 @@ function create(api:Api,ui:Host,place:Place|null) {
       }
       if (smith) desc = forge[rank] ? `+${rank} → +${forge[rank].to} · ${fmt(forge[rank].gold)}G` : '최대 강화';
       const extra = g.awake === i.id ? '각성' : active ? '장착' : '';
-      return switcher('item',i.id,`<span>${picture(i.id,44)}${extra ? '<em>'+extra+'</em>' : ''}</span>
-        <span>${i.name}<small>${desc}</small></span>`,selected === i.id);
+      const missing = gear && !reward && n < 0;
+      const band = missing ? '' : `style="--tier:${tone[reward ? index(rewardGrade(reward)) : Math.max(0,n)]}"`;
+      return switcher('item',i.id,`<span class="eq-icon">${picture(i.id,44)}${extra ? '<em>'+extra+'</em>' : ''}</span>
+        <span>${i.name}<small>${desc}</small></span>`,selected === i.id,`class="${missing ? 'eq-missing' : ''}" ${band}`);
     }).join('');
     const owned = Object.keys(g.gear).length;
     const empty = `<div class="gr-empty">${icon('gear',44)}<h3>조건에 맞는 장비가 없습니다.</h3>
       ${btn('eq-mode','all','필터 초기화')}</div>`;
-    const title = merchant ? '루미의 진열대' : smith ? '강화 · 각성' : '장비 도감 · '+owned+' / '+items.length;
+    const title = merchant ? '루미의 진열대' : smith ? '강화 · 각성' :
+      `장비 도감 <span class="eq-count">${owned} / ${items.length}</span>`;
     const header = `<div class="eq-catalog">
       <div class="eq-row"><h3>${title}</h3><small>Lv.${level()} · ${g.circle}서클</small></div>
       <div class="eq-modes">${modes}</div>
       ${gear ? '' : `<small class="eq-hello">${npc}　“${greeting}”</small>`}`;
     if (gear && mode === 'rewards' && !reward)
       return `<section class="gr-panel">${header}<p>받을 보상이 없습니다. 보스 첫 승리와 재전 ${boss.guarantee}승마다 장비를 고를 수 있습니다.</p>${progression(g)}</div></section>`;
-    const hint = `<div class="eq-hint">${icon('gold',28)}<small>일반 장비는 ${gold(economy.standardPrice[0])}부터 루미에게 살 수 있습니다. 몬스터와 보스를 처치하면 골드를 얻습니다.</small></div>`;
+    const hint = `<div class="eq-hint">${icon('gold',28)}<small>루미의 장비는 ${gold(economy.standardPrice[0])}부터예요. 사냥으로 골드를 모을 수 있어요.</small></div>`;
     if (smith && !owned)
       return `<section class="gr-panel eq-empty">${portrait('smith')}<h3>대장장이 단우</h3><p>“아직 장비가 없구나. 루미에게 첫 장비를 사 오면 내가 강화해 줄게.”</p>${hint}</section>`;
     const heading = header + chooser +
       `${gear && !owned && !reward ? hint : ''}<div class="eq-slots">${slotsBar}</div>${filters}
-      <div class="eq-row"><small>${slotName[slot] || '모든 부위'} · ${list.length}종</small>${slot || source || stat ? btn('eq-mode','all','필터 초기화') :
-        merchant ? '<small>구매 후 장비 창에서 장착</small>' : '<small>장착 '+Object.keys(g.equipped).length+' / 6</small>'}</div>
+      <div class="eq-row eq-summary"><small>${slotName[slot] || '모든 부위'} · ${list.length}종</small>${slot || source || stat ? btn('eq-clear','','필터 초기화') :
+        merchant ? '<small>구매 후 장비창에서 장착</small>' : '<small>장착 '+Object.keys(g.equipped).length+' / 6</small>'}</div>
       ${reward ? '<details class="eq-journey"><summary>사냥 진행도 · 연속 미획득 '+g.dry+'회</summary>'+progression(g)+'</details>' : ''}
       ${current ? '<div class="eq-items">'+tiles+'</div>' : empty}${gear && !reward ? progression(g) : ''}</div>`;
     if (!current) return `<section class="gr-panel">${heading}</section>`;
@@ -449,8 +457,8 @@ function create(api:Api,ui:Host,place:Place|null) {
     const next = api.eq.tier(candidate(g,i,n,after),i.id,level());
     const main = (n:number,r:number) => n < 0 ? '—' : amount(i.main,grades[n].mainQ+rankAt(r));
     const diff = duplicate ? `<p class="eq-alert">같은 등급 이상을 보유하여 ${gold(grades[n].duplicate)}를 받습니다.</p>` :
-      `<div class="eq-row"><span>${attrs[i.main].name}</span><strong>${main(old,rank)} → ${main(next,after)}</strong></div>${compare(g,i,n,after)}
-        ${!on(g,i) ? '<small>장착했을 때의 비교입니다. 자동 장착되지 않습니다.</small>' : ''}`;
+      `<div class="eq-row"><span>${attrs[i.main].name}</span><strong>${old < 0 ? '' : main(old,rank)+' → '}${main(next,after)}</strong></div>${compare(g,i,n,after)}
+        ${!on(g,i) ? '<small>거래 후 장비창에서 직접 장착하세요.</small>' : ''}`;
     const invoice = `<div class="eq-balance"><div class="eq-row"><span>보유 골드</span><span>${gold(d.gold)}</span></div>
       <div class="eq-row"><span>${duplicate ? '중복 보상' : name+' 비용'}</span><b>${delta < 0 ? '−' : delta > 0 ? '+' : ''}${gold(Math.abs(delta))}</b></div>
       <div class="eq-row"><span>${name} 후 잔액</span><strong>${gold(d.gold+delta)}</strong></div></div>`;
@@ -507,6 +515,7 @@ function create(api:Api,ui:Host,place:Place|null) {
       case 'eq-spell':
         if (gear && spells[value]?.access === 'item') api.open('book',value);
         return;
+      case 'eq-clear': slot = source = stat = ''; ui.list(); return;
       case 'eq-mode': slot = source = stat = ''; mode = value; ui.list(); return;
       case 'eq-slot': slot = slot === value ? '' : value; selected = g.equipped[slot] || ''; ui.list(); return;
       case 'eq-item': selected = value; ui.inspect(); return;

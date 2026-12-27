@@ -9,15 +9,15 @@ export type Shot = {
   x: number; z: number; face: number; half: number; hidden: boolean; found: ReadonlySet<string>;
   foes: readonly (Dot & { mark: string })[]; drops: readonly (Dot & { color: string })[]; breaks: readonly (Dot & { big: boolean })[]; threats: readonly { turn: number; left: number }[];
 };
-export type Host = { land: Land; seen(): readonly string[]; board: string; touch: boolean; look(): Shot; canOpen(): boolean; pause(on: boolean, rest?: boolean): void; say(text: string): void; home: { no(): string; go(): void } };
+export type Host = { land: Land; seen(): readonly string[]; touch: boolean; look(): Shot; canOpen(): boolean; pause(on: boolean, rest?: boolean): void; say(text: string): void; home: { no(): string; go(): void } };
 export type Goal = Spot & { id: string; name: string; near?: number };
-const PX = 3, TAU = Math.PI * 2, RIM = 5; // 땅 그림의 1 m당 점 · 나무테의 두께(px)
+const PX = 3, TAU = Math.PI * 2, RIM = 1; // 땅 그림의 1 m당 점 · 테두리 두께(px)
 type Ctx = CanvasRenderingContext2D;
 
 function makeMinimap(o: Host) {
   const { land } = o, el = (tag: string, id: string, at: HTMLElement) => { const e = document.createElement(tag); e.id = id; at.appendChild(e); return e; };
   let chart: HTMLCanvasElement | null = null, paper: HTMLCanvasElement | null = null, box: Box | null = null, was = '', open = false, drawn = 0, safe: { t: number; r: number; b: number; l: number } | undefined;
-  const css = el('style', 'map-css', document.head); css.textContent = CSS.replace('BOARD', o.board);
+  const css = el('style', 'map-css', document.head); css.textContent = CSS;
   const root = el('div', 'field-map', document.body), cv = document.createElement('canvas'), page = el('section', 'zone-map', document.body), warn = el('div', 'field-warn', document.body); page.className = 'jn-ui';
   root.appendChild(cv); root.setAttribute('role', 'button'); root.setAttribute('aria-label', '구역 지도 열기'); page.setAttribute('role', 'dialog'); page.setAttribute('aria-modal', 'true'); page.setAttribute('aria-label', '구역 지도');
   page.innerHTML = `<h2></h2><button type="button" id="zm-x" data-map="shut" aria-label="지도 닫기"><i class="px px-x"></i></button><div id="zm-paper"></div><canvas></canvas><button type="button" id="zm-world" class="jn-btn" data-map="world"></button><aside id="zm-info" class="jn-slip" aria-live="polite"></aside>`;
@@ -242,21 +242,21 @@ function makeMinimap(o: Host) {
 }
 
 const CSS = `
-  #field-map { position: fixed; z-index: 15; display: none; box-sizing: border-box; border: ${RIM}px solid transparent; border-image: BOARD 40 fill / ${RIM}px stretch; image-rendering: pixelated; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #field-map { position: fixed; z-index: 15; display: none; box-sizing: border-box; image-rendering: pixelated; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
   body.playing #field-map.on { display: block; } body.shopping #field-map { display: none !important; } #field-map canvas { display: block; width: 100%; height: 100%; image-rendering: auto; } #field-map:active { filter: brightness(1.15); }
-  #map-key { position: absolute; right: 3px; bottom: 3px; font-size: 11px; line-height: 15px; font-weight: 800; padding: 0 5px; color: #ffeccb; background: rgba(28,16,10,.85); border: 1px solid #8a6a3c; }
-  #zone-map { position: fixed; inset: 0; z-index: 24; display: none; background: rgba(22,13,8,.93); touch-action: none; user-select: none; -webkit-user-select: none; } #zone-map.on { display: block; } #zone-map > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  #zone-map > * { position: absolute; margin: 0; } #zone-map h2 { display: flex; align-items: center; font: 700 24px/28px JnTitle, sans-serif; color: #ffe2a0; } #zm-paper { cursor: crosshair; } .zm-zones { list-style: none; margin: 6px 0 0; padding: 0; } .zm-zones li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid rgba(59,29,10,.25); } .zm-zones b { color: #3b1d0a; } .zm-zones .no { opacity: .7; } #zm-world { z-index: 1; padding: 0 !important; min-width: 0; font-size: 15px; line-height: 1; white-space: nowrap; }
+  #zone-map { position: fixed; inset: 0; z-index: 24; display: none; background: rgba(6,15,26,.93); touch-action: none; user-select: none; -webkit-user-select: none; } #zone-map.on { display: block; } #zone-map > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #zone-map > * { position: absolute; margin: 0; } #zone-map h2 { display: flex; align-items: center; font: 700 22px/28px var(--rpg-display); color: var(--rpg-gold); } #zm-paper { cursor: crosshair; border-radius: 10px; background: #e9cf9b; border: 2px solid var(--rpg-brass); box-shadow: var(--rpg-shadow); } .zm-zones { list-style: none; margin: 6px 0 0; padding: 0; } .zm-zones li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid var(--rpg-line); } .zm-zones b { color: var(--rpg-gold); } .zm-zones .no { opacity: .7; } #zm-world { z-index: 1; padding: 0 !important; min-width: 0; font-size: 15px; line-height: 1; white-space: nowrap; }
   #zone-map .zm-trader { position:absolute; z-index:2; display:flex; align-items:center; justify-content:center; gap:5px;
-    box-sizing:border-box; cursor:pointer; background:#41220fee; border:2px solid #e6bc73; border-radius:9px;
-    color:#fff3c9; font:700 14px/17px JnBody,sans-serif; letter-spacing:0; padding:0; white-space:nowrap;
-    box-shadow:0 0 0 1px #2e1408,0 3px 0 #48250c80 }
+    box-sizing:border-box; cursor:pointer; background:var(--rpg-bg); border:1px solid var(--rpg-brass); border-radius:9px;
+    color:var(--rpg-gold); font:700 14px/17px var(--rpg-font); letter-spacing:0; padding:0; white-space:nowrap;
+    box-shadow:0 2px 5px #0c172675 }
   #zone-map .zm-trader[hidden] { display:none }
-  #zone-map .zm-trader[data-map=smith] { color:#cbf5ff; background:#1b313f; border-color:#a2c5cf }
-  #zone-map .zm-trader[aria-pressed=true], #zone-map .zm-trader:focus-visible { outline:3px solid #ffda57; outline-offset:2px }
+  #zone-map .zm-trader[data-map=smith] { color:var(--rpg-jade); border-color:#5ba59f }
+  #zone-map .zm-trader[aria-pressed=true], #zone-map .zm-trader:focus-visible { outline:3px solid var(--rpg-gold); outline-offset:2px }
   #zone-map .zm-trader canvas { width:22px; height:22px; image-rendering:pixelated; pointer-events:none }
-  #zm-info { max-width: none !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; display: flex; flex-direction: column; } #zm-info h4 { font-size: 18px; line-height: 22px; color: #3b1d0a; } .zm-do { display: flex; gap: 6px; margin-top: auto; } .zm-do .jn-btn { flex: 1 1 0; min-width: 0; padding: 2px 4px !important; } .tall .zm-do { flex-direction: column; } .tall .zm-do .jn-btn { flex: none; }
+  #zm-info { padding: 10px 12px; overflow: hidden auto; touch-action: pan-y; max-width: none !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; display: flex; flex-direction: column; } #zm-info h4 { font-size: 18px; line-height: 22px; color: var(--rpg-gold); } .zm-do { display: flex; gap: 6px; margin-top: auto; } .zm-do .jn-btn { flex: 1 1 0; min-width: 0; padding: 2px 4px !important; } .tall .zm-do { flex-direction: column; } .tall .zm-do .jn-btn { flex: none; }
   .zm-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0 6px; margin-top: 6px; } .zm-key span { display: flex; align-items: center; gap: 5px; } .zm-key canvas { width: 22px; height: 22px; } .tall .zm-key canvas { margin: -1px 0; } .tall .zm-key { margin-top: 4px; }
+  @media (max-height: 580px), (max-width: 395px) { #zm-info { padding: 7px 9px; font-size: 14px; line-height: 18px; } }
   @media (max-height: 340px) { .tall .zm-do { gap: 4px; } #zone-map h2 { font-size: 18px; } }
   #field-warn { position: fixed; inset: 0; z-index: 9; pointer-events: none; } #field-warn i { position: absolute; left: 0; top: 0; width: 34px; height: 26px; opacity: 0; transition: opacity .12s; } #field-warn i.on { opacity: 1; } #field-warn svg { display: block; filter: drop-shadow(0 0 5px rgba(255,70,30,.75)); }
   body:not(.playing) #field-warn, body.shopping #field-warn { display: none; }

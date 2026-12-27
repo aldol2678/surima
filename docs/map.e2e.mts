@@ -43,7 +43,33 @@ test('기둥 의뢰의 길 찾기는 아직 서 있는 가장 가까운 기둥�
   assert.deepEqual(r, [1, 2, 3].map(k => ['돌기둥', true, true, 1, k, true, true]), JSON.stringify(r));
 });
 test('의뢰의 길 찾기: 사냥감 무리, 기둥이 선 곳, 공방으로 길을 표시하고 창을 닫는다', TALL, async (p) => {
-  await enter(p); const r = await p.evaluate(() => { const out: any = {}, J = JourneyRules, S = Journey.save(), Q = Journey.data.quests, way = (id) => { Journey.show('quest'); document.querySelector<any>('[data-do=way][data-val="' + id + '"]').click(); const g = V.map.goal; return [Journey.open, playing, g && g.name]; }; for (const q of Q) J.accept(S, q); at(1.2, 60); __T.frames(3); for (const q of Q) out[q.id] = way(q.id); Journey.tell('kill', 'fox', 9); out.ready = way('q.hunt.fox'); out.track = S.track; return out; });
+  await enter(p);
+  const r = await p.evaluate(() => {
+    const out: any = {}, J = JourneyRules, S = Journey.save(), Q = Journey.data.quests;
+    const way = (id) => {
+      Journey.show('quest');
+      const button = document.querySelector<HTMLButtonElement>('[data-do=way][data-val="' + id + '"]');
+      if (!button) throw Error('길 찾기 단추 없음 ' + id);
+      button.click();
+      const g = V.map.goal;
+      return [Journey.open, playing, g && g.name];
+    };
+    // 새 모험에서 골짜기의 연구일지 의뢰는 아직 열리지 않는다.
+    const valley = 'q.valley.tracks';
+    Journey.show('quest');
+    out.valleyVisible = !!document.querySelector('.jn-quest[data-id="' + valley + '"]');
+    Journey.close();
+    S.foes.giant = 1; F.unlock(true); Evidence.book.save.solved = true;
+    __T.frames(5); // 마을에 있는 동안 골짜기 무리를 배치한다.
+    for (const q of Q) J.accept(S, q);
+    at(1.2, 60); __T.frames(3);
+    for (const q of Q) out[q.id] = way(q.id);
+    Journey.tell('kill', 'fox', 9);
+    out.ready = way('q.hunt.fox'); out.track = S.track;
+    return out;
+  });
+  assert.equal(r.valleyVisible, false);
+  assert.deepEqual(r['q.valley.tracks'], [false, true, '도롱뇽 물길']);
   assert.deepEqual(r['q.hunt.fox'], [false, true, '덤불여우 무리']); assert.ok(/무리$/.test(r['q.gather.wood'][2]), r['q.gather.wood'][2]); assert.ok(['돌기둥', '선돌'].includes(r['q.fell.pillar'][2]), r['q.fell.pillar'][2]); assert.equal(r['q.craft.new'][2], '마을 공방'); assert.equal(r.ready[2], '마을 공방', '다 했으면 보상을 받을 곳으로');
 });
 test('PC: M으로 열고 마우스로 꽂는다. 메뉴에서도 M으로 넘어간다. 들판을 나가면 깃발이 남지 않는다', PC, async (p) => {
