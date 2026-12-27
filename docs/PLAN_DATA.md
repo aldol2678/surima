@@ -26,12 +26,15 @@
 | [classes.json](plan-data/classes.json) | 직업 5와 숨은 전직 1, 갈래 10 | 16 |
 | [spells.json](plan-data/spells.json) | 이번 성장 대상 146종과 보류한 장비 주문 12종 | 158 |
 | [skill-tree.json](plan-data/skill-tree.json) | 공통 특기 9와 직업·갈래 변경 시험 16 | 25 |
+| [equipment.json](plan-data/equipment.json) | 일반품 24종, 깃든 장비 6종, 보스 전용 9종의 등급·스탯·옵션·획득·강화 규칙 | 39종 |
 | [qa-visual-checks-c1-c2.json](plan-data/qa-visual-checks-c1-c2.json) | `s001~s035`의 화면 동작 | 35 |
 | [qa-visual-checks-c3.json](plan-data/qa-visual-checks-c3.json) | `s036~s056`의 화면 동작 | 21 |
 | [qa-visual-checks-c4-c6.json](plan-data/qa-visual-checks-c4-c6.json) | `s057~s120`의 화면 동작 | 64 |
 | [qa-visual-checks-c7-c9.json](plan-data/qa-visual-checks-c7-c9.json) | `s121~s158`의 화면 동작 | 38 |
 
-화면 검사 파일명은 **처음 분류한 마법 id 구간**을 유지한다. 예를 들어 `s036` 가르기의 화면 검사는 `c3`에 남아 있고 현재 사용 조건은 6서클이다. 시전 조건은 `spells.json`의 `circle` 값을 따른다. 장비 속성 참조와 장비 주문은 기존 id를 유지하기 위해 남겼다. 획득처와 등급은 [장비 설계](PLAN_EQUIPMENT.md)에서 추후 정한다.
+화면 검사 파일명은 **처음 분류한 마법 id 구간**을 유지한다. 예를 들어 `s036` 가르기의 화면 검사는 `c3`에 남아 있고 현재 사용 조건은 6서클이다. 시전 조건은 `spells.json`의 `circle` 값을 따른다. 장비 속성 참조와 장비 주문은 기존 id를 유지하기 위해 남겼다.
+
+[장비 설계안](PLAN_EQUIPMENT.md)의 [도감과 확률·강화 계산기](equipment.html)는 별도 기획표인 `equipment.json`을 쓴다. 상점과 대장간에서 쓰는 재료 8종은 게임 PR #62 기준이다. 위 `materials.json`은 초기 공방 기획표다.
 
 처음 측정한 여섯 파일(속성·형태·재료·서클·직업·마법)을 합쳐 약 178 KB이고, 압축하면 약 41 KB다(측정). 이 컨테이너에서 모두 읽어 들이는 데 1 ms가 걸리지 않았다(Node, 200번의 가운데 값 0.5 ms). 폰에서는 재지 않았다.
 
