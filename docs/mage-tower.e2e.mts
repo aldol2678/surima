@@ -280,6 +280,12 @@ test('층계 문 · 층 이동 · 작은 폰에서도 하늘마당과 성장 창
   };
   await tap('#field-act.on');
   await tap('#hall-lift');
+  await tap('#tower-lift[open] [data-floor="6"]');
+  assert.ok(await p.evaluate(() => {
+    const [name,lift,leave]=Array.from(document.querySelectorAll('#hall-ui button'), b=>b.getBoundingClientRect());
+    return V.towerLevel()===6 && name.right+4<=lift.left && lift.right+4<=leave.left;
+  }), '작은 화면에서 층 이름과 이동 단추가 겹친다');
+  await tap('#hall-lift');
   await tap('#tower-lift[open] [data-floor="9"]');
   assert.deepEqual(await p.evaluate(() => [V.towerLevel(),playing,V.liftOpen()]),[9,true,false]);
   await tap('#hall-ui button:first-of-type');

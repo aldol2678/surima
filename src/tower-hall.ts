@@ -210,14 +210,14 @@ const skin = `
     #hall-ui button:first-of-type svg { width:24px }
   }
   @media(max-width:365px) {
-    #hall-ui button:first-of-type svg {display:none}
-    #hall-ui #hall-lift {left:calc(50% - 10px)}
+    #hall-ui button:first-of-type i {display:none}
     #hall-ui button:last-of-type {min-width:52px;justify-content:center}
   }
   @media(max-height:480px) {
     body.touch #hall-ui .hall-tip {bottom:1%; padding:4px 18px}
   }
   @media(max-width:430px) {
+    #hall-ui #hall-lift {left:calc(50% + 6px)}
     #hall-ui button { top:calc(env(safe-area-inset-top) + 8px); font-size:13px; padding:6px 8px; gap:4px }
     #hall-ui button:first-of-type { left:calc(env(safe-area-inset-left) + 8px) }
     #hall-ui .hall-label { font-size:12px }
