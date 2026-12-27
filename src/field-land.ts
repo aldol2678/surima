@@ -80,6 +80,7 @@ const FieldLand = (() => {
         w = m * vec4(position, 1.0); n = mat3(m) * normal;
       #endif
       vN = normalize(n); vC = aC.rgb * aC.rgb * (1.0 + vary * vec3(0.34, 0.24, 0.14)) * (1.0 - 0.34 * wetAt(w.xz)); vK = vec4(aC.a, aK.x, aK.y, lit);
+      ${F.forestEnabled ? '#if defined(INST)\n if (aK.x > 0.0 && iP.x < -72.0 && iP.z >= 222.0 && iP.z < 291.0) vC = mix(vC, vec3(0.62,0.31,0.045) * (0.8 + 0.3 * vary), 0.76);\n #endif' : ''}
       #ifdef SKIN
         int dye = int(aK.x * 10.2 + 0.5); if (dye > 0) vC *= uDye[dye - 1] * 2.0; vK.y = 0.0; // 물들인 곳의 색은 밝기만 적혀 있다 (0.5 = 그대로)
       #else

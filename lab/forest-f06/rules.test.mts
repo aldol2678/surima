@@ -21,10 +21,24 @@ test('clear telegraph, danger and safe lanes, no repeated pulse while exposed',(
 });
 test('defeat stops attack immediately and reward is exactly once; fresh attempt clean',()=>{
  const a=F.fresh();F.advance(a,2.2,false);assert.equal(a.phase,'windup');F.hit(a,1e6);
- assert.equal(F.advance(a,100,true),0);assert.deepEqual(F.claim(a),{wood:3,moss:1});assert.equal(F.claim(a),null);
- const b=F.fresh();assert.equal(b.hp,540);assert.equal(b.rewardClaimed,false);assert.equal(F.claim(b),null);
+ const receipts:F.Receipts={};
+ assert.equal(F.advance(a,100,true),0);assert.deepEqual(F.claim(a,receipts),{wood:3,moss:1});assert.equal(F.claim(a,receipts),null);
+ const b=F.fresh();assert.equal(b.hp,540);assert.equal(b.rewardClaimed,false);assert.equal(F.claim(b,receipts),null);
+ F.hit(b,1e6);assert.equal(F.claim(b,JSON.parse(JSON.stringify(receipts))),null);
 });
 test('120 distinct bestiary records retained on clean/JSON roundtrip',()=>{
  const s=J.fresh();for(let n=1;n<=120;n++)s.foes['isle-'+String(n).padStart(3,'0')]=n;
  const out=J.parse(JSON.stringify(s));assert.ok(out);assert.deepEqual(out.foes,s.foes);
+});
+
+test('zero/nonfinite force and recovery never reopen a broken root pair',()=>{
+ const s=F.fresh();
+ for(const bad of [0,-1,NaN,Infinity])assert.equal(F.rootHit(s,0,bad),false);
+ assert.deepEqual(s.roots,[45,45,45]);
+ assert.ok(F.rootHit(s,0,45));assert.ok(F.rootHit(s,1,45));
+ F.advance(s,3.2,false);
+ assert.equal(s.phase,'recover');
+ for(const power of [0,1,45])assert.equal(F.rootHit(s,2,power),false);
+ assert.equal(s.remaining,1.8);F.advance(s,1.8,false);
+ assert.equal(s.phase,'guard');assert.deepEqual(s.roots,[45,45,45]);
 });

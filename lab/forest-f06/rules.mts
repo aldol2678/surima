@@ -5,7 +5,7 @@ export const REGION = 'forest';
 export const PROVISIONAL_TRAIL = [[62,130],[82,130],[99,130],[105,130]] as const; // M0.5 experiment, not canonical world coordinates
 export const SPECIES = [
   ...['025','026','049','028'].map(id => {
-    const f = B.byKind['isle-'+id]; if (!f || f.region !== REGION) throw new Error('missing existing forest species: '+id);
+    const f = B.forestByKind['isle-'+id]; if (!f || f.region !== REGION) throw new Error('missing existing forest species: '+id);
     return { id, key:f.key, name:f.name, level:f.level!, circle:f.circle!, hp:f.hp, damage:f.damage, windup:f.windup, rest:f.rest,
       hostile:id!=='049', implemented:true, source:'existing practice rules' };
   }),
@@ -31,7 +31,7 @@ const finite=(x:number)=>Number.isFinite(x)&&x>0?x:0;
 function finish(s:Encounter){s.hp=0;s.phase='defeated';s.remaining=0;s.rewardPending=!s.rewardClaimed;}
 function expose(s:Encounter){s.phase='exposed';s.remaining=BOSS.exposed;}
 export function rootHit(s:Encounter,slot:number,power:number) {
-  if(s.phase==='defeated'||s.phase==='exposed'||!Number.isInteger(slot)||slot<0||slot>=s.roots.length||!s.roots[slot])return false;
+  if((s.phase!=='guard'&&s.phase!=='windup')||!Number.isInteger(slot)||slot<0||slot>=s.roots.length||!s.roots[slot]||!finite(power))return false;
   s.roots[slot]=Math.max(0,s.roots[slot]-finite(power)); // ordinary spell or terrain damage can reach this same root
   if(s.roots.filter(x=>x===0).length>=2)expose(s);
   return true;
@@ -55,5 +55,13 @@ export function advance(s:Encounter,dt:number,inDanger:boolean) {
   }
   return damage;
 }
-/* No new economy key. One receipt; the future game integration must perform actual save atomically. */
-export function claim(s:Encounter){if(s.phase!=='defeated'||!s.rewardPending||s.rewardClaimed)return null;s.rewardClaimed=true;s.rewardPending=false;return {wood:3,moss:1};}
+/* A single stable first-clear receipt across encounters. Caller must persist this ledger
+ * and existing materials together in one save transaction; this is still pure rules. */
+export const RECEIPT = 'forest.108.first-clear' as const;
+export type Receipts = Record<string,true>;
+export function claim(s:Encounter, receipts:Receipts){
+  if(s.phase!=='defeated'||!s.rewardPending||s.rewardClaimed)return null;
+  s.rewardClaimed=true;s.rewardPending=false;
+  if(receipts[RECEIPT])return null;
+  receipts[RECEIPT]=true;return {wood:3,moss:1};
+}

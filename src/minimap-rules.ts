@@ -3,7 +3,7 @@
    방향은 enemy-sense와 같다: face는 보는 쪽이고 (sin face, cos face)가 앞이다 */
 export type Line = readonly (readonly number[])[];
 export type Land = {
-  BOUNDS: { x0: number; z0: number; x1: number; z1: number }; STREAM: Line; STREAM_HALF: number; RIVER: Line; RIVER_HALF: number; ZONES: readonly Zone[]; zoneOf(z: number): Zone; world: { open: boolean }; PASS: { x: number; z: number }; PATHS: readonly Line[]; GRASS: Line; VILLAGE: { r: number };
+  BOUNDS: { x0: number; z0: number; x1: number; z1: number }; STREAM: Line; STREAM_HALF: number; RIVER: Line; RIVER_HALF: number; ZONES: readonly Zone[]; zoneOf(z: number): Zone; regionAt?(x:number,z:number): Zone; forestEnabled?: boolean; world: { open: boolean }; PASS: { x: number; z: number }; PATHS: readonly Line[]; GRASS: Line; VILLAGE: { r: number };
   MARKS: Record<string, { name: string; x: number; z: number }>; STALL: { x: number; z: number };
   edge(x: number, z: number): number; lakeAt(x: number, z: number): number; scenery(): { rocks: readonly { x: number; z: number; s: number }[]; trees: readonly { x: number; z: number; s: number }[] };
   GATE: { x: number; z: number; half: number }; solids(): { near(x: number, z: number): readonly (readonly number[])[] };
@@ -15,9 +15,10 @@ export type Area = { x0: number; x1: number; z0: number; z1: number };
 export type Sheet = { map: Box; face: number; scale: number; title: Box; legend: Box; column: boolean; close: Box; world: Box; area: Area };
 
 const RADIUS = 40;                                            // 미니맵에 보이는 반지름(m). PLAN_ACTION 미니맵
-const AREA = { x0: -92, x1: 92, z0: -58, z1: 312 };           // 첫 구역의 지도에 담는 땅. 갈 수 있는 곳에 가장자리를 조금 더한 것
-const WORLD = { x0: -92, x1: 92, z0: -58, z1: 632 };          // 월드맵과 미니맵, 길찾기가 담는 땅: 두 구역 모두
-const AREAS: Record<string, Area> = { meadow: AREA, valley: { x0: -92, x1: 92, z0: 286, z1: 632 }, world: WORLD };
+const forestMode = typeof document !== "undefined" && !!document.querySelector('meta[name="surima-region"][content="forest-f06"]');
+const AREA = { x0: forestMode ? -120 : -92, x1: 92, z0: -58, z1: 312 };           // 첫 구역의 지도에 담는 땅. 갈 수 있는 곳에 가장자리를 조금 더한 것
+const WORLD = { x0: forestMode ? -120 : -92, x1: 92, z0: -58, z1: 632 };          // 월드맵과 미니맵, 길찾기가 담는 땅: 두 구역 모두
+const AREAS: Record<string, Area> = { meadow: AREA, valley: { x0: -92, x1: 92, z0: 286, z1: 632 }, forest: { x0: -120, x1: -50, z0: 208, z1: 300 }, world: WORLD };
 const STEP = 1;                                               // 땅의 색은 1 m마다 셈한다. 길과 개울은 선으로 긋는다
 const TONE = {                                                // 88px에서도 갈라져 보이게 밝기를 벌려 둔다: 숲 < 물 < 풀밭 < 풀숲 < 길
   wood: [35, 41, 31], rim: [22, 26, 21], meadow: [106, 116, 62], water: [58, 118, 156], town: [150, 132, 92],

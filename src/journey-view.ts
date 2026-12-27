@@ -259,7 +259,7 @@ const Journey = (() => {
           (home()?'<div class="isle-actions">'+link('loan','대여 모의전',b.key)+link('trial','내 마법으로',b.key)+'</div>':'<small>마을에서 시작할 수 있다</small>')+'</article>';
       }).join('')+'</div></div>';
     }
-    const found = Isle.list.filter(b => b.region==='valley' && J.known(s,b.key).met);
+    const found = Isle.list.filter(b => (b.region==='valley' || Isle.forestMode && b.region==='forest') && J.known(s,b.key).met);
     const newOnes = found.map(b=>{
       const t = all[b.key], o = J.known(s,b.key,b.id==='101'), studied = s.research?.[b.key];
       return '<article class="jn-foe" data-id="'+b.key+'"><div class="jn-who"><span class="jn-pic" data-beast="'+b.key+'" data-met="1"></span><div><h4>'+b.id+' '+esc(b.name)+'</h4><p>격파 '+o.n+' · '+(studied?'관찰 완료':'관찰 전')+'</p></div></div>'+profile(b)+'<p>'+esc(t.tale)+'</p>'+
@@ -267,8 +267,8 @@ const Journey = (() => {
         (studied||o.how?'<p class="jn-tell">'+esc(t.how[0])+'</p>':'<p>살아 있을 때 가까이서 관찰하자.</p>')+
         routes(b.skill,s.findings?.[b.key]||0,false,!!(studied||o.how))+(b.key === NEWT ? millNote() : '')+'</article>';
     }).join('');
-    const note = FieldView.field.expanded ? '골짜기 '+found.length+'/7 · 비가 올 때 못가도 살펴보자. 돌 축대 앞 무리를 정리하면 늪왕에 도전할 수 있다.' : '실험일지를 마치고 마을에 돌아오면 골짜기에 새로운 생물이 나타난다.';
-    return '<div class="jn-roll">'+head+'<p class="isle-note">'+note+'</p>'+
+    const note = FieldView.field.expanded ? '골짜기 '+found.filter(b=>b.region==='valley').length+'/7 · 비가 올 때 못가도 살펴보자. 돌 축대 앞 무리를 정리하면 늪왕에 도전할 수 있다.' : '실험일지를 마치고 마을에 돌아오면 골짜기에 새로운 생물이 나타난다.';
+    return '<div class="jn-roll">'+head+'<p class="isle-note">'+note+(Isle.forestMode?' · 금빛 숲 '+found.filter(b=>b.region==='forest').length+'/4':'')+'</p>'+
       (FieldView.field.expanded ? '<details class="isle-help"><summary>무리 공략</summary>'+
         '<p>한 적에게 융합과 공방 조건을 함께 맞히거나 '+Isle.link.interval+'초 안에 이어 맞혀 빈틈을 열자.</p>'+packHint()+'</details>' : '')+
       '<div class="jn-list">'+MillView.card()+newOnes+Object.keys(kinds).filter(k => !Isle.byKind[k] && all[k]).map(k => {

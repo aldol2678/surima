@@ -74,7 +74,7 @@ function makeMinimap(o: Host) {
   function leaf(c: Ctx, x: number, y: number) { c.save(); c.translate(x, y); round(c, 0, 0, 8.5, 'rgba(16,24,10,.88)', '#b9d95a', 1.4); c.beginPath(); c.moveTo(-4, 4); c.quadraticCurveTo(-5, -4, 4.5, -4.5); c.quadraticCurveTo(4.5, 4.500, -4, 4); c.fillStyle = '#b9d95a'; c.fill(); c.beginPath(); c.moveTo(-5, 5.4); c.lineTo(2, -2); c.lineWidth = 1.1; c.strokeStyle = '#2f3f12'; c.stroke(); c.restore(); }
   // 땅을 얹는다. 화면의 (cx, cy)에 세계의 (x, z)가 오고, face 쪽이 위다. scale: 1 m당 px
   function lay(c: Ctx, cx: number, cy: number, x: number, z: number, face: number, scale: number) { chart = chart || survey(); c.save(); c.translate(cx, cy); c.rotate(face - Math.PI); c.scale(scale / PX, scale / PX); c.imageSmoothingEnabled = true; c.drawImage(chart, -(x - M.WORLD.x0) * PX, -(z - M.WORLD.z0) * PX); c.restore(); }
-  const glyphOf = (id: string) => id === 'stall' && MageTowerRules.state.on ? 'tower' : id; // 마탑이 서면 마을 표시는 탑 그림이다
+  const glyphOf = (id: string) => id === 'forest' ? 'tree' : id === 'stall' && MageTowerRules.state.on ? 'tower' : id; // 마탑이 서면 마을 표시는 탑 그림이다
   const PLACES = () => [...Object.entries(land.MARKS).map(([id, m]) => ({ id, name: m.name, x: m.x, z: m.z })), { id: 'stall', name: '마을 공방', x: land.STALL.x, z: land.STALL.z }];
 
   /* --- 미니맵 --- */
@@ -96,7 +96,7 @@ function makeMinimap(o: Host) {
   /* --- 구역 지도 --- */
   const LEGEND: [string, (c: Ctx) => void][] = [['나', (c) => hero(c, 11, 11, 0, 1.1)], ['알아챈 적', (c) => foe(c, 11, 11, '!', 1.2)], ['의심하는 적', (c) => foe(c, 11, 11, '?', 1.2)], ['주울 것', (c) => gem(c, 11, 11, '#ffd15c', 1.3)], ['부술 것', (c) => { square(c, 7, 11, true, 1.3); square(c, 16, 11, false, 1.3); }], ['숨을 풀숲', (c) => round(c, 11, 11, 6, M.PAPER.grass, M.PAPER.grassEar, 1.6)]];
   function large(s: Shot) {
-    const zone = land.zoneOf(s.z), A: Area = far ? M.WORLD : M.AREAS[zone.id], w = innerWidth, h = innerHeight, S: Sheet = laid = M.sheet(w, h, safe, A), dpr = Math.min(3, window.devicePixelRatio || 1), c = sheetCv.getContext('2d')!, m = S.map, X = (A.x0 + A.x1) / 2, Z = (A.z0 + A.z1) / 2, cx = m.x + m.w / 2, cy = m.y + m.h / 2, k = m.w > 420 || m.h > 520 ? 1.35 : 1.1;
+    const zone = land.regionAt?.(s.x,s.z) ?? land.zoneOf(s.z), A: Area = far ? M.WORLD : M.AREAS[zone.id], w = innerWidth, h = innerHeight, S: Sheet = laid = M.sheet(w, h, safe, A), dpr = Math.min(3, window.devicePixelRatio || 1), c = sheetCv.getContext('2d')!, m = S.map, X = (A.x0 + A.x1) / 2, Z = (A.z0 + A.z1) / 2, cx = m.x + m.w / 2, cy = m.y + m.h / 2, k = m.w > 420 || m.h > 520 ? 1.35 : 1.1;
     const at = (x: number, z: number) => { const p = M.place({ x: X, z: Z }, S.face, x, z, 1); return [cx + p.right * S.scale, cy - p.up * S.scale] as const; }, seat = (e: HTMLElement, b: Box, grow = 0) => Object.assign(e.style, { left: b.x - grow + 'px', top: b.y - grow + 'px', width: b.w + grow * 2 + 'px', height: b.h + grow * 2 + 'px' });
     seat(sheetEl, m, 9); seat(shut, S.close); seat(title, S.title); seat(info, S.legend); seat(knob, S.world); title.textContent = far ? '월드맵' : zone.name; knob.textContent = far ? '구역 지도' : '월드맵'; page.setAttribute('aria-label', far ? '월드맵' : '구역 지도'); info.className = 'jn-slip' + (S.column ? ' tall' : '');
     sheetCv.width = Math.round(w * dpr); sheetCv.height = Math.round(h * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
@@ -124,7 +124,7 @@ function makeMinimap(o: Host) {
     if (land.world.open) return; const A = rangeOf(1), [x, y] = at(0, (land.PASS.z + A.z1) / 2); c.font = `700 ${Math.round(40 * k)}px JnTitle, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = '#ecd09a'; c.strokeText('?', x, y); c.fillStyle = '#3b1d0a'; c.fillText('?', x, y);
   }
   // 월드맵의 쪽지: 구역마다 이름과 가 본 몫
-  const zoneLines = () => { const seen = { v: 1 as const, seen: [...o.seen()] }; return land.ZONES.map((z, i) => i && !land.world.open ? '<li class="no"><b>?</b><span>아직 갈 수 없다</span></li>' : `<li><b>${z.name}</b><span>가 본 곳 ${Math.round(WorldRules.share(seen, rangeOf(i), (a, b) => land.edge(a, b) < 0) * 100)}%</span></li>`).join(''); };
+  const zoneLines = () => { const seen = { v: 1 as const, seen: [...o.seen()] }; return land.ZONES.map((z, i) => i && !land.world.open ? '<li class="no"><b>?</b><span>아직 갈 수 없다</span></li>' : `<li><b>${z.name}</b><span>가 본 곳 ${Math.round(WorldRules.share(seen, rangeOf(i), (a, b) => land.edge(a, b) < 0 && (!land.regionAt || land.regionAt(a,b).id===z.id)) * 100)}%</span></li>`).join('') + (land.forestEnabled ? `<li><b>금빛 숲</b><span>가 본 곳 ${Math.round(WorldRules.share(seen, M.AREAS.forest, (a,b)=>land.edge(a,b)<0 && land.regionAt?.(a,b).id==='forest')*100)}%</span></li>`:''); };
   // 아직 가 보지 않은 곳의 이름은 모른다
   const nameOf = (p: { id: string; name: string }, s: Shot) => p.id === 'stall' || s.found.has(p.id) ? p.name : '?';
   let note = '';

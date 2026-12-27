@@ -903,7 +903,7 @@ const FieldView = (() => {
   }
   function visible(x, z, r) { const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz); if (d > 215) return false; return d < r + 6 || -(dx * Math.sin(camera.rotation.y) + dz * Math.cos(camera.rotation.y)) > -r - d * 0.05; }
   const SEE = 2.6; // 폰에서 지역 이름은 들어설 때, 재료는 주웠을 때 이만큼(초)만 보인다. PC는 자리가 넉넉해 늘 보인다
-  function where() { const p = player.pos; if (field.inVillage) return '마을'; for (const m of Object.values(F.MARKS)) if (Math.hypot(p.x - m.x, p.z - m.z) < (m.name === set.place ? 30 : 26)) return m.name; return F.zoneOf(p.z).name; } // 경계에서 서성여도 이름이 거듭 뜨지 않게 나갈 때는 조금 더 멀리서 바뀐다
+  function where() { const p = player.pos; if (field.inVillage) return '마을'; for (const m of Object.values(F.MARKS)) if (Math.hypot(p.x - m.x, p.z - m.z) < (m.name === set.place ? 30 : 26)) return m.name; return F.regionAt(p.x,p.z).name; } // 경계에서 서성여도 이름이 거듭 뜨지 않게 나갈 때는 조금 더 멀리서 바뀐다
   // 손과 조준점 사이가 막혀 있으면, 실제로 닿을 자리에 작은 × 를 띄운다 (카메라는 비켜서 보고 있어 가운데 점만으로는 모른다)
   const _sp = new THREE.Vector3(), _hb = new THREE.Vector3(); let stopN = 0;
   // 막힌 곳이 가까우면 그 자리가 화면에서 주인공의 몸 위다. 쏘는 길(손 → 조준점)을 따라 몸 밖으로 나올 때까지 옮긴다. 좌표는 화면 가운데에서 잰 px
@@ -920,7 +920,7 @@ const FieldView = (() => {
     const p = curPlan(), max = WorkshopRules.MANA.max, hp = field.hp; width(ui.hpBar, hp); width(ui.hpLag, hp); setText(ui.hpText, Math.ceil(hp) + ' / ' + F.HERO.hp); ui.hp.classList.toggle('low', hp <= 30); width(ui.mpBar, mana / max * 100); setText(ui.mpText, Math.floor(mana) + ' / ' + max); ui.mp.classList.toggle('low', !!p && mana < p.mana);
     set.manaGlow = Math.max(0, (set.manaGlow || 0) - dt * 1.6); ui.mp.classList.toggle('gain', set.manaGlow > 0); { const at = where(); if (at !== set.place) { set.place = at; set.placeSee = SEE; } } setText(ui.room, set.place + skyName()); if (playing) { set.placeSee = Math.max(0, set.placeSee - dt); set.lootSee = Math.max(0, (set.lootSee || 0) - dt); } ui.room.classList.toggle('see', set.placeSee > 0); ui.goodsBox.classList.toggle('see', set.lootSee > 0); { const m = shopSave().mats, four = lately(m); for (const c in ui.goods) { setText(ui.goods[c], String(m[c] || 0)); ui.goods[c].classList.toggle('off', !four.includes(c)); } } set.lootGlow = Math.max(0, (set.lootGlow || 0) - dt * 2); ui.goodsBox.classList.toggle('gain', set.lootGlow > 0);
     { const v = clamp((player.pos.z - 298) / 34, 0, 1), k = v * v * (3 - 2 * v); L.U.mood = 0.46 * k; L.U.uHaze.value += 0.0032 * k; } /* 골짜기는 늘 흐리고 안개가 짙다. 오늘의 날씨가 넣은 안개(weather-view.ts)에 더한다. 목을 지나는 동안 천천히 바뀐다 */
-    if (field.phase === 'play') { const P = player.pos, z = F.zoneOf(P.z + (zoneNow === 'meadow' ? -6 : 6)); if (zoneNow === 'valley' && (showerT -= dt) <= 0) { const at = F.showerAt(showerR, P.x, P.z); rain.pour(at.x, at.z); showerT = F.SHOWER.every + showerR() * F.SHOWER.more; } if (!field.practice && WorldRules.visit(worldSeen, P.x, P.z)) WorldRules.keep(worldSeen, worldStore);
+    if (field.phase === 'play') { const P = player.pos, z = F.regionAt(P.x + (zoneNow === 'forest' ? -2 : 2), P.z + (zoneNow === 'meadow' ? -6 : zoneNow === 'valley' ? 6 : 0)); if (zoneNow === 'valley' && (showerT -= dt) <= 0) { const at = F.showerAt(showerR, P.x, P.z); rain.pour(at.x, at.z); showerT = F.SHOWER.every + showerR() * F.SHOWER.more; } if (!field.practice && WorldRules.visit(worldSeen, P.x, P.z)) WorldRules.keep(worldSeen, worldStore);
       if (z.id !== zoneNow) { zoneNow = z.id; if (playing && titleT <= 0) { banner(z.small, z.name, 3); bell(392, 0.06, 0); bell(587, 0.06, 0.18); } } } /* 경계에서 서성여도 거듭 뜨지 않게 6 m 더 들어가야 바뀐다 */
     for (const [id, m] of Object.entries(F.MARKS)) if (!found.has(id) && Math.hypot(player.pos.x - m.x, player.pos.z - m.z) < 24 && titleT <= 0 && field.phase === 'play' && playing) { found.add(id); if (id === 'ring') continue; banner('찾아냈다', m.name, 2); bell(523, 0.07, 0); bell(784, 0.07, 0.15); bell(1046, 0.06, 0.32); }
     if (IS_TOUCH && cleaveMode() && playing) once('cut', '가르기 단추를 누른 채 끌면 둘러보고, 한 번 더 누르면 그만둔다', 0.2);
@@ -1023,9 +1023,9 @@ const FieldView = (() => {
     return true;
   };
   function sample() {
-    if (!field.expanded && !field.practice) return;
+    if (!field.expanded && !field.practice && !(F.forestEnabled && F.regionAt(player.pos.x,player.pos.z).id==='forest')) return;
     const h = here(), f = run.foes.find(f => !f.dead && Isle.byKind[f.kind] &&
-      (f.trial ? !f.studied : !Journey.save().research?.[f.kind] && Isle.byKind[f.kind].region===F.zoneOf(f.z).id) &&
+      (f.trial ? !f.studied : !Journey.save().research?.[f.kind] && Isle.byKind[f.kind].region===F.regionAt(f.x,f.z).id) &&
       Math.hypot(f.x-h.me.x,f.z-h.me.z)<=12 && h.clear(f));
     return f;
   }
@@ -1070,7 +1070,7 @@ const FieldView = (() => {
     const shapes = [], key = new Map(), town = pieces.filter(p => !p.mesh.userData.flag); L.seed(7); for (const p of town) { const k = p.mesh.geometry.uuid + p.baseMat.uuid; if (!key.has(k)) { key.set(k, shapes.length); shapes.push(L.fromMesh(p.mesh.geometry, p.baseMat.color)); } } const tb = L.batch(K, shapes, town.length); set.town = tb.b; group.add(tb.b);
     for (const p of town) { p.bid = tb.b.addInstance(tb.ids[key.get(p.mesh.geometry.uuid + p.baseMat.uuid)]); tb.b.setColorAt(p.bid, _c.setRGB(0, 0, 0)); } for (const p of pieces) p.cell = 'village'; cells.village = { list: pieces.slice(), cuts: [], all: town, chimney: pieces.filter(p => p.struct === 1 && p.baseMat === MAT.stoneDark).sort((a, b) => b.home.y - a.home.y)[0] }; cells.village.shades = shadesOf(cells.village.list); set.mid.village = [0, -6, 34];
     /* 사냥감 */
-    const S = L.foeShapes(), names = Object.keys(S), many = {}; for (const p of F.PACKS) for (const k of p.kinds) many[k] = (many[k] || 0) + 1; for (const b of Isle.list) many[b.key] = 1 + (b.region === 'valley' || b.skill==='mirage' || b.skill==='mirror' ? 1 : 0);
+    const S = L.foeShapes(), names = Object.keys(S), many = Isle.slots(F.PACKS);
     let total = 4 + 14 + GiantView.STONES.length + GiantView.PERCH.length * 2 + GiantView.BLOOMS.length; for (const k in many) total += many[k] * RIG[k].length;
     const bb = L.batch(K, names.map(n => S[n]), total), add = (n) => { const id = bb.b.addInstance(bb.ids[names.indexOf(n)]); bb.b.setColorAt(id, _c.setRGB(0, 0, 0)); return id; }; set.beasts = bb.b; group.add(bb.b); for (const k in many) set.free[k] = Array.from({ length: many[k] }, () => RIG[k].map(([n]) => { const id = add(n); bb.b.setVisibleAt(id, false); return id; })); set.rocks = Array.from({ length: 4 }, () => { const id = add('boulder'); bb.b.setVisibleAt(id, false); return id; }); set.birds = Array.from({ length: 14 }, () => add('bird'));
     { const own = (n, k) => Array.from({ length: k }, () => { const id = add(n); bb.b.setVisibleAt(id, false); return id; }); stage = GiantView.make({ K, ids: { stones: own('boulder', GiantView.STONES.length), perch: own('perch', GiantView.PERCH.length), fly: own('bird', GiantView.PERCH.length), bloom: own('bloom', GiantView.BLOOMS.length) }, vis: (id, on) => bb.b.setVisibleAt(id, on), at: (id, m) => bb.b.setMatrixAt(id, m), field: () => field, pillars: () => rain ? rain.pillars : [], open: () => F.world.open, beaten, unlock: (stay) => openPass(true, stay), pass: slidePass, PASS: F.PASS, name: KIND.giant.name, low, sight, circle, lane, boulder, ring: (x, z, r, c, a) => quad(x, z, r, r, 0, 2, 0.35, 0.04, c, a, set.alarm),

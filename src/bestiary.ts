@@ -39,7 +39,22 @@ const catalogue = [
 ];
 // 25종 전체는 별도 모드 프리뷰와 규칙 시험에서만 사용한다.
 const practiceMode = typeof document === 'undefined' || !!document.querySelector('meta[name="surima-preview"][content="modes"]');
-const list = practiceMode ? catalogue : catalogue.filter(b => b.region === 'valley');
+// Opt-in only in the isolated F06 field build, not the modes build or ordinary production.
+const forestMode = typeof document !== 'undefined' && !practiceMode && !!document.querySelector('meta[name="surima-region"][content="forest-f06"]');
+const forestSpecies = catalogue.filter(b => b.region === 'forest');
+const forestByKind: Record<string, typeof catalogue[number]> = Object.fromEntries(forestSpecies.map(b => [b.key, b]));
+const list = practiceMode ? catalogue : catalogue.filter(b => b.region === 'valley' || (forestMode && b.region === 'forest'));
+function slots(packs: readonly { kinds: readonly string[] }[]) {
+  const many: Record<string, number> = {};
+  for (const p of packs) for (const key of p.kinds) many[key] = (many[key] || 0) + 1;
+  for (const b of list) {
+    const n = many[b.key] || 0;
+    // Valley reserves two replacement/optional slots; a trial copy is separate.
+    const copies = b.skill === 'mirage' || b.skill === 'mirror' ? 2 : 1;
+    many[b.key] = Math.max(1 + (b.region === 'valley' ? 1 : 0), n + (practiceMode && n ? 1 : 0)) * copies;
+  }
+  return many;
+}
 export type Species = typeof list[number];
 const byKind: Record<string, Species> = Object.fromEntries(list.map(b => [b.key, b]));
 const eyes = Object.fromEntries(list.map(b => [b.key, { sight: b.sight, view: b.skill === 'echo' ? 240 : 130, eye: b.height * .7 }]));
@@ -159,4 +174,4 @@ function center(b: Species) {
     ['snail','shell','toad','goby','seal','shrimp','newt'].includes(b.rig) ? .34 : .46);
 }
 const arena = { x:0, z:76, distance:8, radius:19 };
-export default { practiceMode, link, canLink, combined, counters, effects, matches, has, arena, center, list, byKind, eyes, lootKind, valley, power };
+export default { practiceMode, forestMode, forestSpecies, forestByKind, slots, link, canLink, combined, counters, effects, matches, has, arena, center, list, byKind, eyes, lootKind, valley, power };

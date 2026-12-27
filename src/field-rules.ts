@@ -57,10 +57,22 @@ const FieldRules = (() => {
   /* 구역: 마을과 첫 들판, 그 남쪽의 골짜기. 이름은 임시다 (알돌이 정한다). from: 이 z부터 그 구역이다
      골짜기는 선돌 터 뒤의 목(PASS)으로 이어지고, 거인을 한 번 이기기 전에는 돌무더기가 목을 막는다 (unlock) */
   const ZONES = [{ id: 'meadow', small: '첫 번째 들판', name: '해 지는 들녘', from: -1e9 }, { id: 'valley', small: '두 번째 들판', name: '비 젖은 골짜기', from: 297 }];
-  const zoneOf = (z: number) => ZONES[z >= ZONES[1].from ? 1 : 0];
+  const zoneOf = (z: number) => ZONES[z >= ZONES[1].from ? 1 : 0]; // legacy weather and gate
+  const FOREST_ZONE = { id: 'forest', small: '호수 남쪽 숲길', name: '금빛 숲', from: 222 };
+  const forestEnabled = B.forestMode;
+  const forestAt = (x:number,z:number) => forestEnabled && x <= -72 && z >= 222 && z < 291;
+  const regionAt = (x:number,z:number) => forestAt(x,z) ? FOREST_ZONE : zoneOf(z);
+  const FOREST_TRAIL = [[8,226],[-15,230],[-38,232],[-58,236],[-78,240],[-96,247]];
+  const FOREST_PACKS = [
+    { id:'forest.h01.a', x:-81,z:230,kinds:['isle-025','isle-026'] },
+    { id:'forest.h01.b', x:-95,z:262,kinds:['isle-025','isle-025'] },
+    { id:'forest.h02.observe', x:-92,z:244,kinds:['isle-049'] },
+    { id:'forest.h02.edge', x:-83,z:273,kinds:['isle-028','isle-025'] },
+  ];
   // 걸을 수 있는 땅: 원 여러 개를 매끄럽게 이은 모양 [x, z, 반지름]. 첫 원이 마을이다. VALLEY: 목, 윗들, 서쪽 비탈밭, 동쪽 물가, 가운데 여울, 서쪽 숲, 동쪽 둔덕, 아랫들, 못가
   const MEADOW = [[0, 0, 55], [4, 62, 21], [2, 100, 34], [-16, 142, 44], [30, 142, 42], [54, 150, 30], [-32, 166, 28], [10, 188, 40], [8, 226, 19], [8, 264, 30]];
   const VALLEY = [[8, 301, 7], [9, 324, 15], [-2, 358, 34], [-28, 398, 28], [26, 402, 30], [0, 444, 36], [-30, 486, 26], [30, 492, 30], [4, 532, 34], [2, 572, 22]];
+  if (forestEnabled) MEADOW.push([-19,230,18],[-40,232,17],[-60,236,17],[-80,241,20],[-97,258,20],[-83,274,13]);
   const SHAPE = [...MEADOW, ...VALLEY];
   const PASS = { x: 8, z: 303, rocks: [-4, 0, 4, 8, 12, 16, 20].map((x, i) => [x, 303 + (i % 2 ? 0.7 : -0.4), 2.4, 5 + (i * 7 % 3)]) }; // 목을 막은 돌무더기 [x, z, 반지름, 윗면의 높이]
   const HAND = [[0, 307, 30, 4.2, 0.1], [15.5, 309.5, 24, 3.4, -0.12], [-8, 303, 20, 3.0, 0.2], [23, 303, 15, 2.6, -0.2]]; // 선돌 터 뒤의 큰 바위 손 [x, z, 높이, 굵기, 기울기]. 가운데 두 손가락 사이가 목이다
@@ -81,6 +93,7 @@ const FieldRules = (() => {
   // 골짜기를 따라 못으로 흘러드는 내. 개울보다 넓다
   const RIVER = [[86, 338], [62, 350], [42, 366], [24, 384], [10, 406], [2, 428], [-2, 446], [4, 468], [12, 490], [12, 512], [6, 532], [2, 556], [2, 580], [2, 606]], RIVER_HALF = 3.2;
   const PATHS = [[[0, 15], [2, 32], [3, 52], [6, 72], [3, 92], [2, 118], [6, 138], [14, 160], [10, 186], [6, 208], [8, 232], [8, 250]], [[4, 126], [-10, 132], [-24, 142], [-33, 148]], [[8, 142], [26, 146], [42, 143]], [[0, 15], [4, 11], [9, 10]], [[8, 292], [8, 304], [9, 322], [2, 342], [-10, 362], [-22, 384], [-26, 404], [-18, 426], [-8, 442], [6, 452], [20, 470], [28, 490], [26, 510], [23, 528], [19, 546], [15, 562], [13, 576]]];
+  if (forestEnabled) PATHS.push(FOREST_TRAIL, [[-78,240],[-83,258],[-83,273]], [[-96,247],[-95,262]]);
   function toLine(list, x, z) {
     let best = 1e9;
     for (let i = 0; i + 1 < list.length; i++) { const [ax, az] = list[i], [bx, bz] = list[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); }
@@ -92,6 +105,11 @@ const FieldRules = (() => {
   // 보이는 땅의 높이. 개울 바닥은 수면보다 조금 파여 있다
   function groundY(x, z) {
     const d = edge(x, z), s = streamD(x, z); let y = 0;
+    if (forestEnabled && x < -52 && z >= 222 && z < 291 && d <= 0) {
+      // Shared positive 2m terrain vertices, gradual climb, taper to zero at the rim.
+      y = Math.max(0, Math.min(6, (-x-52)/5, (z-222)/3, (291-z)/3, -d*.45));
+      if (y > 0) return y;
+    }
     if (d > 0) {
       const n = noise(x * 0.05 + 7, z * 0.05 + 3), m = noise(x * 0.16, z * 0.16), low = 1 - 0.62 * Math.exp(-((x + 34) ** 2 + (z - 78) ** 2) / 900);
       const hill = (S(0, 5, d) * (3.4 + 3.2 * m) + Math.min(34, Math.max(0, d - 3) * (0.32 + 0.5 * n)) + S(4, 20, d) * (n - 0.4) * 9) * low;
@@ -110,7 +128,7 @@ const FieldRules = (() => {
 
   /* ---------------- 길잡이와 부서지는 물건 ----------------
      무리(cell)는 물리에 함께 들어가는 단위다. 한 번에 하나만 깨어 있다 (비용은 조각 수의 제곱으로 는다) */
-  const MARKS = { ruin: { name: '무너진 망루', x: -38, z: 152 }, tree: { name: '금빛 큰나무', x: 52, z: 142 }, ring: { name: '선돌 터', x: 8, z: 264 }, trial: { name: '기우는 기둥 터', x: -13, z: 189 } };
+  const MARKS = { ...(forestEnabled ? { forest: { name:'금빛 숲', x:-96, z:247 } } : {}), ruin: { name: '무너진 망루', x: -38, z: 152 }, tree: { name: '금빛 큰나무', x: 52, z: 142 }, ring: { name: '선돌 터', x: 8, z: 264 }, trial: { name: '기우는 기둥 터', x: -13, z: 189 } };
   const SPOTS = [
     { id: 'camp', x: 13, z: 91, r: 9 }, { id: 'ruin', x: MARKS.ruin.x, z: MARKS.ruin.z, r: 15 },
     { id: 'tree', x: 47, z: 139, r: 16 }, { id: 'ring', x: MARKS.ring.x, z: MARKS.ring.z, r: 27 },
@@ -175,9 +193,10 @@ const FieldRules = (() => {
     { x: MARKS.ring.x, z: MARKS.ring.z + 4, kinds: ['giant'], boss: true },
     /* 골짜기의 기본 편성. 실험일지를 마치고 마을에서 expand로 교체한다 */
     { x: -29, z: 386, kinds: ['horn', 'horn', 'fox'] }, { x: 26, z: 408, kinds: ['spore', 'spore', 'fox'] }, { x: -14, z: 462, kinds: ['fox', 'fox', 'fox'] }, { x: 24, z: 503, kinds: ['horn', 'spore', 'spore'] }, { x: -8, z: 530, kinds: ['horn', 'horn', 'fox'] },
+    ...(forestEnabled ? FOREST_PACKS.map(p => ({x:p.x,z:p.z,kinds:p.kinds})) : []),
   ];
   const VALLEY_GROVES = [[-16, 368, 9], [34, 428, 9], [-30, 456, 8], [-20, 516, 8], [24, 552, 8], [16, 340, 6]];
-  const GROVES = [[-6, 160, 11], [38, 172, 10], [20, 128, 7], [-40, 118, 8], [32, 98, 8], [-24, 84, 8], [-24, 198, 9], [34, 200, 9], [66, 138, 7]];
+  const GROVES = [...(forestEnabled ? [[-88,242,23],[-99,265,16]] : []), [-6, 160, 11], [38, 172, 10], [20, 128, 7], [-40, 118, 8], [32, 98, 8], [-24, 84, 8], [-24, 198, 9], [34, 200, 9], [66, 138, 7]];
   /* 숨을 곳: 무리마다 큰 바위 둘과 풀숲. 바위 [x, z, 크기]는 높이가 1.8 m를 넘어 거인 말고는 넘겨다보지 못한다 (높이 = 0.9 × 크기, 반지름 = 0.82 × 크기).
      무리의 가운데에서 12~15 m라 걷는 소리(4 m)도 뛰는 소리(8 m)도 닿지 않는다. 풀숲 [x, z, 반지름]은 바위 곁, 무리에서 12~14 m에 있다. 그 안에서는 적이 반만큼 가까워야 본다.
      적은 제자리에서 4.5 m까지 돌아다닌다. 더 가까이 두면 앉아 있다가 들킨다 (8.5 m에서는 20초 안에 열에 일고여덟) */
@@ -351,7 +370,7 @@ const FieldRules = (() => {
           wander: p.single ? 999 : 1 + k * 1.7, tx: s.x, tz: s.z, burn: 0, wet: 0, blind: 0, daze: 0,
           mark: 0, markUntil: 0, linkReady: 0, openUntil: 0, flankUntil: 0, rhythm, startedAttack: false,
           covered: kind === 'isle-057' && trial, max: KINDS[kind].hp, side: k % 2 ? 1 : -1, n: 0, rage: false, trial });
-        fresh(f); p.foes.push(f); sense.add(f, { pack: p.i, home: { x: s.x, z: s.z } });
+        fresh(f); seatForest(f,true); p.foes.push(f); sense.add(f, { pack: p.i, home: { x: s.x, z: s.z } });
         if (p.boss) { field.boss = f; field.rested = null; }
       });
     }
@@ -623,14 +642,24 @@ const FieldRules = (() => {
     function tick(dt) { for (const k of ['dash', 'dodgeRest', 'slow', 'slowRest']) field[k] = Math.max(0, field[k] - dt); }
     function manaRate() { return field.scene ? 0 : field.inVillage ? MANA.home : field.calm > 1.5 ? MANA.calm : MANA.fight; }
 
-    const low = (x, z) => field.io.low ? field.io.low(x, z) : 0, up = () => me.y - low(me.x, me.z); // 파이거나 쌓인 땅의 높이, 주인공이 발밑의 땅에서 뜬 높이
+    const low = (x, z) => field.io.low ? field.io.low(x, z) : 0, up = () => me.y - low(me.x, me.z);
+    function seatForest(f, force=false) {
+      if (!forestEnabled || B.byKind[f.kind]?.region !== 'forest') return;
+      const y = low(f.x,f.z);
+      if (force) { f.floor=f.y=y; f.terrainY=y; return; }
+      // Stationary creatures must follow changed soil, but not snap off other supports or while airborne.
+      if (Number.isFinite(f.terrainY) && Math.abs((f.floor||0)-f.terrainY)<.06 && Math.abs(f.y-(f.floor||0))<.06) {
+        f.floor=y; f.y=Math.max(f.y,y);
+      }
+      f.terrainY=y;
+    } // 파이거나 쌓인 땅의 높이, 주인공이 발밑의 땅에서 뜬 높이
     /* --- 움직임 --- */
     function shift(f, dx, dz) {
       if (f.kind === 'isle-058') return null;
       const k = KINDS[f.kind], stood = f.y <= (f.floor || 0); let x = f.x + dx, z = f.z + dz, bump = null;
       const o = field.io.walk && field.io.walk(f.x, f.y, f.z, dx, dz, k.radius * 0.95, k.height);
       if (o) { x = o.x; z = o.z; f.floor = o.land ? o.floor : Math.min(o.floor, low(x, z) + 1.2); if (o.bump) bump = 'piece'; if (o.land && stood && Math.abs(f.y - f.floor) < 0.5) f.y = f.floor; } else f.floor = 0;
-      const s = slide(x, z, k.radius, f.y); f.x = s.x; f.z = s.z; return bump || s.bump;
+      const s = slide(x, z, k.radius, f.y); f.x = s.x; f.z = s.z; if (forestEnabled && B.byKind[f.kind]?.region==='forest') f.terrainY=low(f.x,f.z); return bump || s.bump;
     }
     // 주문에 밀려날 때 본편 규칙이 부른다
     function move(f, dx, dy, dz) { if (f.mill) return; f.y += dy; shift(f, dx, dz); }
@@ -695,6 +724,7 @@ const FieldRules = (() => {
       if (field.scene) { f.t -= dt; f.vx = f.vz = 0; const air = f.wet > 0 && !f.thaw && sky(); if (air && air.frost() > 0.5) freeze(f); return; } // 장면 동안에는 불·물기·추위의 시간도 멈춘다
       const k = KINDS[f.kind], m = sense.of(f) as Mind, d = toMe(f), away = Math.hypot(f.x - f.hx, f.z - f.hz); f.vx = f.vz = 0;
       const species = B.byKind[f.kind];
+      seatForest(f);
       if (species) {
         for (const timer of ['paint','shell','exposed','pulse','root','grounded','clean','focus','jam','narrow',
           'blunt','trip','singleCut','fixed','hush','seal','crack','harden','spark']) if (f[timer] > 0) f[timer] -= dt;
@@ -717,7 +747,7 @@ const FieldRules = (() => {
       if (f.act === 'notice') { face(f, m.spot.x, m.spot.z, 9, dt); if (f.t >= k.notice) { turn(f, 'chase'); say('engage', { foe: f }); } return; }
       if (f.act === 'back') {
         f.hp = Math.min(f.max, f.hp + f.max * 0.25 * dt); face(f, f.hx, f.hz, 6, dt);
-        if (away < 1.2 || f.t > 14) { f.x = f.hx; f.z = f.hz; f.hp = f.max; f.rage = false; fresh(f); turn(f, 'idle'); } else walk(f, f.hx, f.hz, k.speed * 1.25, dt);
+        if (away < 1.2 || f.t > 14) { f.x = f.hx; f.z = f.hz; f.hp = f.max; f.rage = false; fresh(f); seatForest(f,true); turn(f, 'idle'); } else walk(f, f.hx, f.hz, k.speed * 1.25, dt);
         return;
       }
       if ((away > (k.leash || LEASH) || Math.hypot(me.x - f.hx, me.z - f.hz) > LOSE || field.inVillage) && (f.act === 'chase' || f.act === 'rest') || (f.act === 'windup' || f.act === 'rest') && beyond(f)) { quit(f); return; }
@@ -1088,7 +1118,7 @@ const FieldRules = (() => {
     return field;
   }
 
-  return { CELL, BOUNDS, ZONES, zoneOf, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, FIRST_GAP, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
+  return { CELL, BOUNDS, ZONES, zoneOf, regionAt, FOREST_ZONE, forestEnabled, FOREST_TRAIL, FOREST_PACKS, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, FIRST_GAP, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
     rng, noise, edge, lakeAt, groundY, basePoint, landBase, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
 })();
 export default FieldRules;
