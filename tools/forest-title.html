@@ -1,6 +1,7 @@
 <style>
 #trail,#trail-link {font-family:var(--rpg-font);color:#fff2cc}
-#trail-link{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:7px;border:1px solid #f9c868;background:#10332f;border-radius:9px;min-height:42px;padding:6px 13px;box-shadow:0 3px 10px #0d101944;text-decoration:none;font-size:14px;font-weight:700}
+#trail-link{position:absolute;z-index:1;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:7px;border:1px solid #f9c868;background:#10332f;border-radius:9px;min-height:44px;padding:6px 13px;box-shadow:0 3px 10px #0d101944;text-decoration:none;font-size:14px;font-weight:700}
+#start-overlay:has(#sr-hint:not([hidden])) #trail-link{left:auto;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 46px)}
 #trail-link svg{width:23px;fill:#ffc954}
 #trail{display:none}
 [data-expedition] #start-overlay :is(#sr-art,#sr-top,#trail-link){display:none}

@@ -41,6 +41,10 @@ try {
       await p.evaluate(()=>{ Journey.study('isle-049'); __T.frames(5) });
       await visit('?journey=1');
       assert.deepEqual(await p.evaluate(()=>[Journey.forestOpen(),Growth.level().level,!!Journey.save().quests[JourneyRules.FOREST_QUEST]]),[false,1,false]);
+      assert.ok(await p.evaluate(()=>{
+        const link=document.getElementById('trail-link')!, rect=link.getBoundingClientRect();
+        return rect.height>=44 && link.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+      }), '일반 모험의 체험 단추가 타이틀 그림에 가려졌다');
       await visit('/main');
       assert.deepEqual(await p.evaluate(()=>[FieldRules.forestEnabled,Growth.level().level,document.getElementById('trail-start')]),[false,1,null]);
       await visit('?trail=1');
