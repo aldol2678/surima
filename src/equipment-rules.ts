@@ -1,4 +1,4 @@
-/* 장비 소유·거래·전투 규칙. 호출자가 재료와 캐릭터를 한 번에 저장한다. */
+/* 장비 소유·거래·전투 규칙. 골드 잔액은 장비와 같은 성장 기록에 저장한다. */
 import type { Growth } from './growth-rules.ts';
 type Table = typeof import('./equipment.json');
 type Model = Table['items'][number];
@@ -112,49 +112,50 @@ function create(data:Table, attrs:Attributes) {
     if (g.awakeProgress[type]===goal.target) g.learned.push(goal.second);
     return true;
   }
-  function grant(g:Growth,mats:Counts,id:string,t:number) {
+  function grant(g:Growth,id:string,t:number) {
     const item=byId.get(id)!, grade=grades[t], old=gradeOf(g.grade[id]);
     if (old>=t) {
-      mats.stone=(mats.stone||0)+grade.duplicate;
-      return item.name+' 중복 · 석재 +'+grade.duplicate;
+      return item.name+' 중복 · +'+credit(g,grade.duplicate)+' 골드';
     }
     g.grade[id]=grade.id;
     if (old<0) {g.gear[id]=0;g.option[id]='A';}
     return grade.name+' · '+item.name+(old<0?' 획득':' 등급 상승 · +'+g.gear[id]+' 유지');
   }
-  function loot(g:Growth,mats:Counts,kind:string,zone:string,random:()=>number=Math.random) {
+  function credit(g:Growth,amount:number) {
+    const old=g.gold;
+    g.gold=Math.min(Number.MAX_SAFE_INTEGER,old+amount);
+    return g.gold-old;
+  }
+  // 처치 골드는 장비 추첨과 독립이다. 선택권이 나오는 회차에도 지급한다.
+  function loot(g:Growth,kind:string,zone:string,random:()=>number=Math.random) {
     const b=bosses.get(kind);
     const pick=(ids:string[])=>ids[Math.floor(random()*ids.length)];
     if (b) {
+      credit(g,b.gold);
       const win=(g.bossWins[kind]||0)+1;
       g.bossWins[kind]=win;
       if ((win-1)%boss.guarantee===0) {
         g.pending.push({boss:kind,win});
-        return b.name+' · 마탑 장비에서 '+(win===1?'희귀':'전설')+' 선택';
+        return b.name+' · 장비창에서 '+(win===1?'희귀':'전설')+' 선택';
       }
       const t=roll(b.gradeBP,random);
       const group=Object.keys(boss.groupBP)[roll(Object.values(boss.groupBP),random)];
-      return grant(g,mats,pick(group==='relic'?b.items:group==='magic'?magic:standard),t);
+      return grant(g,pick(group==='relic'?b.items:group==='magic'?magic:standard),t);
     }
     const m=ordinary.monsters.find(m=>m.id===kind), z=ordinary.zones.find(z=>z.id===zone);
     if (!m || !z) return null;
+    credit(g,m.gold);
     let t=roll(z.gradeBP,random);
     if (t<0 && ++g.dry<ordinary.guarantee) return '';
     g.dry=0;
-    return grant(g,mats,pick(m.items),Math.max(0,t));
+    return grant(g,pick(m.items),Math.max(0,t));
   }
-  function pay(mats:Counts, selection:Counts, price:number) {
-    if (!record(selection) || !int(price) || !price) return false;
-    let sum=0;
-    for (const [k,n] of Object.entries(selection)) {
-      if (!economy.materials.includes(k) || !int(n,mats[k]||0)) return false;
-      sum+=n;
-    }
-    if (sum!==price) return false;
-    for (const [k,n] of Object.entries(selection)) if (n) mats[k]-=n;
+  function pay(g:Growth,price:number) {
+    if (!int(price) || price===0 || !int(g.gold) || g.gold<price) return false;
+    g.gold-=price;
     return true;
   }
-  function trade(g:Growth,mats:Counts,level:number,action:string,a:any) {
+  function trade(g:Growth,level:number,action:string,a:any) {
     const item=byId.get(a?.id);
     if (!item) return '장비를 선택하세요';
     const {id,slot,family}=item;
@@ -163,18 +164,19 @@ function create(data:Table, attrs:Attributes) {
       if (!b || index<0 || ((a.win===1 || family==='relic') && !b.items.includes(id)))
         return '이 보상에서 선택할 수 없는 장비예요';
       g.pending.splice(index,1);
-      grant(g,mats,id,gradeOf(a.win===1 ? boss.first : boss.choice));
+      grant(g,id,gradeOf(a.win===1 ? boss.first : boss.choice));
       return '';
     }
-    const changed='보유 장비나 재료가 바뀌었어요. 다시 확인하세요';
+    const changed='보유 장비가 바뀌었어요. 다시 확인하세요';
     if (action==='buy') {
       const t=gradeOf(a.grade), from=gradeOf(g.grade[id]);
       if (family==='relic' || t<=from || t<minGrade(item) || t>=economy.standardPrice.length ||
           level<Math.max(economy.shopLevel,grades[t].level) || (family==='magic' && g.circle<economy.magicCircle))
         return '이 등급은 지금 구매할 수 없어요';
       const price=family==='magic'?economy.magicPrice:economy.standardPrice[t]-(economy.standardPrice[from]||0);
-      if (a.from!==g.grade[id] || !pay(mats,a.pay,price)) return changed;
-      grant(g,mats,id,t);
+      if (a.from!==g.grade[id]) return changed;
+      if (!pay(g,price)) return '골드가 부족해요';
+      grant(g,id,t);
       return '';
     }
     const t=tier(g,id,level);
@@ -183,7 +185,8 @@ function create(data:Table, attrs:Attributes) {
       case 'forge': {
         const f=forge[g.gear[id]];
         if (!f || f.level>level) return '강화 단계를 확인하세요';
-        if (g.gear[id]!==a.rank || !pay(mats,a.pay,f.materials)) return changed;
+        if (g.gear[id]!==a.rank) return changed;
+        if (!pay(g,f.gold)) return '골드가 부족해요';
         g.gear[id]=f.to;
         break;
       }
@@ -208,9 +211,10 @@ function create(data:Table, attrs:Attributes) {
   }
   // 체험에서는 상점에서 살 품목을 남겨 두고 선택권을 한 장씩 준다. 실제 저장에는 들어가지 않는다.
   function sample(g:Growth) {
+    g.gold=economy.previewGold;
     for (const i of items) {
       if (['bolt-staff','stone-robe','scribe-gloves','ash-boots','ledger','brace-charm'].includes(i.id)) continue;
-      grant(g,{},i.id,i.family==='standard'?2:4);
+      grant(g,i.id,i.family==='standard'?2:4);
       if (g.circle===9 && i.family==='magic') {
         const goal=goals[i.id];
         g.learned.push(goal.first,goal.second);

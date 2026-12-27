@@ -41,7 +41,7 @@ async function main() {
     const saved = await snapshot();
     await click('#growth-win [data-do=preview]');
     assert.deepEqual(await p.evaluate(() => [Growth.sandbox(), Growth.level().level,Growth.level().left]),[true,30,29]);
-    assert.equal(await p.locator('#growth-win [data-val=gear]').count(),1);
+    assert.equal(await p.locator('#growth-win [data-val=gear]').count(),0);
     await click('#growth-win [data-do=group][data-val=전투]');
     await click('#growth-win [data-do=stat][data-val=armor][data-delta="1"]');
     assert.equal(await p.evaluate(() => Growth.stats().armor),2.5);

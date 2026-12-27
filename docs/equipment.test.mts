@@ -14,57 +14,81 @@ for (const old of data.items) {
   const item=table.items.find(i=>i.id===old.id)!;
   assert.deepEqual([item.name,item.slot],[old.name,old.slot]);
 }
-const g=R.fresh(), mats={stone:500,wood:100};
+const g=R.fresh();
 const trade=(action:string, a:object, ok=true)=>{
-  const before=structuredClone({g,mats});
-  const error=eq.trade(g,mats,R.level(g).level,action,a);
+  const before=structuredClone(g);
+  const error=eq.trade(g,R.level(g).level,action,a);
   if (!ok) {
-    assert.ok(error); assert.deepEqual({g,mats},before); return;
+    assert.ok(error); assert.deepEqual(g,before); return;
   }
   assert.equal(error,'');
   R.refresh(g);
   assert.deepEqual(R.clean(g),g);
 };
 const robe='stone-robe', id=robe;
-const buy={id,grade:'common',pay:{stone:12}};
-trade('buy',buy,false);
-g.xp10=180;
-trade('buy',{...buy,pay:{wood:11,unknown:1}},false);
+const buy={id,grade:'common'};
+assert.equal(g.gold,120);
 trade('buy',buy);
+assert.equal(g.gold,60);
 trade('buy',buy,false);
-trade('forge',{id,rank:0,pay:{stone:6}});
-trade('forge',{id,rank:1,pay:{stone:12}},false);
+trade('forge',{id,rank:0},false);
+g.xp10=180;
+trade('forge',{id,rank:0});
+assert.equal(g.gold,30);
+trade('forge',{id,rank:1},false);
 trade('equip',{id});
 assert.equal(R.stats(g).armor,1.875);
 g.xp10=2655;
-trade('buy',{id,grade:'fine',from:'common',pay:{stone:24}});
-trade('buy',{id,grade:'rare',from:'fine',pay:{stone:60}});
-trade('forge',{id,rank:1,pay:{stone:12}});
-trade('forge',{id,rank:1,pay:{stone:12}},false);
+trade('buy',{id,grade:'fine',from:'common'},false);
+g.gold=480;
+trade('buy',{id,grade:'fine',from:'rare'},false);
+trade('buy',{id,grade:'fine',from:'common'});
+assert.equal(g.gold,360);
+trade('buy',{id,grade:'rare',from:'fine'});
+assert.equal(g.gold,60);
+trade('forge',{id,rank:1});
+trade('forge',{id,rank:1},false);
 trade('option',{id,option:'B'});
-assert.deepEqual([mats.stone,R.stats(g).armor,R.stats(g)['resist.earth']],[386,3.75,1.5]);
-trade('buy',{id:'giant-staff',grade:'rare',pay:{stone:96}},false);
-trade('buy',{id:'hand-mirror',grade:'rare',pay:{stone:120}},false);
+assert.deepEqual([g.gold,R.stats(g).armor,R.stats(g)['resist.earth']],[0,3.75,1.5]);
+for (const gold of [undefined,null,NaN,'60',-1,0.01,Number.MAX_SAFE_INTEGER+1])
+  assert.equal(R.clean({...g,gold}),null);
+assert.equal(R.clean(g)!.gold,0);
+assert.equal(R.clean(W.fromCode(W.toCode({...W.fresh(),growth:g})).growth)!.gold,0);
+const rich=R.fresh();
+rich.gold=1000;
+for (const id of ['giant-staff','hand-mirror']) assert.ok(eq.trade(rich,45,'buy',{id,grade:'rare'}));
+for(const m of [...table.ordinary.monsters,...table.boss.monsters]) {
+  const player=R.fresh();
+  eq.loot(player,m.id,'meadow',()=>.999);
+  assert.equal(player.gold,120+m.gold);
+}
 // 적별 등급 경계 10,000칸을 모두 확인한다. 보정은 개별 시험에서만 켠다.
 const blank=R.fresh();
 for (const z of table.ordinary.zones) {
   const counts=[0,0,0,0,0,0];
   for (let i=0;i<10000;i++) {
     const player={...blank,grade:{},gear:{},option:{}};
-    eq.loot(player,{},'fox',z.id,()=> (i+.5)/10000);
+    eq.loot(player,'fox',z.id,()=> (i+.5)/10000);
     const grade=Object.values(player.grade)[0];
     counts[table.grades.findIndex(t=>t.id===grade)+1]++;
   }
   assert.deepEqual(counts,[10000-z.gradeBP.reduce((x,y)=>x+y),...z.gradeBP]);
 }
-const kill=(kind:string,...rolls:number[])=>eq.loot(g,mats,kind,'meadow',()=>rolls.shift()??.999);
+const kill=(kind:string,...rolls:number[])=>eq.loot(g,kind,'meadow',()=>rolls.shift()??.999);
 for(let k=0;k<11;k++) assert.equal(kill('fox'),'');
 assert.equal(kill('summon'),null);
+assert.equal(g.gold,110);
 kill('giant'); assert.equal(g.dry,11);
-assert.match(eq.loot(g,mats,'isle-002','valley',()=>.999)!,/일반/);
+assert.equal(g.gold,230);
+const {gold,...legacy}=g;
+const fromV3=R.clean({...legacy,v:3})!;
+assert.deepEqual(fromV3,{...g,gold:120});
+assert.deepEqual(R.clean(fromV3),fromV3);
+assert.match(eq.loot(g,'isle-002','valley',()=>.999)!,/일반/);
 assert.equal(g.dry,0);
-assert.match(kill('horn',.08,.4)!,/석재 \+2/);
-assert.equal(mats.stone,388);
+const purse=g.gold;
+assert.match(kill('horn',.08,.4)!,/\+10 골드/);
+assert.equal(g.gold,purse+15+10);
 g.dry=11;
 assert.match(kill('horn',.1095,.4)!,/영웅/);
 assert.equal(eq.tier(g,id,7),2);

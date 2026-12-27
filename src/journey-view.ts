@@ -1,3 +1,4 @@
+import Icons from './growth-icons.ts';
 import Isle from './bestiary.ts';
 import type { Species } from './bestiary.ts';
 /* 메뉴 창(가방 · 마법책 · 의뢰 · 지도 · 도감 · 캐릭터 · 설정)과 들판의 진행 표시, 첫 안내. 규칙은 journey-rules.ts, 의뢰는 quests.json, 안내는 guide.json, 이야기 문구는 story.json.
@@ -16,7 +17,7 @@ import TITLE from './fonts/Galmuri11-Bold.woff2';
 import BODY from './fonts/Galmuri14.woff2';
 
 const Journey = (() => {
-  const K = DungeonView.kit, CR = WorkshopRules, F = FieldRules, U = HudRules, data: Data = { quests: QUESTS.quests as unknown as Quest[], steps: GUIDE.steps }; // 본편의 CR은 아직 없다. 자바스크립트에서 옮긴 파일(field-rules, hud-*)은 엄격한 검사에 들지 않아 전역으로 읽는다
+  const K = DungeonView.kit, CR = WorkshopRules, F = FieldRules, data: Data = { quests: QUESTS.quests as unknown as Quest[], steps: GUIDE.steps }; // 본편의 CR은 아직 없다. 자바스크립트에서 옮긴 파일(field-rules, hud-*)은 엄격한 검사에 들지 않아 전역으로 읽는다
   const store = (() => { try { return window.localStorage; } catch (e) { return null; } })(), book = J.open(store);
   const get = (id: string) => document.getElementById(id) as HTMLElement, esc = (t: unknown) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const kinds = F.KINDS as Record<string, { name: string }>, names: Record<string, string> = { ruin: F.MARKS.ruin.name, ring: F.MARKS.ring.name, tree: F.MARKS.tree.name };
@@ -65,12 +66,7 @@ const Journey = (() => {
   }
 
   /* ---------------- 들판 위의 표시: 진행 한 줄, 메뉴 단추, 가리키는 표시 ---------------- */
-  const BARS = ['ddddddddddddd', 'dwwwwwwwwwwwd', 'dmmmmmmmmmmsd', 'ddddddddddddd'];
-  function menuArt(at: HTMLElement) {
-    const n = U.dots(44), W = n + U.PAD * 2, c = document.createElement('canvas'), x = c.getContext('2d') as CanvasRenderingContext2D; c.width = c.height = W; c.className = 'hud-cv'; c.style.cssText = `width:${W * U.DOT}px;height:${W * U.DOT}px;margin:${-W * U.DOT / 2}px 0 0 ${-W * U.DOT / 2}px`;
-    const img = x.createImageData(W, W); img.data.set(U.plate('bolt', n, { base: '#c9a063', deep: '#35241a' }).rgba); x.putImageData(img, 0, 0); const ink: Record<string, string> = { d: '#150a05', m: '#e3ae66', s: '#a86c32', w: '#ffe9b8' }, X = Math.floor(W / 2 - 6.5), Y = Math.floor(W / 2 - 7);
-    for (const k of [0, 5, 10]) BARS.forEach((r, j) => { for (let i = 0; i < r.length; i++) { x.fillStyle = ink[r[i]]; x.fillRect(X + i, Y + k + j, 1, 1); } }); at.appendChild(c);
-  }
+  const menuIcon = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 6h18M4 13h18M4 20h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
   const add = (tag: string, id: string, html: string, at: HTMLElement) => { const e = document.createElement(tag); e.id = id; e.innerHTML = html; at.appendChild(e); return e; };
   // 창은 어디서나 쓴다 (첫 화면의 설정). 처음 열 때 한 번 만든다
   function makeWin() {
@@ -82,7 +78,7 @@ const Journey = (() => {
     return w;
   }
   function make() {
-    makeWin(); const box = K.ui().box as HTMLElement, card = add('div', 'jn-card', '<button type="button" id="jn-line" class="hud-board"><b></b><span></span><em></em><i></i></button>', box), menu = add('button', 'jn-menu', '', box), mark = add('div', 'jn-mark', '<b></b><u></u>', box); (menu as HTMLButtonElement).type = 'button'; menu.setAttribute('aria-label', '메뉴 열기'); menuArt(menu); mark.setAttribute('aria-hidden', 'true');
+    makeWin(); const box = K.ui().box as HTMLElement, card = add('div', 'jn-card', '<button type="button" id="jn-line" class="hud-board"><b></b><span></span><em></em><i></i></button>', box), menu = add('button', 'jn-menu', menuIcon, box), mark = add('div', 'jn-mark', '<b></b><u></u>', box); (menu as HTMLButtonElement).type = 'button'; menu.setAttribute('aria-label', '메뉴 열기'); mark.setAttribute('aria-hidden', 'true');
     const pause = add('button', 'jn-pause', '메뉴', document.body) as HTMLButtonElement; pause.type = 'button'; pause.className = 'ghost-btn'; const next = get('shop-pause-btn'); next.parentNode!.insertBefore(pause, next.nextSibling); pause.addEventListener('click', () => open());
     ui = { card, menu, mark, line: get('jn-line'), title: card.querySelector('b') as HTMLElement, text: card.querySelector('span') as HTMLElement, num: card.querySelector('em') as HTMLElement, bar: card.querySelector('i') as HTMLElement, name: mark.querySelector('b') as HTMLElement, far: mark.querySelector('u') as HTMLElement };
     const press = (e: HTMLElement, f: () => void) => { let t = -1e9; e.addEventListener('pointerdown', (v) => { v.preventDefault(); v.stopPropagation(); t = performance.now(); f(); }); e.addEventListener('click', () => { if (performance.now() - t > 700) f(); }); };
@@ -140,7 +136,7 @@ const Journey = (() => {
 
   /* ---------------- 창 ---------------- */
   type Tab = 'bag' | 'book' | 'quest' | 'map' | 'foes' | 'me' | 'set';
-  const TABS: [Tab, string, string][] = [['bag', '가방', 'bag'], ['book', '마법책', 'book'], ['quest', '의뢰', 'scroll'], ['map', '지도', 'map'], ['foes', '도감', 'foe'], ['me', '캐릭터', 'me'], ['set', '설정', 'gear']], KEYS: Record<string, Tab> = { KeyB: 'bag', KeyI: 'bag', KeyG: 'book', KeyJ: 'quest', KeyM: 'map', KeyP: 'me', KeyN: 'foes' };
+  const TABS: [Tab, string, string][] = [['bag', '가방', 'bag'], ['book', '마법책', 'book'], ['quest', '의뢰', 'scroll'], ['map', '지도', 'map'], ['foes', '도감', 'foe'], ['me', '캐릭터', 'me'], ['set', '설정', 'gear']], KEYS: Record<string, Tab> = { KeyB: 'bag', KeyG: 'book', KeyJ: 'quest', KeyM: 'map', KeyP: 'me', KeyN: 'foes' };
   // 어디서 열었나: play(놀던 중) · pause(멈춤 화면) · plain(그 밖. 닫으면 열기 전 그대로)
   function open(tab?: string) {
     if (state.open || !FieldView.on || shop.open || !physReady) return; state.from = playing ? 'play' : pauseOverlay.classList.contains('hidden') ? 'plain' : 'pause'; show(tab || state.tab);
@@ -168,12 +164,34 @@ const Journey = (() => {
     const crush = CR.drop('fox', cat)[cat] && !CR.drop('fox', null)[cat] ? [cat === 'stone' ? '돌로 깔아뭉갠 적' : '나무로 깔아뭉갠 적'] : []; const burn = cat === 'char' ? ['불에 타는 채로 쓰러진 적 1개'] : []; return [...one, ...crush, ...burn, ...lord].map(t => `<span>${esc(t)}</span>`).join('');
   }
   /* 가방과 마법책: 왼쪽(폰 세로는 위)은 물건, 오른쪽은 고른 것 하나를 적은 쪽지 */
+  function wornItems() {
+    const g = Growth.state();
+    const gear: typeof import('./equipment.json') = Growth.eq.data;
+    const entries = Object.entries(gear.slots);
+    const slots = entries.map(([slot, name]) => {
+      const item = gear.items.find(i => i.id === g.equipped[slot]);
+      const icon = item ? Icons.item(item, 32) : Icons.icon(slot, 32);
+      return `<span class="${item ? 'worn' : ''}" title="${item?.name || name}">${icon}${name}</span>`;
+    });
+    const count = Object.keys(g.equipped).length;
+    return `<button type="button" class="jn-rack" data-do="growth" data-val="gear">
+      <span class="jn-pack"><b>착용 장비 ${count} / ${entries.length}</b><span>장비창 열기 ${Icons.icon('arrow',16)}</span></span>
+      <span class="jn-pieces">${slots.join('')}</span>
+    </button>`;
+  }
   function drawBag() {
     /* 새 재료(B3)는 달여 보기 전에는 연금술 공방처럼 귀띔만 보인다. 처음 넷은 전처럼 그대로 적는다 */
     const does = (s: { known?: string[] }, k: string, slot: 'path' | 'end') => !CR.CATS[k].since || CR.knows(s, k, slot) ? CR.CATS[k][slot] : '? ' + (CR.CATS[k][slot + 'Hint'] || '달여 봐야 안다');
     const s = shopSave(); if (!CR.MATS.includes(state.mat)) state.mat = CR.MATS[0]; const k = state.mat;
-    return '<div class="jn-sack jn-roll"><h3>재료</h3><div class="jn-mats">' + CR.MATS.map((k: string) => `<button type="button" class="jn-mat" data-do="look" data-val="${k}" aria-pressed="${state.mat === k}" aria-label="${CR.CATS[k].name} ${s.mats[k]}개">${px(k, 3)}<b>${s.mats[k]}</b></button>`).join('') + '</div></div>'
-      + `<aside class="jn-slip"><div class="jn-who"><span class="jn-face">${px(k, 3)}</span><div><h4>${CR.CATS[k].name}</h4><p>${s.mats[k]}개 있다</p></div></div><dl><dt>길에 넣으면</dt><dd>${esc(does(s, k, 'path'))}</dd><dt>끝에 넣으면</dt><dd>${esc(does(s, k, 'end'))}</dd><dt>얻는 곳</dt><dd>${whence(k)}</dd></dl><p class="jn-hint more">촉매 한 자리에 ${CR.costOf(k)}개씩 쓴다. 벼리기는 아무 재료나 ${CR.FORGE_COST}개.</p></aside>`;
+    const pieces = CR.MATS.map((id: string) => {
+      const n = s.mats[id], name = CR.CATS[id].name;
+      return `<button type="button" class="jn-mat${n ? '' : ' empty'}" data-do="look" data-val="${id}"
+        aria-pressed="${k === id}" aria-label="${name} ${n}개">${px(id, 3)}<small>${name}</small><b>${n}</b></button>`;
+    });
+    return `<div class="jn-sack jn-roll">
+      <div class="jn-pack"><h3>공방 재료</h3><span>${Icons.icon('gold',19)}${Growth.state().gold.toLocaleString('ko-KR')} 골드</span></div>
+      <div class="jn-mats">${pieces.join('')}</div>${wornItems()}</div>`
+      + `<aside class="jn-slip"><div class="jn-who"><span class="jn-face">${px(k, 3)}</span><div><h4>${CR.CATS[k].name}</h4><p>보유 ${s.mats[k]}개</p></div></div><dl><dt>길에 넣으면</dt><dd>${esc(does(s, k, 'path'))}</dd><dt>끝에 넣으면</dt><dd>${esc(does(s, k, 'end'))}</dd><dt>얻는 곳</dt><dd>${whence(k)}</dd></dl><p class="jn-hint more">촉매 한 자리에 ${CR.costOf(k)}개씩 쓴다. 벼리기는 아무 재료나 ${CR.FORGE_COST}개.</p></aside>`;
   }
   function drawBook() {
     const s = shopSave(); if (!CR.find(s, state.sel)) state.sel = (CR.find(s, s.slots[craftSel]) || s.spells[0] || { id: 0 }).id;
@@ -285,9 +303,9 @@ const Journey = (() => {
   /* 캐릭터: 서클, 옷 색과 지나온 기록 */
   function drawMe() {
     const s = save(), dyes = HeroRules.DYES as Record<string, { name: string; robe: number[]; cape: number[] }>, css = (c: number[]) => `rgb(${c.map(v => Math.round(255 * Math.min(1, Math.pow(v * 1.5, 1 / 2.2))))})`, sum = Object.values(s.foes).reduce((a, b) => a + b, 0), done = data.quests.filter(q => J.phase(s, q) === 'done').length, row = (t: string, v: string) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
-    return `<div class="jn-stand"><span class="jn-pic" data-hero="1"></span></div><div class="jn-roll jn-wear"><button type="button" class="jn-btn" data-do="growth">${Growth.sandbox() ? '체험 · ' : ''}Lv.${Growth.level().level} · ${Growth.state().circle}서클 · 마탑</button><h3>옷 색</h3><div class="jn-dyes">${Object.keys(dyes).map(k => `<button type="button" class="jn-btn${HeroView.dyeName === k ? ' on' : ''}" data-do="wear" data-val="${k}" aria-pressed="${HeroView.dyeName === k}"><i style="background:linear-gradient(135deg,${css(dyes[k].robe)} 60%,${css(dyes[k].cape)} 60%)"></i>${dyes[k].name}</button>`).join('')}</div><h3>지나온 길</h3><dl class="jn-past">${row('쓰러뜨린 적', sum + '마리')}${row('마친 의뢰', `${done}/${data.quests.length}`)}${row('만든 마법', `${shopSave().spells.length}/${CR.KEEP}`)}${row('만난 적', `${Object.keys(kinds).filter(k => k in s.foes).length}/${Object.keys(kinds).length}`)}</dl></div>`;
+    return `<div class="jn-stand"><span class="jn-pic" data-hero="1"></span></div><div class="jn-roll jn-wear"><div class="jn-links"><button type="button" class="jn-btn" data-do="growth">${Growth.sandbox() ? '체험 · ' : ''}Lv.${Growth.level().level} · ${Growth.state().circle}서클 · 마탑</button><button type="button" class="jn-btn" data-do="growth" data-val="gear">장비 · ${Growth.state().gold.toLocaleString('ko-KR')} 골드</button></div><h3>옷 색</h3><div class="jn-dyes">${Object.keys(dyes).map(k => `<button type="button" class="jn-btn${HeroView.dyeName === k ? ' on' : ''}" data-do="wear" data-val="${k}" aria-pressed="${HeroView.dyeName === k}"><i style="background:linear-gradient(135deg,${css(dyes[k].robe)} 60%,${css(dyes[k].cape)} 60%)"></i>${dyes[k].name}</button>`).join('')}</div><h3>지나온 길</h3><dl class="jn-past">${row('쓰러뜨린 적', sum + '마리')}${row('마친 의뢰', `${done}/${data.quests.length}`)}${row('만든 마법', `${shopSave().spells.length}/${CR.KEEP}`)}${row('만난 적', `${Object.keys(kinds).filter(k => k in s.foes).length}/${Object.keys(kinds).length}`)}</dl></div>`;
   }
-  /* 의뢰: 마을 게시판에 꽂힌 종이. 진행은 그림이 하나씩 채워진다 */
+  /* 의뢰 진행에 따라 그림이 하나씩 채워진다. */
   const ORDER = { ready: 0, on: 1, open: 2, done: 3 }, FACE: Record<string, string> = { kill: 'fox', take: 'logs', fell: 'pillar', make: 'spell' }; let stamped = '';
   /* 의뢰가 가리키는 곳: 살아 있는 사냥감의 무리, 기둥이 선 곳, 마을 공방 가운데 가까운 것 */
   function wayTo(q: Quest) {
@@ -351,7 +369,7 @@ const Journey = (() => {
         : p === 'ready' && !at ? '' : `<button type="button" class="jn-btn go" data-do="${p === 'open' ? 'accept' : 'claim'}" data-val="${q.id}"${at ? '' : ' disabled'}>${at ? (p === 'open' ? '받기' : '보상 받기') : '마을에서 받기'}</button>`;
       const extra = q.id === TRACKS ? millNote() : '';
       const gift = q.id === TRACKS ? '식물 벽 메모' : mats(q.reward);
-      return `<article class="jn-quest ${p}${p === 'on' && s.track === q.id ? ' track' : ''}" data-id="${q.id}"><i class="px px-pin"></i><div class="jn-who"><span class="jn-face">${px(FACE[q.goals[0].type] || 'scroll', 3)}</span><div><h4>${esc(t.title)}</h4>${p === 'done' ? '' : `<p>${esc(fill(t.text))}</p>`}</div></div>`
+      return `<article class="jn-quest ${p}${p === 'on' && s.track === q.id ? ' track' : ''}" data-id="${q.id}"><div class="jn-who"><span class="jn-face">${px(FACE[q.goals[0].type] || 'scroll', 3)}</span><div><h4>${esc(t.title)}</h4>${p === 'done' ? '' : `<p>${esc(fill(t.text))}</p>`}</div></div>`
         + (p === 'done' ? `<strong class="jn-stamp${stamped === q.id ? ' hit' : ''}">완료</strong>` : `${goals}<p class="jn-hint">${esc(fill(t.where))}</p><footer><div class="jn-pay"><small>보상</small>${gift}</div><div class="jn-do">${btn}${way}</div></footer>`) + extra + '</article>';
     }).join('') + `${first ? '' : log}</div><div class="jn-again">${J.stepOf(s, data) ? '<button type="button" class="jn-btn" data-do="skip">첫 안내 건너뛰기</button>' : '<button type="button" class="jn-btn" data-do="replay">첫 안내 다시 보기</button>'}</div></div>`;
   }
@@ -415,101 +433,269 @@ const Journey = (() => {
   const guiding = () => !!J.stepOf(save(), data);
   const breaking = () => { const step = J.stepOf(save(), data); return !!step && step.type === 'break'; };
 
-  /* ---------------- 가죽, 안감, 나무판, 종이: 도트로 찍어 아홉 조각으로 늘여 쓴다 ---------------- */
+  /* 아이콘은 처음 한 번만 작은 도트 그림으로 굽는다. */
   function skin() {
-    const Z = 4, sheet = (w: number, h: number, at: (i: number, j: number) => string) => { const c = document.createElement('canvas'), x = c.getContext('2d') as CanvasRenderingContext2D; c.width = w * Z; c.height = h * Z; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = at(i, j); if (q) { x.fillStyle = q; x.fillRect(i * Z, j * Z, Z, Z); } } return `url(${c.toDataURL()})`; };
-    const rnd = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
-    // 모서리를 깎은 네모의 가장자리에서 몇 도트 안쪽인가. up: 빛을 받는 위와 왼쪽
-    const frame = (n: number, cut: number, at: (d: number, up: boolean, i: number, j: number) => string) => sheet(n, n, (i, j) => { const a = Math.min(i, n - 1 - i), b = Math.min(j, n - 1 - j), d = Math.min(a, b, a + b - cut); return d < 0 ? '' : at(d, i + j < n - 1, i, j); });
-    const DARK = '#1c0f0a', hide = (i: number, j: number) => { const v = rnd(i, j); return v > 0.86 ? '#8a5530' : v < 0.16 ? '#683a1e' : '#774626'; };
-    const leather = frame(24, 2, (d, up, i, j) => d === 0 ? DARK : d === 1 ? (up ? '#b97d47' : '#4a2814') : d === 4 && (Math.min(i, 23 - i) > Math.min(j, 23 - j) ? i : j) % 4 < 2 ? '#e9c784' : d === 7 ? '#3a1e0f' : hide(i, j));
-    const beam = frame(24, 1, (d, up, i, j) => d === 0 || d === 7 ? DARK : d === 1 ? (up ? '#c08a4c' : '#5b371b') : d === 6 ? '#5b371b' : rnd(Math.min(i, 23 - i) > Math.min(j, 23 - j) ? j : i, 3) > 0.6 ? '#8a5a2e' : '#976635');
-    const planks = sheet(64, 32, (i, j) => { const k = j >> 4, y = j & 15, x = (i + k * 27) & 63; return y === 15 || x === 0 ? '#3b2210' : y === 0 ? '#80522a' : (x === 3 || x === 60) && y === 7 ? '#2a170b' : rnd(x >> 3, y + k * 20) > 0.72 ? '#5e3a1c' : '#6b4422'; });
-    const STAR = ['..x..', '..x..', 'xxoxx', '..x..', '..x..'], MOON = ['..xx.', '.xx..', '.xx..', '.xxx.', '..xxx'], marks: [string[], number, number][] = [[STAR, 6, 5], [MOON, 29, 21]], lone = [[21, 11], [40, 7], [14, 27], [45, 33], [4, 40], [25, 41]];
-    const lining = sheet(48, 48, (i, j) => { for (const [m, x, y] of marks) { const q = m[j - y] && m[j - y][i - x]; if (q === 'x') return '#8f7a3e'; if (q === 'o') return '#e2c25e'; } return lone.some(([x, y]) => x === i && y === j) ? '#7f86b8' : (i + j) % 2 && rnd(i, j) > 0.5 ? '#1e2857' : '#1a234d'; });
-    const cloth = (i: number, j: number) => { const v = rnd(i, j); return v > 0.86 ? '#7c2f2a' : v < 0.16 ? '#561a19' : '#692322'; };
-    const tome = frame(24, 2, (d, up, i, j) => d === 0 ? DARK : d === 1 ? (up ? '#b0524a' : '#3b0f10') : d === 4 || d === 5 && Math.min(i, 23 - i) < 8 && Math.min(j, 23 - j) < 8 ? '#d9a94e' : d === 7 ? '#2d0c0c' : cloth(i, j));
-    const sheet2 = sheet(64, 64, (i, j) => { const v = rnd(i, j), w = rnd(i >> 3, j >> 3); return v > 0.965 ? '#c99f5e' : v > 0.9 ? '#dcb878' : w > 0.8 ? '#e6c78c' : '#e9cc94'; });
-    // 종이: 가장자리가 조금씩 뜯겨 있다
-    const TEAR = [0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0], paper = sheet(32, 32, (i, j) => { const e = [j - TEAR[i & 15], 30 - j - TEAR[(i + 5) & 15], i - TEAR[(j + 9) & 15], 31 - i - TEAR[(j + 3) & 15]], d = Math.min(...e, Math.min(i, 31 - i) + Math.min(j, 30 - j) - 2), low = Math.min(j - 1 - TEAR[i & 15], 31 - j - TEAR[(i + 5) & 15], e[2], e[3]); return d < 0 ? (low >= 0 ? 'rgba(12,6,3,.55)' : '') : d === 0 ? '#6e4720' : d === 1 ? '#c79b58' : d === 2 && rnd(i, j) > 0.4 ? '#d6af6c' : rnd(i, j) > 0.94 ? '#dab573' : '#e2c081'; });
-    const key = (hi: string, lo: string, up1: string, up2: string) => frame(12, 1, (d, up, i, j) => d === 0 ? DARK : d === 1 ? (j < 6 ? hi : lo) : j < 6 ? up1 : up2), hole = (rim: string[]) => frame(12, 1, (d, up) => d === 0 ? DARK : d === 1 ? rim[up ? 0 : 1] : d === 2 ? rim[up ? 2 : 3] : '#121a3d');
-    const set = (sel: string, img: string, slice: number, w: number, how: string) => `${sel} { border: ${w}px solid transparent; border-image: ${img} ${slice * Z} fill / ${w}px ${how}; }\n`;
     const art = (k: string) => { const r = rows[k]; const c = document.createElement('canvas'), x = c.getContext('2d') as CanvasRenderingContext2D; c.width = r[0].length; c.height = r.length; r.forEach((l, j) => [...l].forEach((q, i) => { if (ink[q]) { x.fillStyle = ink[q]; x.fillRect(i, j, 1, 1); } })); return `.px-${k} { background-image: url(${c.toDataURL()}); }`; };
-    return `@font-face { font-family: JnTitle; font-weight: 700; src: url(data:font/woff2;base64,${TITLE}) format('woff2'); } @font-face { font-family: JnBody; src: url(data:font/woff2;base64,${BODY}) format('woff2'); }\n` + Object.keys(rows).map(art).join('\n')
-      + set('\n#jn-in', leather, 8, 12, 'round') + set('#ws-in', leather, 8, 12, 'round').replace(' fill', '') + set('#jn-in:is(.quest, .set)', beam, 8, 12, 'round') + set('#jn-in:is(.book, .foes)', tome, 8, 12, 'round') + set('#zm-paper', tome, 8, 12, 'round').replace(' fill', '') + `#jn-body { background: ${lining} 0 0 / 72px; } :is(.quest, .set) #jn-body { background: ${planks} 0 0 / 96px; } :is(.book, .foes) #jn-body, #zm-paper, #ws-card, #ws-pane, #ws-note { background: ${sheet2} 0 0 / 96px; } #zm-paper { background-clip: padding-box; }\n` + set('.jn-belt', leather, 8, 12, 'round') + set('.jn-slip, .jn-quest, .jn-log, .st-row, #st-gfx #gfx-box', paper, 8, 12, 'round')
-      + set('.jn-mat', hole(['#0a0f28', '#4a5aa6', '#0e1533', '#1b2656']), 3, 4.5, 'stretch') + set('.jn-mat[aria-pressed=true]', hole(['#fff0c4', '#c98f3e', '#e3ac4e', '#83541f']), 3, 4.5, 'stretch')
-      + set(':is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn, #jn-x, #zm-x, #ws-x, #jn-tabs button, #ws-tabs button, .st-set button', key('#b97d47', '#43230f', '#7d4a27', '#6b3d1f'), 2, 3, 'stretch') + set(':is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn.go, :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn.on, #jn-tabs button[aria-selected=true], #ws-tabs button[aria-selected=true], .st-set button[aria-selected=true]', key('#fff3cd', '#9a6424', '#f4c86c', '#e0a546'), 2, 3, 'stretch') + set(':is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn:disabled', key('#c9a162', '#b48a4c', '#cfa865', '#c89f5c'), 2, 3, 'stretch');
+    return `@font-face { font-family: JnTitle; font-weight: 700; src: url(data:font/woff2;base64,${TITLE}) format('woff2'); } @font-face { font-family: JnBody; src: url(data:font/woff2;base64,${BODY}) format('woff2'); }\n` + Object.keys(rows).map(art).join('\n');
   }
 
   const CSS = `
   #jn-card { position: absolute; z-index: 1; display: none; box-sizing: border-box; gap: 8px; transition: opacity .15s; } #jn-card.on { display: flex; } #jn-card.off { opacity: 0; visibility: hidden; }
-  #jn-card button { font-family: inherit; cursor: pointer; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; border-width: 6px; color: #ffeccb; } #jn-card.flash #jn-line { box-shadow: 0 0 14px 1px #ffd98a; }
-  #jn-line { position: relative; flex: 1; min-width: 0; height: 100%; padding: 0 5px 2px; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-content: center; } #jn-line b, #jn-line span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #jn-line b { grid-column: 1 / 3; font-size: 11px; line-height: 13px; color: #ffd98a; font-weight: 800; } #jn-line span { font-size: 13px; line-height: 17px; font-weight: 800; letter-spacing: -.02em; } #jn-line em { font-style: normal; font-size: 13px; line-height: 17px; font-weight: 800; font-variant-numeric: tabular-nums; } #jn-line i { position: absolute; left: 0; bottom: -1px; height: 3px; max-width: 100%; background: #9be27a; transition: width .2s; } #jn-card.guide #jn-line i { background: #7cc6ff; }
+  #jn-card button { font-family: var(--rpg-font); cursor: pointer; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; border-width: 1px; color: var(--rpg-text); } #jn-card.flash #jn-line { border-color: var(--rpg-jade); box-shadow: 0 0 12px #78e2cc77; }
+  #jn-line { position: relative; flex: 1; min-width: 0; height: 100%; padding: 0 10px 2px; overflow: hidden; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-content: center; } #jn-line b, #jn-line span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #jn-line b { grid-column: 1 / 3; font-size: 12px; line-height: 15px; color: var(--rpg-gold); font-weight: 700; } #jn-line span { font-size: 13px; line-height: 17px; font-weight: 600; letter-spacing: -.02em; } #jn-line em { font-style: normal; font-size: 13px; line-height: 17px; font-weight: 700; color: var(--rpg-jade); font-variant-numeric: tabular-nums; } #jn-line i { position: absolute; left: 0; bottom: 0; height: 3px; max-width: 100%; background: var(--rpg-jade); transition: width .2s; } #jn-card.guide #jn-line i { background: var(--rpg-jade); }
   body.touch #jn-card.guide #jn-line b { display: none; } body.touch #jn-card.guide #jn-line span { white-space: normal; font-size: 12.5px; line-height: 15px; word-break: keep-all; }
-  #jn-menu { position: absolute; z-index: 1; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; } #jn-menu:active .hud-cv { transform: scale(.93); }
+  #jn-menu { position: absolute; z-index: 1; display: grid; place-items: center; padding: 0; border-radius: 10px; border: 1px solid var(--rpg-brass); background: var(--rpg-hud); color: var(--rpg-gold); pointer-events: auto; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; } #jn-menu:active svg { transform: scale(.93); }
   #jn-mark { position: absolute; left: 0; top: 0; z-index: 0; opacity: 0; text-align: center; white-space: nowrap; font-size: 13px; color: #fff3da; text-shadow: 0 1px 2px #000, 0 0 6px #000; } #jn-mark.on { opacity: 1; } #jn-mark u { display: block; font-size: 11px; font-weight: 800; text-decoration: none; color: #a9dcff; } #jn-mark::after { content: ''; display: block; width: 0; height: 0; margin: 3px auto 0; border: 8px solid transparent; border-top: 11px solid #7cc6ff; border-bottom: 0; filter: drop-shadow(0 0 1px #10202e) drop-shadow(0 0 1px #10202e); } #jn-mark.left::after { border: 8px solid transparent; border-right: 11px solid #7cc6ff; border-left: 0; } #jn-mark.right::after { border: 8px solid transparent; border-left: 11px solid #7cc6ff; border-right: 0; }
   #jn-mark.way { color: #fff0c4; } #jn-mark.way u { color: #ffd34d; } #jn-mark.way::after { border-top-color: #ffd34d; } #jn-mark.way.left::after { border-right-color: #ffd34d; border-top-color: transparent; } #jn-mark.way.right::after { border-left-color: #ffd34d; border-top-color: transparent; }
   #jn-pause { display: none; } body.field #jn-pause { display: inline-block; }
   body:not(.touch) #jn-line span, body:not(.touch) #jn-line em { font-size: 14px; }
-  #jn-win { position: fixed; inset: 0; z-index: 23; display: flex; align-items: center; justify-content: center; background: rgba(10,6,4,.6); padding: calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left)); } #jn-win.hidden { display: none; } #jn-win.alone { z-index: 45; } :is(#jn-win, #zone-map, #hud-seat, #ws-win) { word-break: keep-all; font: 15px/20px JnBody, sans-serif; color: #ffeccb; text-align: left; }
-  :is(#jn-win, #zone-map, #hud-seat, #ws-win) * { box-sizing: border-box; } :is(#jn-win, #zone-map, #hud-seat, #ws-win) p, :is(#jn-win, #zone-map, #hud-seat, #ws-win) h3, :is(#jn-win, #zone-map, #hud-seat, #ws-win) h4, :is(#jn-win, #zone-map, #hud-seat, #ws-win) dl, :is(#jn-win, #zone-map, #hud-seat, #ws-win) dd { margin: 0; } :is(#jn-win, #zone-map, #hud-seat, #ws-win) button { padding: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; } :is(#jn-win, #zone-map, #hud-seat, #ws-win) button:disabled { cursor: default; } :is(#jn-win, #zone-map, #hud-seat, #ws-win) button:focus-visible { outline: 3px solid #9fd0ff; outline-offset: 1px; }
-  :is(#jn-win, #zone-map, #hud-seat, #ws-win) h3, :is(#jn-win, #zone-map, #hud-seat, #ws-win) h4, :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn, #jn-tabs button, #ws-tabs button, :is(#jn-win, #zone-map, #hud-seat, #ws-win) b, :is(#jn-win, #zone-map, #hud-seat, #ws-win) small, .jn-stamp { font-family: JnTitle, sans-serif; font-weight: 700; }
+  /* 창과 공통 조작. 도트 그림만 원래 배율로 두고 설명은 본문 글꼴을 쓴다. */
+  #jn-win {
+    position: fixed; inset: 0; z-index: 23; display: flex; align-items: center; justify-content: center;
+    background: rgba(4,10,19,.68);
+    padding: calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
+  }
+  #jn-win.hidden { display: none; }
+  #jn-win.alone { z-index: 45; }
+  :is(#jn-win, #zone-map, #hud-seat, #ws-win) {
+    word-break: keep-all; overflow-wrap: anywhere; font: 15px/1.5 var(--rpg-font);
+    color: var(--rpg-text); text-align: left; font-variant-numeric: tabular-nums;
+  }
+  :is(#jn-win, #zone-map, #hud-seat, #ws-win) * { box-sizing: border-box; }
+  :is(#jn-win, #zone-map, #hud-seat, #ws-win) :is(p,h3,h4,dl,dd) { margin: 0; }
+  :is(#jn-win, #zone-map, #hud-seat, #ws-win) button {
+    padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: inherit; font: inherit;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  :is(#jn-win, #zone-map, #hud-seat, #ws-win) button:disabled { cursor: default; }
+  :is(#jn-win, #zone-map, #hud-seat, #ws-win) button:focus-visible { outline: 2px solid var(--rpg-jade); outline-offset: 1px; }
+  :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn,
+  #jn-win #jn-x, #zone-map #zm-x, #ws-win #ws-x, #ws-tabs button, #st-gfx :is(.seg button,.ghost-btn) {
+    min-height: 44px; padding: 5px 13px; border: 1px solid var(--rpg-line); border-radius: 8px;
+    background: var(--rpg-raised); color: var(--rpg-text); font: 700 15px/1.3 var(--rpg-font);
+  }
+  :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn.on, #jn-tabs button[aria-selected=true], #ws-tabs button[aria-selected=true],
+  #jn-set .st-set button[aria-selected=true], #st-gfx .seg button.on {
+    background: #1a4c50; border-color: #4eaca4; color: #dcfff8;
+  }
+  :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn.go {
+    background: linear-gradient(#f9da97,#e4b974); color: var(--rpg-inset); border-color: var(--rpg-gold);
+  }
+  :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn:disabled {
+    background: var(--rpg-inset); color: #8d9aaa; border-color: #314153;
+  }
+  #jn-win button:not(:disabled):active { transform: translateY(1px); }
+  @media (hover: hover) {
+    :is(#jn-win, #zone-map) button:not(:disabled):hover { filter: brightness(1.18); }
+  }
   .px { display: inline-block; flex: none; background: center / 100% 100% no-repeat; image-rendering: pixelated; }
-  #jn-in { width: 100%; max-width: 860px; height: 100%; max-height: 640px; display: flex; flex-direction: column; image-rendering: pixelated; } @media (orientation: portrait) { #jn-in { max-height: 860px; } }
-  #jn-in header { display: flex; align-items: center; gap: 8px; padding: 0 0 8px; background: #774626; } :is(.quest, .set) header { background: #976635 !important; } :is(.book, .foes) header { background: #692322 !important; } #jn-in h2 { display: none; margin: 0; flex: 1; font: 700 24px/28px JnTitle, sans-serif; color: #ffe2a0; } .alone #jn-in h2 { display: block; padding-left: 10px; } .alone #jn-tabs { display: none; } #jn-tabs { flex: 1; min-width: 0; display: flex; gap: 4px; }
-  #jn-tabs button { position: relative; flex: 1 1 0; min-width: 0; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 18px; line-height: 22px; white-space: nowrap; color: #ecd2a0; } #jn-tabs button[aria-selected=true] { color: #3b1d0a; } #jn-tabs span { display: flex; align-items: center; } #jn-tabs em { position: absolute; right: -2px; top: -4px; min-width: 21px; padding: 0 5px; font-style: normal; font-size: 12px; line-height: 21px; text-align: center; color: #fff; background: #a32018; }
-  #jn-x, #zm-x { flex: none; width: 48px; height: 46px; display: flex; align-items: center; justify-content: center; } #jn-x .px, #zm-x .px { width: 16px; height: 16px; }
-  #jn-body { flex: 1; min-height: 0; display: flex; box-shadow: inset 0 0 0 3px #1c0f0a, inset 0 9px 0 -3px rgba(5,4,14,.45); } .jn-roll { flex: 1; min-width: 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  #jn-note:not(:empty) { padding: 8px 4px 0; color: #ffe08a; background: #774626; } :is(.quest, .set) #jn-note { background: #976635; color: #fff3cd; } :is(.book, .foes) #jn-note { background: #692322; }
-  #jn-foot:not(:empty) { display: flex; gap: 6px; padding-top: 8px; background: #774626; } :is(.quest, .set) #jn-foot { background: #976635; } :is(.book, .foes) #jn-foot { background: #692322; } #jn-win #jn-foot .jn-btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 1px 4px; font-size: 15px; line-height: 17px; } @media (max-width: 359px) { #jn-win #jn-foot .jn-btn { font-size: 13px; line-height: 15px; } }
-  .book .jn-sack h3 { color: #3b1d0a; text-shadow: none; } .book .jn-sack h3 small, .book .jn-bare { color: #6b4422; } .book .jn-hole { opacity: .45; }
-  .jn-sack { padding: 12px 14px 14px; } .jn-sack h3 { font-size: 18px; line-height: 22px; color: #ffe2a0; text-shadow: 0 0 3px #1a234d, 0 0 3px #1a234d, 0 0 3px #1a234d; } .jn-sack h3:not(:first-child) { margin-top: 14px !important; } .jn-sack h3 small { margin-left: 4px; font-size: 12px; color: #aeb6e0; } .jn-bare { padding-top: 8px; color: #c9cff0; }
-  .jn-mats { display: grid; grid-template-columns: repeat(4, minmax(0, 76px)); gap: 8px; margin-top: 8px; } .jn-mat { position: relative; height: 72px; display: flex; align-items: center; justify-content: center; } .jn-mat .px { margin: -8px 0 0 -6px; } .jn-mat b { position: absolute; right: 2px; bottom: 0; font-size: 18px; line-height: 20px; color: #fff; text-shadow: 1.5px 0 #121a3d, -1.5px 0 #121a3d, 0 1.5px #121a3d, 0 -1.5px #121a3d; }
-  .jn-medal { position: absolute; inset: 0; } :is(#jn-win, #zone-map, #hud-seat, #ws-win) .hud-cv { transition: none; } .jn-belt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 328px; margin: 8px -4px 0; } .jn-belt button, .jn-spell { position: relative; height: 60px; border: 0; } .jn-belt small, .jn-spell small { position: absolute; left: calc(50% + 8px); bottom: 1px; min-width: 18px; font-size: 12px; line-height: 18px; text-align: center; color: #ffe9b8; background: #1c0f0a; } .jn-belt button:active .hud-cv, .jn-spell:active .hud-cv, .jn-mat:active .px { transform: scale(.93); }
-  .jn-hole { opacity: .3; } .jn-spells { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 4px; margin: 6px -4px 0; }
-  .jn-slip, .jn-quest { position: relative; color: #3b2110; -webkit-text-stroke: .35px; } .jn-slip { flex: 0 0 44%; max-width: 360px; align-self: flex-start; max-height: calc(100% - 20px); margin: 10px 10px 10px 0; padding: 2px 6px 4px; overflow: hidden auto; } .jn-who { display: flex; align-items: center; gap: 12px; } .jn-who > div { flex: 1; min-width: 0; } .jn-who h4 { font-size: 18px; line-height: 22px; color: #3b1d0a; } .jn-face { position: relative; flex: none; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; }
-  .jn-slip .jn-who p { color: #5b3516; } .jn-tell { padding-top: 8px; } .jn-hint { padding-top: 8px; color: #5b3516; } .jn-slip dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding-top: 8px; } .jn-slip dt { color: #5b3516; white-space: nowrap; } .jn-slip dd span { display: block; }
-  :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn { min-height: 46px; padding: 2px 14px; font-size: 18px; line-height: 20px; color: #ffe9c0; } :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn.go, :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn.on { color: #3b1d0a; } :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn:disabled { color: #7d5a30; } :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-btn:not(:disabled):active { transform: translateY(2px); } .jn-put { display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)) minmax(60px, 1.4fr); gap: 5px; padding-top: 6px; } :is(#jn-win, #zone-map, #hud-seat, #ws-win) .jn-put .jn-btn { padding: 2px 0; }
-  .jn-nums { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 2px 8px; padding-top: 8px; } .jn-nums span { display: flex; flex-direction: column; } .jn-nums small, .jn-made small { font-size: 12px; line-height: 16px; color: #5b3516; } .jn-nums b { font-size: 18px; line-height: 20px; color: #3b1d0a; } .jn-made { display: flex; align-items: flex-end; gap: 10px; padding-top: 8px; }
-  .jn-foe { position: relative; min-width: 0; padding: 12px; color: #3b2110; -webkit-text-stroke: .35px; background: rgba(255,240,205,.34); box-shadow: inset 0 0 0 1.5px #b98b4c; } .jn-foe h5 { margin: 10px 0 3px; font: 700 12px/16px JnTitle, sans-serif; color: #8c2a1f; -webkit-text-stroke: 0; } .jn-foe ul { margin: 0; padding: 0; list-style: none; } .jn-foe li { position: relative; padding: 0 0 4px 13px; } .jn-foe li::before { content: ''; position: absolute; left: 1px; top: 7px; width: 6px; height: 6px; background: #8c2a1f; } .jn-lock { color: #80572c; } .foes .jn-list { padding: 14px; gap: 12px; }
-  .jn-pic { flex: none; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; } .jn-pic canvas { width: 100%; height: 100%; image-rendering: pixelated; } .jn-foe.none { opacity: .8; } .jn-foe .jn-who p b { font-size: 18px; }
-  .jn-stand { flex: 0 0 38%; display: flex; align-items: center; justify-content: center; } .jn-stand .jn-pic { width: min(100%, 256px); height: auto; aspect-ratio: 1; } .jn-wear { padding: 12px 14px 14px; } .jn-wear h3 { font-size: 18px; line-height: 22px; color: #ffe2a0; } .jn-wear h3:not(:first-child) { margin-top: 16px !important; } .jn-dyes { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; margin-top: 8px; } .jn-dyes .jn-btn { display: flex; align-items: center; gap: 9px; } .jn-dyes i { width: 21px; height: 21px; box-shadow: 0 0 0 1.5px #1c0f0a; } .jn-past { padding-top: 4px; } .jn-past div { display: flex; justify-content: space-between; padding: 7px 2px; border-bottom: 1.5px solid #3b478a; } .jn-past dd { font: 700 18px/20px JnTitle, sans-serif; color: #fff; }
-  #jn-set, #jn-set .st-body { flex: 1; min-width: 0; min-height: 0; } #jn-set { display: flex; } #jn-set nav { flex: 0 0 148px; padding: 10px 0 10px 10px; overflow: hidden auto; } #jn-set .st-body { overflow: hidden auto; overscroll-behavior: contain; padding: 10px; } .st-set { display: grid; gap: 4px; } .st-set + .st-set { margin-top: 12px; } .st-set b { font-size: 12px; line-height: 16px; color: #ffd98a; } .st-set button { min-height: 46px; font: 700 18px/20px JnTitle, sans-serif !important; color: #ecd2a0 !important; } .st-set button[aria-selected=true] { color: #3b1d0a !important; }
-  .st-row { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 0 4px; color: #3b2110; -webkit-text-stroke: .35px; } .st-row > div:first-child { flex: 1 1 150px; min-width: 0; } .st-row h4 { font-size: 18px; line-height: 22px; color: #3b1d0a; } .st-row p { color: #5b3516; } .st-row + .st-row { margin-top: 2px; } .st-flip { min-width: 72px; } .st-pick { display: flex; gap: 4px; } .st-level { display: flex; align-items: center; gap: 6px; } .st-level .jn-btn { width: 46px; padding: 0 !important; } .st-level b { min-width: 48px; font-size: 18px; text-align: center; } .st-pips { display: flex; gap: 2px; } .st-pips i { width: 6px; height: 18px; background: #b98b4c; } .st-pips .on { background: #7a3f17; }
-  .st-row.wide { display: block; } .st-row textarea { display: block; width: 100%; margin: 8px 0; padding: 8px; resize: none; border: 1.5px solid #8a5a2e; border-radius: 0; background: #f4e2b8; color: #2a170b; font: 16px/20px JnBody, monospace; word-break: break-all; } .st-tip, .st-foot { padding: 10px 6px 4px; } .st-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 6px; } .st-keys .st-row { margin: 0; flex-wrap: nowrap; } .st-keys .st-row h4 { flex: 1; font-size: 15px; } .st-keys .jn-btn { min-width: 84px; } .st-row.new h4 { color: #a32018; }
-  #st-gfx #gfx-box { padding: 0 4px 4px; -webkit-text-stroke: .35px; } #st-gfx :is(.gfx-sub, .gfx-help) { color: #5b3516; font: 15px/20px JnBody, sans-serif; } #st-gfx .gfx-label { font: 700 18px/22px JnTitle, sans-serif; color: #3b1d0a; } #st-gfx .seg button { min-height: 46px; padding: 3px 12px; font: 700 15px/18px JnTitle, sans-serif; color: #ffe9c0; background: #6b3d1f; box-shadow: inset 0 0 0 1.5px #1c0f0a, inset 0 0 0 3px #a87440; } #st-gfx .seg button.on { color: #3b1d0a; background: #e9b858; } #st-gfx .seg button small { color: #ecd2a0; font: 12px/15px JnBody, sans-serif; } #st-gfx .seg button.on small { color: #5b3516; } #st-gfx .ghost-btn { min-height: 46px; color: #ffe9c0; background: #6b3d1f; box-shadow: inset 0 0 0 1.5px #1c0f0a, inset 0 0 0 3px #a87440; }
+  #jn-in {
+    width: min(100%, 968px); height: min(100%, 660px); display: flex; flex-direction: column; padding: 12px;
+    background: var(--rpg-bg); border: 1px solid var(--rpg-brass); border-radius: 12px; box-shadow: var(--rpg-shadow);
+  }
+  @media (orientation: portrait) { #jn-in { max-height: 860px; height: 100%; } }
+  #jn-in header { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
+  #jn-in h2 { display: none; margin: 0; flex: 1; font: 700 22px/28px var(--rpg-display); color: var(--rpg-gold); }
+  .alone #jn-in h2 { display: block; padding-left: 10px; }
+  .alone #jn-tabs { display: none; }
+  #jn-tabs { flex: 1; min-width: 0; display: flex; gap: 4px; }
+  #jn-tabs button {
+    position: relative; flex: 1 1 0; min-width: 0; min-height: 46px;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    border: 1px solid transparent; font: 700 15px/20px var(--rpg-font); white-space: nowrap; color: var(--rpg-muted);
+  }
+  #jn-tabs button:hover, #jn-set nav button:hover { background: var(--rpg-panel); color: var(--rpg-text); }
+  #jn-tabs em {
+    position: absolute; right: -2px; top: -4px; min-width: 19px; padding: 0 5px; font-style: normal;
+    font-size: 12px; line-height: 19px; text-align: center; border-radius: 10px; color: var(--rpg-inset); background: var(--rpg-gold);
+  }
+  #jn-x, #zm-x { flex: none; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; }
+  #jn-x .px, #zm-x .px { width: 16px; height: 16px; }
+  #jn-body { flex: 1; min-height: 0; display: flex; background: var(--rpg-inset); border-radius: 10px; }
+  .jn-roll { flex: 1; min-width: 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  #jn-in :is(.jn-roll,.jn-slip,.st-body,nav) { scrollbar-width: thin; scrollbar-color: var(--rpg-line) transparent; }
+  #jn-note:not(:empty) { padding: 8px 4px 0; color: var(--rpg-gold); }
+  #jn-foot:not(:empty) { display: flex; gap: 6px; padding-top: 8px; }
+  #jn-win #jn-foot .jn-btn { flex: 1 1 0; min-width: 0; padding: 1px 4px; font-size: 14px; line-height: 17px; }
+  #jn-win #jn-foot [data-do=quit] { background: transparent; color: var(--rpg-muted); }
+  @media (max-width: 359px) { #jn-win #jn-foot .jn-btn { font-size: 13px; line-height: 15px; } }
+
+  /* 가방과 마법책 */
+  .jn-sack, .jn-wear { padding: 18px; }
+  #jn-in h3 { font: 700 18px/24px var(--rpg-display); color: var(--rpg-gold); }
+  #jn-in h3:not(:first-child) { margin-top: 16px; }
+  .jn-sack h3 small { margin-left: 4px; font: 600 13px/18px var(--rpg-font); color: var(--rpg-muted); }
+  .jn-bare { padding-top: 8px; color: var(--rpg-muted); }
+  .jn-pack { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .jn-pack span { display: inline-flex; align-items: center; gap: 4px; color: var(--rpg-gold); font-size: 14px; font-weight: 700; }
+  #jn-win .jn-rack { width: 100%; min-height: 44px; padding: 10px; background: var(--rpg-panel); border: 1px solid var(--rpg-line); }
+  .jn-rack .jn-pack span { color: var(--rpg-jade); }
+  .jn-pieces { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 4px; margin-top: 8px; }
+  .jn-pieces span { display: grid; gap: 4px; justify-items: center; line-height: 17px; color: var(--rpg-muted); font-size: 12px; white-space: nowrap; }
+  .jn-pieces span:not(.worn) svg { filter: grayscale(1); opacity: .52; }
+  .jn-pieces .worn { color: var(--rpg-jade); }
+  @media (orientation: portrait) and (max-width: 700px) {
+    .bag .jn-sack { flex: 0 1 auto; min-height: 115px; }
+    .bag .jn-slip { flex: 1 1 auto; }
+  }
+  @media (max-width: 359px), (max-height: 600px) {
+    #jn-win .jn-rack { padding: 4px 8px; }
+    .jn-rack .jn-pack, .jn-rack .jn-pack span { font-size: 13px; }
+    .jn-pieces { display: none; }
+  }
+  .jn-mats, .jn-belt { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+  #jn-win :is(.jn-mat,.jn-belt button,.jn-spell) {
+    background: var(--rpg-panel); border: 1px solid var(--rpg-line); position: relative;
+  }
+  #jn-win :is(.jn-mat,.jn-belt button,.jn-spell)[aria-pressed=true] {
+    border-color: var(--rpg-jade); background: linear-gradient(150deg,#1f5559,#15353f);
+  }
+  .jn-mat { height: 108px; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; }
+  .jn-mat small { color: var(--rpg-text); font-size: 13px; font-weight: 600; line-height: 16px; }
+  .jn-mat b { position: absolute; right: 5px; top: 4px; padding: 0 3px; border-radius: 4px; background: #0c1726ca; color: var(--rpg-gold); font-size: 14px; line-height: 18px; }
+  .jn-mat.empty { opacity: .68; }
+  .jn-medal { position: absolute; inset: 0; }
+  :is(#jn-win, #zone-map, #hud-seat, #ws-win) .hud-cv { transition: none; }
+  .jn-belt button, .jn-spell { height: 68px; }
+  .jn-belt small, .jn-spell small {
+    position: absolute; right: 3px; bottom: 2px; min-width: 18px; font-size: 12px; line-height: 18px;
+    text-align: center; color: var(--rpg-gold); background: var(--rpg-inset); border-radius: 4px;
+  }
+  .jn-belt button:active .hud-cv, .jn-spell:active .hud-cv, .jn-mat:active .px { transform: scale(.93); }
+  .jn-hole { opacity: .45; }
+  .jn-spells { display: grid; grid-template-columns: repeat(auto-fill,minmax(62px,1fr)); gap: 6px; margin-top: 8px; }
+  .jn-slip, .jn-quest, .jn-foe, #jn-body .jn-log {
+    position: relative; color: var(--rpg-text); background: var(--rpg-panel);
+    border: 1px solid #2b4156; border-radius: 10px; padding: 14px; -webkit-text-stroke: 0;
+  }
+  .jn-slip { flex: 0 0 45%; align-self: flex-start; max-height: calc(100% - 24px); margin: 12px 12px 12px 0; overflow: hidden auto; }
+  .jn-who { display: flex; align-items: center; gap: 12px; }
+  .jn-who > div { flex: 1; min-width: 0; }
+  #jn-in h4, .jn-who h4 { font-size: 17px; line-height: 22px; color: var(--rpg-text); }
+  .jn-face { position: relative; flex: none; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; }
+  .jn-slip .jn-who p, .jn-slip dt { color: var(--rpg-muted); }
+  .jn-tell { padding-top: 8px; }
+  .jn-hint { padding-top: 8px; color: var(--rpg-muted); font-size: .93em; }
+  .jn-slip dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rpg-line); }
+  .jn-slip dt { white-space: nowrap; }
+  .jn-slip dd span { display: block; }
+  .jn-put { display: grid; grid-template-columns: repeat(4,minmax(44px,1fr)) minmax(60px,1.4fr); gap: 5px; padding-top: 6px; }
+  #jn-win .jn-put .jn-btn { padding: 2px 0; }
+  .jn-nums { display: grid; grid-template-columns: repeat(4,auto); justify-content: space-between; gap: 2px 8px; padding-top: 8px; }
+  .jn-nums span { display: flex; flex-direction: column; }
+  .jn-nums small, .jn-made small { font-size: 13px; line-height: 16px; color: var(--rpg-muted); }
+  .jn-nums b { font-size: 18px; line-height: 22px; color: var(--rpg-jade); }
+  .jn-made { display: flex; align-items: flex-end; gap: 10px; padding-top: 8px; }
+
+  /* 도감과 캐릭터 */
+  .jn-foe { min-width: 0; }
+  .jn-foe h5 { margin: 12px 0 4px; font: 700 14px/18px var(--rpg-font); color: var(--rpg-gold); }
+  .jn-foe ul { margin: 0; padding: 0; list-style: none; }
+  .jn-foe li { position: relative; padding: 0 0 4px 13px; }
+  .jn-foe li::before { content: ''; position: absolute; left: 1px; top: 9px; width: 5px; height: 5px; transform: rotate(45deg); background: var(--rpg-brass); }
+  .jn-lock { color: var(--rpg-muted); }
+  .jn-pic { flex: none; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; }
+  .jn-pic canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+  .jn-foe.none { opacity: .82; }
+  .jn-foe .jn-who p b { color: var(--rpg-jade); }
+  .jn-stand { flex: 0 0 38%; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, #2c465e, transparent 70%); }
+  .jn-stand .jn-pic { width: min(100%, 256px); height: auto; aspect-ratio: 1; }
+  .jn-links { display: flex; flex-wrap: wrap; gap: 7px; }
+  #jn-win .jn-links .jn-btn { flex: 1 1 auto; color: var(--rpg-gold); }
+  .jn-dyes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; margin-top: 8px; }
+  .jn-dyes .jn-btn { display: flex; align-items: center; gap: 9px; }
+  .jn-dyes i { width: 21px; height: 21px; border-radius: 50%; border: 1px solid #ffffff5e; }
+  .jn-past { padding-top: 4px; }
+  .jn-past div { display: flex; justify-content: space-between; padding: 8px 2px; border-bottom: 1px solid #2b4156; }
+  .jn-past dt { color: var(--rpg-muted); }
+  .jn-past dd { font-weight: 700; }
+
+  /* 설정 */
+  #jn-set, #jn-set .st-body { flex: 1; min-width: 0; min-height: 0; }
+  #jn-set { display: flex; }
+  #jn-set nav { flex: 0 0 154px; padding: 12px 0 12px 12px; overflow: hidden auto; }
+  #jn-set .st-body { overflow: hidden auto; overscroll-behavior: contain; padding: 12px; }
+  .st-set { display: grid; gap: 5px; }
+  .st-set + .st-set { margin-top: 18px; }
+  .st-set b { font-size: 13px; line-height: 18px; color: var(--rpg-gold); }
+  #jn-set .st-set button { min-height: 44px; font-weight: 700; color: var(--rpg-muted); border: 1px solid transparent; }
+  .st-row, #st-gfx #gfx-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap;
+    padding: 12px 14px; border-radius: 8px; background: var(--rpg-panel); color: var(--rpg-text);
+  }
+  .st-row > div:first-child { flex: 1 1 150px; min-width: 0; }
+  .st-row p { color: var(--rpg-muted); font-size: .94em; }
+  .st-row + .st-row { margin-top: 6px; }
+  #jn-win .st-flip { min-width: 86px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 2px; }
+  .st-flip::before { content: ''; width: 30px; height: 16px; border-radius: 12px; background: radial-gradient(circle at 8px 8px,var(--rpg-muted) 5px,transparent 6px) var(--rpg-inset); }
+  .st-flip.on::before { background: radial-gradient(circle at 22px 8px,var(--rpg-inset) 5px,transparent 6px) var(--rpg-jade); }
+  .st-pick { display: flex; gap: 4px; flex-wrap: wrap; }
+  .st-level { display: flex; align-items: center; gap: 6px; }
+  #jn-win .st-level .jn-btn { width: 44px; padding: 0; font-size: 19px; }
+  .st-level b { min-width: 48px; font-size: 16px; text-align: center; }
+  .st-pips { display: flex; gap: 2px; }
+  .st-pips i { width: 6px; height: 16px; border-radius: 2px; background: var(--rpg-line); }
+  .st-pips .on { background: var(--rpg-jade); }
+  .st-row.wide { display: block; }
+  .st-row.wide > .jn-btn { margin-top: 6px; }
+  .st-row textarea {
+    display: block; width: 100%; margin-top: 8px; padding: 9px; resize: none; border: 1px solid var(--rpg-line);
+    border-radius: 6px; background: var(--rpg-inset); color: var(--rpg-text); font: 16px/20px monospace; word-break: break-all;
+  }
+  .st-row textarea:focus-visible { outline: 2px solid var(--rpg-jade); }
+  .st-tip, .st-foot { padding: 10px 6px 4px; }
+  .st-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr)); gap: 6px; }
+  .st-keys .st-row { margin: 0; flex-wrap: nowrap; padding-block: 7px; }
+  #jn-in .st-keys .st-row h4 { flex: 1; font-size: 15px; }
+  .st-keys .jn-btn { min-width: 84px; }
+  #jn-in .st-row.new h4 { color: var(--rpg-gold); }
+  #st-gfx #gfx-box { display: block; }
+  #st-gfx :is(.gfx-sub, .gfx-help) { color: var(--rpg-muted); font: 14px/20px var(--rpg-font); }
+  #st-gfx .gfx-label { color: var(--rpg-text); font: 700 16px/22px var(--rpg-font); }
+  #st-gfx .seg button small { color: var(--rpg-muted); font: 12px/16px var(--rpg-font); }
+  #st-gfx .seg button.on small { color: var(--rpg-jade); }
+
+  /* 의뢰와 실험 일지 */
+  #jn-in .jn-log .jn-clue { border-color: var(--rpg-line); }
+  #jn-in .jn-log :is(h4 small, .jn-clue p) { color: var(--rpg-muted); }
+  #jn-in .jn-log .jn-clue.got p, #jn-in .jn-log h5 { color: var(--rpg-text); font-family: var(--rpg-font); }
+  #jn-in .jn-log h5 em { color: var(--rpg-jade); }
+  #jn-in .jn-log .jn-hint.say { color: #ffac9a; }
+  #jn-win #jn-in .jn-lead { color: var(--rpg-text); border: 1px solid var(--rpg-brass); border-radius: 8px; background: var(--rpg-panel); box-shadow: none; }
+  #jn-body :is(.jn-log,.jn-quest) > .px-pin { display: none; }
+
   .big-text :is(#jn-win, #zone-map, #hud-seat, #ws-win) { font-size: 17px; line-height: 23px; } .big-text .jn-foe h5, .big-text :is(#jn-win, #zone-map, #hud-seat, #ws-win) small { font-size: 15px; line-height: 18px; } .big-text #jn-line span, .big-text #jn-line em { font-size: 15px !important; } .big-text #jn-line b { font-size: 13px; }
-  #jn-win .wt-far { grid-column: 1 / -1; margin: 0; padding: 4px 10px; background: #e6c98d; box-shadow: inset 0 0 0 2px #a87a3e; font-size: 14px; line-height: 18px; color: #3b1d0a; } #jn-win .wt-far span { white-space: nowrap; }
-  .wt-board { grid-column: 1 / -1; order: -2; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: -6px 0 0; color: #3b2110; -webkit-text-stroke: .35px; } .wt-day { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 2px 8px; min-width: 0; padding: 8px 10px; background: #e6c98d; box-shadow: inset 0 0 0 2px #a87a3e; } .wt-day .px { grid-row: 1 / 3; align-self: center; } #jn-win .wt-day b { font-size: 18px; line-height: 20px; color: #3b1d0a; } #jn-win .wt-day small { display: block; font-size: 12px; line-height: 14px; color: #5b3516; } .wt-day p { grid-column: 2; font-size: 14px; line-height: 18px; } .wt-day em { margin-right: 4px; font-style: normal; white-space: nowrap; } .wt-day .up { color: #1f5a16; } .wt-day .low { color: #8c2010; } .wt-day span { display: block; color: #5b3516; }
+  #jn-win .wt-far { grid-column: 1 / -1; margin: 0; padding: 4px 10px; background: var(--rpg-panel); border-radius: 8px; font-size: 14px; line-height: 18px; color: var(--rpg-text); } #jn-win .wt-far span { white-space: nowrap; }
+  .wt-board { grid-column: 1 / -1; order: -2; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 0; color: var(--rpg-text);  } .wt-day { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 2px 8px; min-width: 0; padding: 8px 10px; background: var(--rpg-panel); border-radius: 8px; } .wt-day .px { grid-row: 1 / 3; align-self: center; } #jn-win .wt-day b { font-size: 18px; line-height: 20px; color: var(--rpg-text); } #jn-win .wt-day small { display: block; font-size: 12px; line-height: 14px; color: var(--rpg-muted); } .wt-day p { grid-column: 2; font-size: 14px; line-height: 18px; } .wt-day em { margin-right: 4px; font-style: normal; white-space: nowrap; } .wt-day .up { color: var(--rpg-jade); } .wt-day .low { color: #ffac9a; } .wt-day span { display: block; color: var(--rpg-muted); }
   @media (orientation: portrait) and (max-width: 560px) { .wt-board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .wt-day:first-child { grid-column: 1 / 3; } }
-  @media (max-height: 600px) { .wt-board { margin-top: -10px; } .wt-day { padding: 4px 8px; } .wt-day em + span { display: none; } } @media (orientation: landscape) and (max-width: 640px) { .wt-board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-height: 600px) { .wt-day { padding: 4px 8px; } .wt-day em + span { display: none; } } @media (orientation: landscape) and (max-width: 640px) { .wt-board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   /* 아주 낮은 화면: 첫 의뢰가 단추까지 보이는 것이 먼저다. 예보는 그 바로 아래 */ @media (max-height: 340px) { .wt-board { order: -1; margin: 0; } .wt-board + :is(.jn-quest, .jn-log) { order: -2; } }
-  .jn-list { display: grid; gap: 18px 14px; padding: 18px 14px 4px; } .jn-quest { display: flex; flex-direction: column; min-width: 0; padding: 4px 6px 3px; } .jn-quest > .px-pin { position: absolute; left: calc(50% - 10px); top: -21px; width: 21px; height: 21px; } .jn-quest .jn-who { align-items: flex-start; } .jn-quest .jn-who p { padding-top: 3px; }
-  .jn-goal { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; padding-top: 9px; } .jn-goal b { font-size: 18px; } .jn-goal > div { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 6px; } .jn-goal > div span { height: 24px; } .jn-goal .no { opacity: .26; filter: grayscale(1); } .jn-goal.full b { color: #2f6b22; }
-  .jn-quest footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; } .jn-pay { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px 10px; } .jn-pay small { flex: 0 0 100%; font-size: 12px; line-height: 16px; color: #5b3516; } .jn-do { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } .jn-quest.track { filter: drop-shadow(0 0 2px #ffd34d) drop-shadow(0 0 5px #ffb32c); } .jn-gift { display: inline-flex; align-items: flex-end; } .jn-gift b { margin-left: 1px; font-size: 18px; line-height: 18px; } .jn-tag { padding-bottom: 6px; color: #5b3516; text-align: right; }
-  .jn-mill-note { margin: 9px 0 3px; padding: 10px; border-left: 4px solid #438457; background: #eff5c4ad; color: #284729; }
+  .jn-list { display: grid; gap: 12px; padding: 14px; } .jn-quest { display: flex; flex-direction: column; min-width: 0; } .jn-quest .jn-who { align-items: flex-start; } .jn-quest .jn-who p { padding-top: 3px; }
+  .jn-goal { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; padding-top: 9px; } .jn-goal b { font-size: 18px; } .jn-goal > div { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 6px; } .jn-goal > div span { height: 24px; } .jn-goal .no { opacity: .44; filter: grayscale(1); } .jn-goal.full b { color: var(--rpg-jade); }
+  .jn-quest footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; } .jn-pay { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px 10px; } .jn-pay small { flex: 0 0 100%; font-size: 12px; line-height: 16px; color: var(--rpg-muted); } .jn-do { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } .jn-quest.track { border-color: var(--rpg-jade); box-shadow: inset 3px 0 var(--rpg-jade); } .jn-gift { display: inline-flex; align-items: flex-end; } .jn-gift b { margin-left: 1px; font-size: 18px; line-height: 18px; } .jn-tag { padding-bottom: 6px; color: var(--rpg-muted); text-align: right; }
+  .jn-mill-note { margin: 9px 0 3px; padding: 10px; border-left: 4px solid #438457; background: #17393d; color: var(--rpg-jade); }
   .jn-mill-note p { margin: 5px 0; } #jn-body .jn-mill-note .jn-btn { width: 100%; min-height: 46px; padding: 2px; font-size: 16px; }
-  .jn-quest.done { align-self: start; } .jn-quest.done .jn-who { align-items: center; padding-right: 86px; opacity: .5; } .jn-stamp { position: absolute; right: 10px; top: 14px; padding: 5px 9px 7px; font-size: 24px; line-height: 26px; color: #b3271c; border: 4.5px double #b3271c; transform: rotate(-9deg); opacity: .88; } .jn-stamp.hit { animation: jn-stamp .24s cubic-bezier(.3,0,.6,1); } @keyframes jn-stamp { from { transform: rotate(-2deg) scale(2.1); opacity: 0; } 70% { transform: rotate(-9deg) scale(.94); opacity: 1; } } @media (prefers-reduced-motion: reduce) { .jn-stamp.hit { animation: none; } }
-  .isle-tabs { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; padding:6px 8px; gap:6px; color:#5c311c; text-align:center; }
-  .isle-note { padding:5px 14px; margin:0; color:#603719; font-size:14px; line-height:1.55; }
+  .jn-quest.done { align-self: start; } .jn-quest.done .jn-who { align-items: center; padding-right: 86px; opacity: .75; } .jn-stamp { position: absolute; right: 10px; top: 12px; padding: 4px 9px; font-size: 16px; line-height: 22px; color: var(--rpg-gold); border: 1px solid var(--rpg-brass); border-radius: 8px; } .jn-stamp.hit { animation: jn-stamp .24s cubic-bezier(.3,0,.6,1); } @keyframes jn-stamp { from { transform: rotate(-2deg) scale(2.1); opacity: 0; } 70% { transform: rotate(-9deg) scale(.94); opacity: 1; } } @media (prefers-reduced-motion: reduce) { .jn-stamp.hit { animation: none; } }
+  .isle-tabs { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; padding:6px 8px; gap:6px; color:var(--rpg-text); text-align:center; }
+  .isle-note { padding:5px 14px; margin:0; color:var(--rpg-muted); font-size:14px; line-height:1.55; }
   .isle-tabs b { font-size:14px; }
-  .isle-help { margin:0 14px; color:#613719; font-size:14px; line-height:1.5; word-break:keep-all; }
+  .isle-help { margin:0 14px; color:var(--rpg-muted); font-size:14px; line-height:1.5; word-break:keep-all; }
   .isle-help summary { min-height:44px; line-height:44px; cursor:pointer; text-decoration:underline; }
   .isle-help p { margin:0 0 8px; }
   .isle-routes { margin:8px 0; font-size:14px; line-height:1.45; word-break:keep-all; overflow-wrap:anywhere; }
-  .isle-routes > div { padding:6px 8px; border-left:3px solid #895126; background:#fff4cf80; }
+  .isle-routes > div { padding:6px 8px; border-left:3px solid var(--rpg-line); background:var(--rpg-inset); }
   .isle-routes > div + div { margin-top:5px; border-color:#466458; }
-  .isle-routes b { color:#773115; margin-right:4px; }
-  .isle-routes .noted { background:#e3eeacb0; color:#204827; }
+  .isle-routes b { color:var(--rpg-gold); margin-right:4px; }
+  .isle-routes .noted { background:#17393d; color:var(--rpg-jade); }
   #jn-win .isle-routes p { margin:2px 0 0; line-height:1.5; }
-  .isle-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 8px; margin:6px 0; padding:7px 8px; border-block:1px solid #ac814a; background:#ffefc063; color:#563519; font-size:13px; line-height:1.45; font-variant-numeric:tabular-nums; }
-  .isle-stats b { color:#275343; }
-  #jn-win .isle-tip { margin:6px 0 10px; color:#6a3816; font-size:14px; line-height:1.5; word-break:keep-all; }
+  .isle-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 8px; margin:6px 0; padding:7px 8px; border-block:1px solid var(--rpg-line); background:var(--rpg-inset); color:var(--rpg-text); font-size:13px; line-height:1.45; font-variant-numeric:tabular-nums; }
+  .isle-stats b { color:var(--rpg-jade); }
+  #jn-win .isle-tip { margin:6px 0 10px; color:var(--rpg-muted); font-size:14px; line-height:1.5; word-break:keep-all; }
   .isle-actions { display:flex; flex-wrap:wrap; gap:6px; }
   #jn-win .isle-tabs button, #jn-win .isle-actions button { min-height:44px; }
   #jn-win .isle-actions button { flex:1 0 auto; padding:4px 7px; font-size:14px; }
   .jn-again { padding: 12px 14px 16px; text-align: center; } @media (min-width: 620px) { .jn-list { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-  @media (orientation: portrait) and (max-width: 700px) { :is(.bag, .book, .me) #jn-body { flex-direction: column; } #jn-tabs { flex-wrap: wrap; }  #jn-in header { position: relative; } #jn-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } #jn-tabs button { min-height: 48px; flex-direction: column; gap: 1px; font-size: 12px; line-height: 14px; } #jn-win:not(.alone) #jn-x { position: absolute; right: 0; top: 52px; width: calc((100% - 12px) / 4); height: 48px; } .jn-stand { flex: 0 0 auto; padding-top: 6px; } .jn-stand .jn-pic { width: 192px; } #jn-set { flex-direction: column; } #jn-set nav { flex: none; padding: 8px 8px 0; display: grid; gap: 6px; } .st-set { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); align-items: center; } .st-set + .st-set { margin-top: 0; } .st-set button { font-size: 15px !important; } #jn-set .st-body { padding: 8px; } .jn-slip { flex: 0 0 auto; max-width: none; max-height: 58%; min-height: 226px; margin: 0 8px 8px; align-self: stretch; } }
+  @media (orientation: portrait) and (max-width: 700px) { :is(.bag, .book, .me) #jn-body { flex-direction: column; } #jn-tabs { flex-wrap: wrap; }  #jn-in header { position: relative; } #jn-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } #jn-tabs button { min-height: 48px; flex-direction: column; gap: 1px; font-size: 12px; line-height: 14px; } #jn-win:not(.alone) #jn-x { position: absolute; right: 0; top: 52px; width: calc((100% - 12px) / 4); height: 48px; } .jn-stand { flex: 0 0 auto; padding-top: 6px; } .jn-stand .jn-pic { width: 192px; } #jn-set { flex-direction: column; } #jn-set nav { flex: none; padding: 8px 8px 0; display: grid; gap: 6px; } .st-set { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); align-items: center; } .st-set + .st-set { margin-top: 0; } .st-set button { font-size: 15px !important; } #jn-set .st-body { padding: 8px; } .jn-slip { flex: 1 1 auto; max-width: none; max-height: 54%; min-height: 186px; margin: 0 8px 8px; align-self: stretch; } }
   @media (max-width: 359px) { .book .jn-slip { min-height: 0; margin: 0 2px 4px; } .jn-put { grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 4px; } .book .jn-face, .book .jn-tell + .jn-hint, .book .jn-hint:has(+ .jn-put) { display: none; } }
   @media (max-width: 359px), (orientation: landscape) and (max-width: 700px) { .book .jn-slip { display: flex; flex-direction: column; } .book .jn-slip > * { flex: none; } .book .jn-slip :is(.jn-tell, .jn-made) { order: 9; } }
   @media (orientation: landscape) and (max-width: 700px) { .jn-put { grid-template-columns: repeat(4, 1fr); } .jn-put [data-do=unequip] { grid-column: 1 / 5; } }
@@ -521,6 +707,36 @@ const Journey = (() => {
   @media (orientation: landscape) and (max-height: 360px) { #jn-in.quest { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; } .quest header, .quest #jn-note { grid-column: 1 / 3; } #jn-win .quest #jn-foot:not(:empty) { grid-area: 2 / 2; flex-direction: column; width: 86px; padding: 0 0 0 6px; } #jn-win .quest #jn-foot .jn-btn { flex: 0 1 64px; font-size: 14px; word-break: keep-all; } } /* 낮은 화면의 의뢰: 아래 줄이 첫 의뢰를 가리지 않게 옆에 세운다. 다른 탭은 옆이 좁아 아래에 둔다 */
   @media (max-height: 600px) and (max-width: 359px) { .jn-mats { gap: 4px 8px; } #jn-win .jn-mat { height: 46px; } #jn-win .jn-mat .px { zoom: .75; } } /* 재료 두 줄(B3)이 설명 쪽지에 가리지 않게 */
   @media (max-height: 600px) { .jn-stand .jn-pic { width: min(100%, 192px); } .jn-slip .jn-hint.more { display: none; } .jn-sack { padding-top: 8px; } .jn-sack h3:not(:first-child) { margin-top: 8px !important; } .jn-mats, .jn-belt { margin-top: 4px; } .jn-mat { height: 62px; } #jn-in header { padding-bottom: 5px; } #jn-foot:not(:empty) { padding-top: 5px; } }
+  @media (max-width: 800px), (max-height: 600px) {
+    #jn-in { padding: 7px; }
+    .jn-sack, .jn-wear, .jn-slip, .jn-list, .jn-quest, #jn-body .jn-log, .st-row, #st-gfx #gfx-box { padding: 9px; }
+    .jn-mats, .jn-belt { gap: 5px; margin-top: 6px; }
+    .jn-mat { height: 82px; gap: 4px; }
+    .jn-mat small { font-size: 12px; }
+    .jn-mat .px { zoom: .8; }
+    .jn-mat b { font-size: 12px; top: 2px; right: 2px; line-height: 16px; }
+    .jn-list { gap: 8px; }
+    .jn-slip dl { gap: 6px; margin-top: 6px; padding-top: 6px; }
+    .jn-belt button { height: 57px; }
+    .st-level { gap: 4px; }
+    .st-pips i { width: 4px; }
+  }
+  @media (max-height: 600px), (max-width: 359px) {
+    .jn-mat small { display: none; }
+    .jn-mat { height: 56px; }
+    .jn-slip, .jn-quest, .jn-foe { font-size: 14px; line-height: 19px; }
+    .jn-list { padding: 8px; }
+    .jn-stand .jn-pic { width: min(100%, 140px); }
+  }
+  @media (max-height: 360px), (max-width: 359px) and (max-height: 600px) {
+    .bag .jn-sack { padding-block: 4px; }
+    .bag .jn-mats { margin: 4px 0; }
+    .bag .jn-mat { height: 44px; }
+  }
+  @media (max-height: 500px) and (orientation: portrait) {
+    .jn-slip { min-height: 100px; }
+    .jn-stand .jn-pic { width: 100px; }
+  }
   `;
   Object.defineProperty(state, 'busy', { get: () => state.open || HudSeat.open || !!(FieldView.on && FieldView.map && FieldView.map.open) }); // 메뉴·지도·단추 옮기기 가운데 하나라도 떠 있다
   return Object.assign(state, { plantHint, materialTargets, traceMaterial, discover, study, settings, wayTo, tell, frame, show: open, close, enter, leave, shopHint, px, skinOn: makeWin, art: (k: string) => !!rows[k], pack, load, stored, guiding, breaking, lineOf, signAt });

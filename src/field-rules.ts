@@ -238,11 +238,29 @@ const FieldRules = (() => {
   }
   /* 부딪히는 둥근 것: 나무줄기, 바위, 큰나무, 마을 문기둥 [x, z, 반지름, 윗면의 높이] */
   const GATE = { x: 3, z: 47, half: 3.2 };
+  // 문 안쪽 길을 향해 비스듬히 선 두 가게. x,z는 길 안내가 끝나는 대화 자리다.
+  function trader(id: 'merchant' | 'smith', name: string, title: string, x: number, side: number) {
+    const z = 38.7, cx = x + side * 1.8, cz = 42.3, yaw = Math.atan2(x - cx, z - cz);
+    return { id, name, title, x, z, cx, cz, yaw, r: 2.85, actor: 2.7 };
+  }
+  const TRADERS = [trader('merchant', '루미', '장비 상점', 7.2, 1), trader('smith', '단우', '대장간', -3, -1)];
+  function traderAt(x: number, z: number) {
+    return TRADERS.find(t => Math.hypot(x - t.x, z - t.z) < t.r);
+  }
   let solid = null;
   function solids() {
     if (solid) return solid;
     const { trees, rocks } = scenery(), list = [[TREE.x, TREE.z, TREE.r, 14], [TOWER.x, TOWER.z, TOWER.r, TOWER.h], [GATE.x - GATE.half, GATE.z, 0.45, 5], [GATE.x + GATE.half, GATE.z, 0.45, 5], [STALL.x, STALL.z, 1.5, 2.6], ...MageTowerRules.posts(), ...HAND.map(h => [h[0], h[1], h[3] * 0.8, h[2]]), ...EvidenceRules.solids()]; // 마탑 층계 문의 기둥, 바위 손, 실험일지의 기록판과 물때 돌
     for (const t of trees) if (t.solid && !MageTowerRules.hides(t.x, t.z)) list.push([t.x, t.z, 0.36 * t.s, 6 * t.s + (edge(t.x, t.z) <= 0 ? t.y : 0)]); for (const r of rocks) if (r.solid) list.push([r.x, r.z, 0.82 * r.s, 0.9 * r.s + (edge(r.x, r.z) <= 0 ? r.y : 0)]);
+    for (const t of TRADERS) {
+      const c = Math.cos(t.yaw), s = Math.sin(t.yaw);
+      const post = (x: number, z: number, r: number, height: number) =>
+        list.push([t.cx + c*x + s*z, t.cz - s*x + c*z, r, height]);
+      // 본채, 가판대·모루, 주민도 나무처럼 걷기·블링크·카메라·길찾기에서 같은 경계를 쓴다.
+      for (const x of [-1.35, 0, 1.35]) for (const z of [-.65, .76]) post(x, z, 1.18, 4.6);
+      for (const x of [-1.56, 1.56]) post(x, 1.98, .66, 1.35);
+      post(0, t.actor, .42, 2);
+    }
     const grid = new Map(); for (const c of list) for (let a = Math.floor((c[0] - c[2] - 1.6) / 8); a <= Math.floor((c[0] + c[2] + 1.6) / 8); a++) for (let b = Math.floor((c[1] - c[2] - 1.6) / 8); b <= Math.floor((c[1] + c[2] + 1.6) / 8); b++) { const k = a * 4096 + b; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); }
     // 목의 돌무더기는 길이 열리면 없다. 적의 눈을 가리는 것(list)에는 넣지 않는다
     return solid = { list, near: (x, z) => { const l = grid.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []; return !world.open && Math.abs(z - PASS.z) < 9 && Math.abs(x - PASS.x) < 22 ? l.concat(PASS.rocks) : l; } };
@@ -1175,7 +1193,7 @@ const FieldRules = (() => {
     return field;
   }
 
-  return { CELL, BOUNDS, ZONES, zoneOf, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, FIRST_GAP, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
+  return { CELL, BOUNDS, ZONES, zoneOf, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, TRADERS, traderAt, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, FIRST_GAP, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
     attackElement, rng, noise, edge, lakeAt, groundY, basePoint, landBase, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
 })();
 export default FieldRules;

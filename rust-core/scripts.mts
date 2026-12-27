@@ -36,6 +36,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/tall-grass.ts', global: 'TallGrass' },
   { file: 'src/mage-tower.ts', global: 'MageTower' },
   { file: 'src/field-land.ts', global: 'FieldLand' },
+  { file: 'src/village-trade.ts', global: 'VillageTrade' },
   { file: 'src/dig-rules.ts', global: 'DigRules' },
   { file: 'src/dig-view.ts', global: 'DigView' },
   { file: 'src/rain-view.ts', global: 'RainView' },

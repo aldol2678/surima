@@ -144,7 +144,7 @@ assert.ok(has('s158') && !has('s042'));
 assert.equal(g.learned.length,146);
 const code = W.toCode({...W.fresh(),growth:g});
 assert.deepEqual(R.clean(W.fromCode(code).growth),g);
-for (const change of [{v:4},{xp10:-2},{xp10:160001},{stats:{...g.stats,hp:9}}, {job:'time-mage',branch:'meteor'},
+for (const change of [{v:5},{xp10:-2},{xp10:160001},{stats:{...g.stats,hp:9}}, {job:'time-mage',branch:'meteor'},
   {equipped:{staff:'rock-boots'}},{gear:{invalid:0}},{active:'unknown'},{progress:{spark:-1}},{bookSlots:['s001']},
   {techniques:['spark']},{masters:['unknown']},{originOpen:false},{learned:['s999']}]) {
   assert.equal(R.clean({...g,...change}),null);
@@ -167,7 +167,7 @@ const old = { ...R.fresh(),v:1,circle:4,xp10:10000,
   bookSlots:['s030','s036','s057','s009'] };
 const oldCode = W.toCode({...W.fresh(),growth:old});
 g = R.clean(W.fromCode(oldCode).growth)!;
-assert.equal(g.v,3);
+assert.equal(g.v,4);
 assert.deepEqual(R.clean(g),g);
 assert.deepEqual([R.level(g).level,R.level(g).left,g.circle,R.stats(g).hp],[15,11,4,116]);
 assert.deepEqual(g.gear,old.gear);

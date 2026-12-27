@@ -6,6 +6,8 @@ import magic from './growth-magic.ts';
 import hud from './growth-hud.ts';
 
 const rules = Rules.create(data,table);
+type Panel = 'growth' | 'book' | 'gear' | 'merchant' | 'smith';
+let panel: Panel = 'growth';
 type Character = ReturnType<typeof rules.fresh>;
 let demo: any = null, busy = false, pending = false, queued = false;
 const state = (): Character => shopSave().growth;
@@ -41,7 +43,7 @@ function loot(foe:object,kind:string,zone:string) {
   if (!rule.field || !foe || claimed.has(foe) || FieldView.field?.practice || pending || demo) return;
   const g=state();
   snapshot(g);
-  const note=eq.loot(g,mats(),kind,zone);
+  const note=eq.loot(g,kind,zone);
   if (note===null) return;
   claimed.add(foe);
   dirty();
@@ -128,24 +130,32 @@ function act(action: string, arg?: any): string {
   if (action === 'restore') {
     demo = null; magic.reset(); refresh(); return '';
   }
-  const s = shopSave(), old = s.growth, oldMats = s.mats;
-  const g = structuredClone(old), amounts = { ...oldMats };
-  const gearAction=['buy','forge','equip','option','awake','claim'].includes(action);
-  const error = gearAction ? eq.trade(g,amounts,rules.level(g).level,action,arg) : rules.apply(g, action, arg);
+  // 창이 열린 뒤 위치가 달라져도 다른 지역에서 결제되지 않도록 다시 확인한다.
+  const vendor = action === 'buy' ? 'merchant' : action === 'forge' ? 'smith' : null;
+  if (vendor && (panel !== vendor || FieldView.trader() !== vendor))
+    return vendor === 'merchant' ? '상점에서 구매할 수 있어요' : '대장간에서 강화할 수 있어요';
+  const gearAction = !!vendor || ['equip','option','awake','claim'].includes(action);
+  if (!vendor && gearAction && panel !== 'gear' && !(panel === 'smith' && action === 'awake'))
+    return '장비창에서 바꿀 수 있어요';
+  if (!gearAction && panel !== 'growth' && panel !== 'book') return '마탑에서 바꿀 수 있어요';
+  const s = shopSave(), old = s.growth;
+  const g = structuredClone(old);
+  const error = gearAction ? eq.trade(g,rules.level(g).level,action,arg) : rules.apply(g, action, arg);
   if (!error && gearAction) rules.refresh(g);
   if (error) return error;
   if (action === 'preview') {
     eq.sample(g);
+    const amounts = { ...s.mats };
     for (const k of WorkshopRules.MATS) amounts[k] = 99;
     demo = { ...structuredClone(s), growth: g, mats: amounts };
     magic.reset(); refresh(); return '';
   }
   const commit = () => {
-    s.growth = g; s.mats = amounts;
+    s.growth = g;
     if (!demo) {
       saveShop(false);
       if (!shopStoreOk) {
-        s.growth = old; s.mats = oldMats;
+        s.growth = old;
         return '저장하지 못해 변경을 취소했어요. 기기의 저장 공간을 확인해 주세요.';
       }
     }
@@ -166,8 +176,18 @@ function act(action: string, arg?: any): string {
   return commit();
 }
 
-function open(page?: string) {
-  if (busy || !FieldView.on || shop.open || Journey.busy || FieldView.map?.open || FieldView.busy()) return;
+function open(page?: string, focusId = '') {
+  if (pending || !FieldView.on) return;
+  const next: Panel = page === 'gear' || page === 'book' || page === 'merchant' || page === 'smith' ? page : 'growth';
+  if (busy) {
+    if (next !== 'gear' && next !== 'book') return;
+    panel = next;
+    GrowthView.show(api, '', false, panel, focusId);
+    return;
+  }
+  if (shop.open || Journey.busy || FieldView.map?.open || FieldView.busy()) return;
+  if ((next === 'merchant' || next === 'smith') && (!editable() || FieldView.trader() !== next)) return;
+  panel = next;
   busy = true;
   FieldView.wild.cancel();
   playing = charging = touchJump = false; charge = 0;
@@ -176,7 +196,12 @@ function open(page?: string) {
   document.body.classList.remove('playing');
   pauseOverlay.classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
-  GrowthView.show(api, '', false, page === 'book' || page === 'gear' ? page : 'growth');
+  GrowthView.show(api, '', false, panel, focusId);
+}
+function navigate(target: 'merchant' | 'smith') {
+  if (!busy || pending || (target !== 'merchant' && target !== 'smith')) return;
+  close();
+  hud.navigate(target);
 }
 function close() {
   if (pending) { GrowthTrials.cancel(); return; }
@@ -191,7 +216,7 @@ function exit() {
 }
 
 const api = {
-  data, state, stats, event, loot, proc, eq, previewStats: rules.stats, mats, editable, act, open, close, exit, hydrate, sandbox,
+  data, state, stats, event, loot, proc, eq, previewStats: rules.stats, mats, editable, act, open, navigate, close, exit, hydrate, sandbox,
   get busy() { return busy; }, get demo() { return demo; },
   valid: (raw: any) => !!rules.clean(raw),
   level: () => rules.level(state()), available: () => rules.available(state()),
