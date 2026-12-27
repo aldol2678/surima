@@ -633,7 +633,7 @@
 #sr-art h1{position:absolute;clip-path:inset(50%);pointer-events:none}
 #sr-art.is-fallback h1{clip-path:none}
 #sr-list button:disabled{opacity:.48;cursor:wait}
-#sr-top #sr-hint{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top))}
+#sr-top #sr-hint{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));max-width:calc(100vw - 138px);word-break:keep-all}
 @media(max-aspect-ratio:10/11){#sr-top{right:max(8px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top))}#sr-transfer{font-size:12px;padding:6px 10px}#sr-top #sr-hint{font-size:11px;top:max(10px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}}
 @media(max-height:420px){#sr-gate>section{padding:14px 20px}#sr-gate p,#sr-gate ol{margin-bottom:6px}#sr-gate h2{font-size:19px;margin-bottom:10px}#sr-top #sr-hint{left:unset;right:118px}}
 </style>
@@ -4865,6 +4865,10 @@
         write(key('sheet-fx'),r.fx);
         SurimaSheets.restoreMode(r.fx);
       }
+      function reloadWithNote(note) {
+        try { sessionStorage.setItem(key('import-message'),note); } catch {}
+        location.reload();
+      }
       function apply(code) {
         const item = inspect(code);
         if (!item || code !== pending) return {ok:false,note:'코드가 바뀌었어. 다시 확인해 줘.'};
@@ -4883,8 +4887,9 @@
           const more = Journey.load(CR.moreOf(code)), mine = Settings.take(code);
           if (!shopStoreOk || !Journey.stored() || (mine && !Settings.book.ok)) throw Error('저장 실패');
           const kept = [!more && '의뢰',!mine && '설정',!r && '지도·꾸미기'].filter(Boolean);
-          if (r && FieldView.on) location.reload(); // 마을의 지도와 날씨가 이전 값으로 저장되는 일을 막는다.
-          return {ok:true,note:'불러왔어.' + (kept.length ? ' 기존 ' + kept.join(' · ') + ' 유지.' : ' 지도 ' + r.seen.length + '칸도 복원했어.')};
+          const note = '불러왔어.' + (kept.length ? ' 기존 ' + kept.join(' · ') + ' 유지.' : ' 지도 ' + r.seen.length + '칸도 복원했어.');
+          if (r && FieldView.on) reloadWithNote(note); // 마을의 지도와 날씨가 이전 값으로 저장되는 일을 막는다.
+          return {ok:true,note};
         } catch {
           if (!changed) return {ok:false,note:'기기에 백업을 저장할 수 없어 멈췄어. 저장 공간과 권한을 확인해 줘.'};
           let reverted = true;
@@ -4892,8 +4897,7 @@
             try { if (localStorage.getItem(k) !== v) write(k,v); } catch { reverted = false; }
           }
           const note = reverted ? '불러오지 못해 이전 저장으로 되돌렸어.' : '복구가 끝나지 않았어. 저장 이전에서 직전 백업을 확인해 줘.';
-          try { sessionStorage.setItem(key('import-message'),note); } catch {}
-          location.reload();
+          reloadWithNote(note);
           return {ok:false,note};
         }
       }
