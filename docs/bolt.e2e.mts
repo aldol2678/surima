@@ -11,7 +11,7 @@ const tests: [string, any, (p: any) => Promise<void>][] = [], test = (name: stri
 const shot = async (p: any, name: string) => { if (SHOTS) { await p.evaluate(() => __draw()); fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 
 const enter = (p: any) => p.evaluate(() => {
-  canvas.requestPointerLock = () => {}; __seed(11); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
+  canvas.requestPointerLock = () => {}; __seed(11); __T.prepareCircle(5); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   const w = window as any; w.F = FieldRules; w.V = FieldView; w.T = BoltRules.T; __T.frames(5);
   w.at = (x, z) => { player.pos.set(x, F.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); };
   w.tank = () => { V.field.hp = 100; };

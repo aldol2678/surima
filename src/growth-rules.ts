@@ -1,4 +1,4 @@
-/* 마탑과 대장간의 규칙. 시각, 저장소와 전투 장면은 호출자가 맡는다.
+/* 레벨·스탯과 마탑의 규칙. 시각, 저장소와 전투 장면은 호출자가 맡는다.
  * 시험이 끝난 뒤에만 promote / job / master를 호출한다. 다음 목표와 전투 수치는 저장하지 않는다. */
 export type Growth = {
   v: number; xp10: number; circle: number; legacyParts: boolean; stats: Record<string, number>;
@@ -9,61 +9,48 @@ export type Growth = {
   gear: Record<string, number>; equipped: Record<string, string>; awake: string | null; spent: string[];
 };
 type Counts = Record<string, number>;
-type Price = { need: Counts; pay: Counts | null; swap: number; lack?: string };
 type Data = typeof import('./growth.json');
 type Spell = Data['spells'][number];
-type Item = Data['items'][number];
-const points = ['hp', 'mana', 'cast', 'mastery'];
+const legacyPoints = ['hp','mana','cast','mastery'];
 const charms = ['brace-charm', 'spare-charm'];
 const basic = ['s001', 's003', 's005', 's007'];
-const resist = ['fire', 'water', 'wind', 'earth', 'lightning', 'ice'].map(e => 'resist.' + e);
-const caps: Counts = { cast: 30, mastery: 100, armor: 25, tenacity: 40, cost: 30, regen: 2.5,
-  move: 15, reach: 25, crit: 0.3, reaction: 40, stagger: 40, onHitMana: 2, weather: 100,
-  debris: 40, chain: 30, sense: 12, ...Object.fromEntries(resist.map(key => [key, 30])) };
 const integer = (value: number, min: number, max: number) => Number.isSafeInteger(value) && value >= min && value <= max;
 const record = (v: any) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const unique = (list: string[], ok: (id: string) => boolean) =>
   Array.isArray(list) && list.length === new Set(list).size && list.every(id => typeof id === 'string' && ok(id));
 const add = (list: string[], id: string) => { if (!list.includes(id)) list.push(id); };
-const spentPoints = (g: Growth) => points.reduce((sum, key) => sum + g.stats[key], 0);
 const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map(row => [row.id, row]));
 
-// 본편에 아직 없는 숲·폐가·절벽 등은 승급 보상으로도 얻는다.
-const rewards: Record<number, string[]> = {
-  2: ['ledger'], 4: ['needle-staff', 'spring-boots'], 5: ['shower-staff', 'folding-book', 'whetstone-gloves'],
-  6: ['top-charm', 'hand-mirror', 'fall-charm'],
-};
-const sources: Record<string, string> = {
-  'scribe-gloves': '마법 공방에서 마법 세 번 제작', 'stone-robe': '선돌 터 뒤 바위 손 샛길 조사',
-  'dust-robe': '풀숲에서 추격 떨치기', 'plumb': '무너진 망루에서 기둥 둘 넘기기',
-};
-function source(item: Item) {
-  const reward = Object.keys(rewards).find(k => rewards[+k].includes(item.id));
-  if (reward) return reward + '서클 승급 보상';
-  return (sources[item.id] || item.source) + (item.form ? ' 또는 해당 형태 10회 시전' : '');
-}
-
-function create(data: Data, workshopQuote?: (mats: Counts, need: Counts) => Price) {
+function create(data: Data) {
+  const points = new Map(data.attributes.map(a => [a.key,a]));
+  const blankStats = () => Object.fromEntries(data.attributes.map(a => [a.key,0]));
   const items = byId(data.items), classes = byId(data.classes), branches = byId(data.branches);
   const spells = byId(data.spells), gear = byId(data.gear), techniques = byId(data.techniques);
-  const cap = data.circles.length, maxXp10 = data.circles[cap - 1].xp * 10;
-  const next = (g: Growth) => data.circles[g.circle]?.xp ?? 0;
-  const budget = (circle: number) => data.circles.slice(0, circle).reduce((n, row) => n + row.statPoints, 0);
+  const cap = data.circles.length, maxXp10 = data.levels[data.levels.length-1] * 10;
+  // 레벨과 배분 가능 점수는 누적 경험치에서 구한다. 시험은 서클만 바꾼다.
+  function level(g: Growth) {
+    const xp = g.xp10 / 10;
+    const index = data.levels.findIndex(min => min > xp);
+    const level = index === -1 ? data.levels.length : index;
+    const spent = Object.values(g.stats).reduce((a,b) => a+b,0);
+    return { level, xp, start:data.levels[level-1], next:data.levels[level] ?? null, max:data.levels.length,
+      required:data.circles[g.circle]?.minLevel ?? null, spent, left:level - 1 - spent };
+  }
   const path = (g: Growth) => g.branch || g.job!;
   const pass = (id: string) => branches.get(id) ?? classes.get(id);
-  const staff = new Map(data.items.filter(i => i.form).map(i => [i.form, i.id]));
   const itemFor = new Map(data.gear.map(row => [row.element, row.id]));
 
   function fresh(legacyParts = false): Growth {
-    return { v: 1, xp10: 0, circle: 1, legacyParts, stats: { hp: 0, mana: 0, cast: 0, mastery: 0 },
+    return { v: 2, xp10: 0, circle: 1, legacyParts, stats: blankStats(),
       job: null, branch: null, passed: [], lastBranch: {}, masters: [], usedClass: false, originOpen: false,
       learned: [...basic], bookSlots: [null, null, null, null], weatherSlot: null, returnSlots: {},
       techniques: [], active: null, progress: {}, gear: {}, equipped: {}, awake: null, spent: [] };
   }
 
-  function allowed(g: Growth, spell: Spell) {
-    if (spell.circle > g.circle || (spell.class && spell.class !== g.job) || (spell.branch && spell.branch !== g.branch)) return false;
-    if (spell.access === 'item' && itemFor.get(spell.elements[0]) !== g.awake) return false;
+  function allowed(g: Growth, spell: Spell, legacy = false) {
+    const circle = legacy ? spell.legacyCircle ?? spell.circle : spell.circle;
+    if (circle > g.circle || (spell.class && spell.class !== g.job) || (spell.branch && spell.branch !== g.branch)) return false;
+    if (spell.access === 'item' && (!legacy || itemFor.get(spell.elements[0]) !== g.awake)) return false;
     return spell.circle !== 9 || g.masters.includes(path(g));
   }
   function available(g: Growth) {
@@ -88,29 +75,23 @@ function create(data: Data, workshopQuote?: (mats: Counts, need: Counts) => Pric
     }
   }
   function stats(g: Growth) {
-    const values: Counts = { hp: 100 + 8 * g.stats.hp, mana: 100 + 6 * g.stats.mana,
-      cast: 2 * g.stats.cast, mastery: 4 * g.stats.mastery, haste: 0 };
-    const passives: string[] = [];
-    let form: string | null = null;
-    for (const id of Object.values(g.equipped)) {
-      const item = items.get(id)!;
-      if (item.form) form = item.form;
-      if (item.passive) passives.push(id);
-      for (const [key, pair] of Object.entries(item.stats)) {
-        if (key === 'cost' && item.form) continue; // 해당 형태일 때만 15%를 따로 더한다
-        values[key] = (values[key] || 0) + pair[0] + pair[1] * g.gear[id];
-      }
-    }
-    for (const [key, limit] of Object.entries(caps)) values[key] = Math.min(values[key] || 0, limit);
-    return Object.assign(values, { form, passives });
+    const values: Counts = { crit:0 };
+    for (const {key,step} of data.attributes) values[key] = g.stats[key] * step;
+    values.hp += 100;
+    values.mana += 100;
+    return values;
   }
 
-  function quote(g: Growth, id: string, mats: Counts): Price | null {
-    const need = data.upgrades[g.gear[id]] as Counts | undefined;
-    if (!items.has(id) || !need) return null;
-    if (workshopQuote) return workshopQuote(mats, need);
-    const enough = Object.entries(need).every(([key, n]) => mats[key] >= n);
-    return { need, pay: enough ? need : null, swap: 0 };
+  // 전용 단추도 마법서와 같은 기준을 읽는다. 공방 주문은 실제 조합 원소를 사용한다.
+  const gate = new Map(Object.entries({ bolt:'s009', lightning:'s009', thunder:'s020', rain:'s030',
+    cloud:'s029', cleave:'s036', 'wind-ice':'s024', 'ice-wind':'s024', 'dense-lightning':'s020' }));
+  function required(key: string) {
+    const id = gate.get(key);
+    return id ? spells.get(id)!.circle : 1;
+  }
+  function castCircle(plan: { skill?: {id: string}; prop?: string } | null, elements: string[] = []) {
+    if (plan?.skill) return spells.get(plan.skill.id)?.circle ?? cap+1;
+    return Math.max(required(plan?.prop || ''), elements.includes('lightning') ? required('lightning') : 1);
   }
 
   function choose(g: Growth, id: string) {
@@ -126,16 +107,10 @@ function create(data: Data, workshopQuote?: (mats: Counts, need: Counts) => Pric
     if (g.branch) { g.lastBranch[job] = g.branch; add(g.passed, g.branch); }
     return '';
   }
-  function grantItem(g: Growth, id: string) {
-    if (!items.has(id)) return;
-    g.gear[id] ??= 0;
-    // 승급 보상으로 먼저 얻은 지팡이도 시전·적중 카운터를 지운다.
-    delete g.progress[id];
-    delete g.progress['cast-' + id];
-  }
   function promote(g: Growth, target?: string) {
     if (g.circle >= cap) return '마지막 서클에 도달했어요';
-    if (g.xp10 < next(g) * 10) return '다음 시험까지 경험치가 더 필요해요';
+    const min = data.circles[g.circle].minLevel;
+    if (level(g).level < min) return '레벨 ' + min + '부터 승급 시험을 볼 수 있어요';
     if (g.circle === 5) {
       // 두 해법을 끝낸 한 번의 승급에서 자격과 갈래를 함께 확정한다.
       const id = target || g.job || 'origin';
@@ -146,109 +121,63 @@ function create(data: Data, workshopQuote?: (mats: Counts, need: Counts) => Pric
       Object.assign(g, candidate);
     } else g.circle++;
     if (g.circle === 9) add(g.masters, path(g));
-    for (const id of rewards[g.circle] || []) grantItem(g, id);
     refresh(g);
     return '';
   }
 
-  // 동시 적중은 한 사건의 n, 여러 차례 필요한 목표만 progress에 남긴다.
-  const targets: Counts = { 'bolt-staff': 3, 'wall-staff': 3, 'quarry-gloves': 3, plumb: 2,
-    'scribe-gloves': 3, 'frost-boots': 2, rime: 3, spark: 3, slipstream: 2 };
-  for (const id of staff.values()) targets['cast-' + id] = 10;
-  const finds = new Map(Object.entries({ valley: 'bank-boots', clearFire: 'ash-boots', counter: 'reed-boots',
-    hidden: 'dust-robe', stream: 'wet-robe', mill: 'lamp-robe', hand: 'stone-robe' }));
-  const loot = new Map(Object.entries({ giant: ['rock-boots', 'brace-charm'], 'isle-101': ['spare-charm'], 'isle-106': ['clear-charm'] }));
+  const bosses = new Set(['giant','isle-101','isle-106']);
+  const targets: Counts = { rime:3, spark:3, slipstream:2 };
+  // 1판의 제작·사냥 카운터는 옛 저장을 검사할 때만 쓴다.
+  const legacyTargets: Counts = { ...targets, 'bolt-staff':3, 'wall-staff':3, 'quarry-gloves':3, plumb:2,
+    'scribe-gloves':3, 'frost-boots':2 };
+  for (const i of data.items) if (i.form) legacyTargets['cast-'+i.id] = 10;
   function event(g: Growth, e: any) {
     if (!record(e) || typeof e.type !== 'string') return '알 수 없는 행동이에요';
     if (e.trial || e.practice || e.summon || e.observation) return '';
     const { type, id, n = 1 } = e;
     if (!integer(n, 0, maxXp10)) return '행동 수치가 올바르지 않아요';
-    const grant = (key: string) => grantItem(g, key);
-    const advance = (key: string, by = 1, counter = key) => {
-      const tech = techniques.get(key);
-      if (tech && (tech.circle > g.circle || g.techniques.includes(key) ||
-        (tech.parent && !g.techniques.includes(tech.parent)))) return;
-      if (!tech && (!items.has(key) || Object.hasOwn(g.gear, key))) return;
-      const total = (g.progress[counter] || 0) + by;
-      if (total < (targets[counter] || 1)) { if (total > 0) g.progress[counter] = total; return; }
-      delete g.progress[counter];
-      if (tech) add(g.techniques, key);
-      else grant(key);
+    const advance = (key: string, by = 1) => {
+      const tech = techniques.get(key)!;
+      if (tech.circle > g.circle || g.techniques.includes(key) || (tech.parent && !g.techniques.includes(tech.parent))) return;
+      const total = (g.progress[key] || 0) + by;
+      if (total < (targets[key] || 1)) { if (total > 0) g.progress[key] = total; return; }
+      delete g.progress[key];
+      add(g.techniques,key);
     };
     switch (type) {
       case 'kill':
         // 한 출현마다 필드 사망 또는 물레 승리에서 한 번만 보낸다. n은 보정 전 최대 체력.
         if (['mill-post', 'root', 'isle-049', 'summon'].includes(id) || !n) break;
         if (!integer(e.n, 1, maxXp10)) return '기본 체력이 필요해요';
-        g.xp10 = Math.min(maxXp10, g.xp10 + (loot.has(id) ? 1500 : n));
-        for (const key of loot.get(id) || []) grant(key);
+        g.xp10 = Math.min(maxXp10, g.xp10 + (bosses.has(id) ? 1500 : n));
         break;
-      case 'gear': grant(id); break;
-      case 'fell':
-        advance('read-stone');
-        if (id === 'ruin') advance('plumb', n);
-        break;
+      case 'fell': advance('read-stone'); break;
       case 'chain': advance('aftershock'); break;
-      case 'crush': advance('quarry-gloves', n); break;
       case 'crushMulti': advance('fall-line'); break;
       case 'wet': if (n >= 2) advance('rain-sign'); break;
-      case 'freeze': if (id !== 'dry') advance('rime', n); advance('frost-boots', n); break;
-      case 'hop': advance('spark'); grant('copper-boots'); break;
+      case 'freeze': if (id !== 'dry') advance('rime', n); break;
+      case 'hop': advance('spark'); break;
       case 'perfectHorn': advance('slipstream'); advance('sidestep'); break;
       case 'perfect': advance('sidestep'); break;
       case 'step': advance('last-breath'); break;
-      case 'ruin': advance('plumb', n); break;
-      case 'boltKill': advance('bolt-staff', n); break;
-      case 'craft': advance('scribe-gloves', n); break;
-      case 'block': advance('wall-staff', n); break;
-      case 'hit':
-        if ((id === 'blade' && n >= 2) || (['whirl', 'erupt', 'shower'].includes(id) && n >= 3)) grant(staff.get(id)!);
-        break;
-      case 'cast':
-        if (staff.has(id)) advance(staff.get(id)!, 1, 'cast-' + staff.get(id));
-        break;
       case 'castClass': if (g.job && g.job !== 'origin') g.usedClass = true; break;
-      case 'spent': if (charms.includes(id) && g.equipped.charm === id) add(g.spent, id); break;
-      case 'home': g.spent = []; break;
-      default: if (finds.has(type)) grant(finds.get(type)!);
     }
     return '';
   }
 
-  function apply(g: Growth, action: string, arg?: any, mats: Counts = {}): string {
+  function apply(g: Growth, action: string, arg?: any): string {
     switch (action) {
       case 'event': return event(g, arg);
       case 'stat': {
         const { key, delta } = arg || {};
-        if (!points.includes(key) || ![-1, 1].includes(delta)) return '스탯을 골라 주세요';
-        if (delta > 0 && spentPoints(g) >= budget(g.circle)) return '남은 점수가 없어요';
-        if (!integer(g.stats[key] + delta, 0, 8)) return '한 항목에 0~8점까지 나눌 수 있어요';
+        const a = points.get(key);
+        if (!a || ![-1, 1].includes(delta)) return '스탯을 골라 주세요';
+        if (delta > 0 && !level(g).left) return '남은 점수가 없어요';
+        if (!integer(g.stats[key] + delta, 0, a.cap)) return '이 항목은 0~' + a.cap + '점까지 나눌 수 있어요';
         g.stats[key] += delta;
         return '';
       }
-      case 'reset': for (const key of points) g.stats[key] = 0; return '';
-      case 'equip': {
-        const item = items.get(arg);
-        if (!item || !Object.hasOwn(g.gear, arg)) return '먼저 장비를 획득하세요';
-        if (g.circle < item.circle) return item.circle + '서클부터 착용할 수 있어요';
-        const old = g.equipped[item.slot];
-        if (g.awake === old) g.awake = null;
-        if (old === arg) delete g.equipped[item.slot];
-        else g.equipped[item.slot] = arg;
-        break;
-      }
-      case 'upgrade': {
-        const price = quote(g, arg, mats);
-        if (!price) return '소유한 장비만 3단계까지 강화할 수 있어요';
-        if (!price.pay) return '강화 재료가 모자라요';
-        for (const [key, n] of Object.entries(price.pay)) mats[key] -= n;
-        g.gear[arg]++;
-        return '';
-      }
-      case 'awake':
-        if (!gear.has(arg) || !Object.values(g.equipped).includes(arg)) return '깃든 장비를 먼저 착용하세요';
-        g.awake = g.awake === arg ? null : arg;
-        break;
+      case 'reset': g.stats = blankStats(); return '';
       case 'tech':
         if (!g.techniques.includes(arg)) return '아직 배우지 않은 특기예요';
         g.active = g.active === arg ? null : arg;
@@ -277,12 +206,11 @@ function create(data: Data, workshopQuote?: (mats: Counts, need: Counts) => Pric
       case 'preview': {
         if (!integer(arg, 1, cap)) return '1~9서클 중에서 골라 주세요';
         Object.assign(g, fresh());
-        g.xp10 = (data.circles[arg]?.xp ?? data.circles[cap - 1].xp) * 10;
+        g.xp10 = arg < cap ? data.levels[data.circles[arg].minLevel-1] * 10 : maxXp10;
         while (g.circle < arg) {
           promote(g);
           if (g.circle === 3) choose(g, 'gravity-mage');
         }
-        for (const item of data.items) g.gear[item.id] = 0;
         g.techniques = data.techniques.filter(t => t.circle <= arg).map(t => t.id);
         break;
       }
@@ -294,15 +222,20 @@ function create(data: Data, workshopQuote?: (mats: Counts, need: Counts) => Pric
 
   // 숫자를 잘라 맞추지 않고 원본을 거절한다. 저장과 WS1 불러오기가 같은 검사를 거친다.
   function clean(raw: any): Growth | null {
-    if (!record(raw) || raw.v !== 1 || !integer(raw.circle, 1, cap)) return null;
+    if (!record(raw) || ![1,2].includes(raw.v) || !integer(raw.circle, 1, cap)) return null;
     const template = fresh();
     if (Object.keys(raw).some(key => !Object.hasOwn(template, key))) return null;
     const g: Growth = { ...raw, spent: raw.spent === undefined ? [] : raw.spent };
     if (![g.legacyParts, g.originOpen, g.usedClass].every(x => typeof x === 'boolean')) return null;
-    if (!integer(g.xp10, data.circles[g.circle - 1].xp * 10, maxXp10)) return null;
+    const legacy = g.v === 1;
+    const max = legacy ? data.levels[data.circles[cap-1].minLevel-1]*10 : maxXp10;
+    if (!integer(g.xp10, data.levels[data.circles[g.circle-1].minLevel-1]*10, max)) return null;
     if (![g.stats, g.lastBranch, g.progress, g.gear, g.equipped, g.returnSlots].every(record)) return null;
-    if (Object.keys(g.stats).length !== 4 || !points.every(k => integer(g.stats[k], 0, 8)) ||
-        spentPoints(g) > budget(g.circle)) return null;
+    if (legacy) {
+      if (Object.keys(g.stats).length !== 4 || !legacyPoints.every(k => integer(g.stats[k],0,8)) ||
+          level(g).spent > (g.circle-1)*2) return null;
+    } else if (Object.keys(g.stats).length !== points.size ||
+        !data.attributes.every(a => integer(g.stats[a.key],0,a.cap)) || level(g).left < 0) return null;
 
     if (!unique(g.passed, id => (pass(id)?.circle ?? Infinity) <= g.circle)) return null;
     if (g.job !== null && (!classes.has(g.job) || !g.passed.includes(g.job))) return null;
@@ -325,6 +258,7 @@ function create(data: Data, workshopQuote?: (mats: Counts, need: Counts) => Pric
     for (const [id, rank] of Object.entries(g.gear)) {
       if (!items.has(id) || !integer(rank, 0, data.upgrades.length)) return null;
     }
+    if (!legacy && (g.awake !== null || Object.keys(g.equipped).length)) return null;
     for (const [slot, id] of Object.entries(g.equipped)) {
       const item = items.get(id);
       if (!item || item.slot !== slot || !Object.hasOwn(g.gear, id) || item.circle > g.circle) return null;
@@ -336,8 +270,9 @@ function create(data: Data, workshopQuote?: (mats: Counts, need: Counts) => Pric
       return !!t && t.circle <= g.circle && (!t.parent || g.techniques.includes(t.parent));
     };
     if (!unique(g.techniques, ready) || (g.active !== null && !g.techniques.includes(g.active))) return null;
+    const counters = legacy ? legacyTargets : targets;
     for (const [key, n] of Object.entries(g.progress)) {
-      if (!Object.hasOwn(targets, key) || !integer(n, 1, targets[key] - 1)) return null;
+      if (!Object.hasOwn(counters, key) || !integer(n, 1, counters[key] - 1)) return null;
       if (techniques.has(key) && (!ready(key) || g.techniques.includes(key))) return null;
       if (Object.hasOwn(g.gear, key.replace(/^cast-/, ''))) return null;
     }
@@ -345,23 +280,32 @@ function create(data: Data, workshopQuote?: (mats: Counts, need: Counts) => Pric
     // 전직·장비 변경으로 잠긴 주문도 습득 이력에는 남아 있다.
     if (!unique(g.learned, id => {
       const s = spells.get(id);
-      if (!s || s.circle > g.circle || (g.circle === 1 && !basic.includes(id))) return false;
+      if (!s || (s.legacyCircle ?? s.circle) > g.circle || (g.circle === 1 && !basic.includes(id))) return false;
       if (s.class && !g.passed.includes(s.class)) return false;
       if (s.branch && !g.passed.includes(s.branch)) return false;
       if (s.circle === 9 && !g.masters.includes(s.branch || s.class!)) return false;
       return s.access !== 'item' || Object.hasOwn(g.gear, itemFor.get(s.elements[0])!);
     }) || !basic.every(id => g.learned.includes(id))) return null;
-    const open = new Set(available(g).map(s => s.id));
+    const open = new Set(g.learned.filter(id => allowed(g,spells.get(id)!,legacy)));
     if (!Array.isArray(g.bookSlots) || g.bookSlots.length !== 4 ||
         !unique(g.bookSlots.filter((s): s is string => s !== null), id => open.has(id))) return null;
     if (g.weatherSlot !== null && (!open.has(g.weatherSlot) || spells.get(g.weatherSlot)?.access !== 'weather')) return null;
     for (const [id, slot] of Object.entries(g.returnSlots)) {
       if (!g.learned.includes(id) || open.has(id) || !integer(slot, 0, 3)) return null;
     }
-    return JSON.parse(JSON.stringify(g));
+    const copy: Growth = structuredClone(g);
+    if (legacy) {
+      // 과거의 장비 소유·강화 기록과 주문 이력은 보존한다. 잠긴 칸은 공방 마법으로 돌아간다.
+      copy.v = 2;
+      copy.stats = { ...blankStats(), ...copy.stats };
+      copy.equipped = {}; copy.awake = null; copy.spent = [];
+      for (const key of Object.keys(copy.progress)) if (!Object.hasOwn(targets,key)) delete copy.progress[key];
+      refresh(copy);
+    }
+    return copy;
   }
 
-  return { fresh, clean, apply, stats, available, next, source, quote };
+  return { fresh, clean, apply, stats, available, level, required, castCircle };
 }
 const GrowthRules = { create };
 export default GrowthRules;

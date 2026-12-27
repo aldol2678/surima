@@ -28,6 +28,8 @@ const art: Record<string, string> = {
   gear: path('M16 2 23 6 29 7 27 20 23 25 16 30 9 25 5 20 3 7 9 6Z',gold) +
     path('M16 6 24 10 23 18 20 22 16 25 10 20 8 10Z','#29839d') +
     face('M16 7V24L11 20 9 11Z','#48c9bf') + shine(16,15),
+  stats: path('M3 17H10V29H3Z','#68c5f9') + path('M12 10H19V29H12Z','#49d8b2') +
+    path('M21 3H28V29H21Z',gold) + line('M4 19H9M13 12H18M22 5H27') + shine(7,7),
   hp: path('M16 29 3 16 2 10 6 5 12 5 16 9 20 5 26 5 30 10 29 16Z','#ef4b59') +
     face('M5 16 15 21 27 15 16 27Z','#ae234b') + line('M6 12 8 9H11','#ffe0bf',3),
   mana: path('M16 2C14 9 5 12 5 19A11 11 0 0 0 27 19C27 12 18 9 16 2Z','#4196f5') +

@@ -1,6 +1,7 @@
 /* 들판의 단추와 표시를 그린다. 자리와 도트의 셈은 hud-rules.ts, 누르는 것은 본편의 단추를 그대로 쓴다
    단추마다 작은 도트 그림(canvas) 하나를 얹고, 보이는 것이 바뀔 때만 다시 그린다. 다른 모드의 단추는 건드리지 않는다 */
 import U from './hud-rules.ts';
+import Icons from './growth-icons.ts';
 
 const HUD = (() => {
   const { DOT, PAD } = U, view: any = { on: false, L: null, drawn: 0, under: 0, fan: false };
@@ -103,7 +104,8 @@ const HUD = (() => {
      먼저 누른 손가락이 끝날 때까지 다른 마법 단추는 듣지 않는다. 뛰기와 블링크와 조이스틱은 함께 쓸 수 있다 */
   const SLACK = 10; let aim = null; // 엄지가 떨리는 정도(px)는 끈 것으로 치지 않는다
   const press = (i) => now((v) => {
-    if (aim) return; const e = B.slots[i].e, was = cleaveMode(); hold(e, v); fold(); if (i === 4 ? !was : was || craftSel !== i) pickCraft(i); // 같은 마법을 이어 쏠 때는 고르는 소리를 내지 않는다
+    if (aim || Growth.lockCircle(i === 4 ? 'cleave' : loadout[i], true)) return;
+    const e = B.slots[i].e, was = cleaveMode(); hold(e, v); fold(); if (i === 4 ? !was : was || craftSel !== i) pickCraft(i); // 같은 마법을 이어 쏠 때는 고르는 소리를 내지 않는다
     if (i < 4 && loadout[i]) { charging = true; charge = 0; } aim = { i, e, pid: v.pointerId, x: v.clientX, y: v.clientY, far: false, was };
   });
   function drag(v) {
@@ -149,11 +151,31 @@ const HUD = (() => {
   function keyNames() { if (!B || !B.dash) return; B.dash.firstChild.textContent = Settings.key('blink'); B.wild.forEach((b, i) => { b.e.firstChild.textContent = Settings.key(WILD[i][0]); }); B.slots.forEach((b, i) => { b.e.firstChild.textContent = Settings.key(i < 4 ? 's' + (i + 1) : 'cleave'); }); }
   Settings.hear((id) => { if (!view.on) return; if (id === 'keys' || id === 'all') keyNames(); if (/^(hud\.|hand|seats|all)/.test(id)) view.place(); if (id === 'eyes.words' || id === 'all') for (const b of all()) b.key = ''; });
   view.exit = () => {
-    if (!view.on) return; if (IS_TOUCH) halt(); view.on = false; view.fan = false; if (FieldView.map) FieldView.map.place(null); lift(); for (const b of all()) b.c.remove(); for (const b of B.slots) delete b.e.dataset.cooldown; if (joyBg) joyBg.c.remove(); joyBg = null; for (const b of B.wild) b.e.remove(); if (B.land) B.land.e.remove(); if (B.dash) { B.dash.remove(); [...craftBar.children].forEach((e, i) => { e.firstChild.textContent = String(i + 1); }); } if (zone) zone.remove(); tag.classList.remove('on'); for (const [e, s] of kept) if (s === null) e.removeAttribute('style'); else e.setAttribute('style', s); el('btn-reset').removeAttribute('aria-label'); kept = []; B = null; document.body.classList.remove('hud-tight', 'hud-left'); craftHud(true);
+    if (!view.on) return; if (IS_TOUCH) halt(); view.on = false; view.fan = false; if (FieldView.map) FieldView.map.place(null); lift(); for (const b of all()) b.c.remove(); for (const b of B.slots) { delete b.e.dataset.cooldown; lockBadge(b, 0); } if (joyBg) joyBg.c.remove(); joyBg = null; for (const b of B.wild) b.e.remove(); if (B.land) B.land.e.remove(); if (B.dash) { B.dash.remove(); [...craftBar.children].forEach((e, i) => { e.firstChild.textContent = String(i + 1); }); } if (zone) zone.remove(); tag.classList.remove('on'); for (const [e, s] of kept) if (s === null) e.removeAttribute('style'); else e.setAttribute('style', s); el('btn-reset').removeAttribute('aria-label'); kept = []; B = null; document.body.classList.remove('hud-tight', 'hud-left'); craftHud(true);
   };
   window.addEventListener('resize', () => { if (view.on) view.place(); }); window.addEventListener('orientationchange', () => setTimeout(() => { if (view.on) view.place(); }, 250));
 
   /* ---------------- 매 프레임: 보이는 것이 바뀐 단추만 다시 그린다 ---------------- */
+  // 가려지는 단추에도 해금 서클과 원래 이름을 남긴다. 잠금을 누르면 이유를 들을 수 있다.
+  function lockBadge(b, required: number, name = '') {
+    if ((b.lock || 0) === required && (!required || b.lockName === name)) return;
+    if (!b.lock) b.label = b.e.getAttribute('aria-label');
+    b.lock = required; b.lockName = name;
+    if (required) {
+      const label = name + ' · ' + required + '서클부터 사용 가능';
+      b.e.setAttribute('aria-label',label);
+      b.e.setAttribute('aria-disabled','true');
+      b.e.title = label;
+      b.badge ||= make('strong','hud-lock',b.e);
+      b.badge.innerHTML = Icons.icon('lock',14) + required + '서클';
+    } else {
+      b.badge?.remove(); b.badge = null;
+      b.e.removeAttribute('title');
+      b.e.removeAttribute('aria-disabled');
+      if (b.label) b.e.setAttribute('aria-label',b.label);
+      else b.e.removeAttribute('aria-label');
+    }
+  }
   let was = '', tagT = 0, restOf = 1;
   function spell(q, plan, on): any { if (!q) return { form: 'empty', colors: NONE, look: 'none', pic: null, on, dim: true, need: 1, rest: 0, ring: 1 }; const c = propOf(q.prop) || PROP.fire; return { form: q.form, colors: c, look: q.prop, pic: c[2], glyph: q.form, gems: (q.path || q.end) ? (q.path || '') + ',' + (q.end || '') : '', on, need: plan && mana < plan.mana ? step(mana / plan.mana, 16) : 1, rest: 0, ring: 1 }; }
   view.update = (dt, F) => {
@@ -161,7 +183,9 @@ const HUD = (() => {
     const mine = IS_TOUCH ? cut ? 4 : aim && charging ? aim.i : -1 : sel; // 폰에서는 누르는 동안만 밝다. 고르는 단추가 아니라 바로 쏘는 단추다
     for (let i = 0; i < 4; i++) { const o = spell(q[i], loadout[i], i === mine); if (q[i] && (IS_TOUCH || i === sel)) o.rest = rest;
       const plan = loadout[i], slot = B.slots[i], remaining = plan?.skill ? Growth.readyIn(plan) : 0;
-      const duration = remaining > 0 ? Growth.rest(plan.skill) : 0;
+      const locked = Growth.lockCircle(plan);
+      lockBadge(slot,locked,locked ? CR.nameOf(q[i]) : '');
+      const duration = !locked && remaining > 0 ? Growth.rest(plan.skill) : 0;
       if (duration) o.rest = Math.max(o.rest, step(remaining / duration, 40));
       // 짧은 연사마다 숫자가 깜빡이지 않도록 긴 재사용 대기만 초 단위로 읽어 준다.
       const seconds = duration >= 2 ? Math.ceil(remaining) : 0;
@@ -171,12 +195,13 @@ const HUD = (() => {
         else delete slot.e.dataset.cooldown;
       }
       if (IS_TOUCH && i === mine) o.hold = step(charge, 40); if (q[i] && q.some((p, j) => j !== i && p && p.prop === q[i].prop && p.form === q[i].form)) o.twin = i + 1; draw(B.slots[i], o); }
+    lockBadge(B.slots[4],Growth.lockCircle('cleave'),'가르기');
     draw(B.slots[4], { form: 'cleave', colors: CUT, look: IS_TOUCH && cut ? 'eye' : 'cut', pic: IS_TOUCH && cut ? 'eye' : 7, glyph: null, on: cut, dim: full < 1, need: full < 1 ? step(full, 20) : 1, rest: 0, ring: full < 1 ? step(full, 28) : 1 });
     const fade = aiming ? '0.45' : '1'; B.slots.forEach((b, i) => { const v = i === (IS_TOUCH ? mine : sel) ? '1' : fade; if (b.o !== v) { b.o = v; b.c.style.opacity = v; } });
     const poor = mana < FieldView.blinkCost(), wait = field.dodgeRest > 0 ? 1 - field.dodgeRest / (field.dodgeFull || 1) : 1; draw(B.blink, { form: 'bolt', colors: poor ? ['#b9bcc2', '#23242a'] : COLD, look: poor ? 'step' : 'blink', pic: poor ? 'step' : 'blink', on: false, dim: poor, need: 1, rest: 0, ring: step(wait, 28) });
-    const states = WILD.map(([id]) => FieldView.wildState(id)); B.wild.forEach((b, i) => { if (IS_TOUCH && i < GROUND && !view.fan) return; const [id, form, colors] = WILD[i], w = states[i], v = w.on ? '1' : fade; draw(b, { form, colors, look: id, pic: id, glyph: null, on: w.on, dim: w.off, need: w.off ? 0 : step(w.need, 16), rest: step(w.rest, 28), ring: 1, hold: step(w.cast, 24) }); if (b.o !== v) { b.o = v; b.c.style.opacity = v; } });
+    const states = WILD.map(([id]) => FieldView.wildState(id)); B.wild.forEach((b, i) => { lockBadge(b,states[i].locked,WILD[i][3]); if (IS_TOUCH && i < GROUND && !view.fan) return; const [id, form, colors] = WILD[i], w = states[i], v = w.on ? '1' : fade; draw(b, { form, colors, look: id, pic: id, glyph: null, on: w.on, dim: w.off, need: w.off ? 0 : step(w.need, 16), rest: step(w.rest, 28), ring: 1, hold: step(w.cast, 24) }); if (b.o !== v) { b.o = v; b.c.style.opacity = v; } });
     if (B.land) {
-      const g = states.slice(0, GROUND), busy = g.some(w => w.on), v = busy ? '1' : fade, off = g[0].off, soon = HudRules.soonest(g); if (view.fan && !playing) spread(false); // 묶음은 셋 가운데 가장 먼저 쓸 수 있는 하나를 따라 찬다. 마력과 쉬는 시간을 서로 다른 마법에서 따오지 않는다
+      const g = states.slice(0, GROUND).filter(w => !w.locked), busy = g.some(w => w.on), v = busy ? '1' : fade, off = g[0].off, soon = HudRules.soonest(g); if (view.fan && !playing) spread(false); // 묶음은 셋 가운데 가장 먼저 쓸 수 있는 하나를 따라 찬다. 마력과 쉬는 시간을 서로 다른 마법에서 따오지 않는다
       draw(B.land, { form: 'land', colors: ['#dba85e', '#3b2816'], look: 'ground', pic: 'ground', glyph: null, on: view.fan, dim: off, need: off ? 0 : step(soon.need, 16), rest: step(soon.rest, 28), ring: 1, hold: step(Math.max(...g.map(w => w.cast)), 24) }); if (B.land.o !== v) { B.land.o = v; B.land.c.style.opacity = v; }
       draw(B.jump, { form: 'bolt', colors: WOOD, look: 'jump', pic: 'jump', on: false, need: 1, rest: 0, ring: 1 }); if (cutting !== cut) zoneAt(); if (joyId === null) home();
     }
@@ -201,6 +226,8 @@ const HUD = (() => {
   .hud-cv { position: absolute; left: 50%; top: 50%; image-rendering: pixelated; pointer-events: none; transition: transform .08s; }
   body.field .cslot, body.field .tc-btn { background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow: visible !important; padding: 0; opacity: var(--hud-see, 1) !important; transform: none; } body.field .tc-btn { font-size: 13px; }
   body.field .cslot > i, body.field .cslot > .nm, body.field.touch .tc-btn > span { position: absolute; opacity: 0; pointer-events: none; font-size: 11px; } body.field.touch #btn-cast, body.field.touch #btn-pause { display: none !important; } body.field.touch .cslot { border-radius: 50%; touch-action: none; } body.field.touch :is(.hud-land, .hud-wild) { border-radius: 50%; } body.field.touch #btn-jump, body.field.touch #btn-reset { color: transparent !important; }
+  body.field .hud-lock { position:absolute; bottom:4%; left:50%; transform:translateX(-50%); display:flex; align-items:center; padding:1px 2px; gap:1px; border:1px solid #ab8360; border-radius:3px; white-space:nowrap; color:#ffde9a; background:#120f20f5; font:700 11px/14px JnBody,sans-serif; pointer-events:none; z-index:1 }
+  body.field [aria-disabled=true] > .hud-cv { filter:saturate(.6) brightness(.7) }
   body.field .cslot[data-cooldown]::before { content: attr(data-cooldown) '초'; position: absolute; z-index: 1; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 2px 4px; color: #fff4d6; background: #140d1ae6; font: 700 13px/15px JnBody,sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
   body.field.touch .cslot::after, body.field.touch .tc-btn::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; } body.field .held > .hud-cv, body.field.touch .cslot:active > .hud-cv, body.field.touch .tc-btn:active > .hud-cv { transform: scale(.93); }
   body.field #joystick { background: none !important; border: 0 !important; box-shadow: none !important; pointer-events: none; opacity: calc(.72 * var(--hud-see, 1)); } body.field #joystick.held { opacity: 1; } body.field #joystick .stick-label { display: none; } body.field #joy-knob { border: 3px solid #2a180e !important; background: radial-gradient(circle at 40% 32%, #ffe6ae, #c98f3e 52%, #7a4c1c) !important; box-shadow: 0 2px 0 rgba(8,4,2,.5); z-index: 1; }

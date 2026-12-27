@@ -30,8 +30,8 @@ function reset() {
   weather = until = 0; warning = ''; cooldown.clear();
 }
 
-function adjust(p: any, form: string) {
-  const a = Growth.stats(), cost = Math.min(30, a.cost + (a.form === form ? 15 : 0));
+function adjust(p: any) {
+  const a = Growth.stats(), cost = Math.min(30, a.cost);
   p.mana = +(p.mana * (1 - cost / 100)).toFixed(2);
   p.cast *= 1 - a.cast / 100;
   return p;
@@ -53,12 +53,12 @@ function named(s: Spell) {
   if (s.form === 'blade' && ['wind','glass','ink'].includes(el)) p.pierce = true;
   if (el === 'star' || el === 'size') p.lift += 4;
   if (el === 'bounce') p.bounce = true;
-  return adjust(p, s.form);
+  return adjust(p);
 }
 function compile(slot: number, craft: any) {
   const id = Growth.state().bookSlots[slot];
   const s = id && Growth.available().find((row: Spell) => row.id === id);
-  return s ? named(s) : craft && adjust(craft, craft.form);
+  return s ? named(s) : craft && adjust(craft);
 }
 
 const effectText: Record<string, string> = {
@@ -75,7 +75,8 @@ function effect(s: Spell) {
   if (['dream','cloud','paper','light','mirror'].includes(el)) return 'blind';
   if (['word','sound','luck','lightning'].includes(el)) return 'stop';
   if (['memory','time','ice','slime','salt','metal'].includes(el)) return 'slow';
-  if (['moon','water'].includes(el) && !s.damage) return 'rain';
+  if (s.id === 's004' || s.id === 's023') return 'slow';
+  if (el === 'moon' && !s.damage) return 'rain';
   if (el === 'life' || (s.form === 'self' && !s.damage)) return 'heal';
   if (s.damage) return '';
   if (el === 'fire') return 'burn';
@@ -106,7 +107,21 @@ function description(s: Spell) {
     (info.rest ? ' · 재사용 ' + info.rest + '초' : '');
 }
 const usesJob = (s: Spell) => s.class && s.class !== 'origin';
+// 단축키·마법서·공방·가방이 같은 조건을 쓴다. 체험 종료 후 남은 이전 주문도 시전 전에 다시 확인한다.
+const fieldNames: Record<string, string> = { cleave:'가르기', rain:'소나기', bolt:'번개 화살', thunder:'낙뢰' };
+function lockCircle(action: any, notify = false): number {
+  if (!rule.field || !action) return 0;
+  const key = typeof action === 'string';
+  const required = key ? Growth.required(action) : Growth.castCircle(action);
+  if (required <= Growth.state().circle) return 0;
+  if (notify) {
+    const name = key ? fieldNames[action] : action.skill?.name || CR.nameOf(action.recipe || action);
+    FieldView.tell(name + ' · ' + required + '서클부터 사용할 수 있어요.', 2);
+  }
+  return required;
+}
 function canCast(p: any) {
+  if (lockCircle(p, true)) return false;
   const s: Spell = p.skill;
   if (!s) return true;
   if (readyIn(p)) { FieldView.tell('다시 쓰기까지 ' + Math.ceil(readyIn(p)) + '초', 1); return false; }
@@ -164,7 +179,6 @@ function pulse(p: any, spot: any, c: number) {
   }
 }
 function onCast(p: any, c: number, shot: any) {
-  FieldView.spendCharm();
   const s: Spell = p.skill;
   Growth.event('cast', 1, s?.form || p.form);
   if (!s) return true;
@@ -180,4 +194,4 @@ function onCast(p: any, c: number, shot: any) {
   if (p.form === 'wall' && shot.spot) pulse(p, shot.spot, c);
   return true;
 }
-export default { tick, reset, hooks: { compile, spellInfo, description, quickCast, canCast, onCast, multiplier, readyIn, contact, rest } };
+export default { tick, reset, hooks: { compile, spellInfo, description, quickCast, canCast, lockCircle, onCast, multiplier, readyIn, contact, rest } };

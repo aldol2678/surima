@@ -4,7 +4,7 @@ import Rules from './growth-rules.ts';
 import magic from './growth-magic.ts';
 import hud from './growth-hud.ts';
 
-const rules = Rules.create(data, WorkshopRules.quote);
+const rules = Rules.create(data);
 type Character = ReturnType<typeof rules.fresh>;
 let demo: any = null, busy = false, pending = false, queued = false;
 const state = (): Character => shopSave().growth;
@@ -24,13 +24,14 @@ function hydrate(s: any, legacy: boolean) {
 
 function event(type: string, n = 1, id = '') {
   if (!rule.field || FieldView.field?.practice || pending) return;
-  const g = state(), before = JSON.stringify(g), old = g.xp10;
-  const count = Object.keys(g.gear).length, tech = g.techniques.length;
+  const g = state(), before = JSON.stringify(g), old = rules.level(g), tech = g.techniques.length;
   if (rules.apply(g, 'event', { type, n, id }) || before === JSON.stringify(g)) return;
-  const next = rules.next(g) * 10;
-  if (old < next && g.xp10 >= next) FieldView.tell('승급 준비 완료 · 마을에서 마탑을 여세요', 4);
-  else if (count < Object.keys(g.gear).length || tech < g.techniques.length)
-    FieldView.tell('마탑에서 확인 · ' + (tech < g.techniques.length ? '새 특기를 배웠어요' : '장비를 얻었어요'), 3);
+  const now = rules.level(g);
+  if (now.level > old.level) {
+    const exam = now.required && old.level < now.required && now.level >= now.required;
+    FieldView.tell('Lv.' + now.level + ' · 스탯 +' + (now.level-old.level) + '점' +
+      (exam ? ' · 마탑에서 ' + (g.circle+1) + '서클 시험 가능' : ''), 4);
+  } else if (tech < g.techniques.length) FieldView.tell('새 특기를 배웠어요 · 마탑에서 확인', 3);
   if (!demo && !queued) {
     queued = true;
     queueMicrotask(() => { queued = false; saveShop(false); });
@@ -50,7 +51,7 @@ function act(action: string, arg?: any): string {
   }
   const s = shopSave(), old = s.growth, oldMats = s.mats;
   const g = structuredClone(old), amounts = { ...oldMats };
-  const error = rules.apply(g, action, arg, amounts);
+  const error = rules.apply(g, action, arg);
   if (error) return error;
   if (action === 'preview') {
     for (const k of WorkshopRules.MATS) amounts[k] = 99;
@@ -111,7 +112,9 @@ const api = {
   data, state, stats, event, mats, editable, act, open, close, exit, hydrate, sandbox,
   get busy() { return busy; }, get demo() { return demo; },
   valid: (raw: any) => !!rules.clean(raw),
-  available: () => rules.available(state()), quote: (id: string) => rules.quote(state(), id, mats()),
+  level: () => rules.level(state()), available: () => rules.available(state()),
+  required: rules.required,
+  castCircle: (plan: any) => rules.castCircle(plan, WorkshopRules.PROPS[plan?.prop]?.els),
   craftNames() {
     const s = shopSave();
     return s.slots.map((id: number) => {
@@ -119,7 +122,6 @@ const api = {
       return recipe ? WorkshopRules.nameOf(recipe) : '';
     });
   },
-  source: rules.source, next: () => rules.next(state()),
   clearSlot: (slot: number) => { state().bookSlots[slot] = null; },
   tick(dt: number) { magic.tick(dt); hud.tick(); },
   ...magic.hooks

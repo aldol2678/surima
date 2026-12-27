@@ -11,7 +11,7 @@ async function check() {
     page.on('pageerror',e=>errors.push(e.message));
     await page.evaluate(()=>{
       canvas.requestPointerLock=()=>{};
-      __seed(11); enterField(); playing=started=true; locked=!IS_TOUCH;
+      __seed(11); __T.prepareCircle(5); enterField(); playing=started=true; locked=!IS_TOUCH;
       document.body.classList.add('playing');
       startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
       JourneyRules.skip(Journey.save()); __T.frames(6);

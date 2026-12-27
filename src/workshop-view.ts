@@ -71,6 +71,8 @@ function shown(): Recipe | null {
   if (alch()) return withCat(baseOf(s), seen(s, catNow()));
   return st.tab === 'mine' ? CR.find(s, st.sel) : mixOf();
 }
+// 이미 보유한 마법과 설계는 남기고, 잠긴 서클에는 재료를 쓰거나 시험 사격을 하지 않는다.
+const lockCircle = (r: Recipe | null): number => shop.field && r ? Growth.lockCircle(r) : 0;
 const shapeOf = (r: Recipe): Shape => ({ form: r.form, forge: r.forge, chips: [r.path, r.end].filter((k): k is string => !!k && has(CR.CATS, k)).map(k => CR.CATS[k].css) });
 function syncLook() {
   Brew.room(alch() ? 'alchemy' : 'magic');
@@ -155,8 +157,8 @@ function paneMake(s: Save) {
     filter = '<div class="ws-filter" role="group" aria-label="속성 거르기">' + [['all', '모두 ' + Object.keys(CR.PROPS).length], ...groups.map(k => [k, GROUPS[k] || k]), ['sample', '본보기']].map(([k, t]) => `<button type="button" class="jn-btn${g === k ? ' on' : ''}" data-do="group" data-val="${k}" aria-pressed="${g === k}">${t}</button>`).join('') + '</div>';
     list = g === 'sample' ? CR.PRESETS.map((p: Recipe, i: number) => opt('preset', String(i), !r.path && !r.end && p.prop === r.prop && p.form === r.form, medal(p, 36), p.name, CR.mixName(p))).join('')
       : Object.keys(CR.PROPS).filter(k => g === 'all' || CR.PROPS[k].group === g).map(k => {
-        const P = CR.PROPS[k];
-        return opt('prop', k, r.prop === k, `<i class="ws-dot" style="${dot(k)}"></i>`, P.name, P.short, P.unlock || '', propElements(k) + ' · ' + P.does);
+        const P = CR.PROPS[k], locked = lockCircle({ ...r, prop:k });
+        return opt('prop', k, r.prop === k, `<i class="ws-dot" style="${dot(k)}"></i>`, P.name, locked ? locked + '서클부터' : P.short, P.unlock || '', propElements(k) + ' · ' + P.does);
       }).join('');
     const wall = plantPlan();
     if (wall && (g === 'all' || g === 'sample' || g === CR.PROPS.plant.group)) {
@@ -209,6 +211,8 @@ function footMake(s: Save) {
   const r = mixOf(), q = CR.makeQuote(s, r), full = CR.held(s) >= CR.KEEP, pay = q.way === 'shelf' ? '촉매 1' : q.pay ? CR.listMats(q.pay) : '';
   const left = st.where === 'field' ? '<button type="button" class="jn-btn" data-do="close">들판으로</button>'
     : st.ask === 'go' ? '<button type="button" class="jn-btn" data-do="walk">직접 쏴 보기</button><button type="button" class="jn-btn" data-do="invade">⚔ 침략</button>' : '<button type="button" class="jn-btn" data-do="go">나가서 쓰기</button>';
+  const locked = lockCircle(r);
+  if (locked) return left + `<button type="button" class="jn-btn ws-main-btn" disabled>${locked}서클부터 제작 가능</button>`;
   if (st.where === 'field' && !full && !q.pay) {
     if (q.way === 'unknown') {
       const need = CR.makeNeed(r), cost = CR.quote(s.mats, need).pay || need;
@@ -341,6 +345,9 @@ function footMine(s: Save) {
   }
   if (!q) return close || '<button type="button" class="jn-btn" data-do="tab" data-val="make">만들러 가기</button>';
   if (st.ask === 'forge') return Object.keys(CR.FORGE).map(k => `<button type="button" class="jn-btn go" data-do="forge" data-val="${k}"><b>${esc(CR.FORGE[k].name)}</b><small>${esc(CR.FORGE[k].does)}</small></button>`).join('') + '<button type="button" class="jn-btn ws-slim" data-do="ask" data-val="">그만</button>';
+  const locked = lockCircle(q);
+  if (locked) return close + (s.slots.includes(q.id) ? '<button type="button" class="jn-btn" data-do="detach">칸에서 빼기</button>' : '')
+    + `<button type="button" class="jn-btn ws-main-btn" disabled>${locked}서클부터 사용 가능</button>`;
   const swap = '<button type="button" class="jn-btn" data-do="swap">칸 바꾸기</button>'; if (st.where === 'run') return close + swap;
   const pay = CR.forgeQuote(s.mats);
   return close + swap + (q.forge ? '<button type="button" class="jn-btn ws-main-btn" data-do="unforge">벼리기 되돌리기</button>' : `<button type="button" class="jn-btn go ws-main-btn" data-do="ask" data-val="forge"${pay ? '' : ' disabled'}>벼리기 · 재료 ${CR.FORGE_COST}</button>`);
@@ -368,7 +375,8 @@ function draw() {
   const hunt = $('foot').querySelector<HTMLElement>('[data-hint]')?.dataset.hint;
   $('note').textContent = (shopStoreOk || st.ask.startsWith('pay:') ? (hunt || st.note) : '이 브라우저에는 저장할 수 없다. 설정의 ‘저장’에서 코드를 복사해 두자.');
   $('note').classList.toggle('ws-success', shopStoreOk && !hunt && st.note.includes('완료'));
-  $('cap').textContent = mode === 'mine' && !shown() ? '' : st.cap || (st.where === 'run' ? '' : mode === 'pick' ? '칸을 고르면 그리로 날아간다' : alch() ? `${st.from ? '고르던' : st.base + 1 + '번'} ${CR.mixName(baseOf(s))}에 얹어 쏜다` : '고른 마법을 허수아비에게 되풀이해 쏜다');
+  const locked = lockCircle(shown());
+  $('cap').textContent = locked ? locked + '서클부터 시험 사격과 사용이 가능합니다.' : mode === 'mine' && !shown() ? '' : st.cap || (st.where === 'run' ? '' : mode === 'pick' ? '칸을 고르면 그리로 날아간다' : alch() ? `${st.from ? '고르던' : st.base + 1 + '번'} ${CR.mixName(baseOf(s))}에 얹어 쏜다` : '고른 마법을 허수아비에게 되풀이해 쏜다');
   win.querySelectorAll<HTMLElement>('[data-medal]').forEach(e => { const [q, px, on] = medals[+e.dataset.medal!] as [Recipe | null, number, boolean]; try { e.appendChild(HUD.medal(q && has(CR.FORMS, q.form) ? q : null, px, on)); } catch (err) { e.classList.add('ws-dot'); } });
   const roll = win.querySelector<HTMLElement>('[data-keep]');
   if (roll?.offsetHeight) {
@@ -414,6 +422,7 @@ function leavePick() { st.pick = null; st.cap = ''; if (Brew.held) Brew.later();
 const NONE: Toss = { what: 'none', css: '#888888', id: '' };
 const matToss = (id: string | null): Toss => id && has(CR.CATS, id) ? { what: 'mat', css: CR.CATS[id].css, id } : NONE;
 function finishMake() {
+  if (lockCircle(mixOf())) return;
   const s = save(), r = CR.make(s, mixOf(), st.name); if (r.error) { st.note = r.error; return; }
   Growth.event('craft'); saveShop(); Journey.tell('make', r.spell.id); st.name = ''; st.naming = false; SFX.reset();
   const at = s.slots.indexOf(r.spell.id);
@@ -511,11 +520,12 @@ const ACT: Record<string, (val: string, el: HTMLElement) => unknown> = {
   },
   slot(val) { if (st.pick) st.pick.slot = Math.max(0, Math.min(CR.SLOTS - 1, +val)); },
   equip() {
-    const p = st.pick; if (!p) return; const s = save(), was = s.slots.indexOf(p.id);
+    const p = st.pick; if (!p || lockCircle(CR.find(save(),p.id))) return; const s = save(), was = s.slots.indexOf(p.id);
     if (was !== p.slot || Growth.state().bookSlots[p.slot]) { CR.equip(s, p.slot, p.id); Growth.clearSlot(p.slot); saveShop(); SFX.select(); if (Brew.held || Brew.busy()) Brew.after(() => { flyTo(p.slot); }); }
     const fresh = p.fresh; st.pick = null; st.cap = ''; if (!Brew.busy() && Brew.held) flyTo(p.slot); st.tab = fresh ? 'make' : 'mine'; st.note = `${p.slot + 1}번 ${CR.nameOf(CR.find(s, p.id))} 장착 완료`; again(1.2);
   },
   later() { const fresh = st.pick && st.pick.fresh; leavePick(); st.tab = fresh ? 'make' : 'mine'; if (fresh) st.note = '내 마법에 넣어 두었다'; again(0.6); },
+  detach() { if (lockCircle(CR.find(save(),st.sel)) && CR.unequip(save(),st.sel)) saveShop(); },
   unslot() { const p = st.pick; if (!p) return; if (CR.unequip(save(), p.id)) saveShop(); const fresh = p.fresh; leavePick(); st.tab = fresh ? 'make' : 'mine'; st.note = '칸에서 뺐다. 마법은 내 마법에 남아 있다'; again(0.6); },
   swap() { const s = save(), q = CR.find(s, st.sel) as Spell | null; if (q) st.pick = { id: q.id, slot: pickDefault(s, q), fresh: false }; },
   sel(val) { st.sel = st.sel === +val ? st.sel : +val; st.naming = false; st.name = ''; again(); },
@@ -578,7 +588,7 @@ function wire() {
 
 /* 시험 사격: 구슬에서 허수아비로. 날아간 마법이 다 끝나면 잠시 쉬고 다시 쏜다 */
 function shoot() {
-  const r = shown(); if (!r || !CR.valid(r)) return; const p = plan(r), far = p.form === 'erupt', t = Brew.targets()[far ? 3 : 0], ground = Brew.root.position.y;
+  const r = shown(); if (!r || !CR.valid(r) || lockCircle(r)) return; const p = plan(r), far = p.form === 'erupt', t = Brew.targets()[far ? 3 : 0], ground = Brew.root.position.y;
   clearSpells(); if (!shop.field) standDummies();
   Brew.origin(v); to.set(t[0] + (far ? -1.3 : 0.35), ground + 0.75, t[1]); d.copy(to).sub(v).normalize();
   // 들판의 미리 보기는 마을을 부수지 않는다. 부수는 것은 훈련장의 일이다

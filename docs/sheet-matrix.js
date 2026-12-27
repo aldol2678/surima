@@ -11,7 +11,7 @@ const B=require('./invasion.bot.js'), assert=require('node:assert/strict');
   for(const [key,[ms,b64]] of Object.entries(book)){
     let im=new Image();im.src='data:image/webp;base64,'+b64;await im.decode();if(ms<=0||im.naturalWidth!==im.naturalHeight*2)throw Error(key);
   }
-  canvas.requestPointerLock=()=>{};__seed(11);enterField();locked=playing=started=true;
+  canvas.requestPointerLock=()=>{};__seed(11);__T.prepareCircle(5); enterField();locked=playing=started=true;
   document.body.classList.add('playing');startOverlay.classList.add('hidden');pauseOverlay.classList.add('hidden');
   FieldRules.unlock(true);const V=FieldView;V.air.hold('clear');__T.frames(12);
   for(const f of run.foes)V.dropFoe(f.id);run.foes.length=0;

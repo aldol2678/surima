@@ -24,9 +24,7 @@ import E, { type Eye, type Gait, type Foe, type Mind } from './enemy-sense.ts';
 // 바깥에 부탁하는 일 (위의 설명). 모두 없어도 된다
 type IO = {
   bonuses?(): Record<string, number>;
-  wearing?(id: string): boolean;
   technique?(id: string): boolean;
-  brace?(): boolean;
   blockShot?(x: number, y: number, z: number, r: number): boolean;
   wetGround?(x: number, z: number): boolean;
   finishPractice?(): void;
@@ -335,7 +333,7 @@ const FieldRules = (() => {
 
   function createField() {
     const field = {
-      hp: HERO.hp, maxHp, burn: 0, frozen: 0, thaw: 0, veilUntil: 0, phase: 'play', down: 0, time: 0, calm: 9, inVillage: true, falls: 0,
+      hp: HERO.hp, maxHp, burn: 0, frozen: 0, thaw: 0, phase: 'play', down: 0, time: 0, calm: 9, inVillage: true, falls: 0,
       dash: 0, dashX: 0, dashZ: 0, safe: 0, dodgeRest: 0, dodgeFull: 1, slow: 0, slowRest: 0, hurtRest: 0, killer: null,
       expanded: false, practice: null, quickUntil: 0, trails: [], drag: 1, expand, encounter, clearPractice,
       shots: [], drops: [], events: [], boss: null, rested: null /* 이긴 뒤 앉아 쉬는 거인 */, scene: null as Scene | null, packs: PACKS.map((p, i) => ({ ...p, single: '', i, foes: [], gone: 0 })), sense: null as unknown as ReturnType<typeof E.createSense>, hidden: false, stats: { hits: 0, blinks: 0, steps: 0, perfect: 0, boss: 0 },
@@ -343,7 +341,6 @@ const FieldRules = (() => {
     };
     let me: Me = { x: START.x, y: 0, z: START.z }, run = null, lastDrop = 0;
     const stat = (k: string) => field.practice ? 0 : field.io.bonuses?.()?.[k] || 0;
-    const wearing = (k: string) => !field.practice && !!field.io.wearing?.(k);
     function maxHp() { return stat('hp') || HERO.hp; }
     const say = (type, more?) => field.events.push({ type, ...more });
     // 적의 눈을 가리는 것: 나무와 바위, 구역 끝의 비탈, 깨어 있는 조각(io.hide)
@@ -466,7 +463,7 @@ const FieldRules = (() => {
         if ((t.life -= dt) <= 0) return false;
         if (t.type === 'fire' && raining(t)) return false;
         if (!field.inVillage && up() < .5 && Math.hypot(me.x - t.x, me.z - t.z) < t.r) {
-          if (t.type === 'fire') { if (!wearing('wet-robe')) hurt(5, '잔불', t, 'fire'); }
+          if (t.type === 'fire') hurt(5, '잔불', t, 'fire');
           else field.drag = Math.min(field.drag, t.type === 'mud' ? .56 : t.type === 'water' ? .86 : .78);
         }
         if (t.type === 'water') for (const o of run.foes)
@@ -710,7 +707,12 @@ const FieldRules = (() => {
     function within(f, l) { const r = KINDS[f.kind].leash, x = f.x - f.hx, z = f.z - f.hz, on = x * Math.sin(f.face) + z * Math.cos(f.face); return Math.min(l, Math.max(0, Math.sqrt(Math.max(0, on * on - x * x - z * z + r * r)) - on)); }
 
     // 언다. 녹은 뒤 얼마 동안은 다시 얼지 않는다. 우두머리는 느려지기만 한다
-    function freeze(f) { const C = W.cold, wet = f.wet > 0; f.wet = 0; f.thaw = C.freeze + C.thaw; f.chill = C.freeze + C.chill.t; if (dazed(f, C.freeze)) f.frozen = C.freeze; say('freeze', { foe: f, wet, whole: f.frozen > 0 }); }
+    function freeze(f, scale = 1) {
+      const C = W.cold, wet = f.wet > 0, time = C.freeze * scale;
+      f.wet = 0; f.thaw = time + C.thaw; f.chill = time + C.chill.t;
+      if (dazed(f, time)) f.frozen = time;
+      say('freeze', { foe: f, wet, whole: f.frozen > 0 });
+    }
     // 추위가 풀린다. nip: 얼마 동안 느려져 있었는가
     function thaws(f, dt) {
       if (f.frozen > 0 && f.frozen <= dt && !field.practice && field.io.technique?.('rime')) {
@@ -744,10 +746,6 @@ const FieldRules = (() => {
       if (f.burn > 0) { f.burn -= rain ? dt / RAIN.burn : air ? dt / air.rate('burn') : dt; f.tick = (f.tick || 0) + dt; if (f.tick > 0.5) { f.tick = 0; run.wound(f, BURN * 0.5, 'burn', 0, 0, 0); if (f.dead) return; } }
       f.wet = Math.max(0, f.wet - (rain ? dt / RAIN.wet : air ? dt / air.rate('wet') : dt)); f.blind = Math.max(0, f.blind - dt);
       if (f.daze > 0 && f.act !== 'stun') { f.daze -= dt; f.t -= dt; return; }
-      // 먼지 로브는 이미 준비를 시작한 공격은 취소하지 않는다.
-      if (field.veilUntil > field.time && !field.practice && k.firm !== 0 && (f.act === 'chase' || f.act === 'notice')) {
-        f.t = 0; return;
-      }
       if (field.phase !== 'play' && awake(f)) { turn(f, 'back'); sense.giveUp(f); say('lose', { foe: f }); }
       if (f.act === 'idle') {
         if (f.hp < f.max && (m.state === 'calm' || m.state === 'back')) f.hp = Math.min(f.max, f.hp + f.max * 0.25 * dt); // 다 잊고 나면 아문다
@@ -800,7 +798,12 @@ const FieldRules = (() => {
       if (f.act === 'windup') { f.t -= sense.attack({ key: f.swing, foe: f, in: due(f) }); return; } if (f.act !== 'dash' && f.act !== 'leap') return;
       if (f.bit || missed(f) || beyond(f) || (me.x - f.x) * Math.sin(f.face) + (me.z - f.z) * Math.cos(f.face) < 0) sense.cancel(f.swing); else sense.attack({ key: f.swing, foe: f, in: due(f), sent: true });
     }
-    const stun = (f, s, by) => { turn(f, 'stun'); f.stun = s; f.daze = 0; say('stun', { foe: f, by }); };
+    // 우두머리는 기둥 충돌·균열 파쇄 등으로 이미 무너진 자세를 더 늦게 회복한다.
+    const stun = (f, s, by) => {
+      turn(f, 'stun');
+      f.stun = KINDS[f.kind].firm === 0 ? s * (1 + stat('stagger') / 100) : s;
+      f.daze = 0; say('stun', { foe: f, by });
+    };
     const missed = (o) => !!(o && o.swing && o.swing.missed); // 딱 맞춰 피한 공격이다: 맞지 않고, 더 따라오지도 않는다
     // 딱 맞춰 피한 돌진은 주인공을 뚫지 않고 피한 쪽의 반대편으로 스쳐 지나간다. 이미 비켜 있으면 곧게 간다
     // ram: 이번 돌진으로 닿을 선돌. 거인은 주인공을 돌아 그 선돌에 어깨를 부딪힌다 (끌어들인 것이 헛되지 않게)
@@ -989,7 +992,7 @@ const FieldRules = (() => {
       // 번개를 물 위에서 쓰면 젖은 대상의 발이 묶인다. 우두머리와 연속 경직은 제외한다.
       if (b.firm && B.has(prop,'lightning') && !(f.grounded > 0) &&
           (wasWet || raining(f) || field.io.wetGround?.(f.x,f.z))) {
-        f.root = Math.max(f.root || 0, 1.8);
+        f.root = Math.max(f.root || 0, 1.8 * (1 + stat('reaction') / 100));
         f.grounded = 5;
         cue('젖은 발에 전류');
       }
@@ -1055,11 +1058,13 @@ const FieldRules = (() => {
         if (prop) sweep(prop,f.x,f.z,3);
       }
       const r = REACT[prop]; if (!r) return; const cold = r.chill && !f.thaw && (f.wet > 0 || f.nip > NIP);
-      // 원소 숙련은 한 마법의 비피해 효과 한 가지에만 적용한다.
-      const duration = 1 + stat('mastery') * .005;
+      // 숙련과 원소 반응이 같은 효과를 늘릴 때는 큰 쪽 하나만 적용한다.
+      const reactive = (f.wet > 0 && (B.has(prop, 'lightning') || B.has(prop, 'ice'))) ||
+        (f.burn > 0 && B.has(prop, 'water'));
+      const duration = 1 + Math.max(stat('mastery') * .005, reactive ? stat('reaction') / 100 : 0);
       if (r.burn) { f.burn = Math.max(f.burn, r.burn); f.wet = 0; if (f.frozen > 0) f.frozen = f.daze = 0; } if (r.wet) { f.wet = r.wet * duration; f.burn = 0; } if (r.blind) f.blind = r.blind * (r.wet ? 1 : duration);
       if (r.daze && KINDS[f.kind].firm !== 0) { f.daze = Math.max(f.daze, r.daze * (r.wet || r.blind ? 1 : duration)); if (f.act === 'windup' && r.daze > 0.5) { turn(f, 'rest'); sense.cancel(f.swing); } }
-      if (cold) freeze(f); else if (r.chill) f.chill = Math.max(f.chill || 0, r.chill * (r.wet || r.blind || r.daze ? 1 : duration));
+      if (cold) freeze(f, duration); else if (r.chill) f.chill = Math.max(f.chill || 0, r.chill * (r.wet || r.blind || r.daze ? 1 : duration));
     }
     // 비틀거리게 한다. s초 동안 아무것도 하지 못한다. 우두머리는 버틴다
     function dazed(f, s) { if (f.dead || KINDS[f.kind].firm === 0 || f.act === 'stun') return false; f.daze = Math.max(f.daze, s); if (f.act !== 'idle' && f.act !== 'back' && f.act !== 'notice') { turn(f, 'rest'); sense.cancel(f.swing); } return true; }
@@ -1083,7 +1088,6 @@ const FieldRules = (() => {
     function loseHp(damage: number, who: string) {
       field.hp = Math.max(0, field.hp - damage);
       if (field.hp > 0) return;
-      if (!field.practice && field.io.brace?.()) { field.hp = 1; say('brace'); return; }
       field.quickUntil = field.burn = field.frozen = field.thaw = 0;
       field.phase = 'down'; field.down = HERO.down; field.falls++; field.killer = who;
       field.dash = field.slow = 0; say('down', { who });
@@ -1099,7 +1103,8 @@ const FieldRules = (() => {
       }
       const armor = Math.min(25, stat('armor')) / 100;
       const resist = Math.min(30, stat('resist.' + element)) / 100;
-      damage *= element === 'crush' ? (wearing('stone-robe') ? .5 : 1) : Math.max(.6, (1 - armor) * (1 - resist));
+      // 공격의 직격만 방어한다. 기둥에 깔리거나 화상이 이어지는 피해는 따로 계산한다.
+      if (element !== 'crush') damage *= Math.max(.6, (1 - armor) * (1 - resist));
       field.hurtRest = HERO.hurtRest; field.stats.hits++; field.calm = 0;
       loseHp(damage, who);
       if (field.hp > 0) {
@@ -1120,7 +1125,6 @@ const FieldRules = (() => {
       const body = all.find(a => a.kind === 'fox' || a.kind === 'horn' || a.kind === 'giant' && a.move === 'charge'), near = !!body && ux * (body.x - me.x) + uz * (body.z - me.z) > 0;
       if (near) { const [x, z] = around(body, ux, uz, rich ? go && go.d || BLINK.dist : 0); if (x !== ux || z !== uz) { const g2 = rich ? to(x, z) : null; if (!g2 || !(g2.d < 1)) { ux = x; uz = z; go = g2; } } }
       const out = { kind: rich ? 'blink' : 'step', ux, uz, perfect: !!by, by, to: go };
-      if (rich && wearing('dust-robe')) field.veilUntil = field.time + 1;
       field.safe = K.safe; field.dodgeRest = field.dodgeFull = rich ? K.rest / (1 + stat('haste') / 100) : K.rest; field.stats[rich ? 'blinks' : 'steps']++; if (!rich) { field.dash = STEP.time; field.dashX = ux; field.dashZ = uz; }
       for (const a of all) Object.assign(a.swing = a.swing || {}, { missed: true, near: near && a === body, ux, uz });
       if (by) { field.slow = SLOW.time; field.slowRest = SLOW.rest; field.stats.perfect++; }

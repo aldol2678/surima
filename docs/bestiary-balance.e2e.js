@@ -11,7 +11,7 @@ async function run() {
       p.on('pageerror',e=>errors.push(e.message));
       const ids = await p.evaluate(()=>{
         canvas.requestPointerLock=()=>{};
-        __seed(11); enterField(); locked=true; playing=started=true;
+        __seed(11); __T.prepareCircle(5); enterField(); locked=true; playing=started=true;
         document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
         JourneyRules.skip(Journey.save()); __T.frames(6);
         return Bestiary.list.filter(b=>b.level).map(b=>b.id);

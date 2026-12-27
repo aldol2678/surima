@@ -47,7 +47,7 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
   const rounds: Record<number, number> = {2:1, 3:3, 4:3, 5:2, 6:2, 7:8, 8:3, 9:4};
   const total = circle ? rounds[circle] : trial ? (short ? 1 : Math.max(2, trial.loan.length)) : 0;
   if (!total) { done(false); return; }
-  const stages = ['', '', '기울어진 기둥', '비의 세 얼굴', '빈손 사냥', '두 개의 문', '두 해법', '네 날씨', '돌로 만든 방패', '마지막 겨루기'];
+  const stages = ['', '', '기울어진 기둥', '물의 세 얼굴', '빈손 사냥', '두 개의 문', '두 해법', '네 날씨', '돌로 만든 방패', '마지막 겨루기'];
   const title = circle ? circle + '서클 · ' + stages[circle] : member?.name + (short ? ' · 복귀 시험' : ' · 전직 시험');
   const dialog = document.createElement('dialog');
   dialog.id = 'growth-trial';
@@ -121,7 +121,7 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
       <path d="M0-56 53-17 33 46H-33L-53-17Z" stroke="#ffe4a2" stroke-width="4" fill="#102d43"/>
       <path d="M-25-4-5 17 28-21" fill="none" stroke="#9dffcf" stroke-width="11" stroke-linecap="round"/></g>`;
     const reward = action === 'job' ? member!.name + '의 길이 열립니다.' :
-      action === 'master' ? '대마법을 배웁니다.' : circle + '서클에 오르고 스탯 ' + data.circles[circle-1].statPoints + '점을 받습니다.';
+      action === 'master' ? '대마법을 배웁니다.' : circle + '서클에 오릅니다. ' + data.circles[circle-1].unlocks + ' 개방!';
     scene(at('mage',300) + seal, '시험 통과', '결과를 받으면 ' + reward);
     buttons(['결과 받기'], () => finish(true), ['check']);
     dialog.dataset.success = 'true';
@@ -129,7 +129,7 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
 
   // 물기를 한 번씩 소모한다. 순서는 자유지만 같은 반응을 두 번 기록하지 않는다.
   function rain() {
-    const targets = ['증기','빙결','전이'], cleared = new Set<number>();
+    const targets = ['증기','빙결','진흙'], cleared = new Set<number>();
     let wet = false;
     function draw(note: string) {
       let art = at('mage',81);
@@ -140,17 +140,17 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
       });
       art += at('target',511);
       if (wet) art += '<path d="M496 90l-8 20m29 -20l-8 20" stroke="#91e8ff" stroke-width="6"/>';
-      if (cleared.has(2)) art += '<path d="M449 141l32 -17 -7 17 33 -11" stroke="#ffeb89" stroke-width="5" fill="none"/>';
+      if (cleared.has(2)) art += '<path d="M414 215q12 -32 34 -20 27 -22 49 2 31 -10 40 18Z" stroke="#e9b678" stroke-width="3" fill="#895236"/>';
       progress(cleared.size);
-      scene(art, '원소 반응 ' + cleared.size + ' / 3', '소나기로 적신 뒤 불·얼음·번개를 한 번씩 쓰세요. 반응할 때마다 다시 적셔야 합니다.', note);
+      scene(art, '원소 반응 ' + cleared.size + ' / 3', '물보라로 적신 뒤 불·얼음·흙를 한 번씩 쓰세요. 반응할 때마다 다시 적셔야 합니다.', note);
       el('actions').querySelectorAll('button').forEach((b,i) => {
         b.classList.toggle('suggest', wet ? i > 0 && !cleared.has(i-1) : i === 0);
         b.classList.toggle('done',cleared.has(i-1));
       });
     }
-    buttons(['소나기','불꽃탄','얼음 송곳','번개 화살'], key => {
+    buttons(['물보라','불꽃탄','얼음 송곳','바위 던지기'], key => {
       if (key === '1') { wet = true; draw('표적이 젖었습니다.'); return; }
-      if (!wet) { feedback('표적이 말랐습니다. 소나기를 쓰세요.','miss'); return; }
+      if (!wet) { feedback('표적이 말랐습니다. 물보라를 쓰세요.','miss'); return; }
       wet = false;
       const i = +key - 2, old = cleared.has(i);
       cleared.add(i);
@@ -159,8 +159,8 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
         draw('');
         feedback(targets[i] + (old ? ' 반응은 이미 기록했습니다.' : ' 성공! 다시 적셔 주세요.'),old ? 'miss' : 'good');
       }
-    }, ['water','fire','ice','lightning']);
-    draw('먼저 표적에 비를 내리세요.');
+    }, ['water','fire','ice','earth']);
+    draw('먼저 물보라로 표적을 적시세요.');
   }
 
   function doors() {
@@ -307,7 +307,7 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
       timer = window.setTimeout(() => {
         if (!hearts) {
           track.hidden = true;
-          scene(at('mage',300),'시험을 다시 볼 수 있어요','장비와 경험치는 그대로 남습니다.');
+          scene(at('mage',300),'시험을 다시 볼 수 있어요','레벨과 경험치는 그대로 남습니다.');
           buttons(['다시 도전'], () => { score = 0; hearts = 3; dodge(); });
         } else if (score === total) victory();
         else if (weather || !clear) dodge();

@@ -2,7 +2,7 @@
 import Icons from './growth-icons.ts';
 
 let bar: HTMLElement | null = null;
-let lastLayout: any, lastStatus = '';
+let lastLayout: any, lastStatus = '', lastCharacter: object | null = null;
 let towerKey = 'KeyU', broomKey = 'KeyH';
 
 function live() {
@@ -62,9 +62,8 @@ function create() {
     #growth-open small { color:#fff1d4; font:700 12px/14px JnBody,sans-serif }
     #growth-open strong, #growth-open.demo b { color:#9fe5ff }
     #growth-open i { display:block; height:3px; background:#150b08; box-shadow:0 1px #74422a }
-    #growth-open i::before { content:''; display:block; height:100%; width:var(--xp); background:#ffc353 }
+    #growth-open i::before { content:''; display:block; height:100%; width:var(--xp); background:#85e9d4 }
     #growth-open.ready small, #growth-broom[aria-pressed=true] { color:#a9f3a3 }
-    #growth-open.ready i::before { background:#a9f3a3 }
     #growth-hud #growth-broom { flex:none }
     #growth-hud.compact button { padding:0 3px; font-size:12px }
     #growth-hud.compact #growth-open { column-gap:2px }
@@ -151,26 +150,27 @@ function tick() {
   if (!bar) bar = create();
   if (bar.hidden) bar.hidden = false;
   if (L !== lastLayout) place(bar, L);
-  const { circle, xp10, stats } = Growth.state();
+  const g = Growth.state(), { circle, xp10 } = g;
   const demo = Growth.sandbox(), riding = FieldView.mounted();
-  const spent = stats.hp + stats.mana + stats.cast + stats.mastery;
-  const status = `${circle}/${xp10}/${demo}/${riding}/${spent}`;
-  if (lastStatus === status) return;
+  // 사냥은 경험치만 누적하고 마탑의 배분은 캐릭터 객체를 교체한다.
+  const status = `${circle}/${xp10}/${demo}/${riding}`;
+  if (lastStatus === status && lastCharacter === g) return;
   lastStatus = status;
-  const circles = Growth.data.circles, start = circles[circle - 1].xp * 10;
-  const next = Growth.next() * 10, need = next - xp10, ready = next > 0 && need <= 0;
-  const points = circles.slice(0, circle).reduce((sum: number, c: { statPoints: number }) => sum + c.statPoints, 0) - spent;
-  const title = `마탑 · ${circle}서클${demo ? ' 체험' : ''}`;
-  const detail = !next ? '최고 서클' : ready ? '승급 가능' : `${need / 10} XP 남음`;
+  lastCharacter = g;
+  const { level, xp, start, next, required, left } = Growth.level();
+  const ready = required !== null && level >= required;
+  const title = `${demo ? '체험' : '마탑'} Lv.${level} ${circle}서클`;
+  const detail = next === null ? '최고 레벨' : `${+(next - xp).toFixed(1)} XP 남음`;
   const open = bar.querySelector<HTMLButtonElement>('#growth-open')!;
   open.classList.toggle('ready', ready);
   open.classList.toggle('demo', demo);
-  open.style.setProperty('--xp', (next && !ready ? 100 * (xp10 - start) / (next - start) : 100) + '%');
+  open.style.setProperty('--xp', (next === null ? 100 : 100 * (xp - start) / (next - start)) + '%');
   open.querySelector('b span')!.textContent = title;
   open.querySelector('.short-name')!.textContent = ready ? '승급' : '마탑';
-  open.querySelector('small span')!.textContent = detail;
-  open.querySelector('strong')!.textContent = points ? `+${points}점` : '';
-  open.setAttribute('aria-label', `${title} 열기, ${detail}, 남은 스탯 ${points}점`);
+  open.querySelector('small span')!.textContent = ready ? '승급 가능' : detail;
+  open.querySelector('strong')!.textContent = left ? `+${left}점` : '';
+  open.title = `${title} · ${detail} · 남은 스탯 ${left}점${ready ? ' · 승급 시험 가능' : ''}`;
+  open.setAttribute('aria-label', '마탑 열기 · ' + open.title);
   const broom = bar.querySelector<HTMLButtonElement>('#growth-broom')!;
   broom.hidden = circle < 4;
   broom.setAttribute('aria-pressed', String(riding));
@@ -180,7 +180,7 @@ function tick() {
 function exit() {
   window.removeEventListener('keydown', shortcut);
   bar?.remove();
-  bar = lastLayout = null;
+  bar = lastLayout = lastCharacter = null;
   lastStatus = '';
 }
 export default { tick, exit };

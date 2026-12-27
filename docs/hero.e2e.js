@@ -4,13 +4,14 @@
 const assert = require('node:assert'), B = require('./invasion.bot.js'), only = process.argv[2] || '';
 const tests = [], test = (name, opt, f) => tests.push([name, opt, f]), PHONE = { v: 1, preset: 'low' };
 const SHAPES = [['세로 390×844', { width: 390, height: 844 }, true], ['가로 844×390', { width: 844, height: 390 }, true], ['PC 1280×720', { width: 1280, height: 720 }, false]];
-const enter = (p) => p.evaluate(() => {
+const enter = (p, circle = 1) => p.evaluate(circle => {
+  if (circle > 1) __T.prepareCircle(circle);
   canvas.requestPointerLock = () => {}; __seed(11); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   window.F = FieldRules; window.V = FieldView; window.HV = HeroView; __T.frames(5);
   window.at = (x, z, yaw, pitch) => { player.pos.set(x, F.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); if (yaw !== undefined) player.yaw = yaw; if (pitch !== undefined) player.pitch = pitch; };
   window.clearFoes = () => { run.foes = run.foes.filter(f => (V.dropFoe(f.id), false)); const g = V.field.boss; if (g && !run.foes.includes(g) && g.hz < 500) { g.z += 400; g.hz += 400; } }; /* 화면에서만 지운 거인이 등장 장면으로 카메라를 가져가지 않게 멀리 옮긴다 */
   window.pick = (slot) => { charging = false; charge = 0; mana = 100; craftRest = 0; pickCraft(slot); };
-});
+}, circle);
 
 // 겨눈 곳(화면 가운데가 가리키는 곳)과 마법이 실제로 터진 곳. 닿은 곳은 탄의 겉면이 닿은 자리로 본다. 탄의 가운데가 지나는 선이 조준점에서 벗어난 거리도 함께 잰다
 for (const [name, vp, touch] of SHAPES) for (const fps of [60, 30]) test(`조준점과 닿는 곳의 차이가 20 m에서 0.3 m 이하: ${name}, ${fps}fps`, { vp, touch, gfx: touch ? PHONE : null }, async (p) => {
@@ -43,7 +44,7 @@ for (const [name, vp, touch] of SHAPES) test(`카메라: 벽·땅·지붕 속으
 });
 
 for (const [name, vp, touch] of SHAPES) test(`가르기: 그은 선과 잘린 단면이 화면에서 겹친다: ${name}`, { vp, touch, gfx: touch ? PHONE : null }, async (p) => {
-  await enter(p); const r = await p.evaluate(() => {
+  await enter(p, 6); const r = await p.evaluate(() => {
     clearFoes(); const cut = cleaveExecute; cleaveExecute = () => (window.done = cut()); const out = [], m = F.MARKS.ring; 
     for (const [k, tilt] of [[0, 0.5], [1, -0.45], [2, 0.08]]) {
       const S = F.STONES[k], x = m.x - S.x, z = m.z - S.z, l = Math.hypot(x, z); at(S.x + x / l * 9, S.z + z / l * 9); __T.frames(30); __T.aim(S.x, 3, S.z); __T.frames(30); run.gauge = 1; selectSpell(CLEAVE_IDX); const W = innerWidth, Hh = innerHeight, r = 0.2 * Math.min(W, Hh), L = [W / 2 - r, Hh / 2 - r * tilt, W / 2 + r, Hh / 2 + r * tilt], cam = camera.position.clone(), had = pieces.length;
@@ -54,7 +55,7 @@ for (const [name, vp, touch] of SHAPES) test(`가르기: 그은 선과 잘린 �
 });
 
 test('가르기는 카메라와 주인공 사이에 있는 것을 베지 않는다', {}, async (p) => {
-  await enter(p); const r = await p.evaluate(() => { clearFoes(); const S = F.STONES[0], m = F.MARKS.ring, x = m.x - S.x, z = m.z - S.z, l = Math.hypot(x, z); at(S.x + x / l * 3.2, S.z + z / l * 3.2); player.yaw = Math.atan2(-x, -z); player.pitch = 0; __T.frames(40); run.gauge = 1; selectSpell(CLEAVE_IDX); const had = pieces.length; cleaveBegin(innerWidth * 0.1, innerHeight * 0.52, 't'); cleaveMove(innerWidth * 0.9, innerHeight * 0.48); __frame(); const plan = cleave.plan.cut.filter(p => (p.pos.x - player.pos.x) * x + (p.pos.z - player.pos.z) * z < -1.5 * l).length; cleaveEnd(); __T.frames(5); return { plan, had, now: pieces.length }; }); assert.equal(r.plan, 0, JSON.stringify(r));
+  await enter(p, 6); const r = await p.evaluate(() => { clearFoes(); const S = F.STONES[0], m = F.MARKS.ring, x = m.x - S.x, z = m.z - S.z, l = Math.hypot(x, z); at(S.x + x / l * 3.2, S.z + z / l * 3.2); player.yaw = Math.atan2(-x, -z); player.pitch = 0; __T.frames(40); run.gauge = 1; selectSpell(CLEAVE_IDX); const had = pieces.length; cleaveBegin(innerWidth * 0.1, innerHeight * 0.52, 't'); cleaveMove(innerWidth * 0.9, innerHeight * 0.48); __frame(); const plan = cleave.plan.cut.filter(p => (p.pos.x - player.pos.x) * x + (p.pos.z - player.pos.z) * z < -1.5 * l).length; cleaveEnd(); __T.frames(5); return { plan, had, now: pieces.length }; }); assert.equal(r.plan, 0, JSON.stringify(r));
 });
 
 for (const [name, vp, touch] of SHAPES) test(`땅에 놓는 마법: 자리 표시가 겨눈 곳에 뜨고, 카메라가 올라가도 주인공이 화면에 남는다: ${name}`, { vp, touch, gfx: touch ? PHONE : null }, async (p) => {

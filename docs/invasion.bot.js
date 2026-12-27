@@ -51,6 +51,13 @@ async function open(browser, url, o = {}) {
   };
   await p.evaluate(() => {
     const T = window.__T = {
+      // 상위 마법을 검사하는 판만 들판에 들어가기 전에 해당 서클로 준비한다.
+      prepareCircle(circle) {
+        const rules = GrowthRules.create(Growth.data), g = rules.fresh();
+        const error = rules.apply(g, 'preview', circle);
+        if (error || !rules.clean(g)) throw Error(error || '서클 준비 실패');
+        shopSave().growth = g;
+      },
       frames(n, each) { for (let i = 0; i < n; i++) { if (each) each(i); __frame(); } },
       start(seed) { __seed(seed); startInvasion(seed); },
       // 판을 시작한다. bot은 매 프레임 불린다. 실제 진행은 Node 쪽이 advance를 나눠 부른다 (한 번에 다 돌리면 브라우저가 메모리를 돌려받지 못한다)

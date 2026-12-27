@@ -47,7 +47,6 @@ const FieldView = (() => {
   // 모의전과 공방 시험에서는 성장 보너스와 업적을 잠시 멈춘다.
   const live = () => view.on && !!field && !field.practice && typeof Growth !== 'undefined';
   const bonus = () => live() ? Growth.stats() : {};
-  const wearing = (id: string) => live() && Object.values(Growth.state().equipped).includes(id);
   const technique = (id: string) => live() && Growth.state().active === id;
   const earn = (type: string, n = 1, id = '') => { if (live()) Growth.event(type, n, id); };
   const maxMana = view.maxMana = () => bonus().mana || WorkshopRules.MANA.max;
@@ -61,14 +60,6 @@ const FieldView = (() => {
     mana = Math.min(maxMana(), mana + n);
     set.manaGlow = 1;
   }
-  function consume(id: string) {
-    if (!wearing(id) || field.inVillage || Growth.state().spent.includes(id)) return false;
-    earn('spent', 1, id);
-    return true;
-  }
-  view.spendCharm = () => {
-    if (mana < 1 && consume('spare-charm')) { refund(maxMana() / 2); tell('여분 부적 · 마력 회복', 2); }
-  };
   view.blinkCost = () => {
     const spark = technique('spark') && field.sparkUntil > field.time ? 20 : 0;
     return F.BLINK.mana * (1 - Math.min(30, (bonus().cost || 0) + spark) / 100);
@@ -249,6 +240,7 @@ const FieldView = (() => {
   const debris = () => 1 + (bonus().debris || 0) / 100;
   const stagger = () => 1 + (bonus().stagger || 0) / 100;
   view.pour = (x: number, z: number) => {
+    if (Growth.lockCircle('rain')) return;
     field.castRain = { x, z };
     rain.pour(x, z);
   };
@@ -299,7 +291,13 @@ const FieldView = (() => {
   const makeBolt = () => BoltRules.createBolt({
     foes: () => run.foes.map(f => { f.r = KIND[f.kind].radius; f.h = KIND[f.kind].height; return f; }), wet: wetFoe, wetAt: (x, z) => rain.wetAt(x, z) >= SOAK, raining: (x, z) => rain.raining(x, z), chain: (x, z) => iceAt(x, z) > 0.5 ? 0 : air.now === 'clear' && rain.raining(x, z) ? BoltRules.T.chain.rain : rain.shower(x, z) && rain.raining(x, z) ? BoltRules.T.chain.rain : air.chain(),
     blocked: (a, b) => coverOn(a.x, a.y, a.z, b.x, b.y, b.z, 0.05) >= 0, aim: boltAim,
-    hurt: (f: any, damage, from) => { const x = f.x - from.x, z = f.z - from.z, l = Math.hypot(x, z) || 1; run.wound(f, damage * (f.mill ? set.mill.weak(f) : f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1), 'craft', x / l * 1.5, 0.6, z / l * 1.5); field.react(f,{prop:'lightning'},{}); }, daze: (f, s) => { field.dazed(f, s * stagger()); },
+    hurt: (f: any, damage, from) => {
+      const x = f.x - from.x, z = f.z - from.z, l = Math.hypot(x, z) || 1;
+      const weak = f.mill ? set.mill.weak(f) : f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1;
+      const reaction = f.wet > 0 ? 1 + Math.min(.3, (bonus().reaction || 0) / 100) : 1;
+      run.wound(f, damage * Math.max(weak, reaction), 'craft', x / l * 1.5, 0.6, z / l * 1.5);
+      field.react(f,{prop:'lightning'},{});
+    }, daze: (f, s) => { field.dazed(f, s * stagger()); },
   });
   function stepPillars(dt) {
     rain.step(dt, player.pos); stepRaised(dt); if (!awake || awake === 'village') return;
@@ -536,14 +534,9 @@ const FieldView = (() => {
   function flick(kind) { const el = ui.crossMark; el.className = ''; void el.offsetWidth; el.className = kind; crossKind = kind; cross = kind === 'kill' ? 0.5 : 0.28; }
   let lastTick = 0;
   // 본체의 맞히기를 감싸 누가 얼마나 다쳤는지 본다
-  function recoverOnHit(cast: any, f: any, wet: boolean, doused: boolean) {
+  function recoverOnHit(cast: any, f: any) {
     if (!live() || f.trial || f.kind === 'mill-post') return;
     if (field.counterUntil > field.time) { field.counterUntil = 0; earn('counter'); }
-    if (doused) earn('clearFire');
-    if (!cast.cleared && (doused || wet && f.dead) && wearing('clear-charm')) {
-      cast.cleared = true;
-      refund(5);
-    }
     const gain = bonus().onHitMana;
     if (gain && !cast.restored) {
       cast.restored = true;
@@ -558,7 +551,7 @@ const FieldView = (() => {
       const d = was[i] - f.hp;
       if (d <= 0) return;
       sum += d;
-      const wet = f.wet > 0, burning = f.burn > 0;
+      const wet = f.wet > 0;
       if (!f.dead) {
         field.struck(f, cast.plan.prop); view.struckBy(f, cast.plan.prop);
         field.react(f, cast.plan, cast, wet);
@@ -573,7 +566,7 @@ const FieldView = (() => {
         if (!wet && f.wet > 0 && (cast.wetted ||= new Set()).add(f.id).size === 2) earn('wet', 2);
         if (jumped && !cast.hopped && wetFoe(f)) { cast.hopped = true; hop(); }
         if (form === 'bolt' && f.dead) earn('boltKill');
-        recoverOnHit(cast, f, wet, burning && f.wet > 0 && !f.burn);
+        recoverOnHit(cast, f);
       }
       if (d > 4) reactFx(f, cast.plan.prop);
     });
@@ -697,15 +690,6 @@ const FieldView = (() => {
       glow(p.x - Math.sin(p.yaw), p.y + .42, p.z - Math.cos(p.yaw), 1.3, [.15, .86, .94], .78);
     }
     if (!live()) return;
-    if (wearing('lamp-robe')) {
-      glow(x, p.y + 1.3, z, 2.1, [1, .81, .42], .6);
-      if (field.time >= (field.lamp || 0)) {
-        light(x, p.y + 1.5, z, 8, [1, .78, .38], 1.6, .5);
-        field.lamp = field.time + .3;
-      }
-      for (const s of F.SPOTS) if (Math.hypot(s.x - x, s.z - z) < 8)
-        put(3, s.x, low(s.x, s.z) + .12, s.z, .9, [1,.79,.29], .8, 1);
-    }
     for (const q of run.zones) if (q.rime) put(0, q.x, low(q.x, q.z) + .05, q.z, q.r, [.44, .83, 1], Math.min(.5, q.life));
     const sense = (bonus().sense || 0) + (technique('read-stone') ? 4 : 0), markFoes = technique('fall-line');
     if (!sense && !markFoes) return;
@@ -768,7 +752,6 @@ const FieldView = (() => {
     const f = e.foe, P = player.pos;
     if (['notice', 'engage', 'hurt', 'down'].includes(e.type)) dismount();
     if (e.type === 'home' && !e.practice) { earn('home'); field.sparkUntil = field.counterUntil = field.tailwind = 0; }
-    if (e.type === 'brace') tell('버팀 부적 · 체력 1로 버텼다', 2);
     if (e.type === 'freeze' && e.whole && !f.trial) earn('freeze', 1, e.wet ? 'wet' : 'dry');
     if (e.type === 'miss' && field.hidden && zoneNow === 'meadow' && !f?.trial) earn('hidden');
     if (f && f.kind === 'giant' && stage.on(e)) return; // 거인의 장면과 예고는 giant-view.ts가 맡는다
@@ -848,13 +831,13 @@ const FieldView = (() => {
       }
       else { view.practiceResults[f.kind]='격파'; tell('모의전 완료 · 도감에서 다시 고를 수 있다',3); }
       flick('kill'); killFx(f, e.cause); set.manaGlow = 1; if (field.rested !== f) dropFoe(f.id); if (feel().freeze) K.hold = Math.max(K.hold, 0.05); buzz(25); }
-    else if (e.type === 'gauge') { tell('가르기가 준비됐다', 1.6); bell(1046, 0.08, 0); }
+    else if (e.type === 'gauge' && !Growth.lockCircle('cleave')) { tell('가르기가 준비됐다', 1.6); bell(1046, 0.08, 0); }
     return true;
   };
   view.world = { goal: () => null, integrity: () => 1, strike() {}, crush: (t) => pieces.length ? physEngine.takeCrush(t).map((d, i) => d > 0 && rain ? rain.crushed(t[i][1], t[i][3], t[i][4], d) * debris() : d) : t.map(() => 0), mind: (f, dt) => field.mind(f, dt), knocked: (f) => field.knocked(f), move: (f, dx, dy, dz) => field.move(f, dx, dy, dz) };
   const nearPieces = (x, z) => !!awake && Math.hypot(x - set.mid[awake][0], z - set.mid[awake][1]) < set.mid[awake][2] + 4 || raised.some(g => g.on && Math.hypot(x - g.parts[0].home.x, z - g.parts[0].home.z) < 8);
   const IO = {
-    bonuses: bonus, wearing, technique, brace: () => consume('brace-charm'),
+    bonuses: bonus, technique,
     blockShot(x, y, z, r) {
       for (const u of crafts) {
         const w = u.growthWall;
@@ -926,7 +909,7 @@ const FieldView = (() => {
     const o = field.dodge(ux, uz, !!to && to.d >= 1, (x, z) => Object.assign(x === ux && z === uz ? to : F.blinkTo(from, x, z, PROBE), { from })); if (!o) return null; const b = o.to; // 덤비는 적 쪽이면 규칙이 방향을 조금 튼다
     field.broom = false;
     if (o.kind === 'step') HV.dodged(o.ux, o.uz, F.STEP.time + 0.1);
-    else { mana -= cost; field.sparkUntil = 0; view.spendCharm(); P.set(b.x, b.y + BODY.eye, b.z); player.vel.y = from.ground ? 0 : Math.max(0, player.vel.y * 0.3); eyeY = 0; wasAt = [P.x, P.z]; HV.blinked(b.x - from.x, b.y - from.y, b.z - from.z); if (charging) charge *= 0.5; }
+    else { mana -= cost; field.sparkUntil = 0; P.set(b.x, b.y + BODY.eye, b.z); player.vel.y = from.ground ? 0 : Math.max(0, player.vel.y * 0.3); eyeY = 0; wasAt = [P.x, P.z]; HV.blinked(b.x - from.x, b.y - from.y, b.z - from.z); if (charging) charge *= 0.5; }
     if (o.perfect) perfect(o, poor);
     return o;
   };
@@ -1053,6 +1036,7 @@ const FieldView = (() => {
   function wildWhy(spell: Wild, k?: Look, cost?: number) { if (busy() || view.busy()) return 'busy'; const available = cost === undefined ? mana / wildRate() : mana >= cost ? Infinity : 0, w = isBolt(spell) ? bolt.why(spell, available) : rain.why(spell, available, k); if (w) return w; if (field.inVillage) return 'town'; if (spell === 'stone' && k) { const s = rain.spot(spell, k); if (!roomAt(s.x, s.z)) return 'room'; } return ''; }
   view.castFromBook = (spell: Wild, cost: number) => wildCast(spell, lookNow(), cost);
   function wildCast(spell: Wild, k: Look, cost?: number) {
+    if (Growth.lockCircle(spell, true)) return false;
     const why = wildWhy(spell, k, cost); if (why) { say(({ busy: '아직 외우는 중이다', rest: '아직 다시 쓸 수 없다', mana: '마력이 모자란다', room: '여기에는 돌기둥을 세울 수 없다', town: '마을에서는 쓰지 않는다' } as Record<string, string>)[why], 1.2); buzz(8); return false; }
     dismount();
     const raw = isBolt(spell) ? bolt.cast(spell, k) : rain.cast(spell, k);
@@ -1064,7 +1048,6 @@ const FieldView = (() => {
     if (spell === 'stone') field.stoneCost = paid;
     if (spell === 'rain') field.castRain = casting?.spot;
     if (isBolt(spell)) field.boltCast = { spell };
-    view.spendCharm();
     if (isBolt(spell)) { field.calm = Math.min(field.calm, 1.2); const d = aimDir(); HV.fire({ ...heroAt(), yaw: spell === 'bolt' ? Math.atan2(d.x, d.z) : Math.atan2(k.ux, k.uz), pitch: spell === 'bolt' ? Math.asin(clamp(d.y, -1, 1)) : 1 }); wandFlash = 1; return true; }
     field.calm = Math.min(field.calm, 1.2); HV.fire({ ...heroAt(), yaw: Math.atan2(k.ux, k.uz), pitch: spell === 'rain' ? 1 : spell === 'stone' ? -0.5 : 0 }); wandFlash = 0.7; return true;
   }
@@ -1074,7 +1057,7 @@ const FieldView = (() => {
   function onBolt(e) {
     if (e.type === 'hop' && e.n === 1) hop();
     if ((e.type === 'hit' || e.type === 'hop') && e.foe && field.boltCast)
-      recoverOnHit(field.boltCast, e.foe, wetFoe(e.foe), false);
+      recoverOnHit(field.boltCast, e.foe);
     set.bolt.event(e); if (e.type === 'bolt' || e.type === 'strike') field.noiseAt(e.x, e.z, 'crash');
     if (e.type === 'bolt' && !e.foe) { field.stats.miss = (field.stats.miss || 0) + 1; flick('miss'); }
     else if (e.type === 'bolt' && e.hops) once('hop', '젖은 적에게 닿은 번개는 옆의 젖은 적에게 옮아간다');
@@ -1084,6 +1067,9 @@ const FieldView = (() => {
     if (e.type === 'hit' || e.type === 'hop') { if (crossKind !== 'kill' || cross <= 0) flick('hit'); }
   }
   view.wild = RainView.aiming({ look: lookNow, can: canWild, why: wildWhy as any, cast: wildCast as any });
+  const aimWild = view.wild.down;
+  view.wild.down = (spell: Wild, id: unknown, x?: number, y?: number) =>
+    !Growth.lockCircle(spell, true) && aimWild(spell, id, x, y);
   function onRain(e: any) {
     if (e.type === 'stuck') refund(field.stoneCost || RainRules.T.spells.stone.mana);
     if (e.type === 'rain') field.washed(e.x, e.z, RainRules.T.rain.r);
@@ -1267,7 +1253,10 @@ const FieldView = (() => {
         WorkshopRules.recipe('water','bolt'),WorkshopRules.recipe('earth','bolt'));
       loadout.splice(0,4,...recipes.map((q,i) => ({...WorkshopRules.compile(q),id:-1-i})));
       craftRest=0;
-      pickCraft(0);
+      const usable = loadout.findIndex(p => p && !Growth.lockCircle(p));
+      // 고서클 대여 주문만 있는 모의전에도 기본 주문 한 칸은 보장한다.
+      if (usable < 0) loadout[3] = WorkshopRules.compile(WorkshopRules.recipe('earth','bolt'));
+      pickCraft(usable < 0 ? 3 : usable);
     }
     clearSpells(); field.shots.length = 0; field.broom = false; mana = WorkshopRules.MANA.max;
     titleT=0; later=null; big=false; ui.title.classList.remove('on');
@@ -1313,7 +1302,7 @@ const FieldView = (() => {
   const WILD: Record<string, any> = { KeyQ: 'rain', KeyT: 'stone', KeyV: 'push', KeyX: 'bolt', KeyZ: 'thunder' };
   window.addEventListener('keydown', (e) => { if (WILD[e.code] && !e.repeat && view.on && playing && !field.scene && !justSkipped) view.wild.down(WILD[e.code], e.code); }); window.addEventListener('keyup', (e) => { if (WILD[e.code] && view.on) view.wild.up(e.code); }); window.addEventListener('mousedown', (e) => { if (e.button === 2 && view.on) view.wild.cancel(); }); window.addEventListener('blur', () => { if (view.on) view.wild.cancel(); });
   // 단추 셋의 지금: 마력이 찬 만큼, 남은 재사용 시간, 누르고 있는가
-  view.wildState = (spell: Wild) => { const lit = isBolt(spell), S = lit ? BoltRules.T.spells[spell] : RainRules.T.spells[spell], w: any = lit ? bolt : rain, c = w && w.casting; return { need: Math.min(1, mana / (S.mana * wildRate())), rest: w && S.rest ? w.rest[spell] / S.rest : 0, on: (view.wild.spell as any) === spell, cast: c && c.spell === spell ? c.t / c.full : 0, off: !!field && field.inVillage }; };
+  view.wildState = (spell: Wild) => { const lit = isBolt(spell), S = lit ? BoltRules.T.spells[spell] : RainRules.T.spells[spell], w: any = lit ? bolt : rain, c = w && w.casting; return { need: Math.min(1, mana / (S.mana * wildRate())), rest: w && S.rest ? w.rest[spell] / S.rest : 0, on: (view.wild.spell as any) === spell, cast: c && c.spell === spell ? c.t / c.full : 0, off: !!field && field.inVillage, locked: Growth.lockCircle(spell) }; };
   window.addEventListener('resize', () => { if (view.on) K.updateCap(); });
 
   /* ============================================================ 들어가고 나오기 ============================================================ */
@@ -1349,7 +1338,7 @@ const FieldView = (() => {
     view.on = true; setRule('field'); document.body.classList.add('den', 'field'); awake = 'village'; air = makeAir(); warned = -1; slide.x = slide.z = 0; rain = makeRain(); bolt = makeBolt(); makeRaised(); loadPieces(); physEngine.setWalls([]); physEngine.setGround(L.relief);
     for (const s of F.SPOTS) { layCell(s.id, cells[s.id].k); cells[s.id].all = cells[s.id].list.slice(); } for (const id in cells) { cells[id].stamp = (cells[id].stamp || 0) + 1; for (const p of cells[id].all) { p.shown = undefined; p.last = null; p.tint = undefined; p.worn = 0; } }
     for (const id of [...views.keys()]) dropFoe(id); clearFoes(); run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); view.practiceResults={}; view.practiceFindings={}; field = F.createField(); field.io = IO; field.hp = field.maxHp(); field.fill(run); run.events.length = 0; runEnd = 0; hideResult();
-    casts = []; found = new Set<string>(); zoneNow = 'meadow'; worldSeen = WorldRules.open(worldStore); showerT = F.SHOWER.first; showerR = F.rng(4646); openPass(beaten()); hurtT = titleT = eyeY = cross = praise = 0; held = null; clock = 0; lastTick = 0; mana = maxMana(); towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); wasAt = null; HV.rise(); K.updateCap(); K.resetFov(); set.near = false; doing = ''; view.refreshStats(); Evidence.rest(); ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(Boolean))); Journey.enter(); set.keyHint = ui.key.innerHTML; ui.key.innerHTML = keyLine(); HUD.enter(); breaks = []; breakT = 0; set.place = ''; set.placeSee = set.lootSee = 0; set.toldSee = set.toldScout = set.toldMiss = false; aimReset();
+    casts = []; found = new Set<string>(); zoneNow = 'meadow'; worldSeen = WorldRules.open(worldStore); showerT = F.SHOWER.first; showerR = F.rng(4646); openPass(beaten()); hurtT = titleT = eyeY = cross = praise = 0; held = null; clock = 0; lastTick = 0; mana = maxMana(); towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); wasAt = null; HV.rise(); K.updateCap(); K.resetFov(); set.near = false; doing = ''; view.refreshStats(); Evidence.rest(); ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(p => p && !Growth.lockCircle(p)))); Journey.enter(); set.keyHint = ui.key.innerHTML; ui.key.innerHTML = keyLine(); HUD.enter(); breaks = []; breakT = 0; set.place = ''; set.placeSee = set.lootSee = 0; set.toldSee = set.toldScout = set.toldMiss = false; aimReset();
     ambience(true); stage.hide(); banner(PLACE.small, PLACE.name, 3); fade(ui.dark, 1); if (!Journey.guiding()) tell('문을 나서면 들판이다. 멀리 보이는 곳부터 골라 가 보자', 5); view.camera(0); drawPieces(true); try { renderer.compile(scene, camera); } catch (e) {} preStartDirty = true; return true;
   }
   // leaveInvasion이 부른다: 마을을 되돌리고 본체의 장면을 다시 놓는다
