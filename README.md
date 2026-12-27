@@ -1,6 +1,7 @@
 # 수리마 (Surima)
 
-[필드 사냥 본편](https://surima.aldol.app/) · [별도 모드 프리뷰](https://surima-modes-preview.aldol-lab.workers.dev/)
+[필드 사냥 본편](https://surima.aldol.app/) · [별도 모드 프리뷰](https://surima-modes-preview.aldol-lab.workers.dev/) ·
+[마탑 성장 프리뷰 이용법과 구현 범위](docs/GROWTH.md)
 
 ## 개발 기준
 

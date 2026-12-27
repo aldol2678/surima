@@ -62,6 +62,12 @@ export const SCRIPTS: Script[] = [
   { file: 'src/workshop-motion.ts', global: 'WorkshopMotion' },
   { file: 'src/workshop-brew.ts', global: 'WorkshopBrew' },
   { file: 'src/workshop-view.ts', global: 'Workshop' },
+  { file: 'src/growth-rules.ts', global: 'GrowthRules' },
+  { file: 'src/growth-trials.ts', global: 'GrowthTrials' },
+  { file: 'src/growth-view.ts', global: 'GrowthView' },
+  { file: 'src/growth-hud.ts', global: 'GrowthHud' },
+  { file: 'src/growth-magic.ts', global: 'GrowthMagic' },
+  { file: 'src/growth.ts', global: 'Growth' },
 ];
 
 const at = (f: string) => path.join(ROOT, f), read = (f: string) => fs.readFileSync(f, 'utf8');

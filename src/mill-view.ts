@@ -12,6 +12,7 @@ function record(s: Mill) {
   Evidence.book.save.notes[NOTE] = { zone: 'valley', kind: 'W', how: 'compare', got: true, seen };
   Evidence.keep();
   Journey.tell('kill', M.KIND);
+  if (typeof Growth !== 'undefined') Growth.event('kill', 1500, M.KIND);
 }
 function card() {
   if (!unlocked()) return '';
@@ -234,7 +235,8 @@ function create(group: any, low: Low, kit: any, tell: (words: string, time: numb
       }
       const prev = s.phase, left = s.left;
       const hurt = M.step(s, dt, boss.hp, me, block);
-      if (hurt) field.hurt(hurt, M.NAME, boss);
+      if (hurt) field.hurt(hurt, M.NAME, boss, prev === 'spray' ? 'water' : 'none');
+      boss.element = s.phase === 'spray' ? 'water' : 'none';
       if (field.phase !== 'play') { off(); return; }
       if (prev !== s.phase) {
         if (prev === 'spray' && !block) kit.hiss(2600, 160, .35, .3, { at: boss });

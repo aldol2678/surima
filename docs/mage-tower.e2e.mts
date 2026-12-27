@@ -92,9 +92,12 @@ test('층계 문: 다가가면 한 줄이 뜨고, 기둥에 막히며, 지도의
     let said = ''; for (let i = 0; i < 240 && !said; i++) { __T.walk(0, -1); __frame(); const s = document.getElementById('den-say')!; if (s.classList.contains('on') && /문/.test(s.textContent || '')) said = s.textContent || ''; } const at = +player.pos.z.toFixed(1);
     player.pos.set(R.GATE.x - R.GATE.half, 1.7, R.GATE.z + 6); player.vel.set(0, 0, 0); for (let i = 0; i < 200; i++) { __T.walk(0, -1); __frame(); } __T.walk(0, 0); const stop = [+player.pos.x.toFixed(2), +player.pos.z.toFixed(2)], gap = +Math.hypot(player.pos.x - (R.GATE.x - R.GATE.half), player.pos.z - R.GATE.z).toFixed(2);
     player.pos.set(R.GATE.x, 1.7, R.GATE.z + 6); for (let i = 0; i < 200; i++) { __T.walk(0, -1); __frame(); } __T.walk(0, 0); const through = +player.pos.z.toFixed(1), tx = player.pos.x, clear = +(player.pos.z - 0.4 - R.foot(tx - 0.5, tx + 0.5, F.edge)).toFixed(2);
-    return { before, said, at, stop, gap, through, clear, edge: +F.edge(R.GATE.x, player.pos.z).toFixed(1), glyph: !!MinimapRules.GLYPH.tower };
+    player.pos.set(R.GATE.x, 1.7, R.GATE.z + 4); player.vel.set(0, 0, 0); __T.frames(3);
+    window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));
+    const towerOpen = Growth.busy && Growth.editable() && !!document.querySelector('#growth-win[open]');
+    return { before, said, at, stop, gap, through, clear, towerOpen, edge: +F.edge(R.GATE.x, player.pos.z).toFixed(1), glyph: !!MinimapRules.GLYPH.tower };
   });
-  say(r); assert.equal(r.said, '아직 문이 열리지 않았다'); assert.ok(r.gap >= 0.9, '기둥 속으로 들어갔다'); assert.ok(r.through < -47 && r.clear > 0, '기둥 사이를 지나 층계의 밑동 앞에서 멈춘다'); assert.ok(r.glyph);
+  say(r); assert.equal(r.said, '마탑 층계 문 · 승급과 전직 시험을 볼 수 있다'); assert.ok(r.towerOpen, '층계 문에서 마탑을 열지 못했다'); assert.ok(r.gap >= 0.9, '기둥 속으로 들어갔다'); assert.ok(r.through < -47 && r.clear > 0, '기둥 사이를 지나 층계의 밑동 앞에서 멈춘다'); assert.ok(r.glyph);
 });
 
 test('?tower=0: 탑 없이 연다. 층계 문의 기둥도 없고 나무도 예전대로 그린다', { ...TALL, query: '?tower=0' }, async (p) => {

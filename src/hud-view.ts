@@ -159,10 +159,13 @@ const HUD = (() => {
   view.update = (dt, F) => {
     if (!view.on) return; const field = FieldView.field, cut = cleaveMode(), sel = cut ? 4 : craftSel, q = loadout.map(p => p?.recipe), full = !rule.cleaveGauge || !run ? 1 : clamp(run.gauge, 0, 1), aiming = charging || cleave.on; if (craftRest > restOf || craftRest <= 0) restOf = Math.max(craftRest, 0.001); const rest = craftRest > 0 ? step(craftRest / restOf, 14) : 0;
     const mine = IS_TOUCH ? cut ? 4 : aim && charging ? aim.i : -1 : sel; // 폰에서는 누르는 동안만 밝다. 고르는 단추가 아니라 바로 쏘는 단추다
-    for (let i = 0; i < 4; i++) { const o = spell(q[i], loadout[i], i === mine); if (q[i] && (IS_TOUCH || i === sel)) o.rest = rest; if (IS_TOUCH && i === mine) o.hold = step(charge, 40); if (q[i] && q.some((p, j) => j !== i && p && p.prop === q[i].prop && p.form === q[i].form)) o.twin = i + 1; draw(B.slots[i], o); }
+    for (let i = 0; i < 4; i++) { const o = spell(q[i], loadout[i], i === mine); if (q[i] && (IS_TOUCH || i === sel)) o.rest = rest;
+      if (loadout[i]?.skill && Growth.readyIn(loadout[i]) > 0)
+        o.rest = Math.max(o.rest, step(Growth.readyIn(loadout[i]) / Growth.rest(loadout[i].skill), 40));
+      if (IS_TOUCH && i === mine) o.hold = step(charge, 40); if (q[i] && q.some((p, j) => j !== i && p && p.prop === q[i].prop && p.form === q[i].form)) o.twin = i + 1; draw(B.slots[i], o); }
     draw(B.slots[4], { form: 'cleave', colors: CUT, look: IS_TOUCH && cut ? 'eye' : 'cut', pic: IS_TOUCH && cut ? 'eye' : 7, glyph: null, on: cut, dim: full < 1, need: full < 1 ? step(full, 20) : 1, rest: 0, ring: full < 1 ? step(full, 28) : 1 });
     const fade = aiming ? '0.45' : '1'; B.slots.forEach((b, i) => { const v = i === (IS_TOUCH ? mine : sel) ? '1' : fade; if (b.o !== v) { b.o = v; b.c.style.opacity = v; } });
-    const poor = mana < F.BLINK.mana, wait = field.dodgeRest > 0 ? 1 - field.dodgeRest / (field.dodgeFull || 1) : 1; draw(B.blink, { form: 'bolt', colors: poor ? ['#b9bcc2', '#23242a'] : COLD, look: poor ? 'step' : 'blink', pic: poor ? 'step' : 'blink', on: false, dim: poor, need: 1, rest: 0, ring: step(wait, 28) });
+    const poor = mana < FieldView.blinkCost(), wait = field.dodgeRest > 0 ? 1 - field.dodgeRest / (field.dodgeFull || 1) : 1; draw(B.blink, { form: 'bolt', colors: poor ? ['#b9bcc2', '#23242a'] : COLD, look: poor ? 'step' : 'blink', pic: poor ? 'step' : 'blink', on: false, dim: poor, need: 1, rest: 0, ring: step(wait, 28) });
     const states = WILD.map(([id]) => FieldView.wildState(id)); B.wild.forEach((b, i) => { if (IS_TOUCH && i < GROUND && !view.fan) return; const [id, form, colors] = WILD[i], w = states[i], v = w.on ? '1' : fade; draw(b, { form, colors, look: id, pic: id, glyph: null, on: w.on, dim: w.off, need: w.off ? 0 : step(w.need, 16), rest: step(w.rest, 28), ring: 1, hold: step(w.cast, 24) }); if (b.o !== v) { b.o = v; b.c.style.opacity = v; } });
     if (B.land) {
       const g = states.slice(0, GROUND), busy = g.some(w => w.on), v = busy ? '1' : fade, off = g[0].off, soon = HudRules.soonest(g); if (view.fan && !playing) spread(false); // 묶음은 셋 가운데 가장 먼저 쓸 수 있는 하나를 따라 찬다. 마력과 쉬는 시간을 서로 다른 마법에서 따오지 않는다
@@ -172,7 +175,7 @@ const HUD = (() => {
     /* 마법 이름: 단추에는 쓰지 않고, 바꿀 때만 잠깐 띄운다 */
     const name = cut ? '가르기' : q[craftSel] ? CR.nameOf(q[craftSel]) : '빈 칸', id = sel + name; if (was !== id) { if (was !== '') { tag.textContent = name; const c = cut ? CUT[0] : q[craftSel] ? (propOf(q[craftSel].prop) || PROP.fire)[0] : '#dcbf90'; tag.style.setProperty('--c', c); tag.classList.add('on'); tagT = 1.2; } was = id; } if (tagT > 0 && (tagT -= dt) <= 0) tag.classList.remove('on');
     if (IS_TOUCH && view.L.tag.up) { const y = el('field-act').classList.contains('on') ? view.L.tag.y - view.L.tag.up : view.L.tag.y; if (view.tagY !== y) { view.tagY = y; set(tag, { top: y }); } }
-    const cost = cut ? 0 : loadout[craftSel] ? loadout[craftSel].mana : 0, M = CR.MANA.max, c0 = clamp((mana - cost) / M * 100, 0, 100), c1 = cost <= mana ? cost / M * 100 : 0, k = c0.toFixed(1) + c1.toFixed(1); if (view.cost !== k) { view.cost = k; const e = el('hud-cost'); if (e) { e.style.left = c0 + '%'; e.style.width = c1 + '%'; } }
+    const cost = cut ? 0 : loadout[craftSel] ? loadout[craftSel].mana : 0, M = FieldView.maxMana(), c0 = clamp((mana - cost) / M * 100, 0, 100), c1 = cost <= mana ? cost / M * 100 : 0, k = c0.toFixed(1) + c1.toFixed(1); if (view.cost !== k) { view.cost = k; const e = el('hud-cost'); if (e) { e.style.left = c0 + '%'; e.style.width = c1 + '%'; } }
   };
   // 들판 밖(가방)에서도 같은 단추 그림을 쓴다. 속성은 그림, 형태는 테두리
   // 속성의 그림(메달 가운데에 넣는 그 그림)의 주소. 모르는 속성이면 null

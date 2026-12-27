@@ -178,13 +178,16 @@ const Journey = (() => {
   function drawBook() {
     const s = shopSave(); if (!CR.find(s, state.sel)) state.sel = (CR.find(s, s.slots[craftSel]) || s.spells[0] || { id: 0 }).id;
     const on = (v: number) => ` aria-pressed="${state.sel === v}"`, medal = (id: number, n: number) => `<i class="jn-medal" data-medal="${id || 0}" data-px="${n}" data-on="${id && state.sel === id ? 1 : 0}"></i>`;
-    return '<div class="jn-sack jn-roll"><h3>들고 나갈 마법</h3><div class="jn-belt">' + s.slots.map((id: number, i: number) => { const q = CR.find(s, id); return `<button type="button" data-do="sel" data-val="${q ? id : 0}"${q ? on(id) : ' disabled'} aria-label="${i + 1}번 칸 ${q ? esc(CR.nameOf(q)) : '빈 칸'}">${medal(q ? id : 0, 48)}<small>${i + 1}</small></button>`; }).join('')
-      + `</div><h3>만든 마법 <small>${s.spells.length}/${CR.KEEP}</small></h3>` + (s.spells.length ? '<div class="jn-spells">' + s.spells.map((q: any) => { const slot = s.slots.indexOf(q.id); return `<button type="button" class="jn-spell" data-do="sel" data-val="${q.id}"${on(q.id)} aria-label="${esc(CR.nameOf(q))}${slot >= 0 ? `, ${slot + 1}번 칸` : ''}">${medal(q.id, 48)}${slot >= 0 ? `<small>${slot + 1}</small>` : ''}</button>`; }).join('') + `<span class="jn-spell jn-hole" aria-hidden="true">${medal(0, 48)}</span>`.repeat(CR.KEEP - s.spells.length) + '</div>' : '<p class="jn-bare">아직 만든 마법이 없다. 마을 공방에서 만들어 보자.</p>')
+    const active = s.slots.map((id: number, i: number) => loadout[i]?.skill ? 0 : id);
+    return '<div class="jn-sack jn-roll"><h3>들고 나갈 마법</h3><div class="jn-belt">' + s.slots.map((id: number, i: number) => {
+      if (loadout[i]?.skill) return `<button type="button" data-do="growth" data-val="book" aria-label="${i + 1}번 칸 ${esc(loadout[i].skill.name)}"><i class="jn-medal" data-medal="0" data-px="48" data-growth="${i}"></i><small>${i + 1}</small></button>`;
+      const q = CR.find(s, id); return `<button type="button" data-do="sel" data-val="${q ? id : 0}"${q ? on(id) : ' disabled'} aria-label="${i + 1}번 칸 ${q ? esc(CR.nameOf(q)) : '빈 칸'}">${medal(q ? id : 0, 48)}<small>${i + 1}</small></button>`; }).join('')
+      + `</div><button type="button" class="jn-btn" data-do="growth" data-val="book">마탑 마법 고르기</button><h3>만든 마법 <small>${s.spells.length}/${CR.KEEP}</small></h3>` + (s.spells.length ? '<div class="jn-spells">' + s.spells.map((q: any) => { const slot = active.indexOf(q.id); return `<button type="button" class="jn-spell" data-do="sel" data-val="${q.id}"${on(q.id)} aria-label="${esc(CR.nameOf(q))}${slot >= 0 ? `, ${slot + 1}번 칸` : ''}">${medal(q.id, 48)}${slot >= 0 ? `<small>${slot + 1}</small>` : ''}</button>`; }).join('') + `<span class="jn-spell jn-hole" aria-hidden="true">${medal(0, 48)}</span>`.repeat(CR.KEEP - s.spells.length) + '</div>' : '<p class="jn-bare">아직 만든 마법이 없다. 마을 공방에서 만들어 보자.</p>')
       + '</div>' + (state.sel ? slip(s) : '');
   }
   const near1 = (x: number) => (Math.round(x * 10) / 10).toFixed(1);
   function slip(s: any) {
-    const k = state.sel, q = CR.find(s, k), slot = s.slots.indexOf(k), p = CR.compile(q), need = mats(CR.makeNeed(q)), num = (t: string, v: string) => `<span><small>${t}</small><b>${v}</b></span>`;
+    const k = state.sel, q = CR.find(s, k), slot = s.slots.findIndex((id: number, i: number) => id === k && !loadout[i]?.skill), p = CR.compile(q), need = mats(CR.makeNeed(q)), num = (t: string, v: string) => `<span><small>${t}</small><b>${v}</b></span>`;
     return `<aside class="jn-slip"><div class="jn-who"><span class="jn-face"><i class="jn-medal" data-medal="${k}" data-px="56"></i></span><div><h4>${esc(CR.nameOf(q))}</h4><p>${esc(CR.partsOf(q))}</p></div></div>
       <div class="jn-nums">${num('위력', (p.count > 1 ? p.count + '×' : '') + Math.round(p.damage) + (q.form === 'whirl' ? '/초' : ''))}${num('마력', String(p.mana))}${num(q.form === 'blade' ? '폭' : '반경', near1(CR.radiusAt(p.radius, 1)) + 'm')}${num('한 발에', near1(CR.interval(p, 1)) + '초')}</div><p class="jn-tell">${esc(CR.describe(q))}</p>${need ? `<p class="jn-made"><small>들어간 재료</small>${need}</p>` : ''}`
       + (home() ? `<p class="jn-hint">${slot < 0 ? '끼울 칸을 고른다' : `${slot + 1}번 칸에 끼워 두었다`}</p><div class="jn-put">${[0, 1, 2, 3].map(i => `<button type="button" class="jn-btn${slot === i ? ' on' : ''}" data-do="equip" data-val="${i}" aria-pressed="${slot === i}" aria-label="${i + 1}번 칸에 끼우기">${i + 1}</button>`).join('')}<button type="button" class="jn-btn" data-do="unequip"${slot < 0 ? ' disabled' : ''}>빼기</button></div>` : `<p class="jn-hint">${slot < 0 ? '' : `${slot + 1}번 칸에 있다. `}칸은 마을에서 바꿀 수 있다.</p>`) + '</aside>';
@@ -277,10 +280,10 @@ const Journey = (() => {
         + `<h5>${k === 'giant' ? '이기면 얻는 것' : '떨어뜨리는 것'}</h5>${o.drop ? `<div class="jn-pay">${mats(CR.drop(k, null))}</div>` : lock(k === 'giant' ? '한 번 이기면 알 수 있다' : '한 마리 쓰러뜨리면 알 수 있다')}<h5>상대하는 법</h5>${o.how ? `<ul>${t.how.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : lock(o.drop ? `${o.left}마리 더 쓰러뜨리면 알 수 있다` : k === 'giant' ? '한 번 이기면 알 수 있다' : '세 마리 쓰러뜨리면 알 수 있다')}`) + '</article>';
     }).join('') + '</div></div>';
   }
-  /* 캐릭터: 옷 색과 지나온 기록. 레벨과 장비가 생기면 여기에 온다 */
+  /* 캐릭터: 서클, 옷 색과 지나온 기록 */
   function drawMe() {
     const s = save(), dyes = HeroRules.DYES as Record<string, { name: string; robe: number[]; cape: number[] }>, css = (c: number[]) => `rgb(${c.map(v => Math.round(255 * Math.min(1, Math.pow(v * 1.5, 1 / 2.2))))})`, sum = Object.values(s.foes).reduce((a, b) => a + b, 0), done = data.quests.filter(q => J.phase(s, q) === 'done').length, row = (t: string, v: string) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
-    return `<div class="jn-stand"><span class="jn-pic" data-hero="1"></span></div><div class="jn-roll jn-wear"><h3>옷 색</h3><div class="jn-dyes">${Object.keys(dyes).map(k => `<button type="button" class="jn-btn${HeroView.dyeName === k ? ' on' : ''}" data-do="wear" data-val="${k}" aria-pressed="${HeroView.dyeName === k}"><i style="background:linear-gradient(135deg,${css(dyes[k].robe)} 60%,${css(dyes[k].cape)} 60%)"></i>${dyes[k].name}</button>`).join('')}</div><h3>지나온 길</h3><dl class="jn-past">${row('쓰러뜨린 적', sum + '마리')}${row('마친 의뢰', `${done}/${data.quests.length}`)}${row('만든 마법', `${shopSave().spells.length}/${CR.KEEP}`)}${row('만난 적', `${Object.keys(kinds).filter(k => k in s.foes).length}/${Object.keys(kinds).length}`)}</dl></div>`;
+    return `<div class="jn-stand"><span class="jn-pic" data-hero="1"></span></div><div class="jn-roll jn-wear"><button type="button" class="jn-btn" data-do="growth">${Growth.sandbox() ? '체험 · ' : ''}${Growth.state().circle}서클 · 마탑에서 성장과 장비 보기</button><h3>옷 색</h3><div class="jn-dyes">${Object.keys(dyes).map(k => `<button type="button" class="jn-btn${HeroView.dyeName === k ? ' on' : ''}" data-do="wear" data-val="${k}" aria-pressed="${HeroView.dyeName === k}"><i style="background:linear-gradient(135deg,${css(dyes[k].robe)} 60%,${css(dyes[k].cape)} 60%)"></i>${dyes[k].name}</button>`).join('')}</div><h3>지나온 길</h3><dl class="jn-past">${row('쓰러뜨린 적', sum + '마리')}${row('마친 의뢰', `${done}/${data.quests.length}`)}${row('만든 마법', `${shopSave().spells.length}/${CR.KEEP}`)}${row('만난 적', `${Object.keys(kinds).filter(k => k in s.foes).length}/${Object.keys(kinds).length}`)}</dl></div>`;
   }
   /* 의뢰: 마을 게시판에 꽂힌 종이. 진행은 그림이 하나씩 채워진다 */
   const ORDER = { ready: 0, on: 1, open: 2, done: 3 }, FACE: Record<string, string> = { kill: 'fox', take: 'logs', fell: 'pillar', make: 'spell' }; let stamped = '';
@@ -357,7 +360,7 @@ const Journey = (() => {
     get('jn-tabs').innerHTML = win!.classList.contains('alone') ? '' : TABS.map(([k, t, i]) => `<button type="button" role="tab" data-do="tab" data-val="${k}" aria-selected="${state.tab === k}">${px(i, 2)}<span>${t}</span>${k === 'quest' && n ? `<em aria-label="받을 보상 ${n}개">${n}</em>` : ''}</button>`).join('');
     get('jn-foot').innerHTML = IS_TOUCH && !win!.classList.contains('alone') ? leaveRow() : '';
     if (state.tab === 'set') { body.innerHTML = '<div id="jn-set"></div>'; get('jn-note').textContent = ''; Settings.mount(get('jn-set')); return; }
-    body.innerHTML = ({ bag: drawBag, book: drawBook, quest: drawQuests, foes: drawFoes, me: drawMe } as Record<string, () => string>)[state.tab](); body.querySelectorAll<HTMLElement>('[data-medal]').forEach(e => { const q = CR.find(shopSave(), +e.dataset.medal!); e.appendChild(HUD.medal(q, +e.dataset.px!, e.dataset.on === '1')); });
+    body.innerHTML = ({ bag: drawBag, book: drawBook, quest: drawQuests, foes: drawFoes, me: drawMe } as Record<string, () => string>)[state.tab](); body.querySelectorAll<HTMLElement>('[data-medal]').forEach(e => { const q = e.dataset.growth !== undefined ? loadout[+e.dataset.growth].recipe : CR.find(shopSave(), +e.dataset.medal!); e.appendChild(HUD.medal(q, +e.dataset.px!, e.dataset.on === '1')); });
     body.querySelectorAll<HTMLElement>('[data-beast]').forEach(e => e.appendChild(FieldView.beastArt(e.dataset.beast, e.dataset.met === '1'))); body.querySelectorAll<HTMLElement>('[data-hero]').forEach(e => e.appendChild(FieldView.heroArt()));
     if (roll()) roll()!.scrollTop = top ? 0 : at; get('jn-note').textContent = state.note || (book.locked ? '지난 진행을 읽지 못했고, 저장할 자리도 없다. 지금 진행은 새로고침하면 사라지니 설정의 ‘저장’에서 코드를 복사해 두자.' : book.broken ? '지난 진행을 읽지 못해 새로 시작했다. 읽지 못한 저장은 지우지 않고 따로 남겨 두었다.' : book.ok ? '' : '이 브라우저에는 저장할 수 없다. 설정의 ‘저장’에서 코드를 복사해 두자.');
   }
@@ -368,6 +371,7 @@ const Journey = (() => {
       if (home() && plantHint()) { hide(); after = null; openShop('field', true); Workshop.act('plant-plan', '', null); }
       return;
     }
+    if (what === 'growth') { if (!FieldView.busy()) { hide(); after = null; Growth.open(val); } return; }
     if (what === 'close') { close(); return; } if (what === 'tab') { if (val === 'map') { toMap(); return; } top = state.tab !== val; state.tab = val; }
     else if (what === 'shelf' && Isle.practiceMode) { trialPage=val==='trial'; top=true; }
     else if (what === 'region') { region=regions[(regions.indexOf(region)+regions.length+Number(val))%regions.length]; top=true; }
@@ -379,8 +383,9 @@ const Journey = (() => {
     else if (what === 'mill-go') { if (FieldView.map.go(MillView.goal)) { state.from = 'play'; close(); FieldView.tell('방앗간 옆 물레까지 길을 표시했다', 2.4); return; } state.note = '여기에서는 갈 길이 없다'; }
     else if (what === 'log-go') { draw(); Evidence.show(); return; } else if (what === 'log-pick') Evidence.pick(val); else if (what === 'log-check') Evidence.check(home());
     else if (what === 'log-way') { const to = Evidence.wayTo(val); if (to && FieldView.map.go(to)) { state.from = 'play'; close(); FieldView.tell(`${to.name}까지 길을 표시했다`, 2.4); return; } state.note = to ? '여기에서는 갈 길이 없다' : '지금은 갈 곳이 없다'; }
-    else if (what === 'equip' && home()) { CR.equip(shopS, +val, state.sel); saveShop(); } else if (what === 'unequip' && home()) { if (CR.unequip(shopS, state.sel)) saveShop(); }
+    else if (what === 'equip' && home()) { CR.equip(shopS, +val, state.sel); Growth.clearSlot(+val); saveShop(); } else if (what === 'unequip' && home()) { if (CR.unequip(shopS, state.sel)) saveShop(); }
     else if (what === 'accept' && q && home() && J.accept(s, q)) { keep(); FieldView.accepted(q); state.note = `‘${tale(q.id).title}’ 의뢰를 받았다`; }
+    else if (what === 'claim' && Growth.sandbox()) state.note = '체험을 마친 뒤 보상을 받아 주세요. 원래 캐릭터의 가방에 들어갑니다.';
     else if (what === 'claim' && q && home()) { const pay = J.claim(s, q, data); if (pay) { if (q.id !== TRACKS) { CR.add(shopS.mats, pay); saveShop(); } keep(); stamped = q.id; state.note = q.id === TRACKS ? '도감에 식물 벽 메모를 남겼다' : '보상을 받았다: ' + CR.listMats(pay); for (const [i, f] of [659, 880, 1319].entries()) K.bell(f, 0.08, i * 0.09); } } // 재료를 먼저 적는다: 두 저장 사이에 꺼져도 보상을 잃지 않는다
     else if (what === 'follow' && J.follow(s, val)) keep(); else if (what === 'skip') { J.skip(s); keep(); state.note = '첫 안내를 건너뛰었다'; } else if (what === 'replay') { replay(); state.from = 'play'; close(); return; }
     draw(top); stamped = ''; // 다시 그려도 키보드 초점이 있던 단추로 돌아간다

@@ -415,7 +415,7 @@ const NONE: Toss = { what: 'none', css: '#888888', id: '' };
 const matToss = (id: string | null): Toss => id && has(CR.CATS, id) ? { what: 'mat', css: CR.CATS[id].css, id } : NONE;
 function finishMake() {
   const s = save(), r = CR.make(s, mixOf(), st.name); if (r.error) { st.note = r.error; return; }
-  saveShop(); Journey.tell('make', r.spell.id); st.name = ''; st.naming = false; SFX.reset();
+  Growth.event('craft'); saveShop(); Journey.tell('make', r.spell.id); st.name = ''; st.naming = false; SFX.reset();
   const at = s.slots.indexOf(r.spell.id);
   const slot = at < 0 && CR.find(s, s.slots[st.compare]) ? st.compare : pickDefault(s, r.spell);
   st.pick = { id: r.spell.id, slot, fresh: true };
@@ -512,7 +512,7 @@ const ACT: Record<string, (val: string, el: HTMLElement) => unknown> = {
   slot(val) { if (st.pick) st.pick.slot = Math.max(0, Math.min(CR.SLOTS - 1, +val)); },
   equip() {
     const p = st.pick; if (!p) return; const s = save(), was = s.slots.indexOf(p.id);
-    if (was !== p.slot) { CR.equip(s, p.slot, p.id); saveShop(); SFX.select(); if (Brew.held || Brew.busy()) Brew.after(() => { flyTo(p.slot); }); }
+    if (was !== p.slot || Growth.state().bookSlots[p.slot]) { CR.equip(s, p.slot, p.id); Growth.clearSlot(p.slot); saveShop(); SFX.select(); if (Brew.held || Brew.busy()) Brew.after(() => { flyTo(p.slot); }); }
     const fresh = p.fresh; st.pick = null; st.cap = ''; if (!Brew.busy() && Brew.held) flyTo(p.slot); st.tab = fresh ? 'make' : 'mine'; st.note = `${p.slot + 1}번 ${CR.nameOf(CR.find(s, p.id))} 장착 완료`; again(1.2);
   },
   later() { const fresh = st.pick && st.pick.fresh; leavePick(); st.tab = fresh ? 'make' : 'mine'; if (fresh) st.note = '내 마법에 넣어 두었다'; again(0.6); },
