@@ -12,7 +12,10 @@ function record(s: Mill) {
   Evidence.book.save.notes[NOTE] = { zone: 'valley', kind: 'W', how: 'compare', got: true, seen };
   Evidence.keep();
   Journey.tell('kill', M.KIND);
-  if (typeof Growth !== 'undefined') Growth.event('kill', 1500, M.KIND);
+  if (typeof Growth !== 'undefined') {
+    Growth.event('kill', 1500, M.KIND);
+    Growth.loot(s, M.KIND, 'valley');
+  }
 }
 function card() {
   if (!unlocked()) return '';

@@ -26,6 +26,7 @@ type IO = {
   bonuses?(): Record<string, number>;
   technique?(id: string): boolean;
   blockShot?(x: number, y: number, z: number, r: number): boolean;
+  gearBlock?(shot: any, x: number, z: number): boolean;
   wetGround?(x: number, z: number): boolean;
   finishPractice?(): void;
   walk?(x: number, y: number, z: number, dx: number, dz: number, r: number, h: number): { x: number; z: number; floor: number; bump: boolean; land?: boolean } | null; // land: 파인 땅을 딛는다
@@ -237,11 +238,29 @@ const FieldRules = (() => {
   }
   /* 부딪히는 둥근 것: 나무줄기, 바위, 큰나무, 마을 문기둥 [x, z, 반지름, 윗면의 높이] */
   const GATE = { x: 3, z: 47, half: 3.2 };
+  // 문 안쪽 길을 향해 비스듬히 선 두 가게. x,z는 길 안내가 끝나는 대화 자리다.
+  function trader(id: 'merchant' | 'smith', name: string, title: string, x: number, side: number) {
+    const z = 38.7, cx = x + side * 1.8, cz = 42.3, yaw = Math.atan2(x - cx, z - cz);
+    return { id, name, title, x, z, cx, cz, yaw, r: 2.85, actor: 2.7 };
+  }
+  const TRADERS = [trader('merchant', '루미', '장비 상점', 7.2, 1), trader('smith', '단우', '대장간', -3, -1)];
+  function traderAt(x: number, z: number) {
+    return TRADERS.find(t => Math.hypot(x - t.x, z - t.z) < t.r);
+  }
   let solid = null;
   function solids() {
     if (solid) return solid;
     const { trees, rocks } = scenery(), list = [[TREE.x, TREE.z, TREE.r, 14], [TOWER.x, TOWER.z, TOWER.r, TOWER.h], [GATE.x - GATE.half, GATE.z, 0.45, 5], [GATE.x + GATE.half, GATE.z, 0.45, 5], [STALL.x, STALL.z, 1.5, 2.6], ...MageTowerRules.posts(), ...HAND.map(h => [h[0], h[1], h[3] * 0.8, h[2]]), ...EvidenceRules.solids()]; // 마탑 층계 문의 기둥, 바위 손, 실험일지의 기록판과 물때 돌
     for (const t of trees) if (t.solid && !MageTowerRules.hides(t.x, t.z)) list.push([t.x, t.z, 0.36 * t.s, 6 * t.s + (edge(t.x, t.z) <= 0 ? t.y : 0)]); for (const r of rocks) if (r.solid) list.push([r.x, r.z, 0.82 * r.s, 0.9 * r.s + (edge(r.x, r.z) <= 0 ? r.y : 0)]);
+    for (const t of TRADERS) {
+      const c = Math.cos(t.yaw), s = Math.sin(t.yaw);
+      const post = (x: number, z: number, r: number, height: number) =>
+        list.push([t.cx + c*x + s*z, t.cz - s*x + c*z, r, height]);
+      // 본채, 가판대·모루, 주민도 나무처럼 걷기·블링크·카메라·길찾기에서 같은 경계를 쓴다.
+      for (const x of [-1.35, 0, 1.35]) for (const z of [-.65, .76]) post(x, z, 1.18, 4.6);
+      for (const x of [-1.56, 1.56]) post(x, 1.98, .66, 1.35);
+      post(0, t.actor, .42, 2);
+    }
     const grid = new Map(); for (const c of list) for (let a = Math.floor((c[0] - c[2] - 1.6) / 8); a <= Math.floor((c[0] + c[2] + 1.6) / 8); a++) for (let b = Math.floor((c[1] - c[2] - 1.6) / 8); b <= Math.floor((c[1] + c[2] + 1.6) / 8); b++) { const k = a * 4096 + b; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); }
     // 목의 돌무더기는 길이 열리면 없다. 적의 눈을 가리는 것(list)에는 넣지 않는다
     return solid = { list, near: (x, z) => { const l = grid.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []; return !world.open && Math.abs(z - PASS.z) < 9 && Math.abs(x - PASS.x) < 22 ? l.concat(PASS.rocks) : l; } };
@@ -473,7 +492,7 @@ const FieldRules = (() => {
     }
     function splash(f, k, offset = 0, speed = 11) {
       const a = f.face + offset, y = f.y + k.height * .62;
-      field.shots.push({ kind: 'spore', x: f.x, y, z: f.z, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed,
+      field.shots.push({ kind: 'spore', owner: f, x: f.x, y, z: f.z, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed,
         vy: (me.y + 1 - y) * speed / Math.max(2, toMe(f)), r: .39, damage: k.damage, life: 2.4,
         who: k.name, trial: f.trial, swing: f.swing, tint: k.trim });
       say('shoot', { foe: f });
@@ -517,7 +536,7 @@ const FieldRules = (() => {
         }
         if (rush) { turn(f,'dash'); say('dash',{foe:f}); return; }
         if (a === 'fall') {
-          field.shots.push({kind:'rock', x:f.ax,y:6,z:f.az,vx:0,vy:-4,vz:0,g:16,life:.65,full:.65,
+          field.shots.push({kind:'rock', owner:f, x:f.ax,y:6,z:f.az,vx:0,vy:-4,vz:0,g:16,life:.65,full:.65,
             tx:f.ax,tz:f.az,boom:2.1,r:.55,damage:k.damage,who:k.name,swing:f.swing,trial:f.trial});
         } else if (shoot) {
           if (f.narrow > 0) { if (!f.burst) splash(f,k,0); }
@@ -857,7 +876,7 @@ const FieldRules = (() => {
         if (f.act === 'chase') {
           const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side * 0.35, want = d < k.near ? k.far : d > k.far ? k.near + 2 : d; if (walk(f, me.x + Math.sin(a) * want, me.z + Math.cos(a) * want, d < k.near ? k.speed * 1.5 : k.speed, dt)) f.side = -f.side;
           if (d < k.far + 4 && f.t > 0.9 + 0.5 * (f.id % 3) && !lost(f) && sense.mayShoot(f) && mayAttack(f)) wind(f);
-        } else if (f.act === 'windup') { if (f.t >= k.windup) { f.n++; const y = 1.5 + low(f.x, f.z), l = d || 1, v = k.shot, t = l / v; field.shots.push({ kind: 'spore', x: f.x, y, z: f.z, vx: (me.x - f.x) / t, vy: (me.y + 1.1 - y) / t, vz: (me.z - f.z) / t, r: 0.55, damage: k.damage, life: 3.2, who: k.name, turn: 0.9, swing: f.swing }); say('shoot', { foe: f }); turn(f, 'rest'); } }
+        } else if (f.act === 'windup') { if (f.t >= k.windup) { f.n++; const y = 1.5 + low(f.x, f.z), l = d || 1, v = k.shot, t = l / v; field.shots.push({ kind: 'spore', owner: f, x: f.x, y, z: f.z, vx: (me.x - f.x) / t, vy: (me.y + 1.1 - y) / t, vz: (me.z - f.z) / t, r: 0.55, damage: k.damage, life: 3.2, who: k.name, turn: 0.9, swing: f.swing }); say('shoot', { foe: f }); turn(f, 'rest'); } }
         else { const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side; walk(f, me.x + Math.sin(a) * 11, me.z + Math.cos(a) * 11, k.speed * 0.6, dt); if (f.t >= k.rest) { f.side = R() < 0.5 ? 1 : -1; turn(f, 'chase'); } }
       },
       // 이끼거인: 내려치기 · 바위 던지기 · 돌진. 돌진이 선돌에 부딪히면 선돌이 넘어지고 거인은 한동안 어질어질하다. 시간과 범위는 giant-rules.ts의 표
@@ -878,7 +897,7 @@ const FieldRules = (() => {
           if (f.t < q.full) return; known[f.move] = true;
           if (f.move === 'charge') { turn(f, 'dash'); f.bit = false; say('dash', { foe: f }); return; }
           if (f.move === 'slam') { if (up() < 1.2 && G.within(G.zones(f)[0], me.x, me.z)) hurt(k.damage, k.name, f); if (field.io.smash) field.io.smash(f.ax, 0.8, f.az, k.slam * 0.8, 70, 8); say('slam', { foe: f, x: f.ax, z: f.az, r: k.slam }); if (f.rage) field.shots.push({ kind: 'ring', x: f.ax, y: 0, z: f.az, r: k.slam, grow: M.ring.grow, end: M.ring.end, damage: 14, life: 2, who: k.name, swing: f.swing }); }
-          else { const all = G.rocks(f), last = M.throw.air + (all.length - 1) * M.throw.gap; all.forEach(({ x, z, r }, i) => { const t = M.throw.air + i * M.throw.gap, y = 5.4; field.shots.push({ kind: 'rock', x: f.x, y, z: f.z, vx: (x - f.x) / t, vy: 11 * t - (y - low(x, z)) / t, vz: (z - f.z) / t, g: 22, r: 0.8, damage: 22, life: t, full: t, tx: x, tz: z, boom: r, blast: k.boulder, by: f, who: k.name, swing: f.swing }); }); f.wait = last + M.throw.breath; say('throw', { foe: f }); }
+          else { const all = G.rocks(f), last = M.throw.air + (all.length - 1) * M.throw.gap; all.forEach(({ x, z, r }, i) => { const t = M.throw.air + i * M.throw.gap, y = 5.4; field.shots.push({ kind: 'rock', owner: f, x: f.x, y, z: f.z, vx: (x - f.x) / t, vy: 11 * t - (y - low(x, z)) / t, vz: (z - f.z) / t, g: 22, r: 0.8, damage: 22, life: t, full: t, tx: x, tz: z, boom: r, blast: k.boulder, by: f, who: k.name, swing: f.swing }); }); f.wait = last + M.throw.breath; say('throw', { foe: f }); }
           turn(f, 'rest');
         } else if (f.act === 'dash') {
           if (slips(f)) return; const was = Math.max(0, f.t - dt), q = f.cue || (f.cue = G.cue('charge', f.rage, false)); if (!q.lane || was < 1e-6 && (Math.hypot(q.lane.x - f.x, q.lane.z - f.z) > 0.05 || Math.abs(q.lane.face - f.face) > 1e-3)) q.lane = course(f);
@@ -917,8 +936,20 @@ const FieldRules = (() => {
         if (s.turn && !missed(s)) { const l = Math.hypot(me.x - s.x, me.y + 1.1 - s.y, me.z - s.z) || 1, v = Math.hypot(s.vx, s.vy, s.vz), k = s.turn * dt; if (l > 2.5) { s.vx += ((me.x - s.x) / l * v - s.vx) * k; s.vy += ((me.y + 1.1 - s.y) / l * v - s.vy) * k; s.vz += ((me.z - s.z) / l * v - s.vz) * k; } }
         if (s.kind === 'spore' && sky()) { const a = sky(), g = a.gust() * W.gale.spore * dt; s.vx += a.wind.x * g; s.vz += a.wind.z * g; } // 가벼운 포자는 바람에 휜다
         s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-        if (s.kind === 'rock') { if (s.life > 0) return true; const r = s.blast || s.boom; if (Math.hypot(me.x - s.tx, me.z - s.tz) < s.boom && up() < 1.2 && hurt(s.damage, s.who, { x: s.tx, z: s.tz, swing: s.swing }, 'earth') && s.by) s.by.wait += G.MOVES.throw.sore - G.MOVES.throw.breath; if (field.io.smash) field.io.smash(s.tx, 0.6 + low(s.tx, s.tz), s.tz, r, 26, 9); say('boom', { shot: s, x: s.tx, z: s.tz, r }); return false; } // boom: 발 가운데가 이 안이면 맞는다. 바닥 표시도 이 크기다
-        if (!field.practice && field.io.blockShot?.(s.x, s.y, s.z, s.r)) { say('pop', { shot: s }); return false; }
+        if (s.kind === 'rock') {
+          // 처음 위험 안에 들어섰다가 착지 전에 벗어난 경우만 피한 바위로 센다.
+          const inside = Math.hypot(me.x - s.tx, me.z - s.tz) < s.boom && up() < 1.2;
+          if (s.life > 0) { if (inside) s.threatened = true; return true; }
+          if (!field.practice && field.io.gearBlock?.(s, s.tx, s.tz)) return false;
+          if (s.threatened && s.by?.kind === 'giant' && (!inside || missed(s))) say('rockDodge', { foe: s.by });
+          const r = s.blast || s.boom;
+          if (inside && hurt(s.damage, s.who, { x: s.tx, z: s.tz, swing: s.swing }, 'earth') && s.by) s.by.wait += G.MOVES.throw.sore - G.MOVES.throw.breath;
+          if (field.io.smash) field.io.smash(s.tx, 0.6 + low(s.tx, s.tz), s.tz, r, 26, 9);
+          say('boom', { shot: s, x: s.tx, z: s.tz, r }); return false;
+        }
+        if (!field.practice && (field.io.blockShot?.(s.x, s.y, s.z, s.r) || field.io.gearBlock?.(s, s.x, s.z))) {
+          say('pop', { shot: s }); return false;
+        }
         const dy = clamp(s.y, me.y, me.y + BODY.h) - s.y, near = Math.hypot(me.x - s.x, dy, me.z - s.z) < s.r + BODY.r;
         if (near && (crowded(s.swing) || hurt(s.damage, s.who, s))) { say('pop', { shot: s }); return false; }
         if (s.y < 0.15 + low(s.x, s.z) || s.life <= 0 || trace(ax, ay, az, s.x, s.y, s.z, 0.1) >= 0 || field.io.wall && field.io.wall(ax, ay, az, s.x, s.y, s.z)) { say('pop', { shot: s }); return false; }
@@ -1162,7 +1193,7 @@ const FieldRules = (() => {
     return field;
   }
 
-  return { CELL, BOUNDS, ZONES, zoneOf, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, FIRST_GAP, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
+  return { CELL, BOUNDS, ZONES, zoneOf, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, TRADERS, traderAt, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, FIRST_GAP, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
     attackElement, rng, noise, edge, lakeAt, groundY, basePoint, landBase, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
 })();
 export default FieldRules;

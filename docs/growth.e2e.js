@@ -56,7 +56,7 @@ async function main() {
     const vp = p.viewportSize();
     await p.setViewportSize({width:390, height:844});
     await menu('tab','book'); await menu('filter','all');
-    assert.equal(await count(), 146);
+    assert.equal(await count(), 158);
     const y = await p.evaluate(() => {
       document.querySelector('[data-do=spell][data-val=s036]').scrollIntoView({block:'center'});
       return document.querySelector('#growth-pages').scrollTop;

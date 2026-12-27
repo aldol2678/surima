@@ -1,3 +1,4 @@
+import gear from './equipment-magic.ts';
 /* 마법서는 공방의 탄도·벽·충돌 처리를 그대로 쓴다. 적 대상의 피해와 보조 효과만 따로 싣는다. */
 type Spell = (typeof import('./growth.json'))['spells'][number];
 const looks: Record<string, string> = {
@@ -20,12 +21,14 @@ function readyIn(p: any) {
 }
 function tick(dt: number) {
   if (dt <= 0) return;
+  gear.tick(dt);
   for (const [k, t] of cooldown) {
     if (t <= dt) cooldown.delete(k); else cooldown.set(k, t - dt);
   }
   if (weather > 0 && (weather -= dt) <= 0) FieldView.air.hold(null, false);
 }
 function reset() {
+  gear.reset();
   if (weather > 0) FieldView.air?.hold(null, false);
   weather = until = 0; warning = ''; cooldown.clear();
 }
@@ -52,7 +55,11 @@ function named(s: Spell) {
   if (s.form === 'bolt' && ['lightning','luck','gravity'].includes(el)) p.homing = true;
   if (s.form === 'blade' && ['wind','glass','ink'].includes(el)) p.pierce = true;
   if (el === 'star' || el === 'size') p.lift += 4;
-  if (el === 'bounce') p.bounce = true;
+  // 각성 주문은 충전량으로 피해만 달라진다. 조준 고리는 실제 판정 반경에 맞춘다.
+  if (s.access === 'item') {
+    const radius:Record<string,number> = {s057:3,s058:3,s060:2.8,s061:3,s063:2,s064:2.8,s066:3,s067:2.8,s068:2.7};
+    if (radius[s.id]) p.radius = [radius[s.id],0];
+  }
   return adjust(p);
 }
 function compile(slot: number, craft: any) {
@@ -95,6 +102,8 @@ function quickCast(p: any) {
 function spellInfo(s: Spell) {
   if (s.id === 's036') return { effect: '가르기로 전환한 뒤 화면에 선을 그어 구조물을 자릅니다. 기존 가르기와 게이지를 공유합니다.', mana: 0, cast: 0, rest: 0 };
   const p = named(s), tag = effect(s);
+  if (s.access === 'item') return { effect: gear.info[s.id] + (s.damage ? ' · 완전 충전 총 피해 ' + s.damage : ''),
+    mana: p.mana, cast: +(p.cast * CR.CHARGE).toFixed(2), rest: rest(s) };
   const what = fieldSpells[s.id] ? s.foe + ' · 들판 전용, 단축키와 대기 시간 공유' : skies[s.id] ? '들판 전체에 ' + duration() + '초 적용 · 다른 날씨와 대기 시간 공유' :
     [CR.PROPS[p.prop].name, s.form === 'self' ? '내 주변' : CR.FORMS[p.form].name, s.damage ? '완전 충전 피해 ' + s.damage : '보조',
       effectText[tag], p.homing && '유도', p.pierce && '관통', p.bounce && '반사'].filter(Boolean).join(' · ');
@@ -113,7 +122,19 @@ function lockCircle(action: any, notify = false): number {
   if (!rule.field || !action) return 0;
   const key = typeof action === 'string';
   const required = key ? Growth.required(action) : Growth.castCircle(action);
-  if (required <= Growth.state().circle) return 0;
+  if (required <= Growth.state().circle) {
+    if (key) return 0;
+    // 마법 칸을 다시 그리기 전 남은 계획도 착용·각성·개별 습득을 다시 검사한다.
+    const g = Growth.state(), skill = action.skill;
+    const els = skill?.elements ?? action.elements ?? CR.PROPS[action.prop]?.els ?? [action.prop];
+    const item = Growth.data.gear.find((i: any) => els.includes(i.element));
+    if (!item && skill?.access !== 'item') return 0;
+    if (item && g.circle >= 4 && g.awake === item.id && Object.values(g.equipped).includes(item.id) &&
+        !Growth.data.gear.some((i:any)=>i.id!==item.id && els.includes(i.element)) &&
+        (skill ? g.learned.includes(skill.id) : g.learned.includes(Growth.eq.goals[item.id].first))) return 0;
+    if (notify) FieldView.tell((item?.name || '장비') + ' · 4서클부터 장비를 각성하고 주문을 배워야 해요.',2);
+    return 4;
+  }
   if (notify) {
     const name = key ? fieldNames[action] : action.skill?.name || CR.nameOf(action.recipe || action);
     FieldView.tell(name + ' · ' + required + '서클부터 사용할 수 있어요.', 2);
@@ -124,6 +145,10 @@ function canCast(p: any) {
   if (lockCircle(p, true)) return false;
   const s: Spell = p.skill;
   if (!s) return true;
+  if (s.access === 'item' && FieldView.atHome() && !FieldView.field.practice) {
+    FieldView.tell('마을 밖에서 각성 주문을 사용할 수 있어요.', 2);
+    return false;
+  }
   if (readyIn(p)) { FieldView.tell('다시 쓰기까지 ' + Math.ceil(readyIn(p)) + '초', 1); return false; }
   const g = Growth.state();
   if (usesJob(s) && !g.usedClass && g.circle < 6 && !FieldView.field.practice) {
@@ -150,6 +175,7 @@ function multiplier(f: any, cast: any, at: any) {
 // 탄은 충돌점, 칼날은 처음 닿은 적, 솟음은 실제로 올라온 자리가 기준이다.
 function contact(cast: any, at: any, hits: number) {
   const p = cast.plan;
+  gear.relay(cast,at);
   if (!p.skill || p.form === 'wall' || cast.pulsed) return;
   if (p.form === 'blade' && !hits && !run.foes.some((f: any) =>
     !f.dead && Math.hypot(f.x - at.x, f.z - at.z) <= CR.radiusAt(p.radius, cast.c))) return;
@@ -181,9 +207,15 @@ function pulse(p: any, spot: any, c: number) {
 function onCast(p: any, c: number, shot: any) {
   const s: Spell = p.skill;
   Growth.event('cast', 1, s?.form || p.form);
+  if (p.mana >= 10 && FieldView.fighting()) Growth.proc('offhand');
+  gear.guide(p,shot);
   if (!s) return true;
   if (usesJob(s)) Growth.event('castClass');
   if (rest(s)) cooldown.set(key(s), rest(s));
+  if (s.access === 'item') {
+    gear.cast(p,c,shot,()=>cooldown.set(s.id, Math.min(1, cooldown.get(s.id) || 0)));
+    return false;
+  }
   if (skies[s.id]) {
     FieldView.air.hold(skies[s.id], false);
     weather = duration();
@@ -194,4 +226,4 @@ function onCast(p: any, c: number, shot: any) {
   if (p.form === 'wall' && shot.spot) pulse(p, shot.spot, c);
   return true;
 }
-export default { tick, reset, hooks: { compile, spellInfo, description, quickCast, canCast, lockCircle, onCast, multiplier, readyIn, contact, rest } };
+export default { tick, reset, hooks: { gearSpeed:gear.gearSpeed, gearBlock:gear.gearBlock, compile, spellInfo, description, quickCast, canCast, lockCircle, onCast, multiplier, readyIn, contact, rest } };

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import Icons from '../src/growth-icons.ts';
 import Rules from '../src/growth-rules.ts';
+import equipment from '../src/equipment.json' with { type: 'json' };
 import data from '../src/growth.json' with { type: 'json' };
 const W = createRequire(import.meta.url)('../workshop-rules.js');
 // 마법·장비 목록에서는 같은 SVG가 반복되지 않고 이름을 단추가 읽는다.
@@ -13,7 +14,7 @@ for (const list of [data.spells.map(s => Icons.spell(s)), data.items.map(i => Ic
     assert.doesNotMatch(art, /undefined|NaN| id="/);
   }
 }
-const R = Rules.create(data);
+const R = Rules.create(data,equipment);
 let g = R.fresh();
 const has = (id: string) => R.available(g).some(s => s.id === id);
 function act(action: string, arg?: any) {
@@ -81,7 +82,7 @@ act('tech','aftershock'); act('tech','spark');
 assert.equal(g.active,'spark');
 assert.equal(g.techniques.length,9);
 
-// 장비는 보류한다. 1판에서 아이템을 지급했던 사냥과 승급도 예외가 없다.
+// 이전 사냥·승급 업적으로는 지급하지 않는다. 실제 전리품은 별도로 시험한다.
 for (const type of ['hidden','valley','counter','stream','mill','clearFire','ruin','craft','crush']) event(type,'',3);
 event('kill','isle-101',1500); event('kill','isle-106',1500);
 for (let i=0; i<110; i++) event('kill','giant',1500);
@@ -143,7 +144,7 @@ assert.ok(has('s158') && !has('s042'));
 assert.equal(g.learned.length,146);
 const code = W.toCode({...W.fresh(),growth:g});
 assert.deepEqual(R.clean(W.fromCode(code).growth),g);
-for (const change of [{v:3},{xp10:-2},{xp10:160001},{stats:{...g.stats,hp:9}}, {job:'time-mage',branch:'meteor'},
+for (const change of [{v:5},{xp10:-2},{xp10:160001},{stats:{...g.stats,hp:9}}, {job:'time-mage',branch:'meteor'},
   {equipped:{staff:'rock-boots'}},{gear:{invalid:0}},{active:'unknown'},{progress:{spark:-1}},{bookSlots:['s001']},
   {techniques:['spark']},{masters:['unknown']},{originOpen:false},{learned:['s999']}]) {
   assert.equal(R.clean({...g,...change}),null);
@@ -166,7 +167,7 @@ const old = { ...R.fresh(),v:1,circle:4,xp10:10000,
   bookSlots:['s030','s036','s057','s009'] };
 const oldCode = W.toCode({...W.fresh(),growth:old});
 g = R.clean(W.fromCode(oldCode).growth)!;
-assert.equal(g.v,2);
+assert.equal(g.v,4);
 assert.deepEqual(R.clean(g),g);
 assert.deepEqual([R.level(g).level,R.level(g).left,g.circle,R.stats(g).hp],[15,11,4,116]);
 assert.deepEqual(g.gear,old.gear);

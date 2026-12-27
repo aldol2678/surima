@@ -1,8 +1,9 @@
-/* 마탑의 성장 창. 선택한 항목과 탭만 화면에 보관한다.
-   성장·재료 변경은 본편과 체험에서 모두 같은 act를 거친다. */
+/* 마탑과 장비·거래 창이 대화상자와 키보드 이동을 공유한다.
+   화면을 여는 시점에 역할이 정해진다. 마탑 안에서만 탭을 전환한다. */
 import type { Growth as Character } from './growth-rules.ts';
 import Icons from './growth-icons.ts';
 import css from './growth-skin.ts';
+import Equipment from './equipment-view.ts';
 
 const { icon } = Icons;
 type Data = typeof import('./growth.json');
@@ -10,7 +11,7 @@ type Spell = Data['spells'][number];
 type Amounts = Record<string, number>;
 
 const forms: Record<string, string> = { bolt:'탄', blade:'칼날', whirl:'회오리', erupt:'솟음', wall:'벽', shower:'비' };
-const fmt = (x: number) => (+x.toFixed(2)).toLocaleString('ko-KR');
+const fmt = (x: number) => x.toLocaleString('ko-KR',{maximumFractionDigits:4});
 const esc = (x: unknown) => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const btn = (act: string, id: string, text: string, disabled = false, extra = '') =>
   `<button type="button" data-do="${act}" data-val="${esc(id)}" ${extra}${disabled ? ' disabled' : ''}>${text}</button>`;
@@ -27,13 +28,16 @@ function hide() {
   win = null;
 }
 
-function show(api: any, message = '', isError = false, first = 'growth') {
+function show(api: any, message = '', isError = false, first = 'growth', focusId = '') {
   hide();
   Journey.skinOn();
   const dlg = document.createElement('dialog');
   win = dlg;
   dlg.id = 'growth-win';
-  dlg.setAttribute('aria-label', '마탑');
+  const place = first === 'gear' || first === 'merchant' || first === 'smith' ? first : null;
+  const name = place ? Equipment.titles[place] : '마탑';
+  dlg.setAttribute('aria-label', name);
+  if (place) dlg.dataset.place = place;
   const data: Data = api.data;
   const groups = [...new Set(data.attributes.map(a => a.group))];
   let group = groups[0];
@@ -50,7 +54,12 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   const activePath = (g: Character) => g.branch || g.job || '';
   let tab = first, filter = 'ready', spell = '', technique = '';
   let job = '', branch = '', targetPath = '', preview = 6;
+  const gear = Equipment.create(api, { btn, split, inspect, draw, tell, list: () => {
+    detail = false;
+    draw(true);
+  } }, place);
   function follow() {
+    gear.reset();
     const g = api.state();
     job = g.job || data.classes[0].id;
     branch = g.branch || data.branches.find(b => b.class === job)?.id || '';
@@ -59,6 +68,15 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     group = groups[0];
   }
   follow();
+  if (place === 'gear' && focusId && api.eq.data.items.some((i: {id:string}) => i.id === focusId)) {
+    gear.reset(focusId);
+    detail = true;
+  }
+  if (first === 'book' && spells.has(focusId)) {
+    filter = spells.get(focusId)!.access === 'item' ? 'item' : 'all';
+    spell = focusId;
+    detail = true;
+  }
 
   function action(type: string, val: string, label: string, disabled = false, extra = '') {
     return btn(type, val, label, !api.editable() || disabled, `class="gr-gold" ${extra}`);
@@ -101,6 +119,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
       <div class="gr-exam">${exam}</div>
       <div class="gr-options">${controls}</div>
       ${g.circle >= 3 && !g.job ? btn('tab','job','직업 고르기') : ''}
+      ${!api.sandbox() ? btn('to-preview','',icon('preview')+'장비와 마법 미리 체험하기',false,'class="gr-demo-link"') : ''}
       <h4>주요 마법 해금</h4>
       <div class="gr-gates">${gates}</div>
       <div class="gr-quick">
@@ -111,6 +130,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
 
   function stats(g: Character) {
     const values = api.stats(), { spent, left } = api.level();
+    const extra = api.eq.bonus(g,api.level().level);
     const categories = groups.map(name => {
       const used = data.attributes.filter(a => a.group === name).reduce((n,a) => n + g.stats[a.key],0);
       return pick('group',name,`${name}<small>${used}점</small>`,group === name);
@@ -121,20 +141,23 @@ function show(api: any, message = '', isError = false, first = 'growth') {
       const more = (d: number) => btn('stat',key,d === 1 ? '+' : '−', !api.editable() || (d === 1 ? !left || value >= cap : !value),
         `data-delta="${d}" aria-label="${name} 1점 ${d === 1 ? '배분' : '회수'}"`);
       const marks = Array.from({length:cap},(_,i) => i < value ? '<i class="on"></i>' : '<i></i>').join('');
+      const equipment = extra[key] ? ` · 장비 +${fmt(Math.min(extra[key],(cap-value)*step))}${unit}` : '';
       return `<div class="gr-stat">
-        ${tile(icon(a.icon,30),`${name} <strong>${fmt(values[key])}${unit}</strong>`,`1점당 +${fmt(step)}${unit}`)}
+        ${tile(icon(a.icon,30),`${name} <strong>${fmt(values[key])}${unit}</strong>`,`1점당 +${fmt(step)}${unit}${equipment}`)}
         <div class="gr-step">${more(-1)}<div><b>${value}</b><span> / ${cap}</span><div class="gr-pips" aria-hidden="true">${marks}</div></div>${more(1)}</div>
         <small>${esc(desc)}</small>
       </div>`;
     }).join('');
     return panel(row('<h3>스탯 배분</h3>',`<strong>남은 점수 ${left}</strong>`)
       + `<div class="gr-groups" role="group" aria-label="스탯 분류">${categories}</div>` + rows
-      + row(`<small>레벨마다 1점 획득 · 총 ${spent + left}점<br>마을에서 무료로 재배분할 수 있습니다.</small>`,btn('reset','','전체 회수',!spent || !api.editable())), 'gr-stats');
+      + row(`<small>레벨당 1점 · 총 ${spent + left}점<br>마을에서 무료로 재배분할 수 있어요.</small>`,btn('reset','','전체 회수',!spent || !api.editable())), 'gr-stats');
   }
   function growth(g: Character) {
     const circles = data.circles.map(c => `<option value="${c.id}"${preview === c.id ? ' selected' : ''}>${c.id}서클</option>`).join('');
     const demo = api.sandbox();
-    const trial = panel(heading(icon('preview',32),demo ? '서클 체험 중' : '서클 체험','종료 시 성장·공방은 복원되고 탐험·의뢰는 남습니다.') +
+    const trial = panel(heading(icon('preview',32),demo ? '서클 체험 중' : '서클 체험',
+      '9서클에서 깃든 장비를 장착·각성하면 주문 두 개가 열려요.') +
+      '<small>체험 종료 시 성장·장비·골드·공방은 복원되고 탐험·의뢰는 남아요.</small>' +
       `<div class="gr-options"><select id="growth-preview" aria-label="체험 서클">${circles}</select>
       ${action('preview','',demo ? '다시 체험' : '체험 시작')}</div>`, 'gr-try');
     return `<div class="gr-home"><div class="gr-rank">${promotion(g)}${trial}</div>${stats(g)}</div>`;
@@ -182,7 +205,9 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   }
   // 상세 정보와 시전이 같은 비용·시전 시간·재사용 규칙을 쓴다.
   function spellPanel(g: Character, s: Spell, ready: boolean) {
+    const item = s.access === 'item' && data.gear.find(i => i.element === s.elements[0]);
     const locked = [
+      item && gear.spellLock(g,item.id,s),
       g.circle < s.circle && `${s.circle}서클 승급`,
       s.class && s.class !== g.job && `${jobName(s.class)} 전직`,
       s.branch && s.branch !== g.branch && `${jobName(s.branch)} 선택`,
@@ -195,6 +220,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
        <div><dt>충전</dt><dd>${fmt(info.cast)}초</dd></div>
        <div><dt>재사용</dt><dd>${info.rest ? fmt(info.rest)+'초' : '즉시'}</dd></div></dl>`);
     if (!ready) return titleBar + effect + `<h4>필요한 조건</h4><p>${locked || '2서클 승급'}</p>` +
+      (item ? btn('gear-jump',item.id,icon('gear') + item.name + ' 보기') : '') +
       (s.class && tab !== 'job' ? btn('to-job',s.id,icon('job') + '직업 보기') : '');
     const craft = api.craftNames();
     const belt = g.bookSlots.map((id,i) => {
@@ -210,16 +236,15 @@ function show(api: any, message = '', isError = false, first = 'growth') {
 
   const filters = [
     ['ready','사용 가능'], ['all','전체'], ['worn','장착 중'], ['basic','기본'],
-    ['mix','조합'], ['jobs','직업'], ['locked','잠김'], ['weather','날씨']
+    ['mix','조합'], ['jobs','직업'], ['item','장비'], ['locked','잠김'], ['weather','날씨']
   ];
   const normalize = (value: string) => value.normalize('NFC').replace(/\s/g,'').toLowerCase();
   const searchKeys = new Map(data.spells.map(s => [s.id,normalize([s.name, jobName(s.class || ''), jobName(s.branch || ''),
-    forms[s.form]].join(' '))]));
+    forms[s.form], s.access === 'item' ? data.gear.find(i => i.element === s.elements[0])?.name : ''].join(' '))]));
   function spellList(g: Character) {
     const ready = new Set<string>(api.available().map((s: Spell) => s.id));
     const word = normalize(query);
     const list = data.spells.filter(s => {
-      if (s.access === 'item') return false;
       if (tab === 'job') return s.class === job && (!s.branch || s.branch === branch);
       if ((circle && s.circle !== circle) || !searchKeys.get(s.id)!.includes(word)) return false;
       if (filter === 'ready') return ready.has(s.id);
@@ -241,7 +266,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
       return choices.length ? `<div class="gr-tier"><h4>${c.id}서클</h4><div>${choices.join('')}</div></div>` : '';
     }).join('');
     const head = tab === 'job' ? '직업 마법' : filters.find(([id]) => id === filter)![1];
-    return split(row(`<h3>${head} · ${list.length}</h3>`,'<small>마법을 선택하세요</small>') + levels, spellPanel(g,selected,ready.has(selected.id)));
+    return split(row(`<h3>${head} · ${list.length}</h3>`,'<small>주문 선택</small>') + levels, spellPanel(g,selected,ready.has(selected.id)));
   }
   function spellBook(g: Character) {
     if (tab === 'job') return `<div class="gr-tools">${professions(g)}</div>`+spellList(g);
@@ -256,9 +281,9 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   }
   const tabs: Record<string,string> = { growth:'성장', job:'직업', tech:'특기', book:'마법책' };
   const pages: Record<string,(g: Character) => string> = { growth, job:spellBook, tech:techniqueTree, book:spellBook };
-  dlg.innerHTML = `<style>${css}</style><div class="gr-frame">
-    <header><h2>마탑</h2><nav aria-label="마탑 메뉴"></nav>
-      ${btn('close','',icon('close',24),false,'aria-label="마탑 닫기" title="닫기 (Esc)"')}</header>
+  dlg.innerHTML = `<style>${css}${place ? Equipment.css : ''}</style>${place ? Equipment.sprite : ''}<div class="gr-frame">
+    <header>${place ? gear.header() : '<h2>마탑</h2><nav aria-label="마탑 메뉴"></nav>'}
+      ${btn('close','',icon('close',24),false,`aria-label="${name} 닫기" title="닫기 (Esc)"`)}</header>
     <div id="growth-bar"></div><div id="growth-pages"></div>
     <div id="growth-note" role="status"></div></div>`;
   const pagesNode = dlg.querySelector<HTMLElement>('#growth-pages')!;
@@ -270,11 +295,12 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     const active = focused(), pos = pagesNode.scrollTop;
     const offset = pagesNode.querySelector('.gr-detail')?.scrollTop || 0;
     const g: Character = api.state();
-    dlg.querySelector('nav')!.innerHTML = Object.entries(tabs).map(([key,name]) =>
+    if (place) dlg.querySelector('#eq-wallet')!.textContent = g.gold.toLocaleString('ko-KR')+' 골드';
+    else dlg.querySelector('nav')!.innerHTML = Object.entries(tabs).map(([key,name]) =>
       pick('tab',key,icon(key,29)+`<span>${name}</span>`,tab === key)).join('');
-    bar.innerHTML = api.sandbox() ? `<b>${icon('preview',21)}${g.circle}서클 체험 중</b><span>성장과 공방은 임시 저장</span>` + btn('restore','','체험 종료') : '';
+    bar.innerHTML = api.sandbox() ? `<b>${icon('preview',21)}${g.circle}서클 체험 중</b><span>성장·장비·골드·공방은 임시 저장</span>` + btn('restore','','체험 종료') : '';
     pagesNode.classList.toggle('gr-inspect',detail);
-    pagesNode.innerHTML = pages[tab](g);
+    pagesNode.innerHTML = place ? gear.page(g) : pages[tab](g);
     pagesNode.scrollTop = top ? 0 : pos;
     if (!top && offset) pagesNode.querySelector('.gr-detail')?.scrollTo(0,offset);
     if (active?.do) {
@@ -287,6 +313,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     note.textContent = api.editable() ? message : '마을에서만 변경할 수 있습니다.';
   }
   function changePage(name: string) {
+    if (place || !Object.hasOwn(tabs,name)) return;
     tab = name;
     detail = false;
     draw(true);
@@ -307,7 +334,8 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     detail = false;
     pagesNode.classList.remove('gr-inspect');
     pagesNode.scrollTop = listTop;
-    const chosen = pagesNode.querySelector<HTMLButtonElement>('.gr-list button[aria-pressed=true]');
+    const chosen = pagesNode.querySelector<HTMLButtonElement>(place ?
+      '[data-do=eq-item][aria-pressed=true]' : '.gr-list button[aria-pressed=true]');
     chosen?.focus({preventScroll:true});
     chosen?.scrollIntoView({block:'nearest'});
   }
@@ -323,6 +351,8 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   function press(button: HTMLButtonElement) {
     const type = button.dataset.do!, val = button.dataset.val!;
     tell('');
+    if (type.startsWith('eq-')) { if (place) gear.press(type,val); return; }
+    if (place && !['back','close','restore'].includes(type)) return;
     switch (type) {
       case 'close': api.close(); return;
       case 'back': back(); return;
@@ -336,12 +366,16 @@ function show(api: any, message = '', isError = false, first = 'growth') {
         job = val; branch = api.state().lastBranch[job] || data.branches.find(b => b.class === job)?.id || '';
         spell = ''; changePage('job'); return;
       case 'pick-branch': branch = val; spell = ''; changePage('job'); return;
+      case 'to-preview':
+        pagesNode.querySelector('.gr-try')?.scrollIntoView({block:'center'});
+        dlg.querySelector<HTMLSelectElement>('#growth-preview')?.focus({preventScroll:true}); return;
       case 'to-stats':
         pagesNode.querySelector<HTMLButtonElement>('.gr-groups button[aria-pressed=true]')?.focus({preventScroll:true});
         pagesNode.querySelector('.gr-stats')?.scrollIntoView({block:'start'}); return;
       case 'group': group = val; draw(); return;
+      case 'gear-jump': api.open('gear',val); return;
       case 'gate':
-        resetSearch(); filter = 'all'; circle = spells.get(val)!.circle; spell = val;
+        resetSearch(); filter = spells.get(val)!.access === 'item' ? 'item' : 'all'; circle = spells.get(val)!.circle; spell = val;
         changePage('book'); inspect(); return;
       case 'to-job': {
         const s = spells.get(val)!;
@@ -349,6 +383,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
         spell = val; changePage('job'); return;
       }
     }
+    if (!['stat','slot','preview','promote','restore','job','master','tech','reset'].includes(type)) return;
     const args = type === 'stat' ? { key:val, delta:Number(button.dataset.delta) } :
       type === 'slot' ? { id:val || null, slot:Number(button.dataset.slot) } :
       type === 'preview' ? preview : type === 'promote' ? dlg.querySelector<HTMLSelectElement>('#growth-target')?.value : val || undefined;
@@ -376,6 +411,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   });
   dlg.addEventListener('change', e => {
     const target = e.target as HTMLSelectElement;
+    if (place) { gear.select(target); return; }
     if (target.id === 'growth-target') targetPath = target.value;
     if (target.id === 'growth-preview') preview = Number(target.value);
     if (target.id === 'growth-circle') { circle = Number(target.value); updateSearch(); }
@@ -401,6 +437,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   });
   dlg.addEventListener('cancel', e => {
     e.preventDefault();
+    if (place && gear.cancel()) { draw(true); return; }
     if (detail && compact.matches) back(); else api.close();
   });
   draw(true);

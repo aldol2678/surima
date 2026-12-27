@@ -53,7 +53,7 @@ async function open(browser, url, o = {}) {
     const T = window.__T = {
       // 상위 마법을 검사하는 판만 들판에 들어가기 전에 해당 서클로 준비한다.
       prepareCircle(circle) {
-        const rules = GrowthRules.create(Growth.data), g = rules.fresh();
+        const rules = GrowthRules.create(Growth.data,Growth.eq.data), g = rules.fresh();
         const error = rules.apply(g, 'preview', circle);
         if (error || !rules.clean(g)) throw Error(error || '서클 준비 실패');
         shopSave().growth = g;

@@ -22,6 +22,8 @@ async function test(browser, touch) {
     await p.goto(root+(touch?'':'?mode=invasion&preview=1#dungeon')); await ready();
     assert.equal(await p.locator(noModes).count(),0);
     await hit('#sr-guide');
+    assert.ok(await p.locator('#sr-guide').getAttribute('aria-label'));
+    assert.ok(await p.locator('#sr-dialog .controls-grid').innerText().then(t=>t.includes('장비')));
     assert.deepEqual(await p.locator('#sr-list button').evaluateAll(bs=>bs.map(b=>b.id)),['sr-hunt']);
     if (touch) { await hit('#sr-close'); await hit('#field-btn'); }
     else { await p.keyboard.press('Escape'); await p.locator('#sr-guide').evaluate(b=>b.blur()); await p.keyboard.press('Enter'); }
@@ -59,6 +61,26 @@ async function test(browser, touch) {
       await p.waitForFunction(z=>Math.abs(player.pos.z-z)>0.2,start);
       await p.keyboard.up('w');
       console.log('PASS field movement');
+      await p.evaluate(()=>document.exitPointerLock());
+      await p.waitForSelector('#pause-menu:visible');
+      assert.equal(await p.evaluate(()=>document.activeElement.id),'resume-btn');
+      assert.match(await p.locator('#pause-status').innerText(),/120 골드/);
+      await p.keyboard.press('Shift+Tab');
+      assert.equal(await p.evaluate(()=>document.activeElement.id),'quit-btn');
+      await p.keyboard.press('Tab');
+      assert.equal(await p.evaluate(()=>document.activeElement.id),'resume-btn');
+      for (const [width,height] of [[1100,680],[568,320],[320,568]]) {
+        await p.setViewportSize({width,height});
+        const bad=await p.locator('#pause-menu button:visible').evaluateAll(buttons=>buttons.filter(b=>{
+          const r=b.getBoundingClientRect();
+          return r.width<44 || r.height<44 || r.x<0 || r.y<0 || r.right>innerWidth || r.bottom>innerHeight ||
+            !b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        }).map(b=>b.id));
+        assert.deepEqual(bad,[],width+'×'+height+' 일시정지 조작');
+      }
+      await hit('#gear-pause-btn');
+      await p.waitForSelector('#growth-win[data-place=gear]');
+      console.log('PASS pause menu focus, size and equipment shortcut');
     }
     assert.deepEqual(errors,[]);
   } catch(e) {
