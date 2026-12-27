@@ -17,7 +17,7 @@ import TITLE from './fonts/Galmuri11-Bold.woff2';
 import BODY from './fonts/Galmuri14.woff2';
 
 const Journey = (() => {
-  const K = DungeonView.kit, CR = WorkshopRules, F = FieldRules, data: Data = { quests: QUESTS.quests as unknown as Quest[], steps: GUIDE.steps }; // 본편의 CR은 아직 없다. 자바스크립트에서 옮긴 파일(field-rules, hud-*)은 엄격한 검사에 들지 않아 전역으로 읽는다
+  const K = DungeonView.kit, CR = WorkshopRules, F = FieldRules, data: Data = { quests: (QUESTS.quests as unknown as Quest[]).filter(q => Isle.forestMode || q.id !== J.FOREST_QUEST), steps: GUIDE.steps }; // 본편의 CR은 아직 없다. 자바스크립트에서 옮긴 파일(field-rules, hud-*)은 엄격한 검사에 들지 않아 전역으로 읽는다
   const store = (() => { try { return window.localStorage; } catch (e) { return null; } })(), book = J.open(store);
   const get = (id: string) => document.getElementById(id) as HTMLElement, esc = (t: unknown) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const kinds = F.KINDS as Record<string, { name: string }>, names: Record<string, string> = { ruin: F.MARKS.ruin.name, ring: F.MARKS.ring.name, tree: F.MARKS.tree.name };
@@ -25,7 +25,7 @@ const Journey = (() => {
   const fill = (t: string) => t.replace(/\{(\w+)\}/g, (_, k) => names[k] || k);
   type Tale = { title: string; text: string; goals: string[]; where: string }; type Tip = { touch: string; pc: string; at?: string; shop?: string };
   const tale = (id: string) => (STORY.quests as Record<string, Tale>)[id], tip = (id: string) => (STORY.guide as unknown as Record<string, Tip>)[id], questOf = (id: string) => data.quests.find(q => q.id === id);
-  const save = (): Save => book.save, keep = () => { J.keep(book, store); }, home = () => FieldView.on && FieldView.atHome();
+  const save = (): Save => book.save, keep = () => J.keep(book, store), home = () => FieldView.on && FieldView.atHome();
   const rows = PIX.art as Record<string, string[]>, ink = PIX.ink as Record<string, string>;
   const state = { open: false, tab: 'bag', from: 'play', mat: '', sel: 0, note: '', lending: false, book, data, save };
   let win: HTMLElement | null = null, ui: Record<string, HTMLElement> | null = null, after: (() => void) | null = null, endT = 0, flashT = 0, walked = 0, last: number[] | null = null, base = -1, cell: unknown = 0, tick = 0, look = 0, seat = '';
@@ -33,7 +33,25 @@ const Journey = (() => {
   // 선돌 관문과 실험일지는 원래 기록을 그대로 읽는다. 의뢰가 둘 중 어느 쪽도 열어 주지 않는다.
   const TRACKS = 'q.valley.tracks', NEWT = 'isle-001';
   const valleyReady = () => F.world.open && Evidence.book.save.solved;
-  const visibleQuest = (q: Quest) => q.id !== TRACKS || valleyReady();
+  const forestOpen = () => J.forestOpen(Isle.forestMode, Evidence.book.save.solved);
+  const forestBossReady = () => J.forestBossReady(save(), questOf(J.FOREST_QUEST), Isle.forestMode, Evidence.book.save.solved);
+  const visibleQuest = (q: Quest) => q.id === J.FOREST_QUEST ? forestOpen() : q.id !== TRACKS || valleyReady();
+  function forestRecover() {
+    const q = questOf(J.FOREST_QUEST);
+    return !!q && forestOpen() && J.recoverForestClaim(save(), q, data, shopSave());
+  }
+  // 공방과 여정의 키를 두 번 쓰는 대신 첫 승리 재료와 영수증을 먼저 공방 한 값에 넣는다.
+  // 다른 화면에서 바꾼 공방을 오래된 사본으로 덮지 않는다. 저장이 안 되면 의뢰를 받은 상태로 남긴다.
+  function persistForestWorkshop(next: unknown) {
+    if (!store) return false;
+    const raw = store.getItem(J.WORKSHOP_KEY);
+    if (raw !== null) {
+      const disk = CR.load(raw);
+      if (!disk || JSON.stringify(disk) !== JSON.stringify(CR.clean(shopSave()))) return false;
+    }
+    store.setItem(J.WORKSHOP_KEY, JSON.stringify(next));
+    return true;
+  }
   function plantHint() {
     const s = save();
     return valleyReady() && !!(s.research?.[NEWT] || ((s.findings?.[NEWT] || 0) & 1) || s.foes[NEWT] || s.quests[TRACKS]?.state === 'done');
@@ -51,6 +69,14 @@ const Journey = (() => {
   function tell(type: string, of?: string | number, n?: number) { if (FieldView.field?.practice) return; const news = J.tell(save(), data, type, of, n); if (!news.length) { if (type === 'kill' && (of === 'giant' || of === 'isle-106' || typeof of === 'string' && Isle.byKind[of])) keep(); return; } keep(); /* 거인을 이긴 것은 곧바로 남긴다: 골짜기로 가는 길이 이 기록으로 열린다 */ for (const e of news) hear(e); }
   function hear(e: News) {
     flashT = 0.7;
+    // 금빛 숲은 여러 무리를 차례로 찾는다. 사용자가 따로 꽂은 깃발은 그대로 둔다.
+    if (e.id === J.FOREST_QUEST && save().track === e.id && playing) {
+      const goal = FieldView.map?.goal;
+      if (!goal || goal.id === J.FOREST_QUEST) {
+        const to = wayTo(questOf(e.id)!);
+        if (to) FieldView.map?.go(to);
+      }
+    }
     if (e.type === 'ready') { K.bell(784, 0.08, 0.05); K.bell(1175, 0.08, 0.17); if (playing) FieldView.tell('의뢰를 마쳤다 · 마을에서 보상을 받자', 2.6, true); }
     else if (e.type === 'step') { K.bell(880, 0.07, 0.02); K.bell(1175, 0.06, 0.12); base = -1; walked = 0; }
     else if (e.type === 'end') { for (const [i, q] of [523, 659, 784, 1047].entries()) K.bell(q, 0.08, i * 0.1); endT = 6; }
@@ -106,6 +132,9 @@ const Journey = (() => {
     const q = questOf(s.track), ready = data.quests.filter(o => visibleQuest(o) && J.phase(s, o) === 'ready');
     if (q && visibleQuest(q) && J.phase(s, q) === 'on') { const c = count(q); return { title: tale(q.id).title + key, text: fill(tale(q.id).goals[c.i]), num: `${c.n}/${c.of}`, bar: c.n / c.of }; }
     if (ready.length) return { title: tale(ready[0].id).title + key, text: home() ? '보상을 받자' : '마을로 돌아가 보상 받기', bar: 1 };
+    if (forestOpen() && !s.quests[J.FOREST_QUEST] && home()) {
+      return { title: tale(J.FOREST_QUEST).title + key, text: '의뢰를 받고 호수 남쪽 숲길로', bar: 0 };
+    }
     const left = data.quests.filter(o => visibleQuest(o) && J.phase(s, o) === 'open').length; return left ? { title: '부탁판' + key, text: home() ? `받을 수 있는 의뢰 ${left}개` : `마을에 의뢰 ${left}개`, bar: 0 } : null;
   }
   let shown = '';
@@ -218,7 +247,11 @@ const Journey = (() => {
   const regions = [...new Set(Isle.list.map(b => b.region))];
   function study(kind: string) {
     if (!Object.prototype.hasOwnProperty.call(Isle.byKind,kind) || FieldView.field?.practice) return;
-    const s = save(); J.meet(s,kind); (s.research ||= {})[kind]=true; keep();
+    if (Isle.byKind[kind].region === 'forest' && !forestOpen()) return;
+    const s = save(), had = !!s.research?.[kind];
+    J.meet(s,kind); (s.research ||= {})[kind]=true;
+    const news = !had && Isle.byKind[kind].region === 'forest' ? J.tell(s, data, 'observe', kind) : [];
+    keep(); for (const e of news) hear(e);
   }
   function discover(kind: string, bit: number) {
     if (!Isle.byKind[kind] || FieldView.field?.practice) return;
@@ -282,16 +315,17 @@ const Journey = (() => {
           (home()?'<div class="isle-actions">'+link('loan','대여 모의전',b.key)+link('trial','내 마법으로',b.key)+'</div>':'<small>마을에서 시작할 수 있다</small>')+'</article>';
       }).join('')+'</div></div>';
     }
-    const found = Isle.list.filter(b => b.region==='valley' && J.known(s,b.key).met);
+    const found = Isle.list.filter(b => (b.region==='valley' || forestOpen() && b.region==='forest') && J.known(s,b.key).met);
+    if (forestOpen()) found.sort((a, b) => Number(b.region === 'forest') - Number(a.region === 'forest'));
     const newOnes = found.map(b=>{
-      const t = all[b.key], o = J.known(s,b.key,b.id==='101'), studied = s.research?.[b.key];
+      const t = all[b.key], o = J.known(s,b.key,b.id==='101' || b.id==='108'), studied = s.research?.[b.key];
       return '<article class="jn-foe" data-id="'+b.key+'"><div class="jn-who"><span class="jn-pic" data-beast="'+b.key+'" data-met="1"></span><div><h4>'+b.id+' '+esc(b.name)+'</h4><p>격파 '+o.n+' · '+(studied?'관찰 완료':'관찰 전')+'</p></div></div>'+profile(b)+'<p>'+esc(t.tale)+'</p>'+
-        (o.drop?(b.loot==='0'?'<p>별도 보상 없음</p>':'<div class="jn-pay">'+mats(CR.drop(Isle.lootKind[b.loot],null))+'</div>'):'')+
+        (o.drop?(b.id==='108'?'<p>마을 의뢰를 마치면 목재 3개와 거인이끼 1개를 한 번 받는다.</p>':b.loot==='0'?'<p>별도 보상 없음</p>':'<div class="jn-pay">'+mats(CR.drop(Isle.lootKind[b.loot],null))+'</div>'):'')+
         (studied||o.how?'<p class="jn-tell">'+esc(t.how[0])+'</p>':'<p>살아 있을 때 가까이서 관찰하자.</p>')+
-        routes(b.skill,s.findings?.[b.key]||0,false,!!(studied||o.how))+(b.key === NEWT ? millNote() : '')+'</article>';
+        (b.id==='108' ? (o.how ? '<ul>'+t.how.slice(1).map(h=>'<li>'+esc(h)+'</li>').join('')+'</ul>' : '') : routes(b.skill,s.findings?.[b.key]||0,false,!!(studied||o.how)))+(b.key === NEWT ? millNote() : '')+'</article>';
     }).join('');
-    const note = FieldView.field.expanded ? '골짜기 '+found.length+'/7 · 비가 올 때 못가도 살펴보자. 돌 축대 앞 무리를 정리하면 늪왕에 도전할 수 있다.' : '실험일지를 마치고 마을에 돌아오면 골짜기에 새로운 생물이 나타난다.';
-    return '<div class="jn-roll">'+head+'<p class="isle-note">'+note+'</p>'+
+    const note = FieldView.field.expanded ? '골짜기 '+found.filter(b=>b.region==='valley').length+'/7 · 비가 올 때 못가도 살펴보자. 돌 축대 앞 무리를 정리하면 늪왕에 도전할 수 있다.' : '연구일지를 마치고 마을에 돌아오면 골짜기에 새로운 생물이 나타난다.';
+    return '<div class="jn-roll">'+head+'<p class="isle-note">'+note+(Isle.forestMode ? forestOpen() ? ' · 금빛 숲 '+found.filter(b=>b.region==='forest' && b.id!=='108').length+'/5 · 고목 '+(J.known(s,'isle-108',true).met?'기록':'미확인') : ' · 연구일지를 마치면 금빛 숲이 열린다.' : '')+'</p>'+
       (FieldView.field.expanded ? '<details class="isle-help"><summary>무리 공략</summary>'+
         '<p>한 적에게 융합과 공방 조건을 함께 맞히거나 '+Isle.link.interval+'초 안에 이어 맞혀 빈틈을 열자.</p>'+packHint()+'</details>' : '')+
       '<div class="jn-list">'+MillView.card()+newOnes+Object.keys(kinds).filter(k => !Isle.byKind[k] && all[k]).map(k => {
@@ -306,7 +340,7 @@ const Journey = (() => {
     return `<div class="jn-stand"><span class="jn-pic" data-hero="1"></span></div><div class="jn-roll jn-wear"><div class="jn-links"><button type="button" class="jn-btn" data-do="growth">${Growth.sandbox() ? '체험 · ' : ''}Lv.${Growth.level().level} · ${Growth.state().circle}서클 · 마탑</button><button type="button" class="jn-btn" data-do="growth" data-val="gear">장비 · ${Growth.state().gold.toLocaleString('ko-KR')} 골드</button></div><h3>옷 색</h3><div class="jn-dyes">${Object.keys(dyes).map(k => `<button type="button" class="jn-btn${HeroView.dyeName === k ? ' on' : ''}" data-do="wear" data-val="${k}" aria-pressed="${HeroView.dyeName === k}"><i style="background:linear-gradient(135deg,${css(dyes[k].robe)} 60%,${css(dyes[k].cape)} 60%)"></i>${dyes[k].name}</button>`).join('')}</div><h3>지나온 길</h3><dl class="jn-past">${row('쓰러뜨린 적', sum + '마리')}${row('마친 의뢰', `${done}/${data.quests.length}`)}${row('만든 마법', `${shopSave().spells.length}/${CR.KEEP}`)}${row('만난 적', `${Object.keys(kinds).filter(k => k in s.foes).length}/${Object.keys(kinds).length}`)}</dl></div>`;
   }
   /* 의뢰 진행에 따라 그림이 하나씩 채워진다. */
-  const ORDER = { ready: 0, on: 1, open: 2, done: 3 }, FACE: Record<string, string> = { kill: 'fox', take: 'logs', fell: 'pillar', make: 'spell' }; let stamped = '';
+  const ORDER = { ready: 0, on: 1, open: 2, done: 3 }, FACE: Record<string, string> = { observe: 'scroll', kill: 'fox', take: 'logs', fell: 'pillar', make: 'spell' }; let stamped = '';
   /* 의뢰가 가리키는 곳: 살아 있는 사냥감의 무리, 기둥이 선 곳, 마을 공방 가운데 가까운 것 */
   function wayTo(q: Quest) {
     const P = player.pos, near = <T extends { x: number; z: number }>(l: T[]) => l.sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0], stall = { id: 'stall', name: '마을 공방', x: F.STALL.x, z: F.STALL.z }; if (J.phase(save(), q) === 'ready') return stall;
@@ -318,6 +352,21 @@ const Journey = (() => {
         || (!field.expanded && home() && Isle.valley(p.x, p.z, p.kinds, false).includes(NEWT)));
       return pack ? { id: '', name: '도롱뇽 물길', x: pack.x, z: pack.z } : null;
     }
+    if (q.id === J.FOREST_QUEST) {
+      if (!forestOpen()) return null;
+      const g = q.goals[J.goalOf(save(), q)];
+      // 연구일지 풀이 직후 창이 열린 동안에는 아직 다음 프레임의 무리 배치가 일어나지 않았다.
+      const field = FieldView.field, pending = !F.world.forestOpen || !field.time || home();
+      field.forestOpen();
+      if (g.of === F.FOREST_BOSS.key) {
+        const { x, z } = F.FOREST_BOSS;
+        return { id: q.id, name: '고목 빈터', x, z, near: 9 };
+      }
+      const packs = (field.packs as any[]).filter(p => p.kinds.includes(g.of));
+      const pack = near(packs.filter(p => p.foes.some((f:any) => f.kind === g.of && !f.dead)))
+        || (pending && near(packs.filter(p => !p.foes.length)));
+      return pack ? { id: q.id, name: (names[g.of!] || '숲의 생물') + ' 서식지', x: pack.x, z: pack.z } : null;
+    }
     const g = q.goals[J.goalOf(save(), q)]; if (g.type === 'make') return stall; if (g.type === 'fell') return near((FieldView.columns() as { kind: string; x: number; z: number }[]).map(c => ({ id: '', name: c.kind === 'slab' ? '선돌' : '돌기둥', x: c.x, z: c.z }))) || null;
     const wants = (k: string) => g.type === 'kill' ? k === g.of : g.type === 'take' ? !!CR.drop(k, null)[g.of as string] && k !== 'giant' : k !== 'giant';
     const packs = (FieldView.field.packs as any[]).filter(p => p.foes.some((f: any) => !f.dead && wants(f.kind))).map(p => ({ id: '', name: (names[g.type === 'kill' ? g.of as string : p.kinds.find(wants)] || '사냥감') + ' 무리', x: p.x, z: p.z })); return near(packs) || null;
@@ -327,7 +376,7 @@ const Journey = (() => {
     const targets: { x: number; z: number; name: string; hint: string }[] = [];
     if (!home() || !CR.MATS.includes(key) || !(count > 0)) return targets;
     const P = player.pos, field = FieldView.field;
-    const packs = field.packs.filter((p: any) => F.world.open || F.zoneOf(p.z).id !== 'valley')
+    const packs = field.packs.filter((p: any) => (F.world.open || F.zoneOf(p.z).id !== 'valley') && (F.regionAt(p.x,p.z).id !== 'forest' || forestOpen()))
       .sort((a: any, b: any) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
     if (key === 'stone') {
       for (const c of FieldView.columns()) {
@@ -360,17 +409,25 @@ const Journey = (() => {
 
   function drawQuests() {
     const s = save(), at = home(), list = data.quests.filter(visibleQuest).sort((a, b) => ORDER[J.phase(s, a)] - ORDER[J.phase(s, b)]
+      || Number(b.id === J.FOREST_QUEST) - Number(a.id === J.FOREST_QUEST)
       || Number(b.id === TRACKS) - Number(a.id === TRACKS));
     const valleySky = at && valleyReady() ? FieldView.farForecast()?.list[0] : null;
     const daily = valleySky ? '<p class="jn-hint">' + (valleySky === 'rain' ? '오늘은 비 · 남쪽 못에서 빗등해파리를 찾아보자.' : '오늘은 돌 축대에서 갑충의 옆구리를 노려 보자.') + '</p>' : '';
-    const sky = FieldView.forecast(), log = Evidence.card({ home: at, open: F.world.open, px }), first = Evidence.going(); /* 증거를 하나라도 적은 뒤 맞춰 볼 때까지는 맨 앞, 그 밖에는 의뢰 뒤다: 처음 온 사람에게는 첫 의뢰가 먼저 보이고, 맨 위의 띠(lead)가 카드로 데려간다 */ return '<div class="jn-roll"><div class="jn-list">' + Evidence.lead(px) + (sky.length ? WeatherView.board(sky, e => !!CR.PROPS[e], px, FieldView.farForecast()) : '') + daily + (first ? log : '') + list.map(q => {
+    const sky = FieldView.forecast(), log = Evidence.card({ home: at, open: F.world.open, px }), first = Evidence.going(); /* 증거를 하나라도 적은 뒤 맞춰 볼 때까지는 맨 앞, 그 밖에는 의뢰 뒤다: 처음 온 사람에게는 첫 의뢰가 먼저 보이고, 맨 위의 띠(lead)가 카드로 데려간다 */ return '<div class="jn-roll"><div class="jn-list">' + Evidence.lead(px) + (Isle.forestMode && !forestOpen() ? '<p class="jn-hint">금빛 숲 · 연구일지의 단서 셋을 마을에서 맞추면 숲길이 열린다.</p>' : '') + (sky.length ? WeatherView.board(sky, e => !!CR.PROPS[e], px, FieldView.farForecast()) : '') + daily + (first ? log : '') + list.map(q => {
       const p = J.phase(s, q), t = tale(q.id), goals = p === 'done' ? '' : q.goals.map((g, i) => { const n = J.gotOf(s, q, i), full = n >= g.n; return `<div class="jn-goal${full ? ' full' : ''}"><span>${esc(fill(t.goals[i]))}</span><b>${p === 'open' ? g.n : n + '/' + g.n}</b>` + (g.n <= 8 ? `<div aria-hidden="true">${Array.from({ length: g.n }, (_, j) => `<span${j < n ? '' : ' class="no"'}>${px('t_' + g.type, 3)}</span>`).join('')}</div>` : '') + '</div>'; }).join('');
       const way = p === 'on' || p === 'ready' && !at ? `<button type="button" class="jn-btn go" data-do="way" data-val="${q.id}">길 찾기</button>` : '', btn = p === 'done' ? '' : p === 'on' ? (s.track === q.id ? '' : `<button type="button" class="jn-btn" data-do="follow" data-val="${q.id}">화면에 띄우기</button>`)
         : p === 'ready' && !at ? '' : `<button type="button" class="jn-btn go" data-do="${p === 'open' ? 'accept' : 'claim'}" data-val="${q.id}"${at ? '' : ' disabled'}>${at ? (p === 'open' ? '받기' : '보상 받기') : '마을에서 받기'}</button>`;
-      const extra = q.id === TRACKS ? millNote() : '';
+      const forest = q.id === J.FOREST_QUEST;
+      const extra = q.id === TRACKS ? millNote() : forest && p === 'done' ? '<p class="jn-hint">두 나무에 같은 계절이 돌아왔다. 빈터에서 고목에 다시 도전할 수 있다.</p>' : '';
+      const hint = forest && p === 'on' ? [
+        '꽃가루뒤영벌을 공격하지 말고 가까이서 관찰하자.',
+        '씨앗이 세 갈래로 날아오면 옆으로 피하자.',
+        '앞다리로 두 번 베고 난 직후를 노리자.',
+        '고목에서 5~13m 떨어져 도전하자. 뿌리 두 쌍을 무너뜨리면 단면이 드러난다.'
+      ][J.goalOf(s, q)] : forest && p === 'ready' ? '마을로 돌아가 보상을 받자.' : fill(t.where);
       const gift = q.id === TRACKS ? '식물 벽 메모' : mats(q.reward);
-      return `<article class="jn-quest ${p}${p === 'on' && s.track === q.id ? ' track' : ''}" data-id="${q.id}"><div class="jn-who"><span class="jn-face">${px(FACE[q.goals[0].type] || 'scroll', 3)}</span><div><h4>${esc(t.title)}</h4>${p === 'done' ? '' : `<p>${esc(fill(t.text))}</p>`}</div></div>`
-        + (p === 'done' ? `<strong class="jn-stamp${stamped === q.id ? ' hit' : ''}">완료</strong>` : `${goals}<p class="jn-hint">${esc(fill(t.where))}</p><footer><div class="jn-pay"><small>보상</small>${gift}</div><div class="jn-do">${btn}${way}</div></footer>`) + extra + '</article>';
+      return `<article class="jn-quest ${p}${p === 'on' && s.track === q.id ? ' track' : ''}" data-id="${q.id}"><div class="jn-who"><span class="jn-face">${px(forest ? 'ancient' : FACE[q.goals[0].type] || 'scroll', 3)}</span><div><h4>${esc(t.title)}</h4>${p === 'done' ? '' : `<p>${esc(fill(t.text))}</p>`}</div></div>`
+        + (p === 'done' ? `<strong class="jn-stamp${stamped === q.id ? ' hit' : ''}">완료</strong>` : `${goals}<p class="jn-hint">${esc(hint)}</p><footer><div class="jn-pay"><small>보상</small>${gift}</div><div class="jn-do">${btn}${way}</div></footer>`) + extra + '</article>';
     }).join('') + `${first ? '' : log}</div><div class="jn-again">${J.stepOf(s, data) ? '<button type="button" class="jn-btn" data-do="skip">첫 안내 건너뛰기</button>' : '<button type="button" class="jn-btn" data-do="replay">첫 안내 다시 보기</button>'}</div></div>`;
   }
   // 어느 탭에서나 아래에 있다. 폰에는 멈춤 화면이 따로 없어 메뉴가 그 일을 한다: 열면 멈추고, 닫으면 이어진다. 싸우는 중에 막는 것은 지도의 '바로 돌아가기'와 같은 규칙이다
@@ -401,11 +458,35 @@ const Journey = (() => {
     else if (what === 'sel') state.sel = +val; else if (what === 'look') state.mat = val; else if (what === 'wear') FieldView.wear(val);
     else if (what === 'way' && q) { const to = wayTo(q); J.follow(s, val); keep(); if (to && FieldView.map.go(to)) { state.from = 'play'; close(); FieldView.tell(`${to.name}까지 길을 표시했다`, 2.4); return; } state.note = to ? '여기에서는 갈 길이 없다' : '지금 들판에 남은 사냥감이 없다. 마을에 들렀다 나오면 다시 나타난다.'; }
     else if (what === 'mill-go') { if (FieldView.map.go(MillView.goal)) { state.from = 'play'; close(); FieldView.tell('방앗간 옆 물레까지 길을 표시했다', 2.4); return; } state.note = '여기에서는 갈 길이 없다'; }
-    else if (what === 'log-go') { draw(); Evidence.show(); return; } else if (what === 'log-pick') Evidence.pick(val); else if (what === 'log-check') Evidence.check(home());
+    else if (what === 'log-go') { draw(); Evidence.show(); return; } else if (what === 'log-pick') Evidence.pick(val); else if (what === 'log-check') {
+      if (Evidence.check(home())) {
+        if (forestRecover()) keep();
+        if (forestOpen() && !s.quests[J.FOREST_QUEST]) {
+          top = true;
+          state.note = '금빛 숲길이 열렸다. 숲 의뢰를 받아 보자.';
+        }
+      }
+    }
     else if (what === 'log-way') { const to = Evidence.wayTo(val); if (to && FieldView.map.go(to)) { state.from = 'play'; close(); FieldView.tell(`${to.name}까지 길을 표시했다`, 2.4); return; } state.note = to ? '여기에서는 갈 길이 없다' : '지금은 갈 곳이 없다'; }
     else if (what === 'equip' && home() && !Growth.lockCircle(CR.find(shopS,state.sel))) { CR.equip(shopS, +val, state.sel); Growth.clearSlot(+val); saveShop(); } else if (what === 'unequip' && home()) { if (CR.unequip(shopS, state.sel)) saveShop(); }
-    else if (what === 'accept' && q && home() && J.accept(s, q)) { keep(); FieldView.accepted(q); state.note = `‘${tale(q.id).title}’ 의뢰를 받았다`; }
+    else if (what === 'accept' && q && home() && J.accept(s, q)) {
+      keep(); FieldView.accepted(q); state.note = `‘${tale(q.id).title}’ 의뢰를 받았다`;
+      if (q.id === J.FOREST_QUEST) {
+        top = true;
+        const to = wayTo(q);
+        if (to && !FieldView.map.goal && FieldView.map.go(to)) state.note = to.name + '까지 길을 표시했다';
+      }
+    }
     else if (what === 'claim' && Growth.sandbox()) state.note = '체험을 마친 뒤 보상을 받아 주세요. 원래 캐릭터의 가방에 들어갑니다.';
+    else if (what === 'claim' && q && q.id === J.FOREST_QUEST && home() && forestOpen()) {
+      const r = J.claimForest(s, q, data, shopS, persistForestWorkshop);
+      if (r.ok) {
+        const saved = keep();
+        stamped = q.id; state.note = saved ? (r.paid ? '첫 승리 보상: ' + CR.listMats(r.reward) : '이미 받은 첫 승리 보상을 확인했다') : '재료는 보관했다. 의뢰 기록을 저장하지 못해 다음에 다시 확인한다.';
+        for (const [i, f] of [659, 880, 1319].entries()) K.bell(f, 0.08, i * 0.09);
+      } else if (r.why === 'full') state.note = '재료 칸이 가득 찼다. 공방에서 자리를 만든 뒤 받자.';
+      else if (r.why === 'store') state.note = '보상을 저장하지 못했다. 저장 공간이나 다른 창의 저장을 확인하고 다시 시도하자.';
+    }
     else if (what === 'claim' && q && home()) { const pay = J.claim(s, q, data); if (pay) { if (q.id !== TRACKS) { CR.add(shopS.mats, pay); saveShop(); } keep(); stamped = q.id; state.note = q.id === TRACKS ? '도감에 식물 벽 메모를 남겼다' : '보상을 받았다: ' + CR.listMats(pay); for (const [i, f] of [659, 880, 1319].entries()) K.bell(f, 0.08, i * 0.09); } } // 재료를 먼저 적는다: 두 저장 사이에 꺼져도 보상을 잃지 않는다
     else if (what === 'follow' && J.follow(s, val)) keep(); else if (what === 'skip') { J.skip(s); keep(); state.note = '첫 안내를 건너뛰었다'; } else if (what === 'replay') { replay(); state.from = 'play'; close(); return; }
     draw(top); stamped = ''; // 다시 그려도 키보드 초점이 있던 단추로 돌아간다
@@ -422,13 +503,13 @@ const Journey = (() => {
   function trap(e: KeyboardEvent) { const l = [...document.querySelectorAll<HTMLElement>('#jn-win button:not(:disabled), #jn-win textarea')].filter(b => b.offsetParent), i = l.indexOf(document.activeElement as HTMLElement), at = e.shiftKey ? 0 : l.length - 1; if (i < 0 || i === at) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); } }
 
   /* ---------------- 본편과 field-view.ts가 부르는 것 ---------------- */
-  function enter() { trialPage=false; region="valley"; if (!ui) make(); seat = shown = ''; last = null; base = -1; walked = 0; endT = 0; if (save().guide.state === 'new') { J.begin(save(), data); keep(); } }
+  function enter() { if (forestRecover()) keep(); trialPage=false; region="valley"; if (!ui) make(); seat = shown = ''; last = null; base = -1; walked = 0; endT = 0; if (save().guide.state === 'new') { J.begin(save(), data); keep(); } }
   function leave() { if (state.open) { hide(); after = null; } }
   // 공방이 열릴 때: 안내가 마법 만들기를 기다리고 있으면 무엇을 누를지 알려 준다
   function shopHint() { const step = J.stepOf(save(), data); if (step && step.type === 'make') { shop.tab = 'mix'; shop.note = tip(step.id).shop || ''; } }
   const ids = () => shopSave().spells.map((q: { id: number }) => q.id), pack = () => [...J.pack(save(), ids()) as unknown[], Evidence.pack(), ...(save().research || save().findings ? [save().research || {}] : []), ...(save().findings ? [save().findings] : [])]; // 연구일지는 여섯째 칸(EvidenceRules.SLOT)
   // 코드로 공방을 바꾼 바로 뒤에 부른다. 진행이 담기지 않은 옛 코드면 지금 진행을 그대로 둔다
-  function load(more: unknown) { const s = J.unpack(more, ids()); if (s) book.save = s; else J.unlink(save()); book.broken = false; keep(); Evidence.load(more); return !!s; }
+  function load(more: unknown) { const s = J.unpack(more, ids()); if (s) book.save = s; else J.unlink(save()); book.broken = false; Evidence.load(more); forestRecover(); keep(); return !!s; }
   const stored = () => book.ok && Evidence.stored(); // 마지막 저장이 기기에 남았는가
   const guiding = () => !!J.stepOf(save(), data);
   const breaking = () => { const step = J.stepOf(save(), data); return !!step && step.type === 'break'; };
@@ -673,6 +754,11 @@ const Journey = (() => {
   .jn-list { display: grid; gap: 12px; padding: 14px; } .jn-quest { display: flex; flex-direction: column; min-width: 0; } .jn-quest .jn-who { align-items: flex-start; } .jn-quest .jn-who p { padding-top: 3px; }
   .jn-goal { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; padding-top: 9px; } .jn-goal b { font-size: 18px; } .jn-goal > div { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 6px; } .jn-goal > div span { height: 24px; } .jn-goal .no { opacity: .44; filter: grayscale(1); } .jn-goal.full b { color: var(--rpg-jade); }
   .jn-quest footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; } .jn-pay { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px 10px; } .jn-pay small { flex: 0 0 100%; font-size: 12px; line-height: 16px; color: var(--rpg-muted); } .jn-do { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } .jn-quest.track { border-color: var(--rpg-jade); box-shadow: inset 3px 0 var(--rpg-jade); } .jn-gift { display: inline-flex; align-items: flex-end; } .jn-gift b { margin-left: 1px; font-size: 18px; line-height: 18px; } .jn-tag { padding-bottom: 6px; color: var(--rpg-muted); text-align: right; }
+  .jn-quest[data-id="q.forest.seasons"] .jn-who h4 { color:var(--rpg-gold); }
+  .jn-quest[data-id="q.forest.seasons"] .jn-goal { grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:5px; }
+  .jn-quest[data-id="q.forest.seasons"] .jn-goal > div { grid-column:2; grid-row:1; gap:2px; }
+  .jn-quest[data-id="q.forest.seasons"] .jn-goal b { grid-column:3; font-size:15px; }
+  .jn-quest[data-id="q.forest.seasons"] .jn-goal.full > span { color:var(--rpg-jade); }
   .jn-mill-note { margin: 9px 0 3px; padding: 10px; border-left: 4px solid #438457; background: #17393d; color: var(--rpg-jade); }
   .jn-mill-note p { margin: 5px 0; } #jn-body .jn-mill-note .jn-btn { width: 100%; min-height: 46px; padding: 2px; font-size: 16px; }
   .jn-quest.done { align-self: start; } .jn-quest.done .jn-who { align-items: center; padding-right: 86px; opacity: .75; } .jn-stamp { position: absolute; right: 10px; top: 12px; padding: 4px 9px; font-size: 16px; line-height: 22px; color: var(--rpg-gold); border: 1px solid var(--rpg-brass); border-radius: 8px; } .jn-stamp.hit { animation: jn-stamp .24s cubic-bezier(.3,0,.6,1); } @keyframes jn-stamp { from { transform: rotate(-2deg) scale(2.1); opacity: 0; } 70% { transform: rotate(-9deg) scale(.94); opacity: 1; } } @media (prefers-reduced-motion: reduce) { .jn-stamp.hit { animation: none; } }
@@ -739,6 +825,6 @@ const Journey = (() => {
   }
   `;
   Object.defineProperty(state, 'busy', { get: () => state.open || HudSeat.open || !!(FieldView.on && FieldView.map && FieldView.map.open) }); // 메뉴·지도·단추 옮기기 가운데 하나라도 떠 있다
-  return Object.assign(state, { plantHint, materialTargets, traceMaterial, discover, study, settings, wayTo, tell, frame, show: open, close, enter, leave, shopHint, px, skinOn: makeWin, art: (k: string) => !!rows[k], pack, load, stored, guiding, breaking, lineOf, signAt });
+  return Object.assign(state, { forestOpen, forestBossReady, plantHint, materialTargets, traceMaterial, discover, study, settings, wayTo, tell, frame, show: open, close, enter, leave, shopHint, px, skinOn: makeWin, art: (k: string) => !!rows[k], pack, load, stored, guiding, breaking, lineOf, signAt });
 })();
 export default Journey;

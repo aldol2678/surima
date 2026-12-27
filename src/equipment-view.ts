@@ -27,6 +27,7 @@ type Api = {
   act:(type:string,args:object) => string; previewStats:(g:Growth) => Counts;
   eq:{
     data:Data; tier:(g:Growth,id:string,level:number) => number;
+    forestMatch:(kind:string,zone:string) => boolean;
     goals:Record<string,{first:string;second:string;target:number}>;
   };
 };
@@ -94,6 +95,8 @@ function create(api:Api,ui:Host,place:Place|null) {
   const spells = Object.fromEntries(api.data.spells.map(s => [s.id,s]));
   const byId = Object.fromEntries(items.map(i => [i.id,i]));
   const bosses = Object.fromEntries(boss.monsters.map(b => [b.id,b]));
+  const forest = api.eq.data.forest;
+  const sharedRelics = !!bosses[forest.boss.id];
   const index = (id:string) => grades.findIndex(gr => gr.id === id);
   const first = (i:Item) => i.family === 'standard' ? 0 : 2;
   const on = (g:Growth,i:Item) => g.equipped[i.slot] === i.id;
@@ -259,7 +262,8 @@ function create(api:Api,ui:Host,place:Place|null) {
       ${meter(dry,max)}<small>${max-dry}회 내 장비 확정 · 중복 포함</small></div>`;
     const wins = boss.monsters.map(b => {
       const count = g.bossWins[b.id] || 0, current = (count-1)%boss.guarantee;
-      const text = count ? `재전 ${boss.guarantee-current}승 뒤 전설 선택` : '첫 승리 시 전용 희귀 선택';
+      const text = count ? `재전 ${boss.guarantee-current}승 뒤 전설 선택` :
+        sharedRelics ? '첫 승리 시 희귀 유물 선택' : '첫 승리 시 전용 희귀 선택';
       return `<div><div class="eq-row"><span>${b.name}</span><strong>${count}승</strong></div>
         ${meter(count ? current : 0,boss.guarantee)}<small>${text}</small></div>`;
     }).join('');
@@ -277,7 +281,8 @@ function create(api:Api,ui:Host,place:Place|null) {
     const mobs = ordinary.monsters.filter(m => m.items.includes(i.id));
     // 들녘의 세 종은 골짜기에도 나타난다. 개체의 출생 지역별 확률을 따로 보여 준다.
     const hunts = mobs.flatMap(m => ordinary.zones.map(zone => {
-      if (m.id.startsWith('isle-') && zone.id !== 'valley') return '';
+      if (!api.eq.forestMatch(m.id,zone.id)) return '';
+      if (m.id.startsWith('isle-') && zone.id === 'meadow') return '';
       const rates = [...zone.gradeBP], none = 10000-rates.reduce((a,b) => a+b,0);
       const guarantee = g.dry === ordinary.guarantee-1;
       if (guarantee) rates[0] += none;
@@ -291,7 +296,7 @@ function create(api:Api,ui:Host,place:Place|null) {
         `선택 회차 제외 · 이 품목군 ${pct(group)}, ${count}종 균등 추첨`);
     }).join('');
     return `<div class="eq-loot"><h4>획득처별 확률</h4>
-      <small>${i.family === 'relic' ? '첫 승리 시 전용 희귀 한 개를 고릅니다. ' : ''}재전 ${boss.guarantee}승마다 전설 한 개를 고릅니다.</small>
+      <small>${i.family === 'relic' ? '첫 승리 시 희귀 유물 한 개를 고릅니다. ' : ''}재전 ${boss.guarantee}승마다 전설 한 개를 고릅니다.</small>
       ${hunts}${prizes}</div>`;
   }
 
@@ -360,7 +365,7 @@ function create(api:Api,ui:Host,place:Place|null) {
     if (deal) return checkout(g,deal);
     const reward = gear && mode === 'rewards' ? g.pending.find(r => pendingKey(r) === ticket) || g.pending[0] : undefined;
     const sourceNames = [['',merchant ? '모든 종류' : '모든 출처'],['standard',merchant ? '일반품' : '일반 몬스터'],['magic','깃든 장비'],
-      ...boss.monsters.map(b => [b.id,b.name+' 전용'])];
+      ...boss.monsters.map(b => [b.id,b.name+(sharedRelics ? ' 유물' : ' 전용')])];
     const list = items.filter(i => {
       if (slot && i.slot !== slot) return false;
       if ((smith || mode === 'owned') && !g.grade[i.id]) return false;

@@ -209,8 +209,21 @@
      저장 그릇(B0): 이 판이 모르는 것은 버리지 않고 읽은 그대로 들고 있다가 다시 적는다.
        모르는 재료 → mats에 이름과 개수 그대로 (MAT_KINDS가지까지)      모르는 칸 → 저장과 마법에 그대로 (carry)
      새 판이 재료, 책, 선반, 장비 칸을 더해도 옛 판에서 한 번 열었다고 사라지지 않는다 */
-  const MAT_KINDS = 64, TOP = ['v', 'mats', 'spells', 'slots', 'next', 'locked', 'known', 'book', 'shelf', 'hints'], SPELL = ['id', 'prop', 'form', 'path', 'end', 'forge', 'name', 'paid', 'slot', 'heat'];
+  const MAT_KINDS = 64, TOP = ['v', 'mats', 'spells', 'slots', 'next', 'locked', 'known', 'book', 'shelf', 'hints', 'forestReceipts'], SPELL = ['id', 'prop', 'form', 'path', 'end', 'forge', 'name', 'paid', 'slot', 'heat'];
   const EXTRA = /^[a-z][A-Za-z0-9_-]{0,23}$/;
+  // 보상 재료와 한 저장 값에 적는 F06 영수증. 새 저장은 빈 칸을 더하지 않고,
+  // 모르는 다른 top 칸의 보존 상한을 영수증이 소비하지 않는다. WS1 u는 옛 판도 읽는 자리다.
+  function forestReceiptsOf(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    if (raw['forest.108.first-clear'] === true) out['forest.108.first-clear'] = true;
+    for (const k of Object.keys(raw)) {
+      if (Object.keys(out).length >= 64) break;
+      if (raw[k] === true && k.length <= 64 && /^forest(\.[a-z0-9-]+)+$/.test(k)) out[k] = true;
+    }
+    return out;
+  }
+
   // from에서 known에 없는 칸을 to로 옮긴다. 망가진 저장이 부풀지 않게 칸은 most개, 하나는 JSON으로 size 글자까지
   // 장비와 미수령 선택권은 성장 저장에 속한다. 다른 확장 칸의 한도와 분리해 통째로 옮긴다.
   function carry(to, from, known, most, size) {
@@ -333,6 +346,7 @@
     let kinds = MATS.length;
     for (const k of Object.keys(d.mats)) { if (kinds >= MAT_KINDS) break; const n = has(CATS, k) || !PART.test(k) ? 0 : count(d.mats[k]); if (n) { s.mats[k] = n; kinds++; } }
     carry(s, d, TOP, 16, 8192);
+    const forestReceipts = forestReceiptsOf(d.forestReceipts); if (Object.keys(forestReceipts).length) s.forestReceipts = forestReceipts;
     const was = Array.isArray(d.locked) ? d.locked : [];
     for (const q of [...d.spells, ...was]) {
       if (s.spells.length + locked.length >= KEEP || !q || typeof q !== 'object' || !Number.isInteger(q.id) || q.id < 1 || ids.has(q.id)) continue;
@@ -375,7 +389,8 @@
   function toCode(s, more, set, travel) {
     const tail = (row, more) => (Object.keys(more).length ? [...row, more] : row), paid = (p) => (p ? tail(four(p), named(p)) : 0), extra = (q) => carry(q.heat ? { heat: q.heat } : {}, q, SPELL, 8, 200);
     const pack = { m: four(s.mats), l: s.slots.map(id => s.spells.findIndex(q => q.id === id)), s: s.spells.map(q => tail([q.prop, q.form, q.path || 0, q.end || 0, q.forge || 0, q.name, paid(q.paid)], extra(q))) };
-    const n = named(s.mats), u = carry({}, s, TOP, 16, 8192);
+    const n = named(s.mats), forestReceipts = forestReceiptsOf(s.forestReceipts);
+    const u = carry(Object.keys(forestReceipts).length ? { forestReceipts } : {}, s, TOP, 16, 8192);
     if (Object.keys(n).length) pack.n = n;                     // 처음 넷 뒤의 재료는 이름과 함께. 없으면 옛 코드와 글자가 같다
     if (Object.keys(u).length) pack.u = u;                     // 이 판이 모르는 칸
     // 책과 선반: [아는 재료, 달여 본 촉매, 선반(촉매마다 낸 재료들), 낌새]. 옛 코드에는 b가 없고, 없으면 모두 아는 것으로 읽는다

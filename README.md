@@ -3,6 +3,8 @@
 [필드 사냥 본편](https://surima.aldol.app/) · [별도 모드 프리뷰](https://surima-modes-preview.aldol-lab.workers.dev/) ·
 [마탑 성장과 장비 이용법](docs/GROWTH.md) · [메뉴와 길찾기](docs/JOURNEY.md)
 
+[금빛 숲 프리뷰](https://surima-golden-forest-preview.aldol-lab.workers.dev/?trail=1) · [숲 진입과 의뢰, 보상 안내](docs/GOLDEN_FOREST.md)
+
 ## 개발 기준
 
 수리마의 기본 플레이는 필드 사냥이다. 신규 콘텐츠와 밸런스, UI, 성능은 필드에서 탐험하고 사냥해 재료를 모은 뒤 마을 공방에서 마법을 만들고 장착하는 흐름을 기준으로 설계하고 검증한다.

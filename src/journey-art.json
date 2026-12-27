@@ -146,6 +146,28 @@
       "................",
       "................"
     ],
+    "ancient": [
+      ".........kk.........",
+      "......kkkCCkkk......",
+      "....kkCDDCxxCCkk....",
+      "...kDxDCxoxxDDCCk...",
+      "..kCCxxwxxCxwxxwk...",
+      ".kCDxxkCkxDxxkCxCk..",
+      ".kCkxCxxwkxCxxoxCk..",
+      "..kCwkkxwfgwkxxkk...",
+      "...kk.gkfkgfkkkk....",
+      ".....kghffggek.k....",
+      "....kegufgufek......",
+      "....kfggkhgffk......",
+      ".....kfhefgfk.......",
+      "....kfhfhhggfk......",
+      "...kfhhgffghgfk.....",
+      "..kfgkkefkkfgkfk....",
+      ".kekk.kfk..kek.kk...",
+      "......kk....k.......",
+      "....................",
+      "...................."
+    ],
     "fox": [
       ".kk..............kk.",
       "kvwk............kwvk",
@@ -273,6 +295,20 @@
       ".kkCCkk.",
       "...kk...",
       "...kk..."
+    ],
+    "t_observe": [
+      "............",
+      ".kkkkkkkkk..",
+      "ktiiiiiihhk.",
+      "khkkkkkkkhk.",
+      ".kiiiiiiik..",
+      ".kieeeeiik..",
+      ".kiiiiiiik..",
+      ".kieeeiiik..",
+      ".kiiiiiiikk.",
+      ".kkkkkkktihk",
+      "..khiiiiihhk",
+      "...kkkkkkkk."
     ],
     "t_hit": [
       "kk.kk.kk",

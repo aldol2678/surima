@@ -39,7 +39,25 @@ const catalogue = [
 ];
 // 25종 전체는 별도 모드 프리뷰와 규칙 시험에서만 사용한다.
 const practiceMode = typeof document === 'undefined' || !!document.querySelector('meta[name="surima-preview"][content="modes"]');
-const list = practiceMode ? catalogue : catalogue.filter(b => b.region === 'valley');
+// Opt-in only in the isolated F06 field build, not the modes build or ordinary production.
+const forestMode = typeof document !== 'undefined' && !practiceMode && !!document.querySelector('meta[name="surima-region"][content="forest-f06"]');
+// F06 additions never alter the legacy 25-species mode preview roster.
+const forestBat = beast('027', '열매왕관박쥐', 'forest', 'forest.h03', 'bat', 'fall', 24, .9, 112, 3.8, .62, 1.92, 14, 1.15, 1.85, '#493154', '#e8ad4e', 'A');
+const forestBoss = beast('108', '나이테 기어가는 고목', 'forest', 'forest.boss', 'ancient', 'roots', null, 0, 540, 0, 1.85, 5.1, 18, 1.4, 1.8, '#76512b', '#ffcf72', '0');
+const forestSpecies = [...catalogue.filter(b => b.region === 'forest'), forestBat, forestBoss];
+const forestByKind: Record<string, typeof catalogue[number]> = Object.fromEntries(forestSpecies.map(b => [b.key, b]));
+const list = practiceMode ? catalogue : [...catalogue.filter(b => b.region === 'valley' || (forestMode && b.region === 'forest')), ...(forestMode ? [forestBat, forestBoss] : [])];
+function slots(packs: readonly { kinds: readonly string[] }[]) {
+  const many: Record<string, number> = {};
+  for (const p of packs) for (const key of p.kinds) many[key] = (many[key] || 0) + 1;
+  for (const b of list) {
+    const n = many[b.key] || 0;
+    // Valley reserves two replacement/optional slots; a trial copy is separate.
+    const copies = b.skill === 'mirage' || b.skill === 'mirror' ? 2 : 1;
+    many[b.key] = Math.max(1 + (b.region === 'valley' ? 1 : 0), n + (practiceMode && n ? 1 : 0)) * copies;
+  }
+  return many;
+}
 export type Species = typeof list[number];
 const byKind: Record<string, Species> = Object.fromEntries(list.map(b => [b.key, b]));
 const eyes = Object.fromEntries(list.map(b => [b.key, { sight: b.sight, view: b.skill === 'echo' ? 240 : 130, eye: b.height * .7 }]));
@@ -118,6 +136,7 @@ const counters: Record<string, ReturnType<typeof paths>> = {
   ash:    paths('wind-ice', 'clear', 'whirl', 'stone', 'focus'),
   ember:  paths('water-ice', 'clear', 'bolt', 'char', 'trip', 'end'),
   breach: paths('ice-lightning', 'crack', 'erupt', 'stone', 'seal'),
+  ...(forestMode ? { roots: paths('wind-earth', 'peel', 'blade', 'wood', 'root') } : {}),
 };
 const has = (prop: string | undefined, element: string) =>
   !!prop && !!(W.PROPS as Record<string, {els:string[]}>)[prop]?.els?.includes(element);
@@ -144,7 +163,7 @@ function power(f: { kind: string; x: number; z: number; face: number; act: strin
   // 취약 배율끼리 곱하지 않는다. 비·엄폐 보정은 이 뒤에 별도로 적용된다.
   if ((f.openUntil || 0) > now) return link.power;
   if (f.act === 'stun') return 1.55;
-  if (has(prop,'wind') && ['ambush','veil','ash'].includes(a) || has(prop,'water') && ['mirage','mirror','ember'].includes(a)) return 1.4;
+  if (has(prop,'wind') && (['ambush','veil','ash'].includes(a) || b.id === '027') || has(prop,'water') && ['mirage','mirror','ember'].includes(a)) return 1.4;
   if (flank > 1) return flank;
   if (a === 'hide' && (f.shell || 0) > 0) return .28;
   if (a === 'cover' && !f.covered) return 1.35;
@@ -159,4 +178,4 @@ function center(b: Species) {
     ['snail','shell','toad','goby','seal','shrimp','newt'].includes(b.rig) ? .34 : .46);
 }
 const arena = { x:0, z:76, distance:8, radius:19 };
-export default { practiceMode, link, canLink, combined, counters, effects, matches, has, arena, center, list, byKind, eyes, lootKind, valley, power };
+export default { practiceMode, forestMode, forestSpecies, forestByKind, slots, link, canLink, combined, counters, effects, matches, has, arena, center, list, byKind, eyes, lootKind, valley, power };

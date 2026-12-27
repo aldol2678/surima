@@ -9,7 +9,7 @@ declare const THREE: any;
 declare const Settings: any, HudSeat: any, HeroRules: any, Journey: any;
 declare const Vfx: any, SpellView: any, Music: any, SpellSfx: any, InvasionRules: any, WorkshopRules: any, DungeonView: any, HeroView: any, FieldRules: any, HudRules: any, HUD: any;
 // 뒤에 담기는 것. 부를 때에는 이미 있다
-declare const FieldView: any, Portrait: any;
+declare const FieldView: any, Portrait: any, ForestSeasons: any;
 // 화면과 세계
 declare const renderer: any, scene: any, camera: any, sun: any, hemi: any, gfx: any, wandBase: any, wand: any, crystal: any, crystalMat: any, projGroup: any, MAT: any, IS_TOUCH: boolean, boxGeo: any, applyViewport: any, syncSettingsUI: any, defaultGfx: any, noiseBuffer: any, pauseOverlay: HTMLElement, SFX: any;
 declare let shadowDirty: boolean, shake: number, wandFlash: number, preStartDirty: boolean;

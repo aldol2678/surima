@@ -81,6 +81,15 @@ const FieldLand = (() => {
         w = m * vec4(position, 1.0); n = mat3(m) * normal;
       #endif
       vN = normalize(n); vC = aC.rgb * aC.rgb * (1.0 + vary * vec3(0.34, 0.24, 0.14)) * (1.0 - 0.34 * wetAt(w.xz)); vK = vec4(aC.a, aK.x, aK.y, lit);
+      ${F.forestEnabled ? `
+        #ifdef INST
+          if (aK.x > 0.0 && iP.x < -62.0 && iP.z >= 219.0 && iP.z < 294.0) {
+            // 나무마다 주홍빛에서 황금빛까지 다르게 물들고, 숲 어귀는 푸른빛이 남는다.
+            vec3 crown = mix(vec3(.54,.115,.026), vec3(.86,.56,.042), smoothstep(-.47,.42,vary));
+            float wood = smoothstep(62.0,78.0,-iP.x) * smoothstep(219.0,229.0,iP.z) * (1.0-smoothstep(284.0,294.0,iP.z));
+            vC = mix(vC, crown * (.55 + .72 * aC.g) * (1.0 - .28 * wetAt(w.xz)), .84 * wood);
+          }
+        #endif` : ''}
       #ifdef SKIN
         int dye = int(aK.x * 10.2 + 0.5); if (dye > 0) vC *= uDye[dye - 1] * 2.0; vK.y = 0.0; // 물들인 곳의 색은 밝기만 적혀 있다 (0.5 = 그대로)
       #else
@@ -255,7 +264,13 @@ const FieldLand = (() => {
     const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   }
   const GRASS_TONE = `
-    vec3 grassTone(vec2 p) { vec4 a = texture2D(uNoise, p * 0.017), b = texture2D(uNoise, p * 0.071 + 0.3); vec3 c = mix(vec3(0.05, 0.12, 0.028), vec3(0.125, 0.185, 0.032), smoothstep(0.3, 0.7, a.r)); return season(mix(c, vec3(0.30, 0.215, 0.05), smoothstep(0.56, 0.88, a.g * 0.65 + b.r * 0.45) * 0.7), 0.35 + 0.5 * smoothstep(0.35, 0.65, b.g)); }`;
+    vec3 grassTone(vec2 p) {
+      vec4 a = texture2D(uNoise, p * 0.017), b = texture2D(uNoise, p * 0.071 + 0.3);
+      vec3 c = mix(vec3(0.05, 0.12, 0.028), vec3(0.125, 0.185, 0.032), smoothstep(0.3, 0.7, a.r));
+      ${F.forestEnabled ? `
+        float grove = smoothstep(61.0,78.0,-p.x) * smoothstep(218.0,229.0,p.y) * (1.0-smoothstep(284.0,294.0,p.y));
+        c = mix(c, vec3(.33,.165,.032), grove * smoothstep(.21,.84,b.r * .56 + a.b * .44));` : ''}
+      return season(mix(c, vec3(0.30, 0.215, 0.05), smoothstep(0.56, 0.88, a.g * 0.65 + b.r * 0.45) * 0.7), 0.35 + 0.5 * smoothstep(0.35, 0.65, b.g)); }`;
   // 땅: 칸(CELL)마다 메시 하나. 화면 밖의 칸은 그리지 않는다
   function makeGround(group) {
     const relief: number[] = land.relief = [];
@@ -511,6 +526,46 @@ const FieldLand = (() => {
       const { rig, skill, key } = b;
       const tint = (hex: string) => [1,3,5].map(i => Math.pow(parseInt(hex.slice(i,i+2),16)/255,2.2));
       const c = tint(b.coat), t = tint(b.trim), h = b.height, w = b.radius;
+      if (b.id==='108') {
+        // Independent six-legged stump silhouette: split heartwood, rings, and gold sap.
+        const bark=[.195,.105,.045], inner=[.48,.27,.09], sap=[1,.57,.11];
+        part(key,g=>{
+          // G.tube's origin is its base, not its midpoint. Keep trunk firmly on the ground.
+          g.tube(0,-1.60,0,1.38,1.02,3.36,11,bark,{cap:1,j:.12,ao0:.53,seg:3,bend:.13,jag:.15});
+          for(let j=0;j<11;j++){const a=j*Math.PI*2/11;
+            g.tube(Math.sin(a)*1.10,-1.46,Math.cos(a)*1.10,.20,.09,3.1,5,j%3?bark:inner,{rz:Math.sin(a)*.11,rx:-Math.cos(a)*.11,j:.12,seg:2});
+            g.blob(Math.sin(a)*.94,-1.13,Math.cos(a)*.94,.43,.37,.43,C.moss,{sub:0,rough:.23});
+          }
+          // Three exposed growth rings and clustered amber eyes read from any side of the arena.
+          for(let side=0;side<3;side++){const a=side*Math.PI*2/3,nx=Math.sin(a),nz=Math.cos(a), tx=Math.cos(a),tz=-Math.sin(a), r=1.22;
+            g.blob(nx*r,-.02,nz*r,.67,.76,.19,inner,{sub:1,rough:.08,ry:a});
+            for(let j=0;j<4;j++){const u=.18+j*.13;for(let i=0;i<18;i++){
+              const t=i*Math.PI/9,x=Math.sin(t)*u;g.box(nx*(r+.18)+tx*x,Math.cos(t)*u*1.09,nz*(r+.18)+tz*x,.033,.067,.026,j===0?sap:bark,{ry:a,rz:-t,glow:j===0?.58:0});
+            }}
+            for(const dx of [-.33,.33])g.box(nx*(r+.12)+tx*dx,.77,nz*(r+.12)+tz*dx,.12,.075,.04,sap,{ry:a,glow:.85});
+          }
+        });
+        part(key+'Head',g=>{
+          g.tube(0,-.36,0,.98,.68,.85,9,bark,{cap:1,capCol:inner,j:.16,jag:.24});
+          for(let j=0;j<6;j++){const a=j*Math.PI/3;
+            g.tube(Math.sin(a)*.57,-.07,Math.cos(a)*.57,.23,.035,1.65,6,bark,{rz:-Math.sin(a)*.68,rx:Math.cos(a)*.68});
+            g.blob(Math.sin(a)*.95,.85,Math.cos(a)*.95,.66,.43,.66,j%2?C.gold:C.goldTip,leaf({tip:C.goldTip,sub:0,shards:18}));
+          }
+          g.blob(0,.65,0,.78,.36,.74,C.gold,leaf({tip:C.goldTip,sub:1,shards:26}));
+        });
+        part(key+'Foot',g=>{
+          // Paired roots point inward along local -z, connecting each support to the trunk.
+          for(const s of [-1,1]){
+            g.tube(s*.53,.06,.61,.13,.32,2.80,7,bark,{rx:-1.32,rz:s*.13,j:.12,seg:2});
+            g.tube(s*.27,.56,-1.92,.34,.47,1.00,7,bark,{rx:-1.08,rz:s*.2,j:.10});
+            g.blob(s*.48,.11,.14,.35,.29,.52,inner,{sub:0,rough:.16});
+            g.box(s*.48,.29,.16,.13,.08,.12,sap,{glow:.55});
+          }
+        });
+        part(key+'Crest',g=>{for(let j=0;j<18;j++){const a=j*Math.PI/9;g.box(Math.sin(a)*.88,Math.cos(a)*.88,0,.10,.15,.08,sap,{glow:.9,rz:-a});}});
+        continue;
+      }
+
       const wings = ['bee','bat','moth','pecker'].includes(rig), legs = ['stag','goat','squirrel','newt'].includes(rig);
       const y = Isle.center(b), deep = legs || rig === 'seal' ? w*1.32 : w*.78;
       part(key, g => {
@@ -550,6 +605,11 @@ const FieldLand = (() => {
           for(let j=0;j<4;j++) g.box(0,.18,-.16*j,w*.77,.11,.12,j%2?c:C.moss,{rx:.32});
         } else if (rig === 'wader') g.tube(0,0,.19,.12,.085,.83,6,c,{rx:.21});
         if (legs) for(const s of [-1,1]) g.box(s*w*.52,-y*.6,-deep*.51,w*.15,y*.53,w*.15,c);
+        if (b.id === '027') {
+          // Seed-pod tail and gold collar distinguish the forest bat from both cave bats.
+          g.blob(0,-h*.12,-deep*.87,w*.35,h*.18,w*.45,t,{rough:.13,sub:0});
+          for(let j=0;j<5;j++){ const a=j*1.2566;g.blob(Math.sin(a)*w*.61,.06,Math.cos(a)*w*.61,w*.18,.13,w*.18,t,{sub:0}); }
+        }
         if (rig === 'bee') for(const j of [-1,1]) g.box(0,j*.13,0,w*.84,.05,.32,soot);
       });
       part(key+'Head',g=>{
@@ -565,13 +625,23 @@ const FieldLand = (() => {
           if (rig==='snail'||rig==='shrimp'||rig==='moth') g.tube(s*.13,0,.1,.04,.025,.41,4,t,{rz:-s*.39,rx:.4});
           if (rig==='bat'||rig==='squirrel') g.tube(s*.16,.14,0,.14,.016,.34,5,t,{rz:-s*.25});
         }
+        if (b.id==='027') {
+          for(let j=0;j<5;j++){const a=(j-2)*.55;
+            g.tube(Math.sin(a)*size*.63,size*.52,0,.033,.015,size*.8,5,C.bark,{rz:-a*.65});
+            g.blob(Math.sin(a)*size*.87,size*(1.05+.12*Math.cos(a)),0,size*.3,size*.32,size*.27,t,{sub:0,rough:.15});
+          }
+        }
         if (rig==='wader'||rig==='pecker') {
           g.tube(0,0,.12,.11,.014,rig==='wader'?.84:skill==='fall'?.48:.33,5,t,{rx:1.57});
           g.box(0,size,-.06,.06,.18,.09,t,{rx:-.45});
         }
       });
       for (const s of [-1,1]) part(key+s,g=>{
-        if (wings) {
+        if (b.id==='027') {
+          const o={leaf:0.13}, v=[[0,.23,0],[s*w*1.82,.46,0],[s*w*1.04,-.63,-.12],[s*w*.48,-.27,.04]], n=[0,0,1];
+          for(let j=1;j<3;j++){g.tri(v[0],v[j],v[j+1],c,o,n,n,n);g.tri(v[0],v[j+1],v[j],c,o,[0,0,-1],[0,0,-1],[0,0,-1]);}
+          for(let j=0;j<3;j++)g.blob(s*w*(.4+j*.31),.12-j*.14,.025,.15,.075,.06,t,{sub:0});
+        } else if (wings) {
           const bat=rig==='bat', fold=skill==='mirror';
           for(let j=0;j<3;j++) {
             const q=bat?1-j*.18:1-j*.1;

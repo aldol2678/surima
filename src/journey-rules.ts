@@ -15,7 +15,7 @@ export type News = { type: 'count' | 'ready' | 'step' | 'end'; id: string };
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 const JourneyRules = (() => {
-  const KEY = 'wizard-sandbox:journey:v1', MOST = 64, MAX_FOES = 256, KIND = /^[a-z][a-z0-9-]{0,23}$/, ID = /^[a-z]+(\.[a-z0-9-]+)+$/;
+  const KEY = 'wizard-sandbox:journey:v1', FOREST_QUEST = 'q.forest.seasons', FOREST_RECEIPT = 'forest.108.first-clear', WORKSHOP_KEY = 'wizard-sandbox:workshop:v1', MOST = 64, MAX_FOES = 256, KIND = /^[a-z][a-z0-9-]{0,23}$/, ID = /^[a-z]+(\.[a-z0-9-]+)+$/;
   const isObj = (d: unknown): d is Record<string, unknown> => !!d && typeof d === 'object' && !Array.isArray(d);
   const whole = (n: unknown, most: number) => typeof n === 'number' && Number.isInteger(n) && n > 0 ? Math.min(n, most) : 0;
 
@@ -68,11 +68,57 @@ const JourneyRules = (() => {
   function phase(s: Save, q: Quest): Phase { const t = s.quests[q.id]; return !t ? 'open' : t.state === 'done' ? 'done' : q.goals.every((g, i) => (t.got[i] || 0) >= g.n) ? 'ready' : 'on'; }
   // 지금 하고 있는 목표. 앞의 것부터 하나씩
   const goalOf = (s: Save, q: Quest) => { const i = q.goals.findIndex((g, k) => gotOf(s, q, k) < g.n); return i < 0 ? q.goals.length - 1 : i; };
-  function accept(s: Save, q: Quest) { if (phase(s, q) !== 'open') return false; s.quests[q.id] = { state: 'on', got: q.goals.map(() => 0), made: [] }; s.track = q.id; return true; }
+  function accept(s: Save, q: Quest) {
+    if (phase(s, q) !== 'open') return false;
+    // 관찰은 한 번만 할 수 있으므로 숲에 먼저 다녀온 모험가의 명시적인 생태 기록도 인정한다.
+    s.quests[q.id] = { state: 'on', got: q.goals.map(g => q.id === FOREST_QUEST && g.type === 'observe' && g.of && s.research?.[g.of] ? g.n : 0), made: [] };
+    s.track = q.id; return true;
+  }
   // 보상은 한 번만. 받을 것을 돌려주고, 재료에 더하는 것은 부르는 쪽이 한다
   function claim(s: Save, q: Quest, data: Data): Mats | null {
     if (phase(s, q) !== 'ready') return null; s.quests[q.id] = { state: 'done', got: q.goals.map(g => g.n), made: [] };
     if (s.track === q.id) s.track = data.quests.find(o => phase(s, o) === 'ready')?.id || data.quests.find(o => phase(s, o) === 'on')?.id || ''; return { ...q.reward };
+  }
+  // F06 후보 전용. 도감/지도 방문률이 아니라 실험일지의 원본 solved만 길을 연다.
+  const forestOpen = (enabled: boolean, solved: boolean) => enabled && solved === true;
+  function forestBossReady(s: Save, q: Quest | undefined, enabled: boolean, solved: boolean) {
+    if (!forestOpen(enabled, solved) || !q || q.id !== FOREST_QUEST || !s.quests[q.id]) return false;
+    return phase(s, q) === 'done' || q.goals.every((g, i) => g.of === 'isle-108' || gotOf(s, q, i) >= g.n);
+  }
+
+  // 첫 승리 재료와 영수증을 공방의 같은 JSON 값에 기록하는 것이 커밋이다.
+  // 여정의 완료 표시는 뒤따라 기록한다. 중간 종료 후에도 영수증만 있으면 완료 표시를 복원하되 재료를 더하지 않는다.
+  type ForestWorkshop = { mats: Mats; forestReceipts?: unknown };
+  const firstForestReceipt = (w: ForestWorkshop) => isObj(w.forestReceipts) && w.forestReceipts[FOREST_RECEIPT] === true;
+  function recoverForestClaim(s: Save, q: Quest, data: Data, workshop: ForestWorkshop) {
+    if (q.id !== FOREST_QUEST || !firstForestReceipt(workshop) || phase(s, q) === 'done') return false;
+    s.quests[q.id] = { state: 'on', got: q.goals.map(g => g.n), made: [] };
+    // 실제 승리 영수증에만 근거한다. 옛 도감/지도 기록의 추측으로 채우지 않는다.
+    s.foes['isle-108'] = Math.max(1, s.foes['isle-108'] || 0);
+    claim(s, q, data);
+    return true;
+  }
+  function claimForest<T extends ForestWorkshop>(s: Save, q: Quest, data: Data, workshop: T, persist: (next: T) => boolean) {
+    if (q.id !== FOREST_QUEST || phase(s, q) !== 'ready') return { ok: false as const, why: 'not-ready' as const };
+    if (firstForestReceipt(workshop)) {
+      recoverForestClaim(s, q, data, workshop);
+      return { ok: true as const, paid: false, reward: {} as Mats };
+    }
+    const mats = { ...workshop.mats };
+    for (const [k, n] of Object.entries(q.reward)) {
+      // 공방 저장본은 재료를 9999개까지 보존한다. 공간이 부족하면 보상을 기다리게 한다.
+      const had = mats[k] || 0;
+      if (!Number.isSafeInteger(had) || had < 0 || !Number.isSafeInteger(n) || n <= 0 || had + n > 9999) return { ok: false as const, why: 'full' as const };
+      mats[k] = had + n;
+    }
+    const receipts = isObj(workshop.forestReceipts) ? { ...workshop.forestReceipts } : {};
+    receipts[FOREST_RECEIPT] = true;
+    // unknown-top 슬롯을 쓰는 옛 공방도 WS1의 u에 실어 보낸다. 앞에 두어 보존 상한의 우선순위를 지킨다.
+    const next = Object.assign({ forestReceipts: receipts }, workshop, { mats, forestReceipts: receipts }) as T;
+    try { if (!persist(next)) return { ok: false as const, why: 'store' as const }; } catch { return { ok: false as const, why: 'store' as const }; }
+    Object.assign(workshop, next);
+    claim(s, q, data);
+    return { ok: true as const, paid: true, reward: { ...q.reward } };
   }
   function follow(s: Save, id: string) { if (s.quests[id]?.state !== 'on') return false; s.track = id; return true; }
 
@@ -124,6 +170,6 @@ const JourneyRules = (() => {
     if (!touch) return { card: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, low: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, bag: null };
     const S = 44, card = { x: L.boss.x, y: L.boss.y, w: L.boss.w, h: S }; return { card, low: L.wide ? null : { ...card, y: card.y + S + 8 }, bag: { ...L.top.menu } };
   }
-  return { KEY, fresh, clean, parse, open, keep, phase, gotOf, goalOf, accept, claim, follow, tell, stepOf, begin, skip, meet, known, pack, unpack, unlink, seats };
+  return { KEY, WORKSHOP_KEY, FOREST_QUEST, FOREST_RECEIPT, forestOpen, forestBossReady, firstForestReceipt, recoverForestClaim, claimForest, fresh, clean, parse, open, keep, phase, gotOf, goalOf, accept, claim, follow, tell, stepOf, begin, skip, meet, known, pack, unpack, unlink, seats };
 })();
 export default JourneyRules;

@@ -60,6 +60,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/mill-view.ts', global: 'MillView' },
   { file: 'src/journey-view.ts', global: 'Journey' },
   { file: 'src/giant-view.ts', global: 'GiantView' },
+  { file: 'src/forest-seasons.ts', global: 'ForestSeasons' },
   { file: 'src/field-view.ts', global: 'FieldView' },
   { file: 'src/workshop-motion.ts', global: 'WorkshopMotion' },
   { file: 'src/workshop-brew.ts', global: 'WorkshopBrew' },
