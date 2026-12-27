@@ -25,7 +25,7 @@
   const table = (list, row) => { const o = {}; for (const x of list) o[x.id] = row(x); return o; };
   const ELEMENTS = table(D.elements, (x) => ({ name: x.name, css: x.css }));
   // damage: 몸 피해, struct: 구조 피해(M1의 값), range: 범위 배율, push: 밀어내는 속도, lift: 띄우는 정도
-  const PROPS = table(D.props, (x) => ({ name: x.name, els: x.els.slice(), damage: x.damage, mana: x.mana, range: x.range, struct: x.struct, push: x.push, lift: x.lift, color: parseInt(x.css.slice(1), 16), css: x.css, does: x.does, group: x.group, unlock: x.unlock,
+  const PROPS = table(D.props, (x) => ({ name: x.name, els: x.els.slice(), damage: x.damage, mana: x.mana, range: x.range, struct: x.struct, push: x.push, lift: x.lift, color: parseInt(x.css.slice(1), 16), css: x.css, does: x.does, short: x.short || x.does, group: x.group, unlock: x.unlock,
     /* 새 속성(F4): 그림·소리·자취·벽의 성질은 look의 것을 빌린다. fx는 맞았을 때 더 일어나는 일 */
     look: x.look || x.id, fx: x.fx || null, ignite: !!x.ignite, extinguish: !!x.extinguish, cast: x.cast || 1, dense: x.dense || null, over: x.over || null }));
   // radius [r0, r1]: 차지 c일 때 r0 + r1·c (범위 배율을 곱하기 전)
