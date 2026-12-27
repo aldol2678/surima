@@ -111,8 +111,13 @@ function makeMinimap(o: Host) {
   function leaf(c: Ctx, x: number, y: number) { c.save(); c.translate(x, y); round(c, 0, 0, 8.5, 'rgba(16,24,10,.88)', '#b9d95a', 1.4); c.beginPath(); c.moveTo(-4, 4); c.quadraticCurveTo(-5, -4, 4.5, -4.5); c.quadraticCurveTo(4.5, 4.500, -4, 4); c.fillStyle = '#b9d95a'; c.fill(); c.beginPath(); c.moveTo(-5, 5.4); c.lineTo(2, -2); c.lineWidth = 1.1; c.strokeStyle = '#2f3f12'; c.stroke(); c.restore(); }
   // 땅을 얹는다. 화면의 (cx, cy)에 세계의 (x, z)가 오고, face 쪽이 위다. scale: 1 m당 px
   function lay(c: Ctx, cx: number, cy: number, x: number, z: number, face: number, scale: number) { chart = chart || survey(); c.save(); c.translate(cx, cy); c.rotate(face - Math.PI); c.scale(scale / PX, scale / PX); c.imageSmoothingEnabled = true; c.drawImage(chart, -(x - M.WORLD.x0) * PX, -(z - M.WORLD.z0) * PX); c.restore(); }
-  const glyphOf = (id: string) => id === 'forest' ? 'tree' : id === 'stall' && MageTowerRules.state.on ? 'tower' : id; // 마탑이 서면 마을 표시는 탑 그림이다
+  const glyphOf = (id: string) => id === 'forest' ? 'tree' : id;
   const places: Goal[] = [...Object.entries(land.MARKS).map(([id, m]) => ({ id, name: m.name, x: m.x, z: m.z })), { id: 'stall', name: '마을 공방', x: land.STALL.x, z: land.STALL.z }];
+  // 공방과 마탑은 따로 찾아간다. 탑의 중심은 산 속이므로 걷는 땅의 문에 깃발을 꽂는다.
+  if (MageTowerRules.state.on) {
+    const { x, z, near } = MageTowerRules.GATE;
+    places.push({ id:'tower', name:'마탑 층계 문', x, z, near });
+  }
   // 숲 구역 지도에서는 숲 전체를 가리키는 나무 대신 관찰·사냥·도전 장소를 구분한다.
   const habitats: Goal[] = [];
   if (land.forestEnabled && land.FOREST_BOSS && land.FOREST_PACKS) {
@@ -210,7 +215,7 @@ function makeMinimap(o: Host) {
   // 월드맵의 쪽지: 구역마다 이름과 가 본 몫
   const zoneLines = () => { const seen = { v: 1 as const, seen: [...o.seen()] }; return land.ZONES.map((z, i) => i && !land.world.open ? '<li class="no"><b>?</b><span>아직 갈 수 없다</span></li>' : `<li><b>${z.name}</b><span>가 본 곳 ${Math.round(WorldRules.share(seen, rangeOf(i), (a, b) => land.edge(a, b) < 0 && (!land.regionAt || land.regionAt(a,b).id===z.id)) * 100)}%</span></li>`).join('') + (land.forestEnabled ? forestLocked() ? '<li class="no"><b>금빛 숲</b><span>연구일지 완료 후 개방</span></li>' : `<li><b>금빛 숲</b><span>가 본 곳 ${Math.round(WorldRules.forestShare(o.forestSeen?.() || [], M.AREAS.forest, (a,b)=>land.edge(a,b)<0 && land.regionAt?.(a,b).id==='forest')*100)}%</span></li>`:''); };
   // 아직 가 보지 않은 곳의 이름은 모른다
-  const nameOf = (p: { id: string; name: string }, s: Shot) => p.id === 'forest' && forestLocked() ? '금빛 숲 · 잠김' : ['stall','forest','pollen','paw','ancient'].includes(p.id) || s.found.has(p.id) ? p.name : '?';
+  const nameOf = (p: { id: string; name: string }, s: Shot) => p.id === 'forest' && forestLocked() ? '금빛 숲 · 잠김' : ['stall','tower','forest','pollen','paw','ancient'].includes(p.id) || s.found.has(p.id) ? p.name : '?';
   let note = '';
   function tellInfo() {
     const btn = (what: string, text: string, more = '') => `<button type="button" class="jn-btn${more}" data-map="${what}">${text}</button>`;

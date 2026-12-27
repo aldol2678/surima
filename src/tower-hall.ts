@@ -1,0 +1,250 @@
+/* 고리의 홀. 필드와 카메라·주인공만 공유한다. 건물과 고리는 처음 문을 지날 때 한 번만 만든다. */
+import R from './mage-tower-rules.ts';
+import Master from './tower-master.ts';
+import Icons from './growth-icons.ts';
+import floor from './shaders/tower-hall-floor.frag.glsl';
+import wall from './shaders/tower-hall-wall.frag.glsl';
+import rings from './shaders/tower-hall-rings.frag.glsl';
+import sky from './shaders/tower-hall-sky.frag.glsl';
+
+const H = R.HALL, TAU = 2 * Math.PI, bay = TAU / 16;
+type Point = [number, number, number];
+const polar = (a: number, r: number, y: number, x = 0): Point =>
+  [r * Math.sin(a) + x * Math.cos(a), y, -r * Math.cos(a) + x * Math.sin(a)];
+
+// 모양마다 한 번에 그린다. aPanel은 벽면 번호/장식 종류, 또는 고리 번호/고리 면이다.
+class Panels {
+  points: number[] = [];
+  uv: number[] = [];
+  ids: number[] = [];
+  index: number[] = [];
+  quad(p: Point[], id: number, kind: number, x0: number, x1: number, y0: number, y1: number) {
+    const start = this.points.length / 3;
+    for (const q of p) { this.points.push(...q); this.ids.push(id, kind); }
+    this.uv.push(x0,y0, x1,y0, x1,y1, x0,y1);
+    this.index.push(start,start+1,start+2,start,start+2,start+3);
+  }
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.points, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute('aPanel', new THREE.Float32BufferAttribute(this.ids, 2));
+    g.setIndex(this.index);
+    return g;
+  }
+}
+
+function walls() {
+  const g = new Panels(), half = H.radius * Math.tan(bay/2);
+  for (let i = -7; i <= 8; i++) {
+    const a = i * bay;
+    const flat = (kind: number, r: number, y: number, w: number, h: number, b = a) => {
+      const p = (x: number, t: number) => polar(b,r,t,x);
+      g.quad([p(-w,y),p(w,y),p(w,y+h),p(-w,y+h)],i,kind,-w,w,y,y+h);
+    };
+    flat(0,H.radius,0,half,H.height);
+    // 돌출된 띠와 벽기둥, 끝이 좁아지는 청동 등롱
+    const belt = (r: number, y: number, rr: number, yy: number, kind: number) => {
+      const p = (s: number, radius: number, h: number) => polar(a,radius,h,s*radius*Math.tan(bay/2));
+      g.quad([p(-1,r,y),p(1,r,y),p(1,rr,yy),p(-1,rr,yy)],i,kind,-half,half,y,yy);
+    };
+    for (const y of [7.8, 15.8, 23.8, 31.8]) {
+      belt(16,y-.48,15.22,y,2); belt(15.22,y,15.22,y+.36,1);
+      belt(15.22,y+.36,16,y+.4,2);
+    }
+    const angle = a + bay / 2;
+    const drum = (kind: number, r: number, y: number, w: number, yy: number, ww: number) => {
+      const p = (n: number, h: number, rad: number) =>
+        polar(angle,r+Math.cos(n*TAU/8)*rad,h,Math.sin(n*TAU/8)*rad);
+      for (let n=0;n<8;n++) g.quad([p(n,y,w),p(n+1,y,w),p(n+1,yy,ww),p(n,yy,ww)],i,kind,n,n+1,y,yy);
+    };
+    drum(2,16.12,0,.54,40,.43);
+    for (const y of [.2,6.86,8.53]) drum(1,16.12,y,.64,y+.22,.62);
+    drum(1,15.1,3.28,.04,3.56,.33);
+    drum(3,15.1,3.56,.27,4.36,.27);
+    drum(1,15.1,4.36,.41,4.62,.1);
+    drum(1,15.1,4.62,.034,7.95,.034);
+  }
+  return g.build();
+}
+function circles() {
+  const g = new Panels();
+  for (let k=0;k<9;k++) {
+    const r = 6.55 - k * .48, y = 6.2 + k * 3.68;
+    for (let n=0;n<64;n++) {
+      const panel = (kind: number, r0: number, y0: number, r1: number, y1: number) =>
+        g.quad([polar(n*TAU/64,r0,y0),polar((n+1)*TAU/64,r0,y0),polar((n+1)*TAU/64,r1,y1),polar(n*TAU/64,r1,y1)],k+1,kind,n,n+1,-1,1);
+      panel(0,r,y-.16,r,y+.16);
+      panel(1,r,y-.16,r-.42,y-.16);
+      panel(1,r,y+.16,r-.42,y+.16);
+      panel(0,r-.42,y-.16,r-.42,y+.16);
+    }
+  }
+  return g.build();
+}
+
+const vertex = `
+  attribute vec2 aPanel;
+  varying vec3 vWorld;
+  varying vec2 vUv, vPanel;
+  void main() {
+    vWorld = (modelMatrix * vec4(position,1.)).xyz;
+    vUv = uv;
+    vPanel = aPanel;
+    gl_Position = projectionMatrix * viewMatrix * vec4(vWorld,1.);
+  }`;
+function make() {
+  // 바깥 탑처럼 Three.js가 만드는 물체 식별자 때문에 필드 난수 순서가 바뀌지 않게 한다.
+  const real = Math.random;
+  let seed = 20261227;
+  Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+  try { return buildRoom(); } finally { Math.random = real; }
+}
+function buildRoom() {
+  const room = new THREE.Scene();
+  room.background = new THREE.Color(0x0d1c34);
+  const uTime = { value: 0 }, uLit = { value: 1 }, uHero = { value: new THREE.Vector2() };
+  function part(geo: any, fragmentShader: string) {
+    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      vertexShader: vertex, fragmentShader, side: THREE.DoubleSide, uniforms: { uTime,uLit,uHero,uMaster:{ value:new THREE.Vector2(H.master.x,H.master.z) } }
+    }));
+    room.add(m);
+    return m;
+  }
+  const base = part(new THREE.CircleGeometry(16.4,80).rotateX(-Math.PI/2),floor);
+  base.material.side = THREE.FrontSide;
+  part(walls(),wall);
+  const hoops = part(circles(),rings);
+  hoops.name = 'tower-rings';
+  const top = part(new THREE.CircleGeometry(17,48).rotateX(Math.PI/2),sky);
+  top.position.y = H.height;
+
+  // 밝은 가장자리만 겹쳐 보이게 만든 수직 빛줄기와 부유하는 티끌
+  const shaft = part(new THREE.CylinderGeometry(1.05,2.7,H.height,32,1,true),`
+    varying vec2 vUv;
+    uniform float uTime;
+    void main() {
+      float a = vUv.x * 6.283185;
+      float stripe = pow(.5+.5*sin(17.*a+uTime*.4),8.) + .24*sin(a*7.-uTime*.34);
+      float light = .035 + .029 * stripe + .09 * vUv.y + .085 * exp(-24.*vUv.y);
+      gl_FragColor = vec4(.22,.80,1.,light);
+    }`);
+  shaft.position.y = H.height/2;
+  Object.assign(shaft.material, { transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    side:THREE.FrontSide });
+  const motes = new THREE.BufferGeometry(), points = [];
+  for (let i=1;i<=224;i++) points.push(...polar(i*2.4, .5 + 6.8 * (i*.618 % 1), (i*.317%1)*15));
+  motes.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  room.add(new THREE.Points(motes, new THREE.ShaderMaterial({
+    depthWrite:false, transparent:true, blending:THREE.AdditiveBlending, uniforms:{ uTime },
+    vertexShader:`
+      uniform float uTime;
+      varying float vGlow;
+      void main() {
+        vec3 p = position;
+        p.y = mod(p.y + uTime * (.35 + .15 * sin(p.x)), 15.);
+        p.x += .25*sin(p.z+uTime);
+        vGlow = (.55+.38*sin(uTime*2.+p.x*3.))*smoothstep(0.,.8,p.y)*(1.-smoothstep(11.,15.,p.y));
+        gl_Position = projectionMatrix * viewMatrix * vec4(p,1.);
+        gl_PointSize = clamp(37./gl_Position.w,1.,5.);
+      }`,
+    fragmentShader:`varying float vGlow;
+      void main(){gl_FragColor=vec4(.5,.94,1.,vGlow*max(0.,1.-length(gl_PointCoord-.5)*2.));}`
+  })));
+  const master = Master.make();
+  master.position.set(H.master.x,0,H.master.z);
+  master.rotation.y = .69;
+  room.add(master);
+  return { room, step(dt: number, circle: number) {
+    uTime.value += dt;
+    uLit.value = circle;
+    hoops.rotation.y = .035*uTime.value;
+    uHero.value.set(player.pos.x,player.pos.z);
+    const dx = H.master.x-camera.position.x, dz = H.master.z-camera.position.z;
+    const ax = player.pos.x-camera.position.x, az = player.pos.z-camera.position.z;
+    const t = Math.min(1,Math.max(0,(dx*ax+dz*az)/Math.max(.001,ax*ax+az*az)));
+    master.visible = Math.hypot(dx-t*ax,dz-t*az)>.87;
+  }};
+}
+
+const skin = `
+  body.tower-hall :is(#field-map,#field-warn,#growth-hud,#craftbar,#crosshair,#pops),
+  body.tower-hall #den > :not(#field-act,#den-vig,#den-dark,#jn-menu,#den-fps),
+  body.tower-hall #touch-controls > :not(#joystick,#joy-zone,#btn-jump,#btn-pause),
+  body:not(.tower-hall.playing) #hall-ui { display:none !important }
+  #hall-ui { position:fixed; inset:0; z-index:12; pointer-events:none; color:#fff5d9;
+    font-weight:700; font-size:14px; text-shadow:0 2px 3px #071020 }
+  #hall-ui button { pointer-events:auto; cursor:pointer; position:absolute; display:flex; align-items:center;
+    top:calc(env(safe-area-inset-top) + 12px); padding:7px 12px; min-height:46px; gap:8px;
+    color:inherit; background:linear-gradient(120deg,#182844f5,#0c1629e8);
+    border:1px solid #d4ae70; box-shadow:0 2px 7px #04082170,inset 0 0 0 2px #1b2637;
+    border-radius:9px; font:inherit; text-align:left }
+  #hall-ui kbd { font:600 12px sans-serif; line-height:1.5; padding-inline:5px; color:#f6d79f; border:1px solid #88705e; border-radius:4px }
+  #hall-ui button:hover { background:#28435f }
+  #hall-ui button:first-of-type { left:calc(env(safe-area-inset-left) + 12px) }
+  #hall-ui button:last-of-type { right:calc(env(safe-area-inset-right) + 12px) }
+  body.touch #hall-ui button:last-of-type { right:calc(env(safe-area-inset-right) + 62px) }
+  #hall-ui small { display:block; font-size:12px; margin-top:2px; color:#86effb }
+  #hall-ui .hall-label { position:absolute; white-space:nowrap; text-shadow:0 1px 2px #080b19,0 1px 5px #000;
+    color:#fff2ce; transform:translate(-50%,-100%); background:linear-gradient(90deg,transparent,#091322dc 20% 80%,transparent);
+    padding:4px 19px; font-size:13px }
+  #hall-ui .hall-label::after { content:""; position:absolute; bottom:-7px; left:50%; transform:translateX(-50%) rotate(45deg);
+    width:6px; height:6px; border:1px solid #ffefbd; background:#ce8538; box-shadow:0 0 6px #160d1b }
+  #hall-ui aside { position:absolute; left:50%; top:22%; transform:translateX(-50%);
+    width:max-content; max-width:90%; background:#0b172ef0; padding:12px 18px; border:1px solid #cea668;
+    border-radius:8px; text-align:center; line-height:1.7; white-space:pre-line }
+  #hall-ui aside::first-line { color:#ffd583 }
+  body.tower-hall:not(.touch) #field-act { translate:0 110px }
+  @media(max-width:430px) {
+    #hall-ui button { top:calc(env(safe-area-inset-top) + 8px); font-size:13px; padding:6px 8px; gap:4px }
+    #hall-ui button:first-of-type { left:calc(env(safe-area-inset-left) + 8px) }
+    #hall-ui .hall-label { font-size:12px }
+  }`;
+function hud(leave: () => void) {
+  const ui = document.createElement('div');
+  ui.id = 'hall-ui';
+  ui.innerHTML = `<style>${skin}</style>
+    <button type="button" aria-label="마탑 성장 열기">${Icons.icon('growth',32)}<span>고리의 홀<small></small></span></button>
+    <button type="button" aria-keyshortcuts="Backspace">마을로${IS_TOUCH ? Icons.icon('arrow',19) : '<kbd>Backspace</kbd>'}</button><aside hidden></aside>`;
+  document.body.appendChild(ui);
+  const [open, exit] = ui.querySelectorAll('button');
+  open.onclick = () => { if (playing) Growth.open(); };
+  exit.onclick = () => { if (playing) leave(); };
+  const status = ui.querySelector('small')!, records = ui.querySelector('aside')!;
+  const mark = document.createElement('span');
+  mark.className = 'hall-label';
+  ui.appendChild(mark);
+  const point = new THREE.Vector3();
+  function label(x: number,y: number,z: number,text: string) {
+    if ((x-player.pos.x)*Math.sin(player.yaw)+(z-player.pos.z)*Math.cos(player.yaw)>0) return false;
+    point.set(x,y,z).project(camera);
+    if (Math.abs(point.z)>1 || (1-Math.abs(point.x))*innerWidth<108 ||
+        (1-point.y)*innerHeight<206 || point.y<-.65) return false;
+    setText(mark,text);
+    mark.hidden = false;
+    mark.style.left = (point.x+1)*50+'%';
+    mark.style.top = (1-point.y)*50+'%';
+    return true;
+  }
+  const jobs = new Map<string,string>(Growth.data.classes.map((c: { id: string; name: string })=>[c.id,c.name]));
+  return function update(spot: string, circle: number) {
+    setText(status, (Growth.sandbox() ? '체험' : '마탑')+' · '+circle+'서클');
+    mark.hidden = true;
+    records.hidden = spot !== 'records';
+    if (spot === 'records') {
+      const range = player.pos.x<0 ? [2,3,4,5] : [6,7,8,9];
+      const passed = range.filter(n=>n<=circle).map(n=>n+'서클 · '+Growth.data.circles[n-1].test);
+      setText(records, '기록의 벽  ·  '+range[0]+'~'+range[3]+'서클\n'+(passed.join('\n')||'아직 통과한 시험이 없습니다.'));
+    } else if (!spot) {
+      const near = R.alcoves.find(a=>Math.hypot(player.pos.x-a.x,player.pos.z-a.z)<8);
+      if (near) label(near.x,2.1,near.z,jobs.get(near.job)!);
+      if (mark.hidden && !label(0,3,15.4,'마을로 나가는 문')) label(H.master.x,3.16,H.master.z,'마탑 스승');
+    }
+    if (spot === 'exit') return '마을로 나가기';
+    if (spot === 'master') return '마탑 스승에게 배우기';
+    if (spot === 'trial') return circle < 9 ? (circle+1)+'서클 승급 시험' : '스승과 겨루기';
+    return jobs.has(spot) ? jobs.get(spot)+' · 직업 보기' : '';
+  };
+}
+
+export default { make, hud };

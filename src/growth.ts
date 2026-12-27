@@ -196,7 +196,7 @@ function open(page?: string, focusId = '') {
   document.body.classList.remove('playing');
   pauseOverlay.classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
-  GrowthView.show(api, '', false, panel, focusId);
+  GrowthView.show(api, '', false, page === 'job' ? 'job' : panel, focusId);
 }
 function navigate(target: 'merchant' | 'smith') {
   if (!busy || pending || (target !== 'merchant' && target !== 'smith')) return;

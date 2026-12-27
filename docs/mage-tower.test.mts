@@ -34,6 +34,42 @@ test('몸이 닿는 것은 층계 문의 기둥 둘뿐이다', () => {
   const s = F.slide(R.GATE.x - R.GATE.half + 0.2, R.GATE.z, 0.4); assert.ok(Math.hypot(s.x - posts[0][0], s.z - posts[0][1]) >= R.GATE.post + 0.39, '기둥 속에 서지 못한다');
   const mid = F.slide(R.GATE.x, R.GATE.z, 0.4); assert.ok(Math.abs(mid.x - R.GATE.x) < 1e-6 && Math.abs(mid.z - R.GATE.z) < 1e-6, '기둥 사이는 지나간다');
 });
+test('문기둥 사이를 마을 쪽에서 건널 때만 들어간다. 긴 블링크도 교차점을 본다', () => {
+  const { x, z, half } = R.GATE, { r } = F.BODY;
+  assert.ok(R.crossesGate(x,z+1,x,z,r));
+  assert.ok(R.crossesGate(x-half,z+5,x+half,z-5,r));
+  assert.ok(!R.crossesGate(x-half,z+1,x-half,z-1,r));
+  assert.ok(!R.crossesGate(x,z-1,x,z+1,r));
+  assert.ok(!R.crossesGate(x,z,x,z-1,r));
+  assert.ok(!R.crossesGate(x,z+3,x,z+1,r));
+  const on = R.state.on;
+  try {
+    R.state.on = false;
+    assert.ok(!R.crossesGate(x,z+1,x,z-1,r));
+  } finally { R.state.on = on; }
+});
+test('홀의 정문, 시험장, 마탑 스승과 직업 벽감 다섯, 기록의 벽 두 곳이 구분된다', () => {
+  const { start, master, seal, door } = R.HALL;
+  assert.equal(R.hallSpot(start.x,start.z), '');
+  assert.equal(R.hallSpot(0,13), 'exit');
+  assert.equal(R.hallSpot(door+1,13), '');
+  assert.equal(R.hallSpot(0,seal), 'trial');
+  assert.equal(R.hallSpot(master.x,master.z+1), 'master');
+  for (const x of [-10,10]) assert.equal(R.hallSpot(x,10), 'records');
+  assert.equal(new Set(R.alcoves.map(p => R.hallSpot(p.x,p.z))).size, 5);
+  for (const a of R.alcoves) assert.equal(R.hallSpot(a.x,a.z), a.job);
+});
+test('정문으로만 나가고, 원형 벽과 스승을 뚫을 수 없다', () => {
+  const { master, radius } = R.HALL, { r } = F.BODY;
+  const m = R.hallMove(master.x,master.z,r);
+  assert.ok(Math.hypot(m.x-master.x,m.z-master.z) > r+.5);
+  for (let i=0; i<32; i++) {
+    const a = i*Math.PI/16;
+    const b = R.hallMove(Math.sin(a)*radius,Math.cos(a)*radius,r);
+    assert.equal(b.door, i === 0);
+    assert.ok(Math.hypot(b.x,b.z) < radius-r);
+  }
+});
 test('나무 목록은 그대로이고, 탑·층계·문이 덮는 자리의 나무만 그리지도 부딪히지도 않는다', () => {
   const { trees, rocks } = F.scenery(); assert.equal(trees.length, 1571); /* 첫 들판 859그루에 골짜기가 더해졌다 */ const hid = trees.filter((t: { x: number; z: number }) => R.covers(t.x, t.z));
   console.log('      가리는 나무 ' + hid.length + '그루, 그 가운데 부딪히던 것 ' + hid.filter((t: { solid?: boolean }) => t.solid).length + '그루, 바위 ' + rocks.filter((r: { x: number; z: number }) => R.covers(r.x, r.z)).length);

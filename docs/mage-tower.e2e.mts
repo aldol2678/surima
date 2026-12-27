@@ -1,6 +1,5 @@
-/* 마탑의 겉(마1)을 실제 게임 페이지에서 확인한다: node docs/mage-tower.e2e.mts [이름 일부]
- * docs/PLAN_TOWER.md의 "됐는지 보는 법, 마1"을 잰다. 화면은 소프트웨어로 그리므로 속도는 재지 않는다 (그리기 횟수와 삼각형만 센다).
- * 잰 값은 줄마다 찍는다. 기준에 못 미치는 값도 그대로 찍고, 여기서는 탑이 서고 잘리지 않는지만 실패로 친다. */
+/* 마탑의 겉과 고리의 홀을 실제 본편에서 확인한다. node docs/mage-tower.e2e.mts [이름 일부]
+ * 화면은 소프트웨어로 그리므로 속도 대신 그리기 횟수와 삼각형, 그림 자원 수를 잰다. */
 import assert from 'node:assert';
 import B from './invasion.bot.js';
 const pick = process.argv[2] || '';
@@ -85,29 +84,197 @@ test('마을 한가운데에서 올려다본다: 고리는 구름 아래, 관은
   for (const k of ['마을 한가운데(올려다봄)', '마을 문 앞', '선돌 터 남쪽 끝']) { assert.ok(r[k].more[0] <= 6, k + ': 그리기 ' + r[k].more[0] + '번 늘었다'); assert.ok(r[k].more[1] <= (r[k].level ? 1500 : 9000) + 200, k + ': 삼각형 ' + r[k].more[1]); }
 });
 
-test('층계 문: 다가가면 한 줄이 뜨고, 기둥에 막히며, 지도의 마을 표시는 탑 그림이다', TALL, async (p) => {
+test('층계 문 · 기둥은 막히고 그 사이로 걸으면 홀에 들어간다. 정문으로 걸어 나오면 같은 마을이다', TALL, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => {
-    const w = window as any, R = w.R, F = w.F; player.pos.set(R.GATE.x, 1.7, R.GATE.z + 14); player.vel.set(0, 0, 0); __T.aim(R.GATE.x, 6, R.GATE.z); __T.look(); __T.frames(30); const before = document.getElementById('den-say')!.textContent;
-    let said = ''; for (let i = 0; i < 240 && !said; i++) { __T.walk(0, -1); __frame(); const s = document.getElementById('den-say')!; if (s.classList.contains('on') && /문/.test(s.textContent || '')) said = s.textContent || ''; } const at = +player.pos.z.toFixed(1);
-    player.pos.set(R.GATE.x - R.GATE.half, 1.7, R.GATE.z + 6); player.vel.set(0, 0, 0); for (let i = 0; i < 200; i++) { __T.walk(0, -1); __frame(); } __T.walk(0, 0); const stop = [+player.pos.x.toFixed(2), +player.pos.z.toFixed(2)], gap = +Math.hypot(player.pos.x - (R.GATE.x - R.GATE.half), player.pos.z - R.GATE.z).toFixed(2);
-    player.pos.set(R.GATE.x, 1.7, R.GATE.z + 6); for (let i = 0; i < 200; i++) { __T.walk(0, -1); __frame(); } __T.walk(0, 0); const through = +player.pos.z.toFixed(1), tx = player.pos.x, clear = +(player.pos.z - 0.4 - R.foot(tx - 0.5, tx + 0.5, F.edge)).toFixed(2);
-    player.pos.set(R.GATE.x, 1.7, R.GATE.z + 4); player.vel.set(0, 0, 0); __T.frames(3);
-    window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));
-    const towerOpen = Growth.busy && Growth.editable() && !!document.querySelector('#growth-win[open]');
-    return { before, said, at, stop, gap, through, clear, towerOpen, edge: +F.edge(R.GATE.x, player.pos.z).toFixed(1), glyph: !!MinimapRules.GLYPH.tower };
+    const g = R.GATE, field = V.field, start = run;
+    const stand = (x: number, dz: number) => {
+      player.pos.set(x, F.BODY.eye, g.z + dz);
+      player.vel.set(0, 0, 0);
+      __T.aim(x, 6, g.z); __T.look();
+    };
+    stand(g.x, 14);
+    __T.frames(220); // 첫 지역 이름이 사라진 뒤 문 안내를 본다
+    const line = document.getElementById('den-say')!;
+    __T.walk(0, -1);
+    for (let i = 0; i < 120 && player.pos.z > g.z + 5; i++) __frame();
+    const said = line.classList.contains('on') ? line.textContent : '';
+    stand(g.x - g.half, 6);
+    __T.frames(120);
+    const gap = Math.hypot(player.pos.x - (g.x - g.half), player.pos.z - g.z);
+    const blocked = !V.inTower() && player.pos.z > g.z && gap >= g.post && gap < g.post + 1;
+    stand(g.x, 6);
+    for (let i = 0; i < 120 && !V.inTower(); i++) { __T.walk(0, -1); __frame(); }
+    __T.walk(0, 0); __T.frames(40); __draw();
+    const inside = V.inTower() && playing && !Growth.busy && player.pos.z > 9 && player.pos.z < 13;
+    const time = field.time;
+    // 정문이 아닌 곳은 벽 바깥으로 못 나간다.
+    __T.walk(1, 0); __T.frames(180); __T.walk(0, 0);
+    const wall = V.inTower() && player.pos.x > 8 && Math.hypot(player.pos.x, player.pos.z) <= 16;
+    const frozen = field.time === time;
+    player.pos.set(0, F.BODY.eye, 11); player.vel.set(0, 0, 0);
+    for (let i = 0; i < 120 && V.inTower(); i++) { __T.walk(0, 1); __frame(); }
+    __T.walk(0, 0); __T.frames(50); __draw();
+    return { said, blocked, inside, wall, frozen, glyph: !!MinimapRules.GLYPH.tower,
+      same: V.field === field && run === start && field.inVillage && !V.inTower(),
+      distance: Math.hypot(player.pos.x - g.x, player.pos.z - (g.z + 4)) };
   });
-  say(r); assert.equal(r.said, '마탑 층계 문 · 승급과 전직 시험을 볼 수 있다'); assert.ok(r.towerOpen, '층계 문에서 마탑을 열지 못했다'); assert.ok(r.gap >= 0.9, '기둥 속으로 들어갔다'); assert.ok(r.through < -47 && r.clear > 0, '기둥 사이를 지나 층계의 밑동 앞에서 멈춘다'); assert.ok(r.glyph);
+  say(r);
+  assert.equal(r.said, '마탑 층계 문 · 걸어서 고리의 홀로');
+  assert.ok(r.glyph && r.blocked && r.inside && r.wall && r.frozen && r.same && r.distance < 1);
+});
+
+test('층계 문 · PC에서 E로 열 번 오가도 그림 자원이 늘지 않고 U로 성장 창을 연다', {}, async (p) => {
+  await enter(p);
+  const r = await p.evaluate(() => {
+    const g = R.GATE, field = V.field, start = run, foes = run.foes.slice();
+    player.pos.set(g.x, F.BODY.eye, g.z + 4); player.vel.set(0, 0, 0); __T.frames(15);
+    const use = () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' }));
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' }));
+      __T.frames(40); __draw();
+    };
+    const count = () => {
+      const m = renderer.info.memory;
+      return [m.geometries, m.textures, scene.children.length, pieces.length];
+    };
+    const trip = () => {
+      use();
+      if (!V.inTower() || Growth.busy || !playing || Math.hypot(player.pos.x, player.pos.z - 11) > .1) throw Error('홀 입장 실패');
+      player.pos.z = 14; __T.frames(3); use();
+      if (V.inTower() || Math.hypot(player.pos.x - g.x, player.pos.z - g.z - 4) > .1) throw Error('마을 복귀 실패');
+    };
+    trip(); trip();
+    const before = count();
+    for (let i = 0; i < 10; i++) trip();
+    return { before, after: count(), same: field === V.field && run === start && foes.every(f => run.foes.includes(f)) };
+  });
+  say(r); assert.ok(r.same); assert.deepEqual(r.after, r.before);
+  await p.keyboard.press('KeyU');
+  assert.ok(await p.evaluate(() => !V.inTower() && Growth.busy && Growth.editable() && !!document.querySelector('#growth-win[open]')));
+});
+
+test('층계 문 · 직업 벽감 다섯 곳과 스승, U와 Backspace를 쓰는 동안 들판의 적이 멈춘다', { vp: { width: 1280, height: 720 } }, async (p) => {
+  await enter(p);
+  const result = await p.evaluate(() => {
+    // 성장 창을 닫을 때 포인터를 다시 잡은 상태로 돌아간다.
+    canvas.requestPointerLock = () => { locked = playing = true; document.body.classList.add('playing'); };
+    const at = (x: number, z: number) => { player.pos.set(x, F.BODY.eye, z); player.vel.set(0, 0, 0); __T.frames(5); };
+    const press = (code: string) => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code, cancelable: true }));
+      window.dispatchEvent(new KeyboardEvent('keyup', { code }));
+      __T.frames(5);
+    };
+    const panel = (code: string) => {
+      press(code);
+      if (!V.inTower() || !Growth.busy || !Growth.editable()) throw Error('홀에서 성장 창을 열지 못했다');
+      const chosen = (kind: string) => document.querySelector<HTMLElement>(
+        '#growth-win[open] [data-do="' + kind + '"][aria-pressed=true]')?.dataset.val;
+      const selected = chosen('tab') === 'job' ? chosen('pick-job') : chosen('tab');
+      Growth.close();
+      return selected;
+    };
+    at(R.GATE.x, R.GATE.z + 4);
+    const field = V.field, time = field.time;
+    const foes = run.foes.map(f => ({ f, x: f.x, z: f.z, hp: f.hp, t: f.t }));
+    press('KeyE'); __T.frames(40); __draw();
+    const shortcut = panel('KeyU');
+    const jobs = R.alcoves.map(a => {
+      at(a.x, a.z);
+      const name = Growth.data.classes.find(c => c.id === a.job).name;
+      if (!document.querySelector('#field-act.on')?.textContent?.includes(name)) throw Error(name + ' 안내가 없다');
+      return panel('KeyE');
+    });
+    at(R.HALL.master.x, R.HALL.master.z + 1.4);
+    const teacher = document.querySelector('#field-act.on')?.textContent?.includes('스승') && panel('KeyE');
+    const frozen = field.time === time && foes.length > 0 && foes.length === run.foes.length &&
+      foes.every(({ f, x, z, hp, t }) => run.foes.includes(f) && f.x === x && f.z === z && f.hp === hp && f.t === t);
+    press('Backspace');
+    return { shortcut, jobs, teacher, frozen, enemies: foes.length,
+      outside: !V.inTower() && playing && V.field === field && field.time > time && player.pos.z === R.GATE.z + 4 };
+  });
+  say(result);
+  assert.deepEqual(result.jobs, ['time-mage', 'shadow-mage', 'gravity-mage', 'word-mage', 'space-mage']);
+  assert.deepEqual([result.shortcut, result.teacher, result.frozen, result.outside], ['growth', 'growth', true, true]);
+});
+
+test('층계 문 · 폰에서 입장, 중앙 마법진의 성장 창과 정문 퇴장을 손으로 누른다', TALL, async (p) => {
+  await enter(p);
+  const tapAction = async () => {
+    const b = await p.locator('#field-act.on').boundingBox();
+    assert.ok(b && b.height >= 44, '상호작용 단추가 없거나 작다');
+    await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    await p.evaluate(() => { __T.frames(45); __draw(); });
+  };
+  await p.evaluate(() => { player.pos.set(R.GATE.x, F.BODY.eye, R.GATE.z + 4); __T.frames(15); });
+  await tapAction();
+  assert.deepEqual(await p.evaluate(() => [V.inTower(), Growth.busy, player.pos.x, player.pos.z, charging]), [true, false, 0, 11, false]);
+  await p.evaluate(() => {
+    __T.walk(0, -1);
+    for (let i = 0; i < 160 && player.pos.z > 1; i++) __frame();
+    __T.walk(0, 0); __T.frames(20);
+  });
+  await tapAction();
+  assert.ok(await p.evaluate(() => V.inTower() && Growth.busy && Growth.editable() && !!document.querySelector('#growth-win[open]')));
+  await p.evaluate(() => { Growth.close(); player.pos.z = 14; __T.frames(15); });
+  await tapAction();
+  assert.deepEqual(await p.evaluate(() => [V.inTower(), playing, player.pos.x, player.pos.z, charging]), [false, true, 2, -43, false]);
+});
+
+test('층계 문 · 9서클 체험과 종료에 따라 홀의 고리와 기록의 벽이 바뀐다', { ...TALL, query:'?tower=gate' }, async p => {
+  await enter(p);
+  const result = await p.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code:'KeyE' }));
+    __T.frames(40); __draw();
+    const status = () => {
+      const hoops = V.towerScene.getObjectByName('tower-rings');
+      return [hoops.material.uniforms.uLit.value, document.querySelector('#hall-ui small')?.textContent];
+    };
+    const before = status();
+    Growth.open();
+    const trial = Growth.act('preview',9);
+    Growth.close();
+    player.pos.set(10,F.BODY.eye,10); __T.frames(10); __draw();
+    const during = status(), wall = document.querySelector('#hall-ui aside:not([hidden])')?.textContent || '';
+    const completed = Growth.data.circles.slice(5).every(c=>wall.includes(c.test));
+    Growth.open();
+    const restore = Growth.act('restore');
+    Growth.close(); __T.frames(10); __draw();
+    return {trial,restore,before,during,after:status(),completed,empty:document.querySelector('#hall-ui aside')?.textContent?.includes('아직')};
+  });
+  assert.deepEqual([result.trial,result.restore,result.completed,result.empty], ['','',true,true]);
+  assert.deepEqual(result.before,[1,'마탑 · 1서클']);
+  assert.deepEqual(result.during,[9,'체험 · 9서클']);
+  assert.deepEqual(result.after,result.before);
+});
+
+test('층계 문 · ?tower=gate로 문 앞에서 시작해 블링크로 들어간다', { ...TALL, query: '?tower=gate' }, async p => {
+  await enter(p);
+  const r = await p.evaluate(() => {
+    const g = R.GATE;
+    const near = !V.inTower() && player.pos.x === g.x && player.pos.z > g.z &&
+      player.pos.z < g.z + g.near && document.querySelector('#field-act.on')?.textContent?.includes('마탑 들어가기');
+    __T.walk(0,-1);
+    const blink = V.roll()?.kind;
+    __T.walk(0,0); __T.frames(40); __draw();
+    return [near, blink, V.inTower(), playing, V.roll() === null];
+  });
+  assert.deepEqual(r, [true,'blink',true,true,true]);
 });
 
 test('?tower=0: 탑 없이 연다. 층계 문의 기둥도 없고 나무도 예전대로 그린다', { ...TALL, query: '?tower=0' }, async (p) => {
   await enter(p);
-  const r = await p.evaluate(() => { const w = window as any, R = w.R, F = w.F; w.stand(0, 0, 2, 120, -92); const on = R.state.on, posts = R.posts().length, q = w.px(2, 120, -92 + 14); FieldLand.U.uTime.value = 100; __draw(); const a = w.read(q[0], q[1]); MageTower.live.show(true); FieldLand.U.uTime.value = 100; __draw(); const b = w.read(q[0], q[1]); return { on, posts, solid: F.solids().list.filter((c: number[]) => Math.abs(c[1] - R.GATE.z) < 5 && Math.abs(c[0] - R.GATE.x) < 8).length, drawn: a.join() !== b.join() ? '켜면 그려진다' : '켜도 같다', seen: false }; });
-  say(r); assert.deepEqual([r.on, r.posts, r.seen], [false, 0, false]); assert.equal(r.solid, 3, '문 자리의 나무 셋이 그대로 부딪힌다');
+  const r = await p.evaluate(() => { const w = window as any, R = w.R, F = w.F;
+    player.pos.set(R.GATE.x, F.BODY.eye, R.GATE.z + 4); __T.frames(10);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' }));
+    __T.walk(0, -1); __T.frames(80); __T.walk(0, 0);
+    const crossed = player.pos.z < R.GATE.z && !V.inTower() && !Growth.busy;
+    w.stand(0, 0, 2, 120, -92); const on = R.state.on, posts = R.posts().length, q = w.px(2, 120, -92 + 14); FieldLand.U.uTime.value = 100; __draw(); const a = w.read(q[0], q[1]); MageTower.live.show(true); FieldLand.U.uTime.value = 100; __draw(); const b = w.read(q[0], q[1]); return { on, posts, solid: F.solids().list.filter((c: number[]) => Math.abs(c[1] - R.GATE.z) < 5 && Math.abs(c[0] - R.GATE.x) < 8).length, drawn: a.join() !== b.join() ? '켜면 그려진다' : '켜도 같다', crossed }; });
+  say(r); assert.deepEqual([r.on, r.posts, r.crossed], [false, 0, true]); assert.equal(r.solid, 3, '문 자리의 나무 셋이 그대로 부딪힌다');
 });
 
 (async () => {
-  const s = await B.serve(), list = tests.filter(t => t[0].includes(pick)), fails: string[] = []; let ok = 0;
-  const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const [name, o, f] = t, at = Date.now(); let p; try { p = await B.open(b, s.url + (o.query || ''), o); await f(p); const e = await p.evaluate(() => document.getElementById('error-box')!.textContent); assert.equal(e, ''); assert.deepEqual(p.logs, []); ok++; console.log('확인  ' + name + '  (' + Math.round((Date.now() - at) / 1000) + '초)'); } catch (e: any) { fails.push(name); console.log('실패  ' + name + '\n      ' + String(e && e.message || e).split('\n').slice(0, 6).join('\n      ')); } if (p) await p.context().close(); } await b.close(); };
+  const s = await B.serve({ fieldOnly: true }), list = tests.filter(t => t[0].includes(pick)), fails: string[] = []; let ok = 0;
+  const lane = async () => { const b = await B.launch(); for (let t; (t = list.shift());) { const [name, o, f] = t, at = Date.now(); let p; try { p = await B.open(b, s.url + (o.query || ''), { ...o, fieldOnly: true }); await f(p); const e = await p.evaluate(() => document.getElementById('error-box')!.textContent); assert.equal(e, ''); assert.deepEqual(p.logs, []); ok++; console.log('확인  ' + name + '  (' + Math.round((Date.now() - at) / 1000) + '초)'); } catch (e: any) { fails.push(name); console.log('실패  ' + name + '\n      ' + String(e && e.message || e).split('\n').slice(0, 6).join('\n      ')); } if (p) await p.context().close(); } await b.close(); };
   await Promise.all([lane(), lane(), lane()]); s.close(); console.log(ok + '가지 확인' + (fails.length ? ', ' + fails.length + '가지 실패' : '')); process.exit(fails.length ? 1 : 0);
 })();
