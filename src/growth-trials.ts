@@ -1,5 +1,6 @@
 /* 마탑의 작은 시험장. 시험 중인 표적·대여 주문·체력은 이 창의 지역 상태다.
  * 본편에 알리는 것은 마지막 통과 여부뿐이다. */
+import Icons from './growth-icons.ts';
 type Data = typeof import('./growth.json');
 let exit: ((pass: boolean) => void) | null = null;
 const cancel = () => exit?.(false);
@@ -42,21 +43,28 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
   const trial = data.trials.find(t => t.id === target);
   const member = [...data.classes, ...data.branches].find(t => t.id === target);
   const short = !!trial && g.passed.includes(target);
+  // 한 번의 시험에서 실제로 마쳐야 할 횟수. 날씨와 겨루기는 성공한 회피·반격만 센다.
+  const rounds: Record<number, number> = {2:1, 3:3, 4:3, 5:2, 6:2, 7:8, 8:3, 9:4};
+  const total = circle ? rounds[circle] : trial ? (short ? 1 : Math.max(2, trial.loan.length)) : 0;
+  if (!total) { done(false); return; }
   const stages = ['', '', '기울어진 기둥', '비의 세 얼굴', '빈손 사냥', '두 개의 문', '두 해법', '네 날씨', '돌로 만든 방패', '마지막 겨루기'];
   const title = circle ? circle + '서클 · ' + stages[circle] : member?.name + (short ? ' · 복귀 시험' : ' · 전직 시험');
   const dialog = document.createElement('dialog');
   dialog.id = 'growth-trial';
   dialog.setAttribute('aria-labelledby','gt-title');
+  dialog.setAttribute('aria-describedby','gt-goal gt-help');
   dialog.innerHTML = `<style>${styles}</style>
-    <header><h2 id="gt-title">${title}</h2><button data-gt="leave">나가기</button></header>
+    <header><h2 id="gt-title">${Icons.icon('star',24)}${title}</h2>
+      <button data-gt="leave" aria-keyshortcuts="Escape">나가기<kbd aria-hidden="true">Esc</kbd></button></header>
+    <div id="gt-progress" role="progressbar" aria-label="시험 진행" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="0">${'<i></i>'.repeat(total)}</div>
     <main><section><svg aria-hidden="true" viewBox="0 0 600 252">${backdrop}<g id="gt-actors"></g></svg>
       <div id="gt-track" hidden><i></i><b></b></div></section>
-      <div class="gt-right"><strong id="gt-goal"></strong><p id="gt-help"></p><div id="gt-actions"></div>
-      <div id="gt-note" role="status"></div></div></main>`;
+      <div class="gt-right"><strong id="gt-goal"></strong><p id="gt-help"></p>
+      <div id="gt-actions" role="group"></div><div id="gt-note" role="status"></div></div></main>`;
   const el = (id: string) => dialog.querySelector<HTMLElement>('#gt-' + id)!;
   const track = el('track'), needle = track.querySelector('b')!, zone = track.querySelector('i')!;
   let frame = 0, timer = 0, handler = (_: string) => {};
-  const stop = () => { cancelAnimationFrame(frame); clearTimeout(timer); track.hidden = true; };
+  const stop = () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   const finish = (pass: boolean) => {
     if (exit !== finish) return;
     exit = null;
@@ -80,27 +88,43 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
   document.body.appendChild(dialog);
   dialog.showModal();
 
+  function progress(n: number) {
+    const bar = el('progress');
+    bar.setAttribute('aria-valuenow',String(n));
+    bar.querySelectorAll('i').forEach((cell,i) => cell.classList.toggle('filled',i < n));
+  }
+  function feedback(text: string, tone: 'good' | 'miss' | '' = '') {
+    const note = el('note');
+    note.dataset.tone = tone;
+    note.textContent = text;
+  }
   function scene(art: string, goal: string, help: string, note = '') {
     el('actors').innerHTML = art;
     el('goal').textContent = goal;
     el('help').textContent = help;
-    el('note').textContent = note;
+    feedback(note);
   }
-  function buttons(options: string[], press: (key: string) => void) {
+  function buttons(options: string[], press: (key: string) => void, icons: string[] = [], focus = 0) {
     handler = press;
     const bar = el('actions');
     bar.classList.toggle('gt-four', options.length === 4);
-    bar.innerHTML = options.map((name,i) => `<button data-gt="${i+1}">${name}</button>`).join('');
+    bar.innerHTML = options.map((name,i) =>
+      `<button data-gt="${i+1}" aria-keyshortcuts="${i+1}"><kbd aria-hidden="true">${i+1}</kbd>${icons[i] ? Icons.icon(icons[i],22) : ''}${name}</button>`).join('');
+    // 첫 Enter가 ‘나가기’를 누르지 않게 한다.
+    bar.querySelectorAll('button')[focus]?.focus({preventScroll:true});
   }
   function victory() {
     stop();
-    scene(at('mage',300) + label(300,79,'✦  ✦  ✦'), '시험 통과', '마법진이 빛나며 다음 길을 엽니다.');
-    buttons(['결과 받기'], () => finish(true));
-    el('actions').querySelector('button')!.focus();
-  }
-  function flash(text: string) {
-    el('note').textContent = text;
-    el('note').animate?.([{color:'#ff9984'}, {color:'#98e3d5'}], {duration:900});
+    track.hidden = true;
+    progress(total);
+    const seal = `<g transform="translate(300 63) scale(.88)" stroke-linejoin="round">
+      <path d="M0-56 53-17 33 46H-33L-53-17Z" stroke="#ffe4a2" stroke-width="4" fill="#102d43"/>
+      <path d="M-25-4-5 17 28-21" fill="none" stroke="#9dffcf" stroke-width="11" stroke-linecap="round"/></g>`;
+    const reward = action === 'job' ? member!.name + '의 길이 열립니다.' :
+      action === 'master' ? '대마법을 배웁니다.' : circle + '서클에 오르고 스탯 ' + data.circles[circle-1].statPoints + '점을 받습니다.';
+    scene(at('mage',300) + seal, '시험 통과', '결과를 받으면 ' + reward);
+    buttons(['결과 받기'], () => finish(true), ['check']);
+    dialog.dataset.success = 'true';
   }
 
   // 물기를 한 번씩 소모한다. 순서는 자유지만 같은 반응을 두 번 기록하지 않는다.
@@ -117,18 +141,26 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
       art += at('target',511);
       if (wet) art += '<path d="M496 90l-8 20m29 -20l-8 20" stroke="#91e8ff" stroke-width="6"/>';
       if (cleared.has(2)) art += '<path d="M449 141l32 -17 -7 17 33 -11" stroke="#ffeb89" stroke-width="5" fill="none"/>';
-      scene(art, '반응 ' + cleared.size + ' / 3', '소나기로 적신 뒤 불·얼음·번개를 각각 써 보세요. 반응마다 다시 적셔야 합니다.', note);
+      progress(cleared.size);
+      scene(art, '원소 반응 ' + cleared.size + ' / 3', '소나기로 적신 뒤 불·얼음·번개를 한 번씩 쓰세요. 반응할 때마다 다시 적셔야 합니다.', note);
+      el('actions').querySelectorAll('button').forEach((b,i) => {
+        b.classList.toggle('suggest', wet ? i > 0 && !cleared.has(i-1) : i === 0);
+        b.classList.toggle('done',cleared.has(i-1));
+      });
     }
-    draw('먼저 표적에 비를 내리세요.');
     buttons(['소나기','불꽃탄','얼음 송곳','번개 화살'], key => {
       if (key === '1') { wet = true; draw('표적이 젖었습니다.'); return; }
-      if (!wet) { flash('표적이 말랐습니다. 소나기를 쓰세요.'); return; }
+      if (!wet) { feedback('표적이 말랐습니다. 소나기를 쓰세요.','miss'); return; }
       wet = false;
       const i = +key - 2, old = cleared.has(i);
       cleared.add(i);
       if (cleared.size === 3) victory();
-      else draw(targets[i] + (old ? ' 반응은 이미 기록했습니다.' : ' 성공!'));
-    });
+      else {
+        draw('');
+        feedback(targets[i] + (old ? ' 반응은 이미 기록했습니다.' : ' 성공! 다시 적셔 주세요.'),old ? 'miss' : 'good');
+      }
+    }, ['water','fire','ice','lightning']);
+    draw('먼저 표적에 비를 내리세요.');
   }
 
   function doors() {
@@ -140,21 +172,27 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
         art += at('door',x,214,open.has(combo) ? 'opacity=".3"' : 'color="#efbd77"');
         art += label(x,53, (open.has(combo) ? '열림' : name),open.has(combo) ? '#95fad4' : '#ffdf92');
       }
+      progress(open.size);
       const order = [...pick].map(k => keys[+k - 1]).join(' → ');
-      scene(art,'열린 문 ' + open.size + ' / 2','흙과 바람으로 만든 모래에 불을 더하세요. 금속은 불과 흙으로 만든 용암에 바람을 불어넣습니다.',order || note);
+      scene(art,'열린 문 ' + open.size + ' / 2','유리는 흙·바람으로 만든 모래에 불을, 금속은 불·흙으로 만든 용암에 바람을 더하세요.',order || note);
+      el('actions').querySelectorAll('button').forEach((b,i) => b.classList.toggle('done',pick.includes(String(i+1))));
     }
-    draw('서로 다른 세 속성을 차례로 선택하세요.');
     buttons([...keys,'초기화'], key => {
       if (key === '4') { pick = ''; draw('다시 섞습니다.'); return; }
-      if (pick.includes(key)) { flash('이미 넣은 속성입니다.'); return; }
+      if (pick.includes(key)) { feedback('이미 넣은 속성입니다.','miss'); return; }
       pick += key;
       if (pick.length < 3) { draw(''); return; }
       const result = pick === '123' ? '유리' : pick === '312' ? '금속' : '';
+      const old = open.has(pick);
       if (result) open.add(pick);
       pick = '';
       if (open.size === 2) victory();
-      else draw(result ? result + '문이 열렸습니다.' : '문이 반응하지 않습니다. 순서를 바꿔 보세요.');
-    });
+      else {
+        draw('');
+        feedback(result ? result + (old ? '문은 이미 열려 있습니다.' : '문이 열렸습니다.') : '다른 순서로 섞어 보세요.',result && !old ? 'good' : 'miss');
+      }
+    }, ['earth','wind','fire']);
+    draw('세 속성을 차례로 섞으세요.');
   }
 
   // 받침의 금과 조준점이 포개질 때 시전한다. 적을 향해 쏘면 받침만 복원한다.
@@ -163,8 +201,6 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
     data.branches.filter(b => b.class === g.job).map(b => loan(data.trials.find(t => t.id === b.id)!.loan[0]));
   const order = circle === 0 ? (short ? trial!.loan.slice(0,1) : trial!.loan).map(loan) :
     circle === 6 ? paired : circle === 2 ? ['대폭발'] : ['받침 깨기'];
-  const total = circle === 0 ? short ? 1 : Math.max(2, order.length) : circle === 4 ? 3 :
-    circle === 6 ? 2 : circle === 7 ? 8 : circle === 8 ? 3 : circle === 9 ? 4 : 1;
   let score = 0, hearts = 3, lane = 1;
   function aim() {
     const actors = circle === 4 ? (score < 2 ? 2 : 1) : 3;
@@ -184,8 +220,10 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
     const art = at('mage',75) + `<g id="gt-victim">${enemy}</g><g id="gt-stone">${at('pillar',248)}
       <path d="M230 169l18 7 -6 8 24 5" fill="none" stroke="#ffd78e" stroke-width="5"/></g>
       <path d="M122 145L230 181" stroke="#ffdc95" stroke-dasharray="7 6" stroke-width="3"/>
-      <circle cx="245" cy="180" r="21" stroke="#ffe191" stroke-width="3" fill="none"/>`;
+      <g id="gt-reticle" stroke="#ffe191" stroke-width="4" fill="none">
+        <circle cx="245" cy="180" r="21"/><path d="M245 146v19m0 30v19M211 180h19m30 0h19"/></g>`;
     scene(art, goal, help, '흰 선이 금빛 구간을 지날 때 누르세요.');
+    dialog.dataset.mode = 'aim';
     const center = [47,72,28,61][score], width = circle < 4 ? 26 : 22;
     let position = 0;
     track.hidden = false;
@@ -196,21 +234,24 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
       const p = (Math.max(0,t - start) / 1620) % 2;
       position = (p < 1 ? p : 2-p) * 100;
       needle.style.left = position + '%';
+      dialog.classList.toggle('gt-in-range',Math.abs(position-center) <= width/2);
       frame = requestAnimationFrame(slide);
     }
     slide(start);
     buttons([spell], () => {
       if (Math.abs(position - center) > width / 2) {
-        flash(position < center ? '금보다 왼쪽에 맞았어요. 다시 조준하세요.' : '금보다 오른쪽에 맞았어요. 다시 조준하세요.');
+        feedback(position < center ? '금빛 구간보다 왼쪽입니다.' : '금빛 구간보다 오른쪽입니다.','miss');
         return;
       }
       stop();
-      score++;
+      progress(++score);
       buttons([], () => {});
-      el('stone').animate?.([{transform:'rotate(0deg)'},{transform:'rotate(88deg)'}],
-        {duration:430, easing:'ease-in',fill:'forwards'});
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el('stone').animate?.([{transform:'rotate(0deg)'},{transform:'rotate(88deg)'}],
+          {duration:430, easing:'ease-in',fill:'forwards'});
+      }
       el('victim').animate?.([{opacity:1},{opacity:0}],{delay:270,duration:170,fill:'forwards'});
-      el('note').textContent = circle === 2 ? '한 번에 셋 적중!' : spell + ' 성공!';
+      feedback(circle === 2 ? '한 번에 셋 적중!' : spell + ' 성공!', 'good');
       timer = window.setTimeout(() => {
         if (score === total) victory();
         else if (circle >= 8) dodge();
@@ -219,25 +260,31 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
     });
   }
 
-  // 두 위험 칸이 떨리는 동안 빈 칸으로 피한다. 보스전은 회피에 성공해야 반격 기회가 생긴다.
+  // 두 위험 칸의 화살표가 보이는 동안 빈 칸으로 피한다. 보스전은 회피에 성공해야 반격 기회가 생긴다.
   function dodge() {
+    dialog.dataset.mode = 'dodge';
+    dialog.classList.remove('gt-in-range');
+    progress(score);
     const weather = circle === 7;
     const danger = weather ? ['비','가뭄','강풍','한파'][Math.floor(score / 2)] :
       circle === 8 ? '바위 세례' : '스승의 파동';
     const safe = (lane + (Math.random() < .5 ? 1 : 2)) % 3;
     const x = (i: number) => 127 + 173*i;
     const lanes = [0,1,2].map(i => i === safe ?
-      label(x(i),80,'빈 자리','#99ffda') : `<path fill="#e07468" opacity=".42" d="M${x(i)-62} 40h124l17 185h-158z"/>
-      <path d="M${x(i)} 44v48m-18 -20l18 20 18 -20" stroke="#ffb89a" stroke-width="8" fill="none"/>`).join('');
+      `<path fill="#5eeaba" fill-opacity=".19" stroke="#83ffdb" stroke-width="3" stroke-dasharray="8 6" d="M${x(i)-62} 40h124l17 185h-158z"/>
+      <ellipse cx="${x(i)}" cy="211" rx="53" ry="11" fill="#55c5ba" stroke="#b2ffe5"/>` + label(x(i),80,'빈 자리','#99ffda') :
+      `<path fill="#d85349" opacity=".55" d="M${x(i)-62} 40h124l17 185h-158z"/>
+      <path d="M${x(i)} 44v48m-18 -20l18 20 18 -20" stroke="#ffd8bb" stroke-width="8" fill="none"/>`).join('');
     scene(lanes + `<g id="gt-runner">${at('mage',0)}</g>`,
       danger + '　' + score + ' / ' + total + '　' + '♥'.repeat(hearts),
       '막대가 다 차기 전에 화살표가 없는 칸으로 피하세요.', weather ? '날씨마다 두 번씩 피하세요.' : '피하면 반격할 기회가 옵니다.');
+    el('actions').setAttribute('aria-label',['왼쪽이','가운데가','오른쪽이'][safe] + ' 빈 자리입니다.');
     function move(i: number) {
       lane = i;
       el('runner').setAttribute('transform','translate(' + x(i) + ' 0)');
       el('actions').querySelectorAll('button').forEach((b,j) => b.setAttribute('aria-pressed',String(j===i)));
     }
-    buttons(['왼쪽','가운데','오른쪽'], key => move(+key - 1));
+    buttons(['왼쪽','가운데','오른쪽'], key => move(+key - 1), [], lane);
     move(lane);
     track.hidden = false;
     zone.style.left = '0%';
@@ -254,9 +301,12 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
       const clear = lane === safe;
       if (!clear) hearts--;
       else if (weather) score++;
-      flash(clear ? '피했습니다!' : '맞았습니다. 남은 체력 ' + hearts);
+      progress(score);
+      el('actions').removeAttribute('aria-label');
+      feedback(clear ? '피했습니다!' : '맞았습니다. 남은 체력 ' + hearts,clear ? 'good' : 'miss');
       timer = window.setTimeout(() => {
         if (!hearts) {
+          track.hidden = true;
           scene(at('mage',300),'시험을 다시 볼 수 있어요','장비와 경험치는 그대로 남습니다.');
           buttons(['다시 도전'], () => { score = 0; hearts = 3; dodge(); });
         } else if (score === total) victory();
@@ -273,43 +323,69 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
     scene(at('mage',300),circle === 7 ? '네 날씨를 견디기' : '회피와 반격',
       '왼쪽·가운데·오른쪽 중 빈 자리로 옮기세요. 세 번 맞으면 처음부터 다시 도전합니다.','화면 버튼이나 숫자 키 1·2·3을 쓰세요.');
     buttons(['시작'],dodge);
-  } else if (circle === 0 && !trial) finish(false);
-  else aim();
+  } else aim();
 }
 
 const styles = `
 #growth-trial {
   width:min(600px,calc(100vw - 16px)); max-width:none; max-height:calc(100% - 16px); padding:0; margin:auto;
-  font:15px/1.5 JnBody,sans-serif; background:#101829; color:#f0f4ff; border:3px solid #bd9151;
+  font:16px/1.45 JnBody,sans-serif; background:#111d32; color:#f0f4ff; border:3px solid #bd9151;
   box-sizing:border-box; box-shadow:0 14px 80px #080c18; overscroll-behavior:contain; word-break:keep-all; touch-action:manipulation;
 }
-#growth-trial::backdrop { background:#050c1bbf }
-#growth-trial header { display:flex; justify-content:space-between; align-items:center; background:#202e46; padding:5px 12px }
-#growth-trial h2 { font:bold 19px JnTitle,sans-serif; margin:0; color:#ffdb8a }
-#growth-trial svg { width:100%; height:auto; display:block }
+#growth-trial::backdrop { background:#050c1bd9 }
+#growth-trial header { display:flex; justify-content:space-between; align-items:center; gap:6px; background:#202e46; padding:5px 12px }
+#growth-trial h2 { display:flex; align-items:center; gap:7px; font:700 19px JnTitle,sans-serif; margin:0; color:#ffdb8a }
+#growth-trial .gr-icon { flex:none }
+#growth-trial section>svg { width:100%; height:auto; display:block }
 #growth-trial #gt-stone { transform-origin:248px 214px }
+#gt-progress { display:flex; gap:4px; background:#0c1423 }
+#gt-progress i { flex:1; height:6px; background:#496687 }
+#gt-progress i.filled { background:#7cedca; box-shadow:0 0 8px #55b8b2aa }
 #growth-trial .gt-right { padding:15px; text-align:center }
-#growth-trial strong { font:18px JnTitle,sans-serif; color:#ffdb8a }
-#growth-trial p { margin:7px 0 12px }
-#growth-trial button { min-height:46px; flex:1; cursor:pointer; margin:0; color:#fff5db; font:inherit; padding:7px; border:1px solid #bf975b; border-radius:5px; background:#273d58 }
-#growth-trial button:hover,#growth-trial button:focus-visible { border-color:#fff5c1; outline:2px solid #a2efd4 }
+#growth-trial strong { font:700 19px JnTitle,sans-serif; color:#ffdb8a }
+#growth-trial p { margin:7px 0 12px; text-wrap:balance }
+#growth-trial button { display:flex; align-items:center; justify-content:center; gap:5px; min-height:46px; cursor:pointer; margin:0;
+ color:#fff5db; font:inherit; padding:6px 3px; border:2px solid #516786; border-radius:4px; background:linear-gradient(#354d6c,#233751) }
+#growth-trial button:focus-visible { outline:2px solid #a2efd4; outline-offset:2px }
 #growth-trial button:active { transform:translateY(1px) }
-#growth-trial header button { flex:none; min-height:44px; padding-inline:12px }
-#gt-actions { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px }
-#gt-actions button:only-child,#gt-actions button[aria-pressed="true"] { background:linear-gradient(#ffe3a0,#dfaa55); color:#422618; font-weight:700 }
-#gt-note { min-height:1.5em; color:#92e5cd; margin-top:10px }
-#gt-track { height:18px; background:#293750; border:1px solid #7d90a8; margin:14px 20px 6px; position:relative }
+#growth-trial header button { flex:none; min-height:44px; padding-inline:10px }
+#growth-trial kbd { font:700 13px/19px JnBody,sans-serif; min-width:19px; color:#fff2cf; background:#101b31; border:1px solid #8691a2; padding:0 2px; border-radius:3px }
+#gt-actions { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; min-height:46px }
+#gt-actions.gt-four button { padding-inline:1px; gap:3px }
+#gt-actions button.suggest { border-color:#ffce74 }
+#gt-actions button.done { border-color:#77ccb0; color:#b6ffe9; background:#154241 }
+#gt-actions button:only-child,#gt-actions button[aria-pressed=true] { background:linear-gradient(#ffe3a0,#dfaa55); color:#422618; border-color:#f1ce88; font-weight:700 }
+#gt-note { min-height:1.45em; color:#ffe2a2; margin-top:10px }
+#gt-note[data-tone=miss] { color:#ffa993 }
+#gt-note[data-tone=good],#growth-trial[data-success] strong { color:#9af4d6 }
+#gt-note:empty { display:none }
+#gt-track { height:18px; background:#0c182e; border:1px solid #7d90a8; margin:16px 20px 6px; position:relative }
 #gt-track i,#gt-track b { position:absolute; top:0; bottom:0; background:repeating-linear-gradient(135deg,#d99031 0 5px,#f5bd5e 5px 10px) }
 #gt-track b { width:5px; margin-left:-3px; top:-5px; bottom:-5px; background:white; box-shadow:0 0 0 2px #11192b }
-@media(max-width:460px) {
+#gt-track b::before { content:''; position:absolute; left:-5px; top:-9px; border:7px solid transparent; border-top-color:white }
+#growth-trial.gt-in-range #gt-track i { box-shadow:0 0 0 3px #9bffdc,0 0 16px #77edca }
+#growth-trial.gt-in-range #gt-reticle { stroke:#a7ffdd; stroke-width:6 }
+#growth-trial[data-mode=dodge] #gt-track i { background:#e67e64 }
+@media (hover:hover) {
+ #growth-trial button:hover { border-color:#fff5c1 }
+}
+@media (pointer:coarse),(max-width:380px) { #growth-trial kbd { display:none } }
+@media(max-width:615px), (max-height:490px) {
  #gt-actions.gt-four { grid-auto-flow:row; grid-template-columns:1fr 1fr }
  #growth-trial .gt-right { padding:10px }
+}
+@media(max-width:380px),(max-height:490px) {
+ #growth-trial { font-size:15px; line-height:1.35 }
+ #growth-trial h2,#growth-trial strong { font-size:17px }
+ #growth-trial header { padding:3px 6px }
+ #growth-trial p,#gt-note { margin:5px 0 }
+ #gt-actions { gap:6px }
 }
 @media(min-width:551px) and (max-height:490px) {
  #growth-trial { width:min(960px,calc(100vw - 12px)) }
  #growth-trial main { display:grid; grid-template-columns:1fr 1fr; align-items:center }
- #growth-trial .gt-right { padding:8px }
- #growth-trial button { padding:4px }
+ #growth-trial .gt-right { padding:7px }
+ #growth-trial button { padding:3px }
 }
 `;
 export default { show, cancel };

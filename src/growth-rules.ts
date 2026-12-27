@@ -1,6 +1,6 @@
 /* 마탑과 대장간의 규칙. 시각, 저장소와 전투 장면은 호출자가 맡는다.
  * 시험이 끝난 뒤에만 promote / job / master를 호출한다. 다음 목표와 전투 수치는 저장하지 않는다. */
-type Growth = {
+export type Growth = {
   v: number; xp10: number; circle: number; legacyParts: boolean; stats: Record<string, number>;
   job: string | null; branch: string | null; passed: string[]; lastBranch: Record<string, string>;
   masters: string[]; usedClass: boolean; originOpen: boolean; learned: string[];

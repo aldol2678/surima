@@ -91,14 +91,19 @@ function quickCast(p: any) {
   if (FieldView.castFromBook(wild, p.mana)) Growth.event('cast', 1, p.skill.form);
   return true;
 }
-function description(s: Spell) {
-  if (s.id === 's036') return '가르기로 전환한 뒤 화면에 선을 그어 구조물을 자릅니다. 기존 가르기와 게이지를 공유합니다.';
+function spellInfo(s: Spell) {
+  if (s.id === 's036') return { effect: '가르기로 전환한 뒤 화면에 선을 그어 구조물을 자릅니다. 기존 가르기와 게이지를 공유합니다.', mana: 0, cast: 0, rest: 0 };
   const p = named(s), tag = effect(s);
   const what = fieldSpells[s.id] ? s.foe + ' · 들판 전용, 단축키와 대기 시간 공유' : skies[s.id] ? '들판 전체에 ' + duration() + '초 적용 · 다른 날씨와 대기 시간 공유' :
     [CR.PROPS[p.prop].name, s.form === 'self' ? '내 주변' : CR.FORMS[p.form].name, s.damage ? '완전 충전 피해 ' + s.damage : '보조',
       effectText[tag], p.homing && '유도', p.pierce && '관통', p.bounce && '반사'].filter(Boolean).join(' · ');
-  return what + ' / 마력 ' + p.mana + ' · 충전 ' + +(p.cast * CR.CHARGE).toFixed(2) + '초' +
-    (rest(s) ? ' · 재사용 ' + rest(s) + '초' : '');
+  return { effect: what, mana: p.mana, cast: +(p.cast * CR.CHARGE).toFixed(2), rest: rest(s) };
+}
+function description(s: Spell) {
+  const info = spellInfo(s);
+  if (s.id === 's036') return info.effect;
+  return info.effect + ' / 마력 ' + info.mana + ' · 충전 ' + info.cast + '초' +
+    (info.rest ? ' · 재사용 ' + info.rest + '초' : '');
 }
 const usesJob = (s: Spell) => s.class && s.class !== 'origin';
 function canCast(p: any) {
@@ -175,4 +180,4 @@ function onCast(p: any, c: number, shot: any) {
   if (p.form === 'wall' && shot.spot) pulse(p, shot.spot, c);
   return true;
 }
-export default { tick, reset, hooks: { compile, description, quickCast, canCast, onCast, multiplier, readyIn, contact, rest } };
+export default { tick, reset, hooks: { compile, spellInfo, description, quickCast, canCast, onCast, multiplier, readyIn, contact, rest } };

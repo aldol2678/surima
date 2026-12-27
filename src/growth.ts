@@ -112,6 +112,13 @@ const api = {
   get busy() { return busy; }, get demo() { return demo; },
   valid: (raw: any) => !!rules.clean(raw),
   available: () => rules.available(state()), quote: (id: string) => rules.quote(state(), id, mats()),
+  craftNames() {
+    const s = shopSave();
+    return s.slots.map((id: number) => {
+      const recipe = WorkshopRules.find(s, id);
+      return recipe ? WorkshopRules.nameOf(recipe) : '';
+    });
+  },
   source: rules.source, next: () => rules.next(state()),
   clearSlot: (slot: number) => { state().bookSlots[slot] = null; },
   tick(dt: number) { magic.tick(dt); hud.tick(); },

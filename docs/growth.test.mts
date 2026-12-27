@@ -1,9 +1,18 @@
 /* node docs/growth.test.mts — 실제 기획표와 WS1을 사용한다. 화면 없이 실행. */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import Icons from '../src/growth-icons.ts';
 import Rules from '../src/growth-rules.ts';
 import data from '../src/growth.json' with { type: 'json' };
 const W = createRequire(import.meta.url)('../workshop-rules.js');
+// 마법·장비 목록에서는 같은 SVG가 반복되지 않고 이름을 단추가 읽는다.
+for (const list of [data.spells.map(s => Icons.spell(s)), data.items.map(i => Icons.item(i))]) {
+  assert.equal(new Set(list).size, list.length);
+  for (const art of list) {
+    assert.match(art, /^<svg .*aria-hidden="true".*<\/svg>$/);
+    assert.doesNotMatch(art, /undefined|NaN| id="/);
+  }
+}
 const R = Rules.create(data, W.quote);
 let g = R.fresh();
 const has = (id: string) => R.available(g).some(s => s.id === id);

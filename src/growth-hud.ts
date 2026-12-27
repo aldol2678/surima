@@ -1,6 +1,9 @@
-/* 들판 HUD의 기존 나무판과 안전영역을 공유한다. 마탑과 빗자루는 각각 U, H. */
+/* 들판 HUD의 기존 나무판과 안전영역을 공유한다. */
+import Icons from './growth-icons.ts';
+
 let bar: HTMLElement | null = null;
 let lastLayout: any, lastStatus = '';
+let towerKey = 'KeyU', broomKey = 'KeyH';
 
 function live() {
   const f = FieldView.field;
@@ -8,44 +11,100 @@ function live() {
     !f.scene && !shop.open && !Journey.busy;
 }
 
-function press(code: string) {
+function press(tower: boolean) {
   if (!live()) return;
-  if (code === 'KeyU') Growth.open();
-  if (code === 'KeyH' && Growth.state().circle >= 4) FieldView.toggleBroom();
+  if (tower) Growth.open();
+  else if (Growth.state().circle >= 4) FieldView.toggleBroom();
 }
 
 function shortcut(e: KeyboardEvent) {
-  if (e.repeat || e.defaultPrevented || e.metaKey || e.altKey || e.ctrlKey || e.isComposing ||
+  if (!e.code || e.repeat || e.defaultPrevented || e.metaKey || e.altKey || e.ctrlKey || e.isComposing ||
       (e.target instanceof Element && e.target.closest('input,select,textarea,[contenteditable]'))) return;
-  if (e.code === 'KeyU' || e.code === 'KeyH') press(e.code);
+  if (e.code === towerKey || e.code === broomKey) press(e.code === towerKey);
 }
+
+// 사용자가 U나 H를 다른 동작에 쓸 때만 빈 글쇠로 옮기고 표시도 함께 바꾼다.
+function bindShortcuts(node: HTMLElement) {
+  const used = new Set(Object.values(Settings.book.bind));
+  const free = ['KeyY', 'KeyL', 'KeyO'].filter(code => !used.has(code));
+  function bind(id: string, base: string) {
+    const code = used.has(base) ? free.shift() || '' : base;
+    const button = node.querySelector('#' + id)!;
+    button.querySelector('kbd')!.textContent = code.slice(3);
+    if (code) button.setAttribute('aria-keyshortcuts', code.slice(3));
+    else button.removeAttribute('aria-keyshortcuts');
+    return code;
+  }
+  towerKey = bind('growth-open', 'KeyU');
+  broomKey = bind('growth-broom', 'KeyH');
+}
+Settings.hear((id: string) => { if (bar && (id === 'keys' || id === 'all')) bindShortcuts(bar); });
 
 function create() {
   const node = document.createElement('div');
   node.id = 'growth-hud';
   node.innerHTML = `<style>
-    #growth-hud { position:fixed; z-index:14; display:flex; gap:5px; pointer-events:none }
+    #growth-hud { position:fixed; z-index:14; display:flex; gap:4px; pointer-events:none }
     body:not(.field.playing) #growth-hud, body:is(.shopping,.field-scene) #growth-hud,
-    #growth-hud[hidden], #growth-hud button[hidden] { display:none }
-    #growth-hud button { display:grid; place-content:center; justify-items:center; gap:1px; border-width:6px;
-      height:44px; padding:0 6px; color:#ffdc95; font:700 13px/15px JnBody,sans-serif; white-space:nowrap;
-      touch-action:manipulation; pointer-events:auto; cursor:pointer; -webkit-tap-highlight-color:transparent }
+    #growth-hud[hidden], #growth-hud button[hidden], body.touch #growth-hud kbd, #growth-hud kbd:empty { display:none }
+    #growth-hud button { display:flex; align-items:center; justify-content:center; gap:5px;
+      border-width:6px; height:44px; padding:0 5px; color:#ffe09e; font:700 14px/15px JnBody,sans-serif;
+      white-space:nowrap; touch-action:manipulation; pointer-events:auto; cursor:pointer; -webkit-tap-highlight-color:transparent }
     #growth-hud button:active { filter:brightness(1.4) }
     #growth-hud button:focus-visible { outline:2px solid #ffe4a9 }
-    #growth-hud #growth-open { min-width:102px }
-    #growth-hud small { color:#fff1d4; font-size:11px; line-height:13px }
-    #growth-hud .ready small, #growth-broom[aria-pressed=true] b { color:#a9f3a3 }
-    #growth-hud .demo b { color:#9ddfff }
-    #growth-hud kbd { color:#ffeecf; font:700 12px JnBody,sans-serif; margin-right:5px; background:#160c07; padding:1px 4px }
-    body.touch #growth-hud kbd { display:none }
-    #growth-hud.compact button { padding:0 2px; font-size:12px }
-    #growth-hud.compact #growth-open { min-width:88px }
-    #growth-hud.compact small { font-size:10px }
+    #growth-hud kbd { color:#ffeecf; font:700 12px/14px JnBody,sans-serif; background:#160c07; padding:0 4px; border-bottom:1px solid #a46a3c }
+    #growth-hud #growth-open { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:15px 14px 3px;
+      gap:0 5px; width:196px; min-width:0; font-variant-numeric:tabular-nums }
+    body.touch #growth-hud #growth-open { width:176px }
+    #growth-open svg { grid-row:1/4 }
+    #growth-open .short-name { display:none }
+    #growth-open b, #growth-open small { display:flex; align-items:center; justify-content:space-between; gap:3px }
+    #growth-open small { color:#fff1d4; font:700 12px/14px JnBody,sans-serif }
+    #growth-open strong, #growth-open.demo b { color:#9fe5ff }
+    #growth-open i { display:block; height:3px; background:#150b08; box-shadow:0 1px #74422a }
+    #growth-open i::before { content:''; display:block; height:100%; width:var(--xp); background:#ffc353 }
+    #growth-open.ready small, #growth-broom[aria-pressed=true] { color:#a9f3a3 }
+    #growth-open.ready i::before { background:#a9f3a3 }
+    #growth-hud #growth-broom { flex:none }
+    #growth-hud.compact button { padding:0 3px; font-size:12px }
+    #growth-hud.compact #growth-open { column-gap:2px }
+    #growth-hud.compact #growth-open svg { width:20px }
+    #growth-hud.compact #growth-open small { font-size:11px }
+    #growth-hud.compact #growth-broom { display:grid; grid-template-rows:18px 14px; gap:0; justify-items:center; width:52px }
+    #growth-hud.compact #growth-broom span { grid-row:2; grid-column:1/-1 }
+    body:not(.touch) #growth-hud.compact #growth-broom { grid-template-columns:auto auto }
+    #growth-hud.compact #growth-broom svg { height:18px }
+    #growth-hud.tiny #growth-open svg { display:none }
+    #growth-hud.tiny #growth-open { grid-template-columns:minmax(0,1fr) }
+    body.touch #growth-hud.short #growth-open { width:52px; grid-template-columns:1fr; grid-template-rows:16px 13px 3px }
+    #growth-hud.short #growth-open svg { grid-row:1; height:17px; justify-self:center }
+    #growth-hud.short #growth-open :is(b,small) { display:none }
+    #growth-hud.short #growth-open .short-name { display:block }
+    /* 지역 이름은 의뢰판과 성장 단추 아래에 띄운다. 연출 중의 자막 자리는 그대로 둔다. */
+    body.field:not(.field-scene) #den-title { top:max(13%, 114px) }
+    body.field:not(.field-scene):has(#growth-hud.lower) #den-title { top:max(13%, calc(164px + env(safe-area-inset-top))) }
+    @media (orientation:portrait) {
+      body.field.touch:not(.field-scene):has(#growth-hud.lower) #den-title { top:max(20%, calc(154px + env(safe-area-inset-top))) }
+    }
+    @media (orientation:landscape) and (max-height:480px) {
+      body.field.touch:not(.field-scene):has(#growth-hud.lower) #den-title { top:max(calc(50% + 14px), calc(154px + env(safe-area-inset-top))) }
+      body.field.touch:not(.field-scene) #den-title::before, body.field.touch:not(.field-scene) #den-title::after { display:none }
+      body.field.touch:not(.field-scene) #den-title small { font-size:12px }
+      body.field.touch:not(.field-scene) #den-title b { font-size:22px }
+      body.field-fight:has(#den-say.on) #growth-hud.lower { visibility:hidden }
+    }
+    @media (orientation:landscape) and (max-width:520px) {
+      body.field.touch:not(.field-scene) #den-title small { display:none }
+      body.field.touch:not(.field-scene) #den-title b { font-size:18px; margin-top:26px }
+    }
   </style>
-  <button id="growth-open" class="hud-board" type="button" aria-keyshortcuts="U"><b><kbd>U</kbd><span></span></b><small></small></button>
-  <button id="growth-broom" class="hud-board" type="button" aria-keyshortcuts="H"><b><kbd>H</kbd><span></span></b></button>`;
-  node.querySelector('#growth-open')!.addEventListener('click', () => press('KeyU'));
-  node.querySelector('#growth-broom')!.addEventListener('click', () => press('KeyH'));
+  <button id="growth-open" class="hud-board" type="button" aria-haspopup="dialog">
+    ${Icons.icon('growth', 26)}<b><span></span><kbd></kbd></b><small><span></span><strong></strong></small><span class="short-name"></span><i aria-hidden="true"></i>
+  </button>
+  <button id="growth-broom" class="hud-board" type="button">${Icons.icon('broom', 22)}<span></span><kbd></kbd></button>`;
+  node.querySelector('#growth-open')!.addEventListener('click', () => press(true));
+  node.querySelector('#growth-broom')!.addEventListener('click', () => press(false));
+  bindShortcuts(node);
   window.addEventListener('keydown', shortcut);
   document.body.appendChild(node);
   return node;
@@ -54,15 +113,31 @@ function create() {
 function place(node: HTMLElement, L: any) {
   const { stat, name } = L.top;
   const gap = name.x - stat.x - stat.w - 12;
-  const top = IS_TOUCH && L.wide && gap >= 180;
+  const top = IS_TOUCH && L.wide && gap >= 195;
   // 작은 화면은 미니맵 옆 의뢰판 아래, 가로로 여유가 있으면 체력 막대 옆에 둔다.
   const right = IS_TOUCH && L.left && L.wide;
   const x = top ? stat.x + stat.w + 6 : right ? L.map.x - 8 : L.map.x + L.map.w + 8;
-  const y = top ? stat.y : L.map.y + (IS_TOUCH ? 50 : L.w < 770 ? 48 : 0);
+  const underQuest = !IS_TOUCH && L.w < 750;
+  const y = top ? stat.y : L.map.y + (IS_TOUCH || underQuest ? 48 : 0);
+  // PC 의뢰판(가로 336px)은 오른쪽에서 12px 띄운다.
+  let room = top ? gap : IS_TOUCH ? L.boss.w : L.w - x - 8 - (underQuest ? 0 : 348);
+  // 가로 화면에서는 왼손 모드와 부채꼴 단추, 조준점 자리를 함께 고려한다.
+  if (IS_TOUCH && L.wide && !top) {
+    room = right ? x - stat.x : L.top.menu.x + L.top.menu.w - x;
+    if (y + 44 > L.h / 2 - 8) room = Math.min(room, Math.abs(x - L.w / 2) - 8);
+    for (const d of [...L.slots, ...L.wild, L.jump, L.blink, L.land]) {
+      if (d.y - d.d / 2 < y + 48 && d.y + d.d / 2 > y - 4)
+        room = Math.min(room, (right ? x - d.x : d.x - x) - d.d / 2 - 8);
+    }
+  }
   node.style.left = x + 'px';
   node.style.top = y + 'px';
+  node.style.maxWidth = room + 'px';
   node.style.transform = !top && right ? 'translateX(-100%)' : '';
-  node.classList.toggle('compact', IS_TOUCH && (top ? gap < 210 : L.wide || L.boss.w < 202));
+  node.classList.toggle('lower', (IS_TOUCH && !top) || underQuest);
+  node.classList.toggle('compact', room < (IS_TOUCH ? 272 : 320));
+  node.classList.toggle('tiny', IS_TOUCH && room >= 190 && room < 208);
+  node.classList.toggle('short', IS_TOUCH && room < 190);
   lastLayout = L;
 }
 
@@ -76,17 +151,26 @@ function tick() {
   if (!bar) bar = create();
   if (bar.hidden) bar.hidden = false;
   if (L !== lastLayout) place(bar, L);
-  const { circle, xp10 } = Growth.state();
+  const { circle, xp10, stats } = Growth.state();
   const demo = Growth.sandbox(), riding = FieldView.mounted();
-  const status = `${circle}/${xp10}/${demo}/${riding}`;
+  const spent = stats.hp + stats.mana + stats.cast + stats.mastery;
+  const status = `${circle}/${xp10}/${demo}/${riding}/${spent}`;
   if (lastStatus === status) return;
   lastStatus = status;
-  const need = Growth.next() * 10 - xp10, ready = circle < 9 && need <= 0;
+  const circles = Growth.data.circles, start = circles[circle - 1].xp * 10;
+  const next = Growth.next() * 10, need = next - xp10, ready = next > 0 && need <= 0;
+  const points = circles.slice(0, circle).reduce((sum: number, c: { statPoints: number }) => sum + c.statPoints, 0) - spent;
+  const title = `마탑 · ${circle}서클${demo ? ' 체험' : ''}`;
+  const detail = !next ? '최고 서클' : ready ? '승급 가능' : `${need / 10} XP 남음`;
   const open = bar.querySelector<HTMLButtonElement>('#growth-open')!;
   open.classList.toggle('ready', ready);
   open.classList.toggle('demo', demo);
-  open.querySelector('span')!.textContent = `마탑 · ${circle}서클${demo ? ' 체험' : ''}`;
-  open.querySelector('small')!.textContent = circle === 9 ? '최고 서클' : ready ? '승급 가능' : `${need / 10} XP 남음`;
+  open.style.setProperty('--xp', (next && !ready ? 100 * (xp10 - start) / (next - start) : 100) + '%');
+  open.querySelector('b span')!.textContent = title;
+  open.querySelector('.short-name')!.textContent = ready ? '승급' : '마탑';
+  open.querySelector('small span')!.textContent = detail;
+  open.querySelector('strong')!.textContent = points ? `+${points}점` : '';
+  open.setAttribute('aria-label', `${title} 열기, ${detail}, 남은 스탯 ${points}점`);
   const broom = bar.querySelector<HTMLButtonElement>('#growth-broom')!;
   broom.hidden = circle < 4;
   broom.setAttribute('aria-pressed', String(riding));
