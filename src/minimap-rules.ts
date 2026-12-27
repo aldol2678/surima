@@ -3,7 +3,7 @@
    방향은 enemy-sense와 같다: face는 보는 쪽이고 (sin face, cos face)가 앞이다 */
 export type Line = readonly (readonly number[])[];
 export type Land = {
-  BOUNDS: { x0: number; z0: number; x1: number; z1: number }; STREAM: Line; STREAM_HALF: number; RIVER: Line; RIVER_HALF: number; ZONES: readonly Zone[]; zoneOf(z: number): Zone; regionAt?(x:number,z:number): Zone; forestEnabled?: boolean; world: { open: boolean }; PASS: { x: number; z: number }; PATHS: readonly Line[]; GRASS: Line; VILLAGE: { r: number };
+  BOUNDS: { x0: number; z0: number; x1: number; z1: number }; STREAM: Line; STREAM_HALF: number; RIVER: Line; RIVER_HALF: number; ZONES: readonly Zone[]; zoneOf(z: number): Zone; regionAt?(x:number,z:number): Zone; forestEnabled?: boolean; world: { open: boolean; forestOpen?: boolean }; PASS: { x: number; z: number }; PATHS: readonly Line[]; GRASS: Line; VILLAGE: { r: number };
   MARKS: Record<string, { name: string; x: number; z: number }>; STALL: { x: number; z: number };
   edge(x: number, z: number): number; lakeAt(x: number, z: number): number; scenery(): { rocks: readonly { x: number; z: number; s: number }[]; trees: readonly { x: number; z: number; s: number }[] };
   GATE: { x: number; z: number; half: number }; solids(): { near(x: number, z: number): readonly (readonly number[])[] };

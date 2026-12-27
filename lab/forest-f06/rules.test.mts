@@ -1,10 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import * as F from './rules.mts';
 import J from '../../src/journey-rules.ts';
-test('four existing species, one new bat pending; non-hostile bee and no missing runtime packs',()=>{
- assert.equal(F.SPECIES.length,5);assert.equal(F.SPECIES.filter(x=>x.implemented).length,4);
+test('five F06 species including the bat; non-hostile bee and no missing runtime packs',()=>{
+ assert.equal(F.SPECIES.length,5);assert.equal(F.SPECIES.filter(x=>x.implemented).length,5);
  assert.equal(F.SPECIES.find(x=>x.id==='049')?.hostile,false);
- assert.equal(F.availablePack('forest.h03.pending'),false);assert.equal(F.PACKS.filter(p=>F.availablePack(p.id)).length,4);
+ assert.equal(F.availablePack('forest.h03.bat'),true);assert.equal(F.PACKS.filter(p=>F.availablePack(p.id)).length,5);
  assert.equal(new Set(F.SPECIES.map(s=>s.key)).size,5);
 });
 test('ordinary spell can defeat a guarded boss; two direct root breaks also expose it',()=>{

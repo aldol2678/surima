@@ -25,6 +25,7 @@ import E, { type Eye, type Gait, type Foe, type Mind } from './enemy-sense.ts';
 type IO = {
   wetGround?(x: number, z: number): boolean;
   finishPractice?(): void;
+  forestOpen?(): boolean; forestBossReady?(): boolean; // 전용 후보에서만 실험일지·숲 의뢰와 연결
   walk?(x: number, y: number, z: number, dx: number, dz: number, r: number, h: number): { x: number; z: number; floor: number; bump: boolean; land?: boolean } | null; // land: 파인 땅을 딛는다
   low?(x: number, z: number): number; // 본디 지면에 파임·쌓임을 더한 높이
   smash?(x: number, y: number, z: number, r: number, damage: number, power: number): void;
@@ -62,12 +63,19 @@ const FieldRules = (() => {
   const forestEnabled = B.forestMode;
   const forestAt = (x:number,z:number) => forestEnabled && x <= -72 && z >= 222 && z < 291;
   const regionAt = (x:number,z:number) => forestAt(x,z) ? FOREST_ZONE : zoneOf(z);
+  const FOREST_BOSS = { key:'isle-108', x:-105,z:254, challenge:13, leave:23, rootRadius:3.8, rootHP:45,
+    hp:540, guardFactor:.3, guard:2.2, rageGuard:1.3, enrage:.45, windup:1.4, exposed:3.2, rest:1.8, pulseR:4.4, damage:18, dip:.48 };
+  // 세 쌍의 뿌리 지지부. 공격·지면 침하·충돌·그림 모두 같은 자리를 사용한다.
+  function forestRoots(x:number,z:number) {
+    return Array.from({length:3},(_,i)=>{const a=i*TAU/3; return {x:x+Math.sin(a)*FOREST_BOSS.rootRadius,z:z+Math.cos(a)*FOREST_BOSS.rootRadius,a};});
+  }
   const FOREST_TRAIL = [[8,226],[-15,230],[-38,232],[-58,236],[-78,240],[-96,247]];
   const FOREST_PACKS = [
     { id:'forest.h01.a', x:-81,z:230,kinds:['isle-025','isle-026'] },
     { id:'forest.h01.b', x:-95,z:262,kinds:['isle-025','isle-025'] },
     { id:'forest.h02.observe', x:-92,z:244,kinds:['isle-049'] },
     { id:'forest.h02.edge', x:-83,z:273,kinds:['isle-028','isle-025'] },
+    { id:'forest.h03', x:-98,z:277,kinds:['isle-027','isle-028'] },
   ];
   // 걸을 수 있는 땅: 원 여러 개를 매끄럽게 이은 모양 [x, z, 반지름]. 첫 원이 마을이다. VALLEY: 목, 윗들, 서쪽 비탈밭, 동쪽 물가, 가운데 여울, 서쪽 숲, 동쪽 둔덕, 아랫들, 못가
   const MEADOW = [[0, 0, 55], [4, 62, 21], [2, 100, 34], [-16, 142, 44], [30, 142, 42], [54, 150, 30], [-32, 166, 28], [10, 188, 40], [8, 226, 19], [8, 264, 30]];
@@ -76,7 +84,7 @@ const FieldRules = (() => {
   const SHAPE = [...MEADOW, ...VALLEY];
   const PASS = { x: 8, z: 303, rocks: [-4, 0, 4, 8, 12, 16, 20].map((x, i) => [x, 303 + (i % 2 ? 0.7 : -0.4), 2.4, 5 + (i * 7 % 3)]) }; // 목을 막은 돌무더기 [x, z, 반지름, 윗면의 높이]
   const HAND = [[0, 307, 30, 4.2, 0.1], [15.5, 309.5, 24, 3.4, -0.12], [-8, 303, 20, 3.0, 0.2], [23, 303, 15, 2.6, -0.2]]; // 선돌 터 뒤의 큰 바위 손 [x, z, 높이, 굵기, 기울기]. 가운데 두 손가락 사이가 목이다
-  const world = { open: false };
+  const world = { open: false, forestOpen: false };
   function unlock(on: boolean) { world.open = !!on; }
   const VILLAGE = { x: 0, z: 0, r: 52 };
   function edge(x, z) { // 끝까지의 거리. 안쪽이 음수
@@ -93,7 +101,7 @@ const FieldRules = (() => {
   // 골짜기를 따라 못으로 흘러드는 내. 개울보다 넓다
   const RIVER = [[86, 338], [62, 350], [42, 366], [24, 384], [10, 406], [2, 428], [-2, 446], [4, 468], [12, 490], [12, 512], [6, 532], [2, 556], [2, 580], [2, 606]], RIVER_HALF = 3.2;
   const PATHS = [[[0, 15], [2, 32], [3, 52], [6, 72], [3, 92], [2, 118], [6, 138], [14, 160], [10, 186], [6, 208], [8, 232], [8, 250]], [[4, 126], [-10, 132], [-24, 142], [-33, 148]], [[8, 142], [26, 146], [42, 143]], [[0, 15], [4, 11], [9, 10]], [[8, 292], [8, 304], [9, 322], [2, 342], [-10, 362], [-22, 384], [-26, 404], [-18, 426], [-8, 442], [6, 452], [20, 470], [28, 490], [26, 510], [23, 528], [19, 546], [15, 562], [13, 576]]];
-  if (forestEnabled) PATHS.push(FOREST_TRAIL, [[-78,240],[-83,258],[-83,273]], [[-96,247],[-95,262]]);
+  if (forestEnabled) PATHS.push(FOREST_TRAIL, [[-78,240],[-83,258],[-83,273]], [[-96,247],[-95,262]], [[-96,247],[FOREST_BOSS.x,FOREST_BOSS.z]], [[-95,262],[-98,277]]);
   function toLine(list, x, z) {
     let best = 1e9;
     for (let i = 0; i + 1 < list.length; i++) { const [ax, az] = list[i], [bx, bz] = list[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); }
@@ -220,7 +228,7 @@ const FieldRules = (() => {
     const put = (list, o) => { list.push(o); const k = key(o.x, o.z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(o); };
     // 처음 보는 자리에서 길잡이 셋이 가리지 않게 비워 둔다
     const eye = [2, 34], seen = (x, z) => Object.values(MARKS).some(m => toLine([eye, [m.x, m.z]], x, z) < 5.5 + Math.hypot(x - eye[0], z - eye[1]) * 0.028);
-    const clear = (x, z) => pathD(x, z) < 4.2 || streamD(x, z) < 4 || SPOTS.some(s => Math.hypot(x - s.x, z - s.z) < s.r) || PACKS.some(p => Math.hypot(x - p.x, z - p.z) < 6) || Math.hypot(x - TREE.x, z - TREE.z) < 15 || Math.hypot(x, z) < 38;
+    const clear = (x, z) => (forestEnabled && Math.hypot(x-FOREST_BOSS.x,z-FOREST_BOSS.z)<10) || pathD(x, z) < 4.2 || streamD(x, z) < 4 || SPOTS.some(s => Math.hypot(x - s.x, z - s.z) < s.r) || PACKS.some(p => Math.hypot(x - p.x, z - p.z) < 6) || Math.hypot(x - TREE.x, z - TREE.z) < 15 || Math.hypot(x, z) < 38;
     for (let i = 0; i < 9000; i++) {
       const x = mix(-112, 112, R()), z = mix(-100, 314, R()), pick = R(), kind = R(), size = R(), d = edge(x, z), wood = GROVES.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
       if (d > 46 || lakeAt(x, z) > 0.12 && d > -1 || clear(x, z) || d < 8 && seen(x, z)) continue;
@@ -337,9 +345,9 @@ const FieldRules = (() => {
     const field = {
       hp: HERO.hp, phase: 'play', down: 0, time: 0, calm: 9, inVillage: true, falls: 0,
       dash: 0, dashX: 0, dashZ: 0, safe: 0, dodgeRest: 0, dodgeFull: 1, slow: 0, slowRest: 0, hurtRest: 0, killer: null,
-      expanded: false, practice: null, quickUntil: 0, trails: [], drag: 1, expand, encounter, clearPractice,
+      expanded: false, practice: null, ancient: null, forestChallenge, forestOpen, forestPower, forestImpact, quickUntil: 0, trails: [], drag: 1, expand, encounter, clearPractice,
       shots: [], drops: [], events: [], boss: null, rested: null /* 이긴 뒤 앉아 쉬는 거인 */, scene: null as Scene | null, packs: PACKS.map((p, i) => ({ ...p, single: '', i, foes: [], gone: 0 })), sense: null as unknown as ReturnType<typeof E.createSense>, hidden: false, stats: { hits: 0, blinks: 0, steps: 0, perfect: 0, boss: 0 },
-      fill, step, tick, mind, move, knocked, hurt, dodge, threat, pushOf, struck, react, sweep, killed, dazed, trapped, washed, manaRate, take, noiseAt, skip, leave: () => { if (field.scene) leaveScene(); }, aside, course, io: {} as IO,
+      fill, step, tick, mind, move, canForestBoss, knocked, hurt, dodge, threat, pushOf, struck, react, sweep, killed, dazed, trapped, washed, manaRate, take, noiseAt, skip, leave: () => { if (field.scene) leaveScene(); }, aside, course, io: {} as IO,
     };
     let me: Me = { x: START.x, y: 0, z: START.z }, run = null, lastDrop = 0;
     const say = (type, more?) => field.events.push({ type, ...more });
@@ -374,10 +382,13 @@ const FieldRules = (() => {
         if (p.boss) { field.boss = f; field.rested = null; }
       });
     }
+    function forestOpen() { world.forestOpen=forestEnabled && !!field.io.forestOpen?.();return world.forestOpen; }
+    const isForestPack = p => forestEnabled && p.kinds.some(kind=>B.byKind[kind]?.region==='forest');
+    let forestLoaded = false;
     function fill(r, wait?) {
       run = r;
       for (const p of field.packs) {
-        if (p.single || p.foes.length || p.gone > 0 && p.gone < (wait || 0)) continue;
+        if (isForestPack(p) && !forestOpen() || p.single || p.foes.length || p.gone > 0 && p.gone < (wait || 0)) continue;
         if (field.expanded && p.z > 300) p.kinds = B.valley(p.x, p.z, PACKS[p.i].kinds, raining(p));
         populate(p, r);
       }
@@ -412,6 +423,27 @@ const FieldRules = (() => {
       return true;
     }
     // 모의전과 축대 선택전은 서로 다른 임시 무리다. 거인 참조, 관문, 기본 부활 목록에서 분리한다.
+    // 전용 숲 보스는 선택 도전. 숲을 떠나거나 쓰러지면 그 전투만 취소된다.
+    function canForestBoss() {
+      const A=FOREST_BOSS,d=Math.hypot(me.x-A.x,me.z-A.z);
+      return !!run && forestOpen() && !!field.io.forestBossReady?.() && field.phase==='play' &&
+        !field.practice && !field.scene && field.calm>=2.5 && d>=5 && d<=A.challenge && !field.ancient;
+    }
+    function forestChallenge() {
+      if (!canForestBoss()) return false;
+      const A=FOREST_BOSS;
+      let p=field.packs.find(q=>q.single==='forest-boss');
+      if (!p) { p={x:A.x,z:A.z,kinds:[A.key],i:field.packs.length,single:'forest-boss',foes:[],gone:0};field.packs.push(p); }
+      removePack(p); populate(p,run); const f=p.foes[0]; field.ancient=f;
+      f.face=0; turn(f,'chase'); sense.hit(f,me); field.calm=0;
+      say('forestRise',{foe:f}); return true;
+    }
+    function stopForest() {
+      const f=field.ancient;
+      if (!f) return;
+      sense.cancel(f.swing); removePack(field.packs[f.pack]); field.ancient=null;
+      say('forestAbort',{foe:f});
+    }
     function encounter(key: string, trial: boolean) {
       if (trial && !B.practiceMode) return false;
       if (!Object.prototype.hasOwnProperty.call(B.byKind,key) || !run || field.practice || field.phase !== 'play') return false;
@@ -517,8 +549,10 @@ const FieldRules = (() => {
         }
         if (rush) { turn(f,'dash'); say('dash',{foe:f}); return; }
         if (a === 'fall') {
-          field.shots.push({kind:'rock', x:f.ax,y:6,z:f.az,vx:0,vy:-4,vz:0,g:16,life:.65,full:.65,
+          const seed=f.kind==='isle-027', y=seed?low(f.ax,f.az)+6:6;
+          field.shots.push({kind:'rock', ...(seed?{seed:true}:{}), x:f.ax,y,z:f.az,vx:0,vy:-4,vz:0,g:16,life:.65,full:.65,
             tx:f.ax,tz:f.az,boom:2.1,r:.55,damage:k.damage,who:k.name,swing:f.swing,trial:f.trial});
+          if (seed) say('forestSeed',{foe:f,x:f.ax,z:f.az});
         } else if (shoot) {
           if (f.narrow > 0) { if (!f.burst) splash(f,k,0); }
           else if (a === 'fan') for (const ang of [-.46,0,.46]) splash(f,k,ang);
@@ -573,6 +607,12 @@ const FieldRules = (() => {
     }
     function step(dt: number, r, at: Me) {
       run = r; me = at; field.time += dt;
+      if (forestEnabled) {
+        const open=forestOpen();
+        if(open&&!forestLoaded) { forestLoaded=true;fill(run); }
+        else if(!open&&forestLoaded){forestLoaded=false;stopForest();for(const p of field.packs)if(isForestPack(p))removePack(p);field.shots=field.shots.filter(s=>!s.seed);field.trails=field.trails.filter(t=>t.type!=='seed');}
+      }
+      if (field.ancient && !field.ancient.dead && (field.phase!=='play'||!forestOpen()||Math.hypot(me.x-FOREST_BOSS.x,me.z-FOREST_BOSS.z)>FOREST_BOSS.leave)) stopForest();
       field.safe = Math.max(0, field.safe - dt); field.hurtRest = Math.max(0, field.hurtRest - dt);
       for (const p of field.packs) { p.foes = p.foes.filter(f => !f.dead); if (!p.foes.length) p.gone += dt; }
       if (field.boss && field.boss.dead) field.boss = null;
@@ -619,7 +659,9 @@ const FieldRules = (() => {
     }
     /* --- 거인의 장면. 끝까지 본 것과 건너뛴 것이 같은 finish로 끝난다 --- */
     // 싸움이 새로 시작되면 처음 보는 공격도 다시 처음이다
-    function fresh(f) { if (f.kind === 'giant') Object.assign(f, { rage: false, n: G.START, known: {}, cue: undefined, move: undefined, wait: 0, hold: false, frozen: f.frozen || 0 }); }
+    function fresh(f) {
+      if (f.kind===FOREST_BOSS.key) Object.assign(f,{rootPhase:'guard',rootTime:FOREST_BOSS.guard,roots:[FOREST_BOSS.rootHP,FOREST_BOSS.rootHP,FOREST_BOSS.rootHP],pulse:0,rootDips:[false,false,false],exposedBy:'',rage:false});
+      if (f.kind === 'giant') Object.assign(f, { rage: false, n: G.START, known: {}, cue: undefined, move: undefined, wait: 0, hold: false, frozen: f.frozen || 0 }); }
     // 등장. 자기 자리에 웅크려 있을 때만 일어나는 장면이 있다. 돌아가던 길이면 잠깐 노려보고 덤빈다
     function rises(f) {
       if (field.scene || Math.hypot(f.x - f.hx, f.z - f.hz) > 1.5) { f.t = KINDS.giant.notice - 1.2; return; }
@@ -635,7 +677,18 @@ const FieldRules = (() => {
     function leaveScene() { const s = field.scene!, f = s.foe; if (s.kind === 'bow') { finish(); return; } field.scene = null; fresh(f); f.x = f.hx; f.z = f.hz; f.kx = f.ky = f.kz = 0; turn(f, 'idle'); sense.giveUp(f); say('lose', { foe: f }); }
     function skip() { if (!field.scene || field.scene.t < G.SKIP) return false; finish(); return true; }
     // 앉아 쉬는 거인의 몸을 지나가지 않는다
-    function aside(x: number, z: number) { const f = field.rested; if (!f) return null; const dx = x - f.x, dz = z - f.z, l = Math.hypot(dx, dz), m = KINDS.giant.radius + BODY.r + 0.2; if (l >= m) return null; return l > 0.01 ? { x: f.x + dx / l * m, z: f.z + dz / l * m } : { x: f.x, z: f.z - m }; }
+    function aside(x: number, z: number) {
+      // 길은 오직 실험일지 완료로 열린다. 걷기와 블링크 도착 검사에서 같은 금을 쓴다.
+      if (forestEnabled && !forestOpen() && x < -70 && z>=221 && z<=292) return {x:-69.7,z};
+      const a=field.ancient;
+      if (a && !a.dead) {
+        const circles=[{x:a.x,z:a.z,r:KINDS[a.kind].radius+.15},...forestRoots(a.x,a.z).flatMap((q,i)=>a.roots[i]>0?[-1,1].map(sign=>({x:q.x+sign*.48*Math.cos(q.a),z:q.z-sign*.48*Math.sin(q.a),r:.62})):[])];
+        let found=false;
+        for(let n=0;n<2;n++) for(const q of circles) { const dx=x-q.x,dz=z-q.z,l=Math.hypot(dx,dz),m=q.r+BODY.r;
+          if(l>=m) continue; found=true; x=q.x+(l>.01?dx/l*m:m);z=q.z+(l>.01?dz/l*m:0); }
+        if(found)return {x,z};
+      }
+      const f = field.rested; if (!f) return null; const dx = x - f.x, dz = z - f.z, l = Math.hypot(dx, dz), m = KINDS.giant.radius + BODY.r + 0.2; if (l >= m) return null; return l > 0.01 ? { x: f.x + dx / l * m, z: f.z + dz / l * m } : { x: f.x, z: f.z - m }; }
     // 소리가 났다. kind: 'walk' | 'run' | 'crash' 또는 들리는 거리(m)
     function noiseAt(x: number, z: number, kind) { sense.noise(x, z, kind); }
     // 주인공의 시간: 세계가 느려져도 그대로 흐른다. 맞지 않는 시간(safe)만은 적과 함께 느려진다
@@ -662,7 +715,7 @@ const FieldRules = (() => {
       const s = slide(x, z, k.radius, f.y); f.x = s.x; f.z = s.z; if (forestEnabled && B.byKind[f.kind]?.region==='forest') f.terrainY=low(f.x,f.z); return bump || s.bump;
     }
     // 주문에 밀려날 때 본편 규칙이 부른다
-    function move(f, dx, dy, dz) { if (f.mill) return; f.y += dy; shift(f, dx, dz); }
+    function move(f, dx, dy, dz) { if (f.mill) return; if (f.kind===FOREST_BOSS.key) { f.floor=f.y=low(f.x,f.z); f.kx=f.ky=f.kz=0; return; } f.y += dy; shift(f, dx, dz); }
     function knocked(f) {
       if (f.mill) return false;
       // 준비 동작을 저장했다가 되살리지 않는다. 빙결·기절 등으로 상태가 바뀌면 그 상태가 우선한다.
@@ -719,8 +772,62 @@ const FieldRules = (() => {
     const slips = (f) => f.t > 0.2 && iced(f) > 0.5 && (stun(f, W.cold.trip, 'ice'), sense.cancel(f.swing), say('slip', { foe: f }), true);
 
     /* --- 판단. 본편 규칙이 적마다 매 프레임 부른다 --- */
+    // 고목 전용 턴: 1.4초 전조 → 표시된 범위의 단 한 번의 수액 폭발 → 단면 노출.
+    // 뿌리 두 쌍을 무너뜨리면 폭발을 끊고 노출에 들어간다. 실제 땅 높이의 파임을 검사한다.
+    function forestExpose(f,why) {
+      sense.cancel(f.swing); f.rootPhase='exposed';f.rootTime=FOREST_BOSS.exposed;f.exposedBy=why;
+      f.act='stun';f.t=0; say('forestExpose',{foe:f,why});
+    }
+    function rootHit(f,i,power) {
+      if(!f || f.dead || !['guard','windup'].includes(f.rootPhase) || !Number.isFinite(power)||power<=0 || !(f.roots[i]>0)) return false;
+      f.roots[i]=Math.max(0,f.roots[i]-power);
+      if(!f.roots[i]) say('forestRoot',{foe:f,root:forestRoots(f.x,f.z)[i],index:i});
+      if(f.roots.filter(h=>h===0).length>=2) forestExpose(f,'roots');
+      return true;
+    }
+    const forestContacts=new WeakMap<object,Set<number>>();
+    function forestImpact(cast,at,r,size) {
+      const f=field.ancient;if(!f || f.dead || !cast || !(r>0) || !(size>0) || at.y-low(at.x,at.z)>1.4) return;
+      // 주문 타격도 뿌리를 약화할 수 있지만 같은 시전은 같은 뿌리에 한 번만 적용한다.
+      let seen=forestContacts.get(cast);if(!seen)forestContacts.set(cast,seen=new Set());
+      forestRoots(f.x,f.z).forEach((q,i)=>{
+        if (Math.hypot(q.x-at.x,q.z-at.z)>r+.55||seen.has(i))return;
+        const power=Math.min(30,Math.max(8,Number(cast.body)||10)*.5*size);
+        if(rootHit(f,i,power))seen.add(i);
+      });
+    }
+    function forestPower(f) { return f.kind===FOREST_BOSS.key && f.rootPhase!=='exposed'?FOREST_BOSS.guardFactor:1; }
+    function forestMind(f,dt) {
+      if(f.dead||field.phase!=='play'||field.ancient!==f)return;
+      const A=FOREST_BOSS; f.vx=f.vz=f.kx=f.ky=f.kz=0;f.floor=f.y=low(f.x,f.z);
+      sense.hit(f,me);f.rage=f.hp<=f.max*A.enrage;
+      if(['guard','windup'].includes(f.rootPhase)) for(const [i,q] of forestRoots(f.x,f.z).entries()) {
+        const dipped=landBase(q.x,q.z)-low(q.x,q.z)>=A.dip;
+        if(dipped&&!f.rootDips[i])rootHit(f,i,A.rootHP);
+        f.rootDips[i]=dipped;
+      }
+      if(!(dt>0))return;
+      f.rootTime=Math.max(0,f.rootTime-dt);
+      if(f.rootTime>0) {
+        if(f.rootPhase==='windup')sense.attack({key:f.swing,foe:f,in:Math.max(.12,f.rootTime),sent:true});
+        return;
+      }
+      if(f.rootPhase==='guard'){
+        f.rootPhase='windup';f.rootTime=A.windup;f.act='windup';f.t=0;f.ax=me.x;f.az=me.z;f.swing={missed:false};
+        sense.attack({key:f.swing,foe:f,in:A.windup});say('forestWind',{foe:f,x:f.ax,z:f.az});
+      } else if(f.rootPhase==='windup'){
+        f.pulse++;
+        if(Math.hypot(me.x-f.ax,me.z-f.az)<A.pulseR && up()<1.2)hurt(A.damage,KINDS[f.kind].name,f);
+        say('forestPulse',{foe:f,x:f.ax,z:f.az,r:A.pulseR});forestExpose(f,'pulse');
+      } else if(f.rootPhase==='exposed'){
+        f.rootPhase='recover';f.rootTime=A.rest;f.act='rest';f.t=0;
+      } else {
+        f.roots=[A.rootHP,A.rootHP,A.rootHP];f.rootPhase='guard';f.rootTime=f.rage?A.rageGuard:A.guard;f.act='chase';f.t=0;f.exposedBy='';
+      }
+    }
     function mind(f, dt) {
       if (f.mill) return;
+      if (f.kind===FOREST_BOSS.key) { forestMind(f,dt);return; }
       if (field.scene) { f.t -= dt; f.vx = f.vz = 0; const air = f.wet > 0 && !f.thaw && sky(); if (air && air.frost() > 0.5) freeze(f); return; } // 장면 동안에는 불·물기·추위의 시간도 멈춘다
       const k = KINDS[f.kind], m = sense.of(f) as Mind, d = toMe(f), away = Math.hypot(f.x - f.hx, f.z - f.hz); f.vx = f.vz = 0;
       const species = B.byKind[f.kind];
@@ -898,7 +1005,7 @@ const FieldRules = (() => {
         if (s.turn && !missed(s)) { const l = Math.hypot(me.x - s.x, me.y + 1.1 - s.y, me.z - s.z) || 1, v = Math.hypot(s.vx, s.vy, s.vz), k = s.turn * dt; if (l > 2.5) { s.vx += ((me.x - s.x) / l * v - s.vx) * k; s.vy += ((me.y + 1.1 - s.y) / l * v - s.vy) * k; s.vz += ((me.z - s.z) / l * v - s.vz) * k; } }
         if (s.kind === 'spore' && sky()) { const a = sky(), g = a.gust() * W.gale.spore * dt; s.vx += a.wind.x * g; s.vz += a.wind.z * g; } // 가벼운 포자는 바람에 휜다
         s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-        if (s.kind === 'rock') { if (s.life > 0) return true; const r = s.blast || s.boom; if (Math.hypot(me.x - s.tx, me.z - s.tz) < s.boom && up() < 1.2 && hurt(s.damage, s.who, { x: s.tx, z: s.tz, swing: s.swing }) && s.by) s.by.wait += G.MOVES.throw.sore - G.MOVES.throw.breath; if (field.io.smash) field.io.smash(s.tx, 0.6 + low(s.tx, s.tz), s.tz, r, 26, 9); say('boom', { shot: s, x: s.tx, z: s.tz, r }); return false; } // boom: 발 가운데가 이 안이면 맞는다. 바닥 표시도 이 크기다
+        if (s.kind === 'rock') { if (s.life > 0) return true; const r = s.blast || s.boom; if (Math.hypot(me.x - s.tx, me.z - s.tz) < s.boom && up() < 1.2 && hurt(s.damage, s.who, { x: s.tx, z: s.tz, swing: s.swing }) && s.by) s.by.wait += G.MOVES.throw.sore - G.MOVES.throw.breath; if (s.seed) { if (field.trails.length>=40)field.trails.shift();field.trails.push({type:'seed',x:s.tx,z:s.tz,r:s.boom*.8,life:3.8,trial:s.trial});say('forestSeedLand',{x:s.tx,z:s.tz,r:s.boom});return false; } if (field.io.smash) field.io.smash(s.tx, 0.6 + low(s.tx, s.tz), s.tz, r, 26, 9); say('boom', { shot: s, x: s.tx, z: s.tz, r }); return false; } // boom: 발 가운데가 이 안이면 맞는다. 바닥 표시도 이 크기다
         const dy = clamp(s.y, me.y, me.y + BODY.h) - s.y, near = Math.hypot(me.x - s.x, dy, me.z - s.z) < s.r + BODY.r;
         if (near && (crowded(s.swing) || hurt(s.damage, s.who, s))) { say('pop', { shot: s }); return false; }
         if (s.y < 0.15 + low(s.x, s.z) || s.life <= 0 || trace(ax, ay, az, s.x, s.y, s.z, 0.1) >= 0 || field.io.wall && field.io.wall(ax, ay, az, s.x, s.y, s.z)) { say('pop', { shot: s }); return false; }
@@ -923,7 +1030,7 @@ const FieldRules = (() => {
       if (!field.trails.length) return;
       const water = B.has(prop,'water'), wind = B.has(prop,'wind'), earth = B.has(prop,'earth');
       field.trails = field.trails.filter(t =>
-        !(water && t.type==='fire' || wind && t.type==='cloud' || earth && t.type==='mud') ||
+        !(water && t.type==='fire' || wind && (t.type==='cloud'||t.type==='seed') || earth && t.type==='mud') ||
         Math.hypot(t.x-x,t.z-z) > radius + t.r);
     }
     // 여러 조각이 같은 생물에 닿아도 공략과 연계는 시전 한 번에 한 번만 처리한다.
@@ -959,7 +1066,7 @@ const FieldRules = (() => {
     }
     function react(f, plan, cast, wasWet = f.wet > 0) {
       const b = B.byKind[f.kind];
-      if (!b || f.dead || field.practice && !f.trial) return;
+      if (!b || f.dead || f.kind===FOREST_BOSS.key || field.practice && !f.trial) return;
       let seen = contacts.get(cast);
       if (!seen) contacts.set(cast, seen = new Set());
       if (seen.has(f)) return;
@@ -1023,7 +1130,7 @@ const FieldRules = (() => {
 
     // 적이 맞았다. prop: 마법의 성질 (깔림·불길이면 없음)
     function struck(f, prop) {
-      if (f.mill) return;
+      if (f.mill || f.kind===FOREST_BOSS.key) return;
       if (f.kind === 'isle-049') {
         if (f.hush > 0 && !prop) return; // 같은 타격에서 온 후속 hurt 통지
         f.provoked = true;
@@ -1052,6 +1159,10 @@ const FieldRules = (() => {
     function killed(f, cause) {
       const species = B.byKind[f.kind], source = species ? B.lootKind[species.loot] : f.kind;
       const bag = field.practice || f.trial || !source ? {} : field.io.drop ? field.io.drop(source, cause) : { tooth: 1 }; spill(f.x, f.z, bag);
+      if(f.kind===FOREST_BOSS.key) {
+        sense.cancel(f.swing); f.rootPhase='defeated';f.rootTime=0;f.act='rest';f.flash=0; field.ancient=null;
+        say('forestVictory',{foe:f}); // 보상은 Journey의 마을 의뢰 영수증만 지급한다.
+      }
       if (f.kind === 'giant') { field.stats.boss++; field.shots.length = 0; if (f.hx !== undefined) { field.rested = f; Object.assign(f, { act: 'rest', t: 0, vx: 0, vz: 0, flash: 0, burn: 0, wet: 0, chill: 0, frozen: 0, daze: 0, blind: 0, sunk: 0 }); } say('victory', { foe: f }); if (field.io.bow && f.hx !== undefined && field.phase === 'play' && toMe(f) < LOSE) { field.dash = field.slow = 0; field.scene = G.scene('bow', !!field.io.bow(f), f, me); } }
       return MANA.kill;
     }
@@ -1096,7 +1207,8 @@ const FieldRules = (() => {
       const run1 = (f, v0, up, t) => { const v = KINDS[f.kind].dash * slow(f), k = Math.min(t, (1 - v0) / up), d = v * (v0 * k + up * k * k / 2 + Math.max(0, t - k)); return far(f.x + Math.sin(f.face) * d, f.z + Math.cos(f.face) * d); };
       for (const p of field.packs) for (const f of p.foes) {
         if (f.dead || f.daze > 0 || missed(f)) continue; const k = KINDS[f.kind], wait = f.act === 'windup' ? fullOf(f) - f.t : 0; let hit = null;
-        if (B.byKind[f.kind] && (f.act === 'dash' || f.act === 'windup' || f.act === 'leap')) {
+        if (f.kind===FOREST_BOSS.key && f.rootPhase==='windup') hit=t=>t>=f.rootTime&&up()<1.2&&far(f.ax,f.az)<FOREST_BOSS.pulseR;
+        else if (B.byKind[f.kind] && (f.act === 'dash' || f.act === 'windup' || f.act === 'leap')) {
           const a = B.byKind[f.kind].skill;
           if (a === 'hop' || a === 'fall') hit = t => t >= wait && far(f.ax,f.az)<2.1;
           else if (f.len) hit = t => t >= wait && Math.abs((me.x-f.x)*Math.cos(f.face)-(me.z-f.z)*Math.sin(f.face)) < k.radius+BODY.r+.35 &&
@@ -1118,7 +1230,7 @@ const FieldRules = (() => {
     return field;
   }
 
-  return { CELL, BOUNDS, ZONES, zoneOf, regionAt, FOREST_ZONE, forestEnabled, FOREST_TRAIL, FOREST_PACKS, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, FIRST_GAP, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
+  return { CELL, BOUNDS, ZONES, zoneOf, regionAt, FOREST_ZONE, forestEnabled, FOREST_TRAIL, FOREST_PACKS, FOREST_BOSS, forestRoots, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, FIRST_GAP, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
     rng, noise, edge, lakeAt, groundY, basePoint, landBase, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
 })();
 export default FieldRules;

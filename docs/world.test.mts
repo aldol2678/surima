@@ -74,3 +74,14 @@ test('잦은 비: 무너뜨릴 것이 가까우면 그 위로, 멀면 주인공 
   assert.deepEqual(F.showerAt(F.rng(4646), t.x + 20, t.z), a); assert.equal(F.showerAt(F.rng(1), 8, 150).spot, ''); /* 첫 들판의 물건 위로는 가지 않는다 */
 });
 console.log(n + '가지 확인');
+
+test('forest visit is not inferred from a meadow visit in overlapping old fog cells', () => {
+  const s=W.fresh();
+  W.visit(s,-70,245); // nearby meadow should not record a forest visit
+  const area={x0:-120,z0:222,x1:-72,z1:291}, inside=(x:number,z:number)=>x<-72&&z>=222&&z<291;
+  assert.equal(W.forestShare(s.forestSeen||[],area,inside),0);
+  assert.equal(W.visit(s,-75,245,'forest'),true);
+  assert.equal(W.visit(s,-75,245,'forest'),false);
+  assert.ok(W.forestShare(s.forestSeen||[],area,inside)>0);
+  assert.deepEqual(W.parse(JSON.stringify(s)),s);
+});

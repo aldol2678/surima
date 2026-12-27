@@ -19,11 +19,12 @@ console.log(JSON.stringify({forest:B.forestMode,practice:B.practiceMode,list:B.l
 test('ordinary field, F06 field and practice registries stay distinct',()=>{
  const a=mode('field',inspect),b=mode('forest',inspect),c=mode('modes',inspect);
  assert.deepEqual(a,{forest:false,practice:false,list:['002','001','013','003','014','015','101'],rule:5,count:13,region:'meadow',valley:'valley'});
- assert.equal(b.practice,false);assert.equal(b.forest,true);assert.equal(b.list.length,11);assert.equal(b.count,17);
+ assert.equal(b.practice,false);assert.equal(b.forest,true);assert.equal(b.list.length,13);assert.equal(b.count,18);
+ assert.ok(b.list.includes("027") && b.list.includes("108"));
  assert.equal(b.slots,4);assert.equal(b.region,'forest');assert.equal(b.valley,'valley');
  assert.equal(c.list.length,25);assert.equal(c.practice,true);assert.equal(c.forest,false);assert.equal(c.count,13);
 });
-test('west route is dry, navigable, slope-bounded; four packs inside ground',()=>{
+test('west route is dry, navigable, slope-bounded; five packs inside ground',()=>{
  const data=mode('forest',`
  const {default:F}=await import('./src/field-rules.ts');
  const {default:R}=await import('./src/route-rules.ts');
@@ -51,7 +52,7 @@ test('120 records survive JSON and WS1 journey packing',()=>{
  const packed=[...(J.pack(s,[]) as unknown[]),null,s.research,s.findings]; // slot 5 reserved for evidence
  const out=J.unpack(packed,[]);assert.deepEqual(out,s);
 });
-test('separate preview opts in and has temporary storage; base unchanged',()=>{
+test('separate preview opts in and isolates storage; base unchanged',()=>{
  const h=readFileSync(new URL('../index.html',import.meta.url),'utf8'),p=forest(h);
  assert.ok(!h.includes('<meta name="surima-region"'));assert.ok(p.includes('<meta name="surima-region" content="forest-f06">'));
  assert.ok(p.includes('Object.defineProperty(window,name'));assert.ok(p.includes('noindex,nofollow,noarchive'));

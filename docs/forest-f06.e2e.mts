@@ -18,11 +18,22 @@ try {
   try{
    const result=await p.evaluate((phone:boolean)=>{
     const F=FieldRules,V=FieldView,dt=phone?1000/30:1000/60;
-    canvas.requestPointerLock=()=>{};__seed(11);document.getElementById('field-btn')!.click();
+    canvas.requestPointerLock=()=>{};__seed(11);
+    // Fixture only: this terrain-specific check first verifies the unopened journal blocks the forest.
+    // Solve the three original evidence records in this isolated candidate before field creation.
+    if (Journey.forestOpen()) throw Error('forest opened without the journal');
+    const E=EvidenceRules, log=E.clean({v:1,solved:true,notes:{
+      [E.R]: {zone:'meadow',kind:'R',how:'read',got:true,seen:[]},
+      [E.E]: {zone:'meadow',kind:'E',how:'watch',got:true,seen:['fox']},
+      [E.W]: {zone:'valley',kind:'W',how:'compare',got:true,seen:['high','low']}
+    }});
+    if (!log?.solved) throw Error('invalid journal fixture');
+    Evidence.book.save=log;localStorage.setItem(E.KEY,JSON.stringify(log));
+    document.getElementById('field-btn')!.click();
     if(!V.on)throw Error('field start failed');
     locked=!IS_TOUCH;playing=started=true;document.body.classList.add('playing');startOverlay.classList.add('hidden');pauseOverlay.classList.add('hidden');
     V.air.hold('clear');__T.frames(20);__draw();
-    const packs=run.foes.filter(f=>/^isle-(025|026|049|028)$/.test(f.kind));
+    const packs=run.foes.filter(f=>/^isle-(025|026|049|028|027)$/.test(f.kind));
     const counts:Record<string,number>={};for(const f of packs)counts[f.kind]=(counts[f.kind]||0)+1;
     const free=V.set.free['isle-025'].length, spawnGround=Math.max(...packs.map(f=>Math.abs(f.y-F.landBase(f.x,f.z))));
     // Fixture places player at the already reachable southern lake road. Walk the new trail via normal joystick simulation.
@@ -59,9 +70,12 @@ try {
     return {counts,free,spawnGround,region,reached,peak,worst,nativeFrames,stateBefore,observed,beeKills:Journey.save().foes['isle-049']||0,returned:[pos.x,pos.z],gate:F.world.open};
    },touch);
    console.log(touch?'touch':'desktop',JSON.stringify(result));
-   assert.deepEqual(result.counts,{'isle-025':4,'isle-026':1,'isle-049':1,'isle-028':1});
+   assert.deepEqual(result.counts,{'isle-025':4,'isle-026':1,'isle-049':1,'isle-028':2,'isle-027':1});
    assert.equal(result.free,0);assert.ok(result.spawnGround<.03);assert.equal(result.region,'forest');assert.ok(result.peak>4);assert.ok(result.worst<.1);assert.equal(result.stateBefore,'idle');assert.equal(result.observed,true);assert.equal(result.beeKills,0);assert.equal(result.gate,false);assert.ok(Math.hypot(result.returned[0]-8,result.returned[1]-226)<.5);assert.deepEqual(p.logs,[]);
    await p.reload();await p.waitForFunction(()=>typeof physReady!=='undefined'&&physReady,null,{polling:50});
+   assert.equal(await p.evaluate(()=>!!JSON.parse(localStorage.getItem(JourneyRules.KEY)||'{}').research?.['isle-049']),true);
+   // Same-origin ordinary build must never see the candidate storage namespace.
+   await p.goto(root+'/');await p.waitForFunction(()=>typeof physReady!=='undefined'&&physReady,null,{polling:50});
    assert.equal(await p.evaluate(()=>!!JSON.parse(localStorage.getItem(JourneyRules.KEY)||'{}').research?.['isle-049']),false);
   }finally{await p.context().close()}
  }

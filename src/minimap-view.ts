@@ -9,7 +9,7 @@ export type Shot = {
   x: number; z: number; face: number; half: number; hidden: boolean; found: ReadonlySet<string>;
   foes: readonly (Dot & { mark: string })[]; drops: readonly (Dot & { color: string })[]; breaks: readonly (Dot & { big: boolean })[]; threats: readonly { turn: number; left: number }[];
 };
-export type Host = { land: Land; seen(): readonly string[]; board: string; touch: boolean; look(): Shot; canOpen(): boolean; pause(on: boolean, rest?: boolean): void; say(text: string): void; home: { no(): string; go(): void } };
+export type Host = { land: Land; seen(): readonly string[]; forestSeen?(): readonly string[]; board: string; touch: boolean; look(): Shot; canOpen(): boolean; pause(on: boolean, rest?: boolean): void; say(text: string): void; home: { no(): string; go(): void } };
 export type Goal = Spot & { id: string; name: string; near?: number };
 const PX = 3, TAU = Math.PI * 2, RIM = 5; // 땅 그림의 1 m당 점 · 나무테의 두께(px)
 type Ctx = CanvasRenderingContext2D;
@@ -52,11 +52,13 @@ function makeMinimap(o: Host) {
 
   /* --- 길찾기 ---
      깃발은 한 번에 하나. 길은 처음 깃발을 꽂을 때 땅을 한 번 살펴 두고, 그 뒤로는 발밑의 숫자만 따라간다 */
-  let grid: Grid | null = null, gridOpen = false, goal: Goal | null = null, flow: Flow | null = null, trail: { points: Spot[]; length: number } | null = null, trailAt: Spot | null = null;
+  const forestLocked = () => !!land.forestEnabled && !land.world.forestOpen;
+  const lockedAt = (x:number,z:number) => forestLocked() && x < -70 && z>=221 && z<=292;
+  let grid: Grid | null = null, gridOpen = false, gridForest = false, goal: Goal | null = null, flow: Flow | null = null, trail: { points: Spot[]; length: number } | null = null, trailAt: Spot | null = null;
   // near가 있는 깃발(기록판, 물때 돌)은 그만큼 다가가야 닿은 것이고, 길도 칸의 끝이 아니라 그 물건까지 잇는다
   const lead = (f: Flow, to: Goal, x: number, z: number) => { const t = RouteRules.path(f, x, z); if (t && to.near) { const e = t.points[t.points.length - 1]; t.points.push({ x: to.x, z: to.z }); t.length += Math.hypot(to.x - e.x, to.z - e.z); } return t; };
   function go(to: Goal | null): boolean {
-    if (!to) { goal = flow = trail = trailAt = null; was = ''; return true; } if (!grid || gridOpen !== land.world.open) { grid = RouteRules.survey({ ...land, AREA: M.WORLD }); gridOpen = land.world.open; } const f = RouteRules.toward(grid, to.x, to.z), me = o.look(), t = f && lead(f, to, me.x, me.z); if (!f || !t) return false;
+    if (!to) { goal = flow = trail = trailAt = null; was = ''; return true; } if (lockedAt(to.x,to.z)) return false; if (!grid || gridOpen !== land.world.open || gridForest !== !!land.world.forestOpen) { grid = RouteRules.survey({ ...land, AREA: M.WORLD, edge: (x,z)=>lockedAt(x,z)?99:land.edge(x,z) }); gridOpen = land.world.open; gridForest=!!land.world.forestOpen; } const f = RouteRules.toward(grid, to.x, to.z), me = o.look(), t = f && lead(f, to, me.x, me.z); if (!f || !t) return false;
     goal = to; flow = f; trail = t; trailAt = { x: me.x, z: me.z }; was = ''; return true;
   }
   function follow(x: number, z: number) {
@@ -121,12 +123,13 @@ function makeMinimap(o: Host) {
   // 구역의 이름과 가 본 몫. 갈 수 없는 구역은 ?
   const rangeOf = (i: number): Area => ({ ...M.WORLD, z0: i ? land.ZONES[i].from : M.WORLD.z0, z1: land.ZONES[i + 1] ? land.ZONES[i + 1].from : M.WORLD.z1 });
   function zones(c: Ctx, at: (x: number, z: number) => readonly [number, number], m: Box, k: number) {
+    if (forestLocked()) { const [fx,fy]=at(-96,247); round(c,fx,fy,9*k,'#c9a56c','#6d4524',1.5); c.font='700 14px JnTitle,sans-serif';c.fillStyle='#3b1d0a';c.textAlign='center';c.textBaseline='middle';c.fillText('?',fx,fy); }
     if (land.world.open) return; const A = rangeOf(1), [x, y] = at(0, (land.PASS.z + A.z1) / 2); c.font = `700 ${Math.round(40 * k)}px JnTitle, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = '#ecd09a'; c.strokeText('?', x, y); c.fillStyle = '#3b1d0a'; c.fillText('?', x, y);
   }
   // 월드맵의 쪽지: 구역마다 이름과 가 본 몫
-  const zoneLines = () => { const seen = { v: 1 as const, seen: [...o.seen()] }; return land.ZONES.map((z, i) => i && !land.world.open ? '<li class="no"><b>?</b><span>아직 갈 수 없다</span></li>' : `<li><b>${z.name}</b><span>가 본 곳 ${Math.round(WorldRules.share(seen, rangeOf(i), (a, b) => land.edge(a, b) < 0 && (!land.regionAt || land.regionAt(a,b).id===z.id)) * 100)}%</span></li>`).join('') + (land.forestEnabled ? `<li><b>금빛 숲</b><span>가 본 곳 ${Math.round(WorldRules.share(seen, M.AREAS.forest, (a,b)=>land.edge(a,b)<0 && land.regionAt?.(a,b).id==='forest')*100)}%</span></li>`:''); };
+  const zoneLines = () => { const seen = { v: 1 as const, seen: [...o.seen()] }; return land.ZONES.map((z, i) => i && !land.world.open ? '<li class="no"><b>?</b><span>아직 갈 수 없다</span></li>' : `<li><b>${z.name}</b><span>가 본 곳 ${Math.round(WorldRules.share(seen, rangeOf(i), (a, b) => land.edge(a, b) < 0 && (!land.regionAt || land.regionAt(a,b).id===z.id)) * 100)}%</span></li>`).join('') + (land.forestEnabled ? forestLocked() ? '<li class="no"><b>금빛 숲</b><span>실험일지 완료 후 개방</span></li>' : `<li><b>금빛 숲</b><span>가 본 곳 ${Math.round(WorldRules.forestShare(o.forestSeen?.() || [], M.AREAS.forest, (a,b)=>land.edge(a,b)<0 && land.regionAt?.(a,b).id==='forest')*100)}%</span></li>`:''); };
   // 아직 가 보지 않은 곳의 이름은 모른다
-  const nameOf = (p: { id: string; name: string }, s: Shot) => p.id === 'stall' || s.found.has(p.id) ? p.name : '?';
+  const nameOf = (p: { id: string; name: string }, s: Shot) => p.id === 'forest' && forestLocked() ? '금빛 숲 · 잠김' : p.id === 'stall' || s.found.has(p.id) ? p.name : '?';
   let note = '';
   function tellInfo() {
     const btn = (what: string, text: string, more = '') => `<button type="button" class="jn-btn${more}" data-map="${what}">${text}</button>`;
@@ -145,7 +148,7 @@ function makeMinimap(o: Host) {
   // 누른 자리: 이름난 곳이 가까우면 그곳, 아니면 그 자리에 깃발을 꽂는다
   function tapAt(px: number, py: number) {
     if (!laid) return; const m = laid.map; if (px < m.x || py < m.y || px > m.x + m.w || py > m.y + m.h) return; const s = o.look(), at = M.unplace(laid, px, py), near = PLACES().map(p => ({ p, d: Math.hypot(p.x - at.x, p.z - at.z) * laid!.scale })).sort((a, b) => a.d - b.d)[0]; note = '';
-    if (!land.world.open && at.z > land.PASS.z) note = '아직 갈 수 없는 곳이다. 길이 막혀 있다'; else if (near.d < 24) { const n = nameOf(near.p, s); if (!go({ ...near.p, name: n === '?' ? '가 보지 않은 곳' : n })) note = '여기에서는 갈 길이 없다'; } else if (land.edge(at.x, at.z) > 1 || !go({ id: '', name: '깃발', x: at.x, z: at.z })) note = '갈 수 없는 곳이다. 땅 위를 눌러 보자'; large(s);
+    if (lockedAt(at.x,at.z) || near.d<24 && near.p.id==='forest' && forestLocked()) note = '실험일지를 마치면 금빛 숲 길이 열린다'; else if (!land.world.open && at.z > land.PASS.z) note = '아직 갈 수 없는 곳이다. 길이 막혀 있다'; else if (near.d < 24) { const n = nameOf(near.p, s); if (!go({ ...near.p, name: n === '?' ? '가 보지 않은 곳' : n })) note = '여기에서는 갈 길이 없다'; } else if (land.edge(at.x, at.z) > 1 || !go({ id: '', name: '깃발', x: at.x, z: at.z })) note = '갈 수 없는 곳이다. 땅 위를 눌러 보자'; large(s);
   }
 
   /* --- 화면 밖 공격 --- */
@@ -171,7 +174,7 @@ function makeMinimap(o: Host) {
   return {
     get open() { return open; }, get drawn() { return drawn; }, get box() { return box; }, get goal() { return goal && trail ? { ...goal, far: trail.length, next: RouteRules.ahead(trail.points, 14) } : null; }, toggle, go, act, redraw() { was = ''; grid = null; if (open) large(o.look()); }, get far() { return far; },
     place(b: Box | null, edge?: typeof safe, hide?: boolean) { box = b; safe = edge; was = ''; if (!b) { toggle(false, false); go(null); point([]); root.classList.remove('on'); return; } root.classList.toggle('on', !hide); Object.assign(root.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' }); if (open) large(o.look()); },
-    frame(s: Shot) { if (!box) return; if (!open) { follow(s.x, s.z); if (root.classList.contains('on')) small(s); } point(open ? [] : s.threats); },
+    frame(s: Shot) { if (!box) return; if (!open) { if(goal && lockedAt(goal.x,goal.z)) go(null); follow(s.x, s.z); if (root.classList.contains('on')) small(s); } point(open ? [] : s.threats); },
   };
 }
 

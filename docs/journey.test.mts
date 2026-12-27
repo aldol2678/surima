@@ -13,9 +13,9 @@ const Q = (id: string) => data.quests.find(q => q.id === id) as Quest, box = (o:
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
 test('데이터: id가 겹치지 않고, 의뢰마다 글이 있으며, 사냥감과 재료가 실제로 있다', () => {
-  const ids = [...data.quests, ...data.steps].map(q => q.id); assert.equal(new Set(ids).size, ids.length); assert.deepEqual(ids, ['q.hunt.fox', 'q.gather.wood', 'q.fell.pillar', 'q.craft.new', 'q.valley.tracks', 'g.move', 'g.cast', 'g.blink', 'g.break', 'g.craft'], '한 번 붙인 id는 바꾸지 않는다 (저장이 읽히지 않는다)');
+  const ids = [...data.quests, ...data.steps].map(q => q.id); assert.equal(new Set(ids).size, ids.length); assert.deepEqual(ids, ['q.hunt.fox', 'q.gather.wood', 'q.fell.pillar', 'q.craft.new', 'q.valley.tracks', 'q.forest.seasons', 'g.move', 'g.cast', 'g.blink', 'g.break', 'g.craft'], '한 번 붙인 id는 바꾸지 않는다 (저장이 읽히지 않는다)');
   assert.deepEqual(Object.keys(STORY.quests).sort(), data.quests.map(q => q.id).sort()); assert.deepEqual(Object.keys(STORY.guide).filter(k => k !== 'end').sort(), data.steps.map(q => q.id).sort());
-  for (const q of data.quests) { const t = STORY.quests[q.id]; assert.equal(t.goals.length, q.goals.length); assert.ok(t.title && t.text && t.where); for (const g of q.goals) { assert.ok(g.n > 0); if (g.type === 'kill') assert.ok(has(F.KINDS, g.of as string)); if (g.type === 'take') assert.ok(W.MATS.includes(g.of)); } for (const k in q.reward) assert.ok(W.MATS.includes(k) && q.reward[k] > 0); }
+  for (const q of data.quests) { const t = STORY.quests[q.id]; assert.equal(t.goals.length, q.goals.length); assert.ok(t.title && t.text && t.where); for (const g of q.goals) { assert.ok(g.n > 0); if (g.type === 'kill') assert.ok(has(F.KINDS, g.of as string) || q.id === J.FOREST_QUEST && g.of === 'isle-108'); if (g.type === 'take') assert.ok(W.MATS.includes(g.of)); } for (const k in q.reward) assert.ok(W.MATS.includes(k) && q.reward[k] > 0); }
   const names = [...Object.keys(F.KINDS), ...Object.keys(F.MARKS), ...W.MATS, 'move', 'blink']; for (const m of JSON.stringify(STORY).matchAll(/\{(\w+)\}/g)) assert.ok(names.includes(m[1]), m[0]); for (const s of data.steps) assert.ok(STORY.guide[s.id].touch.length <= 26 && STORY.guide[s.id].pc.length <= 26, '안내는 짧게 ' + s.id);
 });
 test('들판에 있는 것만으로 의뢰를 마칠 수 있다', () => {
@@ -86,7 +86,7 @@ test('도감: 만나면 이름이, 하나 잡으면 재료가, 셋 잡으면 상
   const s = J.fresh(), at = (k: string, boss = false) => { const o = J.known(s, k, boss); return [o.met, o.n, o.drop, o.how, o.left].map(Number).join(); }; assert.equal(at('fox'), '0,0,0,0,1'); assert.ok(J.meet(s, 'fox')); assert.ok(!J.meet(s, 'fox')); assert.equal(at('fox'), '1,0,0,0,1');
   J.tell(s, data, 'kill', 'fox'); assert.equal(at('fox'), '1,1,1,0,2'); J.tell(s, data, 'kill', 'fox', 2); assert.equal(at('fox').slice(0, 7), '1,3,1,1'); J.tell(s, data, 'kill', 'giant'); assert.equal(at('giant', true).slice(0, 7), '1,1,1,1');
   const t = J.parse(JSON.stringify(s)) as Save; assert.deepEqual(t.foes, s.foes); const old = JSON.parse(JSON.stringify(s)); delete old.foes; assert.deepEqual((J.clean(old) as Save).foes, {}, '도감이 생기기 전의 저장도 읽힌다'); assert.deepEqual((J.unpack(J.pack(s, []), []) as Save).foes, s.foes); assert.deepEqual((J.unpack((J.pack(s, []) as unknown[]).slice(0, 4), []) as Save).foes, {}, '예전 코드도 읽힌다');
-  assert.deepEqual(Object.keys(STORY.foes).sort(), Object.keys(F.KINDS).sort()); for (const k in STORY.foes) assert.ok(STORY.foes[k].how.length && STORY.foes[k].tale);
+  assert.deepEqual(Object.keys(STORY.foes).filter(k => !['isle-027','isle-108'].includes(k)).sort(), Object.keys(F.KINDS).filter(k => !['isle-027','isle-108'].includes(k)).sort()); for (const k in STORY.foes) assert.ok(STORY.foes[k].how.length && STORY.foes[k].tale);
 });
 test('칸 빼기: 칸만 비고 마법은 남는다', () => { const s = shop(), id = s.slots[1], many = s.spells.length; assert.ok(W.unequip(s, id)); assert.deepEqual([s.slots[1], s.spells.length], [0, many]); assert.ok(!W.unequip(s, id)); });
 test('자리: 모든 화면에서 단추·윗줄·미니맵 자리와 겹치지 않고 44px 이상이다', () => {

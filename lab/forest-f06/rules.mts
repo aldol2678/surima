@@ -4,19 +4,18 @@ import B from '../../src/bestiary.ts';
 export const REGION = 'forest';
 export const PROVISIONAL_TRAIL = [[62,130],[82,130],[99,130],[105,130]] as const; // M0.5 experiment, not canonical world coordinates
 export const SPECIES = [
-  ...['025','026','049','028'].map(id => {
-    const f = B.forestByKind['isle-'+id]; if (!f || f.region !== REGION) throw new Error('missing existing forest species: '+id);
+  ...['025','026','049','028','027'].map(id => {
+    const f = B.forestByKind['isle-'+id]; if (!f || f.region !== REGION) throw new Error('missing forest species: '+id);
     return { id, key:f.key, name:f.name, level:f.level!, circle:f.circle!, hp:f.hp, damage:f.damage, windup:f.windup, rest:f.rest,
-      hostile:id!=='049', implemented:true, source:'existing practice rules' };
+      hostile:id!=='049', implemented:true, source:id==='027'?'F06 candidate; falling seed':'existing practice rules' };
   }),
-  { id:'027', key:'isle-027', name:'열매왕관박쥐', level:24, circle:3, hp:112, damage:14, windup:1.15, rest:1.85, hostile:true, implemented:false, source:'candidate; falling seed obstacles' }
 ] as const;
 export const PACKS = [
   { id:'forest.h01.a', species:['025','026'] },
   { id:'forest.h01.b', species:['025','025'] },
   { id:'forest.h02.observe', species:['049'] },
   { id:'forest.h02.edge', species:['028','025'] },
-  { id:'forest.h03.pending', species:['027','028'] }, // disabled until the new bat runtime is ready
+  { id:'forest.h03.bat', species:['027','028'] },
 ] as const;
 export function availablePack(id:string) {
   const p=PACKS.find(p=>p.id===id);
