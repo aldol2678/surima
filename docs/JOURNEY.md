@@ -2,7 +2,7 @@
 
 들판에서 무엇을 할지 알려 주고, 모은 것과 만든 것을 보여 준다. 공방의 규칙과 저장은 그대로 둔다. 첫 안내와 저장도 여기에 적는다.
 
-[현재 UI 프리뷰](https://surima-rpg-ui-preview.aldol-lab.workers.dev/?v=af40720e)에서 들판과 마을 메뉴를 확인할 수 있다.
+[수리마 본편](https://surima.aldol.app/)에서 들판과 마을 메뉴를 확인할 수 있다.
 
 <details>
 <summary>이전 버전 화면</summary>
