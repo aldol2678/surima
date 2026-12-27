@@ -5,7 +5,7 @@ import Rules from './growth-rules.ts';
 import magic from './growth-magic.ts';
 import hud from './growth-hud.ts';
 
-const rules = Rules.create(data,table);
+const rules = Rules.create(data,table,FieldRules.forestEnabled);
 type Panel = 'growth' | 'book' | 'gear' | 'merchant' | 'smith';
 let panel: Panel = 'growth';
 type Character = ReturnType<typeof rules.fresh>;

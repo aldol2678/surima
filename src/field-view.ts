@@ -268,7 +268,7 @@ const FieldView = (() => {
         damage *= debris();
       }
       const hp = f.hp, open = opening(f);
-      run.wound(f, damage, cause === 'crush' ? 'crush' : 'craft', kx, ky, kz);
+      run.wound(f, damage * field.forestPower(f), cause === 'crush' ? 'crush' : 'craft', kx, ky, kz);
       if (cause === 'spell' && f.hp < hp) {
         // 솟음·떠밀기는 발동 사건, 가르기로 낸 틈은 맞은 적을 기록한 틈 하나가 한 시전이다.
         const cast = ky ? rain.events.at(-1) : rain.gaps.find(g => g.hit.has(f.id));
@@ -317,7 +317,7 @@ const FieldView = (() => {
       const weak = f.mill ? set.mill.weak(f) : f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1;
       const reaction = f.wet > 0 ? 1 + Math.min(.3, (bonus().reaction || 0) / 100) : 1;
       const hp = f.hp, open = opening(f), wet = wetFoe(f);
-      run.wound(f, damage * Math.max(weak, reaction), 'craft', x / l * 1.5, 0.6, z / l * 1.5);
+      run.wound(f, damage * field.forestPower(f) * Math.max(weak, reaction), 'craft', x / l * 1.5, 0.6, z / l * 1.5);
       field.react(f,{prop:'lightning'},{});
       if (f.hp < hp && field.boltCast) {
         recoverOnHit(field.boltCast, f);
@@ -388,15 +388,22 @@ const FieldView = (() => {
       [key+'-1',-w*.58,y,.12],[key+'1',w*.58,y,.12]];
     BIG[key] = 1;
   }
+  // 세 뿌리 부품마다 두 발이 붙어 있다. 단면의 황금빛 표지는 노출 시 더 밝아진다.
+  if(F.forestEnabled) {
+    const k=F.FOREST_BOSS.key;
+    RIG[k]=[[k,0,1.65,0],[k+'Head',0,3.65,0],[k+'Crest',0,1.8,1.36],
+      ...F.forestRoots(0,0).map(q=>[k+'Foot',q.x,.16,q.z])];
+  }
   const views = new Map(), _parts = Array.from({ length: 6 }, () => new THREE.Matrix4());
   function viewOf(f) { if (f.mill) return null; let v = views.get(f.id); if (!v) { const slot = set.free[f.kind].pop(); if (!slot) return null; views.set(f.id, v = { f, slot, run: RND() * 6, land: 0, hurt: 0, seen: 0, alert: 0, dead: false }); } return v; }
   function dropFoe(id) { const v = views.get(id); if (!v) return; views.delete(id); for (const i of v.slot) set.beasts.setVisibleAt(i, false); set.free[v.f.kind].push(v.slot); if (v.copy) { for (const i of v.copy) set.beasts.setVisibleAt(i,false); set.free[v.f.kind].push(v.copy); } if (v.plate) freePlate(v); }
   function drawFoes(dt) {
     const T = clock;
     for (const t of field.trails) {
-      const color = t.type==='water'?[.14,.65,1]:t.type==='mud'?[.46,.26,.086]:t.type==='fire'?[1,.27,.04]:[.92,.72,.26];
+      const color = t.type==='water'?[.14,.65,1]:t.type==='mud'?[.46,.26,.086]:t.type==='fire'?[1,.27,.04]:t.type==='seed'?[.86,.58,.14]:[.92,.72,.26];
       put(0,t.x,low(t.x,t.z)+.06,t.z,t.r,color,Math.min(.83,t.life));
       if (t.type==='fire') now(t.x,.24+low(t.x,t.z),t.z,.19,color,.2);
+      if(t.type==='seed') for(let i=0;i<6;i++){const a=i*TAU/6;now(t.x+Math.sin(a)*t.r*.65,low(t.x+Math.sin(a)*t.r*.65,t.z+Math.cos(a)*t.r*.65)+.24,t.z+Math.cos(a)*t.r*.65,.16,color,.28);}
     }
     for (const [id, v] of views) if (v.f !== field.rested && (v.f.dead || !run.foes.includes(v.f))) dropFoe(id);
     for (const f of field.rested ? [...run.foes, field.rested] : run.foes) { // 앉아 쉬는 거인은 적의 명단에 없고 그림에만 있다
@@ -406,6 +413,25 @@ const FieldView = (() => {
       const s1 = Math.sin(v.run), w = v.pace, noticing = act === 'notice' && f.t >= 0 ? Math.min(1, f.t * 6) : 0; v.sink = mix(v.sink || 0, f.sunk > 0.3 ? 1 : 0, Math.min(1, dt * 9)); let dy = -v.sink * k.height * 0.42, rx = 0, rz = 0, sy = 1, lean = 0, R, pose = null;
       if (stun) rz = Math.sin(T * 7) * 0.12; const breath = Math.sin(T * 2.2 + f.id) * 0.012;
       const b = Isle.byKind[f.kind];
+      if (f.kind===F.FOREST_BOSS.key) {
+        const roots=F.forestRoots(f.x,f.z), p=f.rootPhase==='windup'?clamp(1-f.rootTime/F.FOREST_BOSS.windup,0,1):0,
+          awake=f.rootPhase==='exposed', tip=awake?.13*Math.sin(T*5):-.04*p;
+        for(const [i,[,x,y,z]] of RIG[f.kind].entries()){
+          let X=f.x+x,Y=f.y+y,Z=f.z+z,roll=0,yaw=0,scale=1;
+          if(i<3){Y+=awake?-.30:Math.sin(T*2)*.028;roll=tip;}
+          else {
+            const q=roots[i-3];X=q.x;Z=q.z;Y=low(X,Z)+.16;yaw=q.a;
+            if(!(f.roots[i-3]>0)){scale=.42;Y-=.08;}
+          }
+          _e.set(0,yaw,roll);set.beasts.setMatrixAt(v.slot[i],_m.compose(_a.set(X,Y,Z),_q.setFromEuler(_e),_s.setScalar(scale)));
+          set.beasts.setColorAt(v.slot[i],_c.setRGB(v.hurt>.06?.55:p*.22,awake?.36:0,i>=3&&!(f.roots[i-3]>0)?.1:0));
+        }
+        // Actual support centers; green when broken, amber while rooted. Both visible circles and collision share F.forestRoots.
+        roots.forEach((q,i)=>{const alive=f.roots[i]>0,c=alive?[1,.73,.22]:[.36,1,.65];put(3,q.x,low(q.x,q.z)+.045,q.z,.82,c,alive?.62:.26,alive?1-f.roots[i]/F.FOREST_BOSS.rootHP:1);if(alive)glow(q.x,low(q.x,q.z)+.38,q.z,.62,c,.25);});
+        quad(f.x,f.z,7,2,SUNROT,0,0,0,SHADE,.5);glow(f.x,f.y+1.85,f.z+1.4,awake?2.1:.9,awake?[.55,1,.7]:[1,.62,.18],awake?.68:.3);
+        if(f.rootPhase==='windup') circle(f.ax,f.az,F.FOREST_BOSS.pulseR,p,.93,[1,.4,.06]);
+        continue;
+      }
       if (b) {
         const {rig,skill} = b, beat = Math.sin(v.run*3.4)*w;
         const fly = ['moth','bat','bee','pecker','bell','halo'].includes(rig);
@@ -532,9 +558,16 @@ const FieldView = (() => {
   function clearTo(v) { if ((v.lookT = (v.lookT || 0) - 1) < 0) { v.lookT = 11; const c = camera.position, f = v.f; v.clear = F.trace(c.x, c.y, c.z, f.x, f.y + KIND[f.kind].height, f.z, 0.02) < 0; } return v.clear; }
   const knows = (v, bang, aimed) => bang ? '' : v.mind.mark === '?' ? ' ask' + (v.mind.state === 'search' ? ' seek' : '') : v.mind.mark === '!' ? ' known' : v.f.act === 'back' ? '' : aimed || v.f.hp < v.f.max ? ' calm' : ' calm bare';
   function ring(p, m) { const k = m.mark === '?' ? Math.round(m.meter * 16) / 16 : 0; if (p.fill !== k) { p.fill = k; p.ask.style.setProperty('--k', String(100 - k * 100) + '%'); } }
+  function forestTip(f) {
+    const seconds = Math.ceil(f.rootTime * 10) / 10;
+    if (f.rootPhase === 'windup') return '수액 폭발 · 원 밖으로';
+    if (f.rootPhase === 'exposed') return '단면 노출 · ' + seconds.toFixed(1) + '초';
+    if (f.rootPhase === 'recover') return '뿌리 회복 중';
+    return '뿌리 파괴 ' + f.roots.filter(h => !h).length + '/2쌍';
+  }
   function plates(aimed) {
     const first = (v) => v.mind.mark ? 2 : v.f === aimed || v.f.hp < v.f.max || v.f.act !== 'idle' ? 1 : 0;
-    const list = [...views.values()].filter(v => { const f = v.f, d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); v.d = d; v.mind = field.sense.of(f); if (f.kind === 'giant' || f.dead || d >= 34) return false; if (f.act !== 'idle' || f === aimed || f.hp < f.max || v.mind.mark) return true; return d < CALM && clearTo(v); }).sort((a, b) => first(b) - first(a) || a.d - b.d).slice(0, set.plates.length), W = innerWidth, H = innerHeight;
+    const list = [...views.values()].filter(v => { const f = v.f, d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); v.d = d; v.mind = field.sense.of(f); if (f.kind === 'giant' || f.kind===F.FOREST_BOSS.key || f.dead || d >= 34) return false; if (f.act !== 'idle' || f === aimed || f.hp < f.max || v.mind.mark) return true; return d < CALM && clearTo(v); }).sort((a, b) => first(b) - first(a) || a.d - b.d).slice(0, set.plates.length), W = innerWidth, H = innerHeight;
     for (const p of set.plates) if (p.v && !list.includes(p.v)) freePlate(p.v);
     const put = []; for (const v of list) {
       if (!v.plate) { const p = set.plates.find(o => !o.v); p.v = v; v.plate = p; }
@@ -551,7 +584,21 @@ const FieldView = (() => {
     }
     // 이름이 크게 뜨는 동안에는 체력 띠를 미뤄 둔다. 낮은 가로 화면에서 겹친다
     const lord = run.foes.find(f => f.kind === 'isle-101' && !f.dead && f.act !== 'idle' && f.act !== 'back');
-    const mill = set.mill.boss, b = mill || lord || field.boss, on = !!b && !b.dead && !field.scene && b.act !== 'idle' && b.act !== 'back'; document.body.classList.toggle('field-fight', on); ui.boss.classList.toggle('on', on && !(big && titleT > 0)); if (on) { setText(ui.boss.querySelector('b'), attackSign(b) + (mill && IS_TOUCH ? '물레 망령' : KIND[b.kind].name)); width(ui.bossBar, b.hp / b.max * 100); width(ui.bossLag, b.hp / b.max * 100); ui.boss.classList.toggle('weak', b.act === 'stun'); setText(ui.bossNote, mill ? set.mill.tip() : b.act === 'stun' ? '비틀거린다! 피해 ×' + (lord ? 1.55 : F.WEAK) : (!lord && stage.note(b)) || (b.rage ? '성났다' : '')); }
+    const mill = set.mill.boss, ancient = field.ancient, b = mill || ancient || lord || field.boss;
+    const on = !!b && !b.dead && !field.scene && b.act !== 'idle' && b.act !== 'back';
+    document.body.classList.toggle('field-fight', on);
+    ui.boss.classList.toggle('on', on && !(big && titleT > 0));
+    if (on) {
+      const name = IS_TOUCH && mill ? '물레 망령' : IS_TOUCH && ancient ? '나이테 고목' : KIND[b.kind].name;
+      setText(ui.boss.querySelector('b'), attackSign(b) + name);
+      width(ui.bossBar, b.hp / b.max * 100);
+      width(ui.bossLag, b.hp / b.max * 100);
+      ui.boss.classList.toggle('weak', b.act === 'stun');
+      const note = mill ? set.mill.tip() : ancient ? forestTip(ancient) :
+        b.act === 'stun' ? '비틀거린다! 피해 ×' + (lord ? 1.55 : F.WEAK) :
+        (!lord && stage.note(b)) || (b.rage ? '성났다' : '');
+      setText(ui.bossNote, note);
+    }
     const way = set.map && set.map.goal, toolbar = HUD.L?.toolbar;
     const map = Settings.get('hud.map') && HUD.L?.map;
     for (const m of set.signs) {
@@ -639,7 +686,7 @@ const FieldView = (() => {
     });
     if (sum > 0) { if (!cast.hit) Journey.tell('hit', cast.plan.id); cast.hit = (cast.hit || 0) + sum; if (clock - lastTick > 0.09) { lastTick = clock; if (crossKind !== 'kill' || cross <= 0) flick('hit'); tone(2100, 1500, 0.045, 0.13, { type: 'triangle' }); hiss(5200, 2600, 0.03, 0.12, { type: 'bandpass', q: 2 }); if (sum > 30) tone(150, 70, 0.1, 0.24); } }
   };
-  view.weak = (f, prop?: string) => Isle.power(f,player.pos.x,player.pos.z,prop,field.time) * (f.mill ? set.mill.weak(f) : f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1) * (rain && prop ? rain.power(WorkshopRules.PROPS[prop].els, f.x, f.z) : 1); // 어질어질한 우두머리는 더, 비 맞는 적은 불에 덜 다친다
+  view.weak = (f, prop?: string) => (f.kind===F.FOREST_BOSS.key ? field.forestPower(f) : Isle.power(f,player.pos.x,player.pos.z,prop,field.time)) * (f.mill ? set.mill.weak(f) : f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1) * (rain && prop ? rain.power(WorkshopRules.PROPS[prop].els, f.x, f.z) : 1); // 어질어질한 우두머리는 더, 비 맞는 적은 불에 덜 다친다
   let doused = false; // 비 속에서는 불이 약하다는 말을 했는가
   // 맞은 자리에서 튀는 것은 속성의 대표 조각이다 (vfx-rules.ts의 sign)
   function reactFx(f, prop) {
@@ -720,7 +767,7 @@ const FieldView = (() => {
         if (!s.hit) put(5, s.x, 0.09, s.z, s.r / 0.95, [1, 0.015, 0.005], 2.6, 1);
         for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + s.r; now(s.x + Math.sin(a) * s.r, 0.22 + 0.14 * Math.sin(i * 5), s.z + Math.cos(a) * s.r, 0.3, i % 2 ? [0.62, 0.43, 0.33] : [1, 0.22, 0.055], i * 0.07); }
       }
-      else { boulder(s.x, s.y, s.z, 0.85, T * 2); const p = 1 - s.life / s.full; circle(s.tx, s.tz, s.boom, 0.25 + 0.75 * p, 0.9); quad(s.x, s.z, 1.4, 0.9, SUNROT, 0, 0, 0, SHADE, 0.4); }
+      else { if(s.seed){now(s.x,s.y,s.z,.45,[.97,.61,.16],.2);glow(s.x,s.y,s.z,.85,[1,.74,.2],.8);for(let i=0;i<4;i++){const a=T*4+i*TAU/4;now(s.x+Math.sin(a)*.32,s.y+.2,s.z+Math.cos(a)*.32,.14,[.98,.82,.31],.25);}}else boulder(s.x, s.y, s.z, 0.85, T * 2); const p = 1 - s.life / s.full; circle(s.tx, s.tz, s.boom, 0.25 + 0.75 * p, 0.9); quad(s.x, s.z, 1.4, 0.9, SUNROT, 0, 0, 0, SHADE, 0.4); }
     }
     for (const d of field.drops) { const c = GOODS[d.cat], y = d.y + (d.vy === 0 ? 0.14 + Math.sin(T * 3 + d.id) * 0.08 : 0); now(d.x, y, d.z, 0.24, c, (d.id * 0.37) % 1); now(d.x, y, d.z, 0.15, [1, 1, 0.9], (d.id * 0.71) % 1); glow(d.x, y, d.z, 0.75, c, 0.6); if (d.t > 1) glow(d.x, y + 0.7, d.z, 0.35, c, 0.3); }
   }
@@ -828,7 +875,16 @@ const FieldView = (() => {
     if (e.type === 'freeze' && e.whole && !f.trial) earn('freeze', 1, e.wet ? 'wet' : 'dry');
     if (e.type === 'miss' && field.hidden && zoneNow === 'meadow' && !f?.trial) earn('hidden');
     if (f && f.kind === 'giant' && stage.on(e)) return; // 거인의 장면과 예고는 giant-view.ts가 맡는다
-    if (e.type === 'reaction') {
+    if(e.type==='forestRise'){banner('금빛 숲 · 도전',KIND[f.kind].name,2);tone(108,43,1.15,.4,{at:f,type:'sawtooth',lp:350});dust(f.x,f.y+.2,f.z,20,2.3,2);tell('뿌리 두 쌍을 부수거나 수액 폭발을 피해 단면을 노리자',4,true);}
+    else if(e.type==='forestWind'){tone(320,780,.9,.24,{at:f,type:'triangle'});hiss(1100,430,.75,.22,{at:f});}
+    else if(e.type==='forestPulse'){const y=low(e.x,e.z);puff(e.x,y+.2,e.z,e.r*.8,[1,.51,.09],.72,.22,.95);chips(e.x,y+.1,e.z,16,3);mark(3,e.x,e.z,e.r,[1,.56,.12],.4,t=>({a:1-t,p:Math.sqrt(t)}));thud({x:e.x,z:e.z},.7);buzz(35);}
+    else if(e.type==='forestRoot'){const q=e.root;chips(q.x,low(q.x,q.z)+.18,q.z,12,2.2);hiss(430,120,.28,.24,{at:q});tell('뿌리 지지부가 무너졌다 · '+(3-f.roots.filter(h=>h>0).length)+'/3',1.8);}
+    else if(e.type==='forestExpose'){bell(660,.12,0,f);bell(990,.11,.12,f);tell('단면 노출 · 3초 동안 온전히 맞는다',2.4);}
+    else if(e.type==='forestVictory'){banner('고목을 넘어섰다','금빛 숲',2);bell(784,.1,0);bell(1175,.12,.17);if (!Journey.save().quests['q.forest.seasons'] || Journey.save().quests['q.forest.seasons'].state !== 'done') tell('마을의 의뢰 창에서 첫 승리 보상을 받자',3,true);}
+    else if(e.type==='forestAbort'){tell('고목이 뿌리를 거두었다 · 다시 도전할 수 있다',2);}
+    else if(e.type==='forestSeed'){tone(1400,560,.36,.1,{at:f,type:'triangle'});}
+    else if(e.type==='forestSeedLand'){const y=low(e.x,e.z);dust(e.x,y+.1,e.z,8,1.2,1.6);puff(e.x,y+.3,e.z,e.r,[.94,.63,.12],.5,.18,.4);hiss(1100,450,.24,.18,{at:e});}
+    else if (e.type === 'reaction') {
       if (e.bit) {
         if (f.trial) view.practiceFindings[f.kind] = (view.practiceFindings[f.kind] || 0) | e.bit;
         else Journey.discover(f.kind, e.bit);
@@ -901,9 +957,12 @@ const FieldView = (() => {
     if (e.type === 'hurt') { popDamage(f, e.damage); field.struck(f, null); }
     else if (e.type === 'die') { popDamage(f, e.damage); dying = f; mana = Math.min(maxMana(), mana + field.killed(f, e.cause)); dying = null; if (!f.trial) {
         Journey.tell('kill', f.kind);
-        earn('kill', f.kind === 'giant' || f.kind === 'isle-101' ? 1500 : KIND[f.kind].hp, f.kind);
+        earn('kill', f.kind === 'giant' || f.kind === 'isle-101' || f.kind === F.FOREST_BOSS.key ? 1500 : KIND[f.kind].hp, f.kind);
         // 경험치 상한과 무관하게 출생 무리의 지역으로 추첨한다.
-        if (live() && target(f)) Growth.loot(f, f.kind, F.zoneOf(field.packs[f.pack].z).id);
+        if (live() && target(f)) {
+          const pack = field.packs[f.pack];
+          Growth.loot(f, f.kind, F.regionAt(pack.x, pack.z).id);
+        }
         if (e.cause === 'crush') earn('crush');
       }
       else { view.practiceResults[f.kind]='격파'; tell('모의전 완료 · 도감에서 다시 고를 수 있다',3); }
@@ -927,6 +986,7 @@ const FieldView = (() => {
       }
       return false;
     },
+    forestOpen: () => Journey.forestOpen(), forestBossReady: () => Journey.forestBossReady(),
     rise: () => !stage.seen(), bow: () => !F.world.open, // 처음이면 온 판, 다시 도전할 때는 짧은 판
     wetGround: (x,z) => !!rain && rain.wetAt(x,z) >= SOAK,
     finishPractice() {
@@ -981,7 +1041,11 @@ const FieldView = (() => {
     const o = physEngine.walk(player.pos.x, was, player.pos.z, vx * dt, player.vel.y * dt, vz * dt, BODY.r, BODY.h, BODY.step);
     if (player.onGround && Math.abs(o[1] - was) > 0.02 && Math.abs(o[1] - was) < 0.5) eyeY += o[1] - was;
     if (player.onGround && player.vel.y <= 0 && o[1] - o[3] < 0.36) { if (o[1] > o[3]) eyeY -= o[1] - o[3]; o[1] = o[3]; }
-    const by = field.aside(o[0], o[2]); if (by) { o[0] = by.x; o[2] = by.z; } const s = F.slide(o[0], o[2], BODY.r, o[1]); player.pos.set(s.x, Math.max(low(s.x, s.z), o[1]) + BODY.eye, s.z); if (o[1] <= o[3] + 1e-6 && player.vel.y <= 0) { player.vel.y = 0; player.onGround = true; } else player.onGround = false;
+    const by = field.aside(o[0], o[2]);
+    if (by) { o[0] = by.x; o[2] = by.z; }
+    const s = F.slide(o[0], o[2], BODY.r, o[1]);
+    if (F.forestEnabled && !field.forestOpen() && s.x < -70 && s.z >= 221 && s.z <= 292) s.x = -69.7;
+    player.pos.set(s.x, Math.max(low(s.x, s.z), o[1]) + BODY.eye, s.z); if (o[1] <= o[3] + 1e-6 && player.vel.y <= 0) { player.vel.y = 0; player.onGround = true; } else player.onGround = false;
     if (awake === 'bridge' && inField() && !field.broom && Growth.state().awake === 'whetstone-gloves') {
       crossBridge(s.x, s.z);
     } else field.bridgeEntry = null;
@@ -995,7 +1059,7 @@ const FieldView = (() => {
   view.clampSpot = (eye, s) => { const dx = s.x - eye.x, dz = s.z - eye.z, l = Math.hypot(dx, dz); if (l < 0.01) return s; let d = 0; while (d < l) { const n = Math.min(l, d + 1.2); if (F.edge(eye.x + dx / l * n, eye.z + dz / l * n) > -0.4) break; d = n; } return s.set(eye.x + dx / l * d, 0, eye.z + dz / l * d); };
   /* 피하기 단추. 가는 쪽으로, 멈춰 있으면 뒤로. 마력이 모자라거나 코앞이 막혀 있으면 짧은 회피가 나간다 */
   const PROBE = {
-    pass(x, y, z, dx, dz, lift) { if (!pieces.length) return true; const o = physEngine.walk(x, y, z, dx, 0, dz, BODY.r - 0.03, BODY.h, lift); return Math.abs(o[0] - x - dx) < 0.004 && Math.abs(o[2] - z - dz) < 0.004; },
+    pass(x, y, z, dx, dz, lift) { if(F.forestEnabled && (!field.forestOpen()||field.ancient) && field.aside(x+dx,z+dz))return false; if (!pieces.length) return true; const o = physEngine.walk(x, y, z, dx, 0, dz, BODY.r - 0.03, BODY.h, lift); return Math.abs(o[0] - x - dx) < 0.004 && Math.abs(o[2] - z - dz) < 0.004; },
     stand(x, y, z, lift) {
       for (const f of run.foes) if (!f.dead && Math.hypot(f.x - x, f.z - z) < KIND[f.kind].radius + BODY.r && y < f.y + KIND[f.kind].height) return null; if (field.aside(x, z)) return null; // 적은 지나가지만, 적 속에 서지는 않는다
       if (!pieces.length && !varied()) return player.onGround ? 0 : y; let o = physEngine.walk(x, y, z, 0, 0, 0, BODY.r, BODY.h, lift); if (o[4]) return null; const h = player.onGround ? o[3] : Math.max(y, o[3]); o = physEngine.walk(x, h, z, 0, 0, 0, BODY.r, BODY.h, 0.02); return o[4] ? null : h;
@@ -1025,7 +1089,7 @@ const FieldView = (() => {
   view.dress = (u, kind, cast, o) => { DV.dress(u, kind, cast, o); u.den.cast = cast; return u; };
   view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; if (field) scar(cast, at, r, size, dir); DV.splash(cast, at, r, size, dir); if (field && size > 0) {
       field.noiseAt(at.x, at.z, SPLASH);
-      if (at.y - low(at.x,at.z) <= 1.4) field.sweep(cast.plan.prop,at.x,at.z,r);
+      if (at.y - low(at.x,at.z) <= 1.4) {field.sweep(cast.plan.prop,at.x,at.z,r);field.forestImpact(cast,at,r,size);}
     } if (!air || !(size > 0) || at.y - low(at.x, at.z) > 1.4) return; const p = WorkshopRules.PROPS[cast.plan.prop]; if (p.ignite) air.ignite(at.x, at.z); else if (p.extinguish) air.douse(at.x, at.z, r); };
   view.cast = (cast) => { dismount(); let broke = 0; for (const p of pieces) if (p.disturbed) broke++; const a = aimedFoe(); casts.push({ cast, t: 0, broke, aimed: !!a }); Journey.tell('cast'); };
   for (const k of ['bolt', 'pool', 'trail', 'castFlash', 'particle', 'mark', 'landed', 'drawn']) view[k] = (...a) => DV[k](...a);
@@ -1200,7 +1264,17 @@ const FieldView = (() => {
     if (!view.on || !run) return; clock += dt; K.U.uTime.value += dt; wandFlash = Math.max(0, wandFlash - dt * 3.2); rockN = 0;
     if (titleT > 0.3 && field.calm < 1 && !big) titleT = 0.3; // 싸움이 시작되면 큰 글자는 비켜난다
     if (titleT > -FADE) { const on = titleT > 0; titleT -= dt; if (on && titleT <= 0) ui.title.classList.remove('on'); if (titleT <= -FADE && later) { say(later[0], later[1]); later = null; } } if (K.quake > 0 && K.hold <= 0) { if (feel().shake) shake = Math.max(shake, K.quake); K.quake = 0; }
-    if (wdt > 0) { stepAir(wdt); field.step(wdt, run, meNow());
+    if (wdt > 0) {
+      stepAir(wdt);
+      const wasForest = F.world.forestOpen;
+      field.step(wdt, run, meNow());
+      if (F.forestEnabled) {
+        if (playing) ForestSeasons.step(wdt);
+        if (wasForest !== F.world.forestOpen) {
+          set.map?.redraw();
+          if (F.world.forestOpen) tell('실험일지 완료 · 호수 남쪽 금빛 숲길이 열렸다', 3);
+        }
+      }
       if (!field.expanded && field.inVillage && Evidence.book.save.solved && beaten()) field.expand();
       if (!physSuspended) { stepPillars(wdt); if (!cleave.on) stepCells(wdt); } bolt.step(wdt); stepCasts(wdt); }
     set.mill.frame(field, wdt);
@@ -1210,7 +1284,20 @@ const FieldView = (() => {
     const aimNow = view.wild.shown(); set.sky.frame(dt, rain, player.pos, camera.position, aimNow && !isBolt(aimNow.spell as Wild) ? aimNow : null, air, stage.quiet, !!field.scene); for (const e of rain.events.splice(0)) onRain(e);
     if (earth.frame(wdt, player.pos)) refloor(); set.bolt.frame(dt, bolt, boltShown()); for (const e of bolt.events.splice(0)) onBolt(e); if (titleT <= -FADE) for (let i = hints.length - 1; i >= 0; i--) if ((hints[i].t -= dt) <= 0) { say(hints[i].text, 3); hints.splice(i, 1); }
     set.land.grass(gfx.particles < 0.5 ? 0 : gfx.particles < 0.99 ? 1 : 2); const towerSays = set.land.step(dt, camera.position, camera.rotation.y, camera.fov, camera.aspect * (shop.open ? 2 : 1), { x: HV.root.x, z: HV.root.z, high: Math.max(0, HV.root.y - (HV.state.base || 0)) }); if (towerSays) tell(towerSays, 2.6);
-    drawFoes(wdt > 0 ? dt : 0); drawShots(); for (let i = rockN; i < set.rocks.length; i++) set.beasts.setVisibleAt(set.rocks[i], false); drawLife(wdt > 0 ? dt : 0); dressCuts(); drawPieces(); craftMark(); set.quads.flush(); set.alarm.flush(); set.town.visible = visible(0, -6, 34);
+    drawFoes(wdt > 0 ? dt : 0); drawShots();
+    if(forestLockedNear()){
+      const P=player.pos;for(let i=-4;i<=4;i++){const z=P.z+i*1.35;if(z<222||z>=291||F.edge(-70,z)>-.5)continue;glow(-70,low(-70,z)+.75,z,.5,[1,.72,.2],.55);now(-70,low(-70,z)+1.2,z,.12,[1,.8,.4],.28);}
+    } else if (F.forestEnabled && !field.ancient && F.world.forestOpen && field.phase === 'play') {
+      // 의뢰 조건을 채운 빈터는 나이테 문양으로 도전 위치를 알린다.
+      const { x, z } = F.FOREST_BOSS, d = Math.hypot(x-player.pos.x, z-player.pos.z);
+      if (d < 32 && Journey.forestBossReady()) {
+        const y = low(x,z), amber = [1, .72, .21];
+        for (let i=0; i<3; i++) put(3, x,y+.055+i*.01,z, .7+i*.63,amber,.52,1);
+        glow(x,y+1.3+Math.sin(clock*2.3)*.16,z,1.4,amber,.53);
+        if (d < 5 && playing) once('ancient-near', '고목에서 다섯 걸음 이상 물러나면 도전할 수 있다', 0);
+      }
+    }
+    for (let i = rockN; i < set.rocks.length; i++) set.beasts.setVisibleAt(set.rocks[i], false); drawLife(wdt > 0 ? dt : 0); dressCuts(); drawPieces(); craftMark(); set.quads.flush(); set.alarm.flush(); set.town.visible = visible(0, -6, 34);
     K.chant = chantNow(); tellFx(dt); K.staffLight(1, set.gem); K.effects(dt, wdt); stepSound(dt); hud(dt);
     HV.gem(pal[(curPlan() || { prop: 'fire' }).prop][1], 0.55 + 0.9 * K.gather + 0.5 * wandFlash); if (!shop.open) { const b = HV.state.base, h = Math.max(0, HV.root.y - b); put(0, HV.root.x, b + 0.04, HV.root.z, 0.55 + h * 0.1, [0, 0, 0], 0.5 / (1 + h * 1.4)); }
   };
@@ -1235,7 +1322,7 @@ const FieldView = (() => {
   }
   function visible(x, z, r) { const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz); if (d > 215) return false; return d < r + 6 || -(dx * Math.sin(camera.rotation.y) + dz * Math.cos(camera.rotation.y)) > -r - d * 0.05; }
   const SEE = 2.6; // 폰에서 지역 이름은 들어설 때, 재료는 주웠을 때 이만큼(초)만 보인다. PC는 자리가 넉넉해 늘 보인다
-  function where() { const p = player.pos; if (field.inVillage) return '마을'; for (const m of Object.values(F.MARKS)) if (Math.hypot(p.x - m.x, p.z - m.z) < (m.name === set.place ? 30 : 26)) return m.name; return F.zoneOf(p.z).name; } // 경계에서 서성여도 이름이 거듭 뜨지 않게 나갈 때는 조금 더 멀리서 바뀐다
+  function where() { const p = player.pos; if (field.inVillage) return '마을'; for (const m of Object.values(F.MARKS)) if (Math.hypot(p.x - m.x, p.z - m.z) < (m.name === set.place ? 30 : 26)) return m.name; return F.regionAt(p.x,p.z).name; } // 경계에서 서성여도 이름이 거듭 뜨지 않게 나갈 때는 조금 더 멀리서 바뀐다
   // 손과 조준점 사이가 막혀 있으면, 실제로 닿을 자리에 작은 × 를 띄운다 (카메라는 비켜서 보고 있어 가운데 점만으로는 모른다)
   const _sp = new THREE.Vector3(), _hb = new THREE.Vector3(); let stopN = 0;
   // 막힌 곳이 가까우면 그 자리가 화면에서 주인공의 몸 위다. 쏘는 길(손 → 조준점)을 따라 몸 밖으로 나올 때까지 옮긴다. 좌표는 화면 가운데에서 잰 px
@@ -1290,14 +1377,20 @@ const FieldView = (() => {
     set.lootGlow = Math.max(0, (set.lootGlow || 0) - dt * 2);
     ui.goodsBox.classList.toggle('gain', set.lootGlow > 0);
     { const v = clamp((player.pos.z - 298) / 34, 0, 1), k = v * v * (3 - 2 * v); L.U.mood = 0.46 * k; L.U.uHaze.value += 0.0032 * k; } /* 골짜기는 늘 흐리고 안개가 짙다. 오늘의 날씨가 넣은 안개(weather-view.ts)에 더한다. 목을 지나는 동안 천천히 바뀐다 */
-    if (field.phase === 'play') { const P = player.pos, z = F.zoneOf(P.z + (zoneNow === 'meadow' ? -6 : 6)); if (zoneNow === 'valley' && (showerT -= dt) <= 0) { const at = F.showerAt(showerR, P.x, P.z); rain.pour(at.x, at.z); showerT = F.SHOWER.every + showerR() * F.SHOWER.more; } explore(P.x, P.z); if (!field.practice && WorldRules.visit(worldSeen, P.x, P.z)) WorldRules.keep(worldSeen, worldStore);
+    if (field.phase === 'play') {
+      const P = player.pos;
+      const z = F.regionAt(P.x + (zoneNow === 'forest' ? -2 : 2), P.z + (zoneNow === 'meadow' ? -6 : zoneNow === 'valley' ? 6 : 0));
+      if (zoneNow === 'valley' && (showerT -= dt) <= 0) { const at = F.showerAt(showerR, P.x, P.z); rain.pour(at.x, at.z); showerT = F.SHOWER.every + showerR() * F.SHOWER.more; }
+      explore(P.x, P.z);
+      const area = F.world.forestOpen && F.regionAt(P.x, P.z).id === 'forest' ? 'forest' : undefined;
+      if (!field.practice && WorldRules.visit(worldSeen, P.x, P.z, area)) WorldRules.keep(worldSeen, worldStore);
       if (z.id !== zoneNow) { zoneNow = z.id; if (playing && titleT <= 0) { banner(z.small, z.name, 3); bell(392, 0.06, 0); bell(587, 0.06, 0.18); } } } /* 경계에서 서성여도 거듭 뜨지 않게 6 m 더 들어가야 바뀐다 */
-    for (const [id, m] of Object.entries(F.MARKS)) if (!found.has(id) && Math.hypot(player.pos.x - m.x, player.pos.z - m.z) < 24 && titleT <= 0 && field.phase === 'play' && playing) { found.add(id); if (id === 'ring') continue; banner('찾아냈다', m.name, 2); bell(523, 0.07, 0); bell(784, 0.07, 0.15); bell(1046, 0.06, 0.32); }
+    for (const [id, m] of Object.entries(F.MARKS)) if (!found.has(id) && Math.hypot(player.pos.x - m.x, player.pos.z - m.z) < 24 && titleT <= 0 && field.phase === 'play' && playing) { found.add(id); if (id === 'ring' || id === 'forest') continue; banner('찾아냈다', m.name, 2); bell(523, 0.07, 0); bell(784, 0.07, 0.15); bell(1046, 0.06, 0.32); }
     if (IS_TOUCH && cleaveMode() && playing) once('cut', '가르기 단추를 누른 채 끌면 둘러보고, 한 번 더 누르면 그만둔다', 0.2);
     ui.key.classList.toggle('off', field.time > 9); K.stepSay(dt); if (praise > 0 && (praise -= dt) <= 0 && held) { speak(held[0], held[1]); held = null; } hurtT = Math.max(0, hurtT - dt * 2.2); fade(ui.slow, ctl.slow && field.slow > 0 ? Math.min(1, field.slow / 0.1) : 0); fade(ui.hurt, Math.min(1, hurtT + (hp <= 30 && field.phase === 'play' ? 0.24 + 0.1 * Math.sin(clock * 5) : 0)));
     const trader = playing && nearbyTrader();
     const near = playing && Math.hypot(player.pos.x - F.STALL.x, player.pos.z - F.STALL.z) < F.STALL.r;
-    const what = playing && !near && field.phase === 'play' ? (trader && trader.name + ' · ' + trader.title) || (nearTower() && '마탑 열기') || (!field.practice && (set.mill.offer(field) || Evidence.offer(here))) || (sample() ? '생물 관찰' : challenge() ? '늪왕에 도전' : '') : ''; if (near !== set.near || what !== doing) { set.near = near; doing = what; setText(ui.act, actName()); ui.act.classList.toggle('on', near || !!what); }
+    const what = playing && !near && field.phase === 'play' ? (trader && trader.name + ' · ' + trader.title) || (nearTower() && '마탑 열기') || (!field.practice && (set.mill.offer(field) || Evidence.offer(here))) || (field.canForestBoss() ? '고목에 도전' : forestLockedNear() ? '금빛 숲길 · 잠김' : sample() ? '생물 관찰' : challenge() ? '늪왕에 도전' : '') : ''; if (near !== set.near || what !== doing) { set.near = near; doing = what; setText(ui.act, actName()); ui.act.classList.toggle('on', near || !!what); }
     const a = playing ? aimedFoe() : null; crossEl.classList.toggle('foe', !!a); stopMark(); lockMark(); HUD.update(dt, F); mapFrame(dt); Journey.frame(dt); if (cross > 0 && (cross -= dt) <= 0) ui.crossMark.className = ''; plates(a);
   }
   /* ---------------- 옷 색: 메뉴의 캐릭터 쪽에서 고른다. 조작과 연출은 설정 창의 값을 읽는다 ---------------- */
@@ -1374,7 +1467,7 @@ const FieldView = (() => {
     set.plates = Array.from({ length: 6 }, () => { const e = el('div', '', '<u>!</u><s>?<i>?</i></s><em><svg viewBox="0 0 30 18" width="26" height="16"><path d="M3 5Q15 16 27 5M7 10 4 14M15 12v5M23 10l3 4" fill="none" stroke="#1a0f08" stroke-width="6" stroke-linecap="round"/><path d="M3 5Q15 16 27 5M7 10 4 14M15 12v5M23 10l3 4" fill="none" stroke="#f3e6c8" stroke-width="2.6" stroke-linecap="round"/></svg></em><b></b><span><i></i></span>'); e.className = 'fp'; return { el: e, ask: e.querySelector('s'), fill: -1, name: e.querySelector('b'), bar: e.querySelector('span i'), v: null }; });
     set.signs = [[F.TOWER.x, 19, F.TOWER.z, F.MARKS.ruin.name], [F.TREE.x, 28, F.TREE.z, F.MARKS.tree.name], [4, 33, 300, F.MARKS.ring.name], [0, 13, -12, '마을']].map(([x, y, z, name]) => { const e = el('div', '', name + '<small></small>'); e.className = 'fsign'; return { x, y, z, name, el: e, far: e.querySelector('small'), see: false }; });
   }
-  const makeMap = () => Minimap.makeMinimap({ land: F as any, seen: () => worldSeen.seen, touch: IS_TOUCH, look: mapShot, canOpen: () => view.on && (playing || Journey.lending) && !shop.open && field.phase === 'play' && !field.scene && !justSkipped && !cleave.on, say: (t) => tell(t, 2.4), home: { no: noHome, go: view.goHome },
+  const makeMap = () => Minimap.makeMinimap({ land: F as any, seen: () => worldSeen.seen, forestSeen: () => worldSeen.forestSeen || [], touch: IS_TOUCH, look: mapShot, canOpen: () => view.on && (playing || Journey.lending) && !shop.open && field.phase === 'play' && !field.scene && !justSkipped && !cleave.on, say: (t) => tell(t, 2.4), home: { no: noHome, go: view.goHome },
     // 조이스틱은 놓지 않는다: 민 채로 지도를 보고 닫으면 이어서 달린다
     pause: (on, rest) => { if (on) { playing = false; charging = false; charge = 0; touchJump = false; cleaveCancel(); document.body.classList.remove('playing'); pauseOverlay.classList.add('hidden'); if (document.pointerLockElement) document.exitPointerLock(); } else if (rest) pauseOverlay.classList.remove('hidden'); else beginPlay(); } });
   // 지도에서 마을로 돌아가지 못하는 까닭. 돌아갈 수 있으면 ''
@@ -1383,7 +1476,8 @@ const FieldView = (() => {
   /* 메뉴의 그림: 도감의 적과 캐릭터 창의 주인공 */
   const LOOK = { fox: [0.62, 2.1, 0.1], horn: [0.95, 3.1, 0.15], spore: [1.25, 2.7, 0], giant: [2.75, 6.6, 0] }; let beasts = null; const pics = new Map();
   for (const b of Isle.list) LOOK[b.key] = [b.height*.5,Math.max(b.height*1.35,b.radius*4.25),0];
-  view.beastArt = (kind, known) => { const id = kind + known; if (!pics.has(id)) { beasts = beasts || L.foeShapes(); const made = new Map(), parts = RIG[kind].map(([n, x, y, z]) => { if (!made.has(n)) made.set(n, beasts[n].build()); return { geo: made.get(n), x, y, z }; }), [y, size, z] = LOOK[kind]; pics.set(id, Portrait.take({ parts, at: [0, y, z], size, yaw: kind === 'giant' || kind === 'spore' ? 0.35 : 0.8, shade: !known }, kind === 'giant' || kind === 'isle-101' ? 64 : 48)); for (const g of made.values()) g.dispose(); } return pics.get(id); };
+  if(F.forestEnabled) LOOK[F.FOREST_BOSS.key]=[2.1,10,0];
+  view.beastArt = (kind, known) => { const id = kind + known; if (!pics.has(id)) { beasts = beasts || L.foeShapes(); const made = new Map(), parts = RIG[kind].map(([n, x, y, z]) => { if (!made.has(n)) made.set(n, beasts[n].build()); return { geo: made.get(n), x, y, z }; }), [y, size, z] = LOOK[kind]; pics.set(id, Portrait.take({ parts, at: [0, y, z], size, yaw: kind === 'giant' || kind === 'spore' ? 0.35 : 0.8, shade: !known }, kind === 'giant' || kind === 'isle-101' || kind===F.FOREST_BOSS.key ? 64 : 48)); for (const g of made.values()) g.dispose(); } return pics.get(id); };
   view.heroArt = () => { const P = player.pos; return Portrait.take({ hero: { geo: set.hero.mesh.geometry, own: set.hero.own, bones: set.hero.mesh.material.defines.SKIN }, at: [P.x, feet() + 1.0, P.z], size: 2.45, yaw: player.yaw + Math.PI + 0.45, tilt: 0.12 }, 64); };
   function openStall() { if (view.on && set.near && !shop.open) openShop('field', true); }
   /* 실험일지에 넘기는 지금 여기. 적은 화면 안에 있고, 주인공의 눈에서 가슴까지 조각과 지형에 막히지 않아야 보인 것이다 */
@@ -1422,12 +1516,13 @@ const FieldView = (() => {
     return true;
   };
   function sample() {
-    if (!field.expanded && !field.practice) return;
-    const h = here(), f = run.foes.find(f => !f.dead && Isle.byKind[f.kind] &&
-      (f.trial ? !f.studied : !Journey.save().research?.[f.kind] && Isle.byKind[f.kind].region===F.zoneOf(f.z).id) &&
+    if (!field.expanded && !field.practice && !(field.forestOpen() && F.regionAt(player.pos.x,player.pos.z).id==='forest')) return;
+    const h = here(), f = run.foes.find(f => !f.dead && f.kind!==F.FOREST_BOSS.key && Isle.byKind[f.kind] &&
+      (f.trial ? !f.studied : !Journey.save().research?.[f.kind] && Isle.byKind[f.kind].region===F.regionAt(f.x,f.z).id) &&
       Math.hypot(f.x-h.me.x,f.z-h.me.z)<=12 && h.clear(f));
     return f;
   }
+  function forestLockedNear(){ const p=player.pos;return F.forestEnabled&&!field.forestOpen()&&Math.abs(p.x+70)<8&&p.z>222&&p.z<292; }
   function challenge() {
     return field.expanded && F.world.open && field.calm>=2.5 && Math.hypot(player.pos.x+37,player.pos.z-398)<=18 &&
       Math.hypot(player.pos.x+29,player.pos.z-386)>=4 &&
@@ -1452,6 +1547,8 @@ const FieldView = (() => {
     if (nearTower()) { Growth.open(); return; }
     if (!field.practice && set.mill.use(field)) return;
     if (!field.practice && Evidence.offer(here)) { Evidence.use(here()); return; }
+    if (F.forestEnabled && field.forestChallenge()) return;
+    if(forestLockedNear()){tell('마을에서 실험일지를 마치면 금빛 숲으로 갈 수 있다',3);return;}
     const f=sample();
     if (f) {
       if (f.trial) { f.studied=true; view.practiceResults[f.kind]='관찰'; }
@@ -1484,7 +1581,7 @@ const FieldView = (() => {
     const shapes = [], key = new Map(), town = pieces.filter(p => !p.mesh.userData.flag); L.seed(7); for (const p of town) { const k = p.mesh.geometry.uuid + p.baseMat.uuid; if (!key.has(k)) { key.set(k, shapes.length); shapes.push(L.fromMesh(p.mesh.geometry, p.baseMat.color)); } } const tb = L.batch(K, shapes, town.length); set.town = tb.b; group.add(tb.b);
     for (const p of town) { p.bid = tb.b.addInstance(tb.ids[key.get(p.mesh.geometry.uuid + p.baseMat.uuid)]); tb.b.setColorAt(p.bid, _c.setRGB(0, 0, 0)); } for (const p of pieces) p.cell = 'village'; cells.village = { list: pieces.slice(), cuts: [], all: town, chimney: pieces.filter(p => p.struct === 1 && p.baseMat === MAT.stoneDark).sort((a, b) => b.home.y - a.home.y)[0] }; cells.village.shades = shadesOf(cells.village.list); set.mid.village = [0, -6, 34];
     /* 사냥감 */
-    const S = L.foeShapes(), names = Object.keys(S), many = {}; for (const p of F.PACKS) for (const k of p.kinds) many[k] = (many[k] || 0) + 1; for (const b of Isle.list) many[b.key] = 1 + (b.region === 'valley' || b.skill==='mirage' || b.skill==='mirror' ? 1 : 0);
+    const S = L.foeShapes(), names = Object.keys(S), many = Isle.slots(F.PACKS);
     let total = 4 + 14 + GiantView.STONES.length + GiantView.PERCH.length * 2 + GiantView.BLOOMS.length; for (const k in many) total += many[k] * RIG[k].length;
     const bb = L.batch(K, names.map(n => S[n]), total), add = (n) => { const id = bb.b.addInstance(bb.ids[names.indexOf(n)]); bb.b.setColorAt(id, _c.setRGB(0, 0, 0)); return id; }; set.beasts = bb.b; group.add(bb.b); for (const k in many) set.free[k] = Array.from({ length: many[k] }, () => RIG[k].map(([n]) => { const id = add(n); bb.b.setVisibleAt(id, false); return id; })); set.rocks = Array.from({ length: 4 }, () => { const id = add('boulder'); bb.b.setVisibleAt(id, false); return id; }); set.birds = Array.from({ length: 14 }, () => add('bird'));
     { const own = (n, k) => Array.from({ length: k }, () => { const id = add(n); bb.b.setVisibleAt(id, false); return id; }); stage = GiantView.make({ K, ids: { stones: own('boulder', GiantView.STONES.length), perch: own('perch', GiantView.PERCH.length), fly: own('bird', GiantView.PERCH.length), bloom: own('bloom', GiantView.BLOOMS.length) }, vis: (id, on) => bb.b.setVisibleAt(id, on), at: (id, m) => bb.b.setMatrixAt(id, m), field: () => field, pillars: () => rain ? rain.pillars : [], open: () => F.world.open, beaten, unlock: (stay) => openPass(true, stay), pass: slidePass, PASS: F.PASS, name: KIND.giant.name, low, sight, circle, lane, boulder, ring: (x, z, r, c, a) => quad(x, z, r, r, 0, 2, 0.35, 0.04, c, a, set.alarm),
@@ -1493,7 +1590,14 @@ const FieldView = (() => {
     set.gem = K.gemMesh(); set.hero = HV.create(); set.broom = makeBroom(); group.add(set.hero.group, set.broom); set.rubble = L.plain([0.3, 0.27, 0.24]);
   }
   function enter() {
-    if (!physReady) return false; leaveRange(); shopHide(); if (run) leaveInvasion(); resetInstant(); prepareKits(); if (!set) { build(); makeUi(); set.map = makeMap(); } view.rubble = set.rubble;
+    if (!physReady) return false; leaveRange(); shopHide(); if (run) leaveInvasion(); resetInstant(); prepareKits();
+    if (!set) {
+      build();
+      if (F.forestEnabled) ForestSeasons.build(set.group, low);
+      makeUi();
+      set.map = makeMap();
+    }
+    view.rubble = set.rubble;
     set.group.add(...K.meshes()); earth.off(); K.stand({ floorAt: (x, z, kind) => kind === 3 ? Math.max(0, low(x, z)) : low(x, z), /* 퍼지는 고리(3)는 구덩이 위에 뜬다 */ wet: 0.12, day: 1, dug: 1, canAim: () => !!field && field.phase === 'play' && !field.scene }); ui.lives.parentNode.style.display = 'none';
     const pole = pieces.find(p => p.mesh.userData.flag), keep = new Set([camera, projGroup, craftKit.mark, cleavePreview, pole && pole.mesh]), rest = scene.children.filter(o => !(keep.has(o) || o.isLight || o.isPoints));
     out = { children: scene.children.slice(), rest: new Set(rest), bg: scene.background.clone(), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], hemi: hemi.intensity, sun: sun.intensity, sunAt: sun.position.clone(), sunC: sun.color.clone(), shaft: wand.children.filter(o => o !== crystal && !o.isLight) };
@@ -1503,7 +1607,17 @@ const FieldView = (() => {
     for (const s of F.SPOTS) { layCell(s.id, cells[s.id].k); cells[s.id].all = cells[s.id].list.slice(); } for (const id in cells) { cells[id].stamp = (cells[id].stamp || 0) + 1; for (const p of cells[id].all) { p.shown = undefined; p.last = null; p.tint = undefined; p.worn = 0; } }
     for (const id of [...views.keys()]) dropFoe(id); clearFoes(); run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); view.practiceResults={}; view.practiceFindings={}; field = F.createField(); field.io = IO; field.hp = field.maxHp(); field.fill(run); run.events.length = 0; runEnd = 0; hideResult();
     casts = []; found = new Set<string>(); zoneNow = 'meadow'; worldSeen = WorldRules.open(worldStore); showerT = F.SHOWER.first; showerR = F.rng(4646); openPass(beaten()); hurtT = titleT = eyeY = cross = praise = 0; held = null; clock = 0; lastTick = 0; mana = maxMana(); towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); wasAt = null; HV.rise(); K.updateCap(); K.resetFov(); set.near = false; doing = ''; view.refreshStats(); Evidence.rest(); ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(p => p && !Growth.lockCircle(p)))); Journey.enter(); set.keyHint = ui.key.innerHTML; ui.key.innerHTML = keyLine(); HUD.enter(); breaks = []; breakT = 0; set.place = ''; set.placeSee = set.lootSee = 0; set.toldSee = set.toldScout = set.toldMiss = false; aimReset();
-    ambience(true); stage.hide(); banner(PLACE.small, PLACE.name, 3); fade(ui.dark, 1); if (!Journey.guiding()) tell('문을 나서면 들판이다. 멀리 보이는 곳부터 골라 가 보자', 5); view.camera(0); drawPieces(true); try { renderer.compile(scene, camera); } catch (e) {} preStartDirty = true; return true;
+    if (F.forestEnabled) ForestSeasons.enter();
+    const trail = F.forestEnabled && Journey.forestOpen() && document.documentElement.hasAttribute('data-forest-entry');
+    if (trail) {
+      placeAt({x:-73,z:239,yaw:Math.atan2(19,-5),pitch:-.10});
+      player.pos.y=low(-73,239)+1.7;
+      zoneNow='forest'; found.add('forest');
+    }
+    const startPlace=trail ? F.FOREST_ZONE : PLACE;
+    ambience(true); stage.hide(); banner(startPlace.small, startPlace.name, 3); fade(ui.dark, 1);
+    if (!trail && !Journey.guiding()) tell('문을 나서면 들판이다. 멀리 보이는 곳부터 골라 가 보자', 5);
+    view.camera(0); drawPieces(true); try { renderer.compile(scene, camera); } catch (e) {} preStartDirty = true; return true;
   }
   // leaveInvasion이 부른다: 마을을 되돌리고 본체의 장면을 다시 놓는다
   view.exit = () => {

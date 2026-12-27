@@ -22,8 +22,8 @@ const unique = (list: string[], ok: (id: string) => boolean) =>
 const add = (list: string[], id: string) => { if (!list.includes(id)) list.push(id); };
 const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map(row => [row.id, row]));
 
-function create(data: Data, table: typeof import('./equipment.json')) {
-  const eq = Equipment.create(table, data.attributes);
+function create(data: Data, table: typeof import('./equipment.json'), forestEnabled=false) {
+  const eq = Equipment.create(table, data.attributes, forestEnabled);
   const points = new Map(data.attributes.map(a => [a.key,a]));
   const blankStats = () => Object.fromEntries(data.attributes.map(a => [a.key,0]));
   const items = byId(data.items), classes = byId(data.classes), branches = byId(data.branches);
@@ -129,7 +129,7 @@ function create(data: Data, table: typeof import('./equipment.json')) {
     return '';
   }
 
-  const bosses = new Set(['giant','isle-101','isle-106']);
+  const bosses = new Set(eq.data.boss.monsters.map(b=>b.id));
   const targets: Counts = { rime:3, spark:3, slipstream:2 };
   // 1판의 제작·사냥 카운터는 옛 저장을 검사할 때만 쓴다.
   const legacyTargets: Counts = { ...targets, 'bolt-staff':3, 'wall-staff':3, 'quarry-gloves':3, plumb:2,

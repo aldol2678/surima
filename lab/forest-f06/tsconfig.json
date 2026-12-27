@@ -1,0 +1,1 @@
+{"extends":"../../tsconfig.tests.json","compilerOptions":{"noEmit":true},"include":["rules.mts","rules.test.mts"],"exclude":[]}

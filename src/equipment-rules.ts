@@ -28,7 +28,15 @@ function roll(weights:number[], random:()=>number) {
   return weights.findIndex(w => (r -= w) < 0);
 }
 
-function create(data:Table, attrs:Attributes) {
+function create(table:Table, attrs:Attributes, forestEnabled=false) {
+  // 숲 전용판과 일반판은 같은 입력 표를 사용한다. 숲을 열어도 기존 세 보스의 추첨 풀은 그대로 둔다.
+  const forest=table.forest;
+  const data = forestEnabled ? {
+    ...table,
+    ordinary: {...table.ordinary, zones:[...table.ordinary.zones,forest.zone],
+      monsters:[...table.ordinary.monsters,...forest.monsters]},
+    boss: {...table.boss, monsters:[...table.boss.monsters,forest.boss]}
+  } : table;
   const {items,grades,forge,ordinary,boss,economy,passive}=data;
   const byId = new Map(items.map(i=>[i.id,i]));
   const steps = new Map(attrs.map(a=>[a.key,a.step]));
@@ -36,6 +44,8 @@ function create(data:Table, attrs:Attributes) {
   const magic = items.filter(i=>i.family==='magic').map(i=>i.id);
   const effects = new Map(Object.entries(passive.effects));
   const bosses = new Map(boss.monsters.map(b=>[b.id,b]));
+  const forestKinds = new Set([...forest.monsters,forest.boss].map(m=>m.id));
+  const forestMatch = (kind:string,zone:string) => forestKinds.has(kind) === (zone===forest.zone.id);
   const gradeOf = (name:string) => grades.findIndex(g=>g.id===name);
   const minGrade = (i:Model) => i.family==='standard' ? 0 : 2;
   const wearable = (level:number) => grades.filter(g=>g.level<=level).length-1;
@@ -128,6 +138,7 @@ function create(data:Table, attrs:Attributes) {
   }
   // 처치 골드는 장비 추첨과 독립이다. 선택권이 나오는 회차에도 지급한다.
   function loot(g:Growth,kind:string,zone:string,random:()=>number=Math.random) {
+    if (!forestMatch(kind,zone)) return null;
     const b=bosses.get(kind);
     const pick=(ids:string[])=>ids[Math.floor(random()*ids.length)];
     if (b) {
@@ -226,6 +237,6 @@ function create(data:Table, attrs:Attributes) {
       g.pending.push({boss:b.id,win:g.bossWins[b.id]});
     }
   }
-  return {data,goals,empty,migrate,valid,tier,bonus,activate,progress,trade,loot,sample};
+  return {data,goals,empty,migrate,valid,tier,bonus,activate,progress,trade,loot,sample,forestMatch};
 }
 export default {create};

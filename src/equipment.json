@@ -45,6 +45,16 @@
       {"id": "isle-106", "name": "물레방앗간의 망령", "gold": 180, "gradeBP": [0, 0, 6500, 3000, 500], "items": ["mill-book", "mill-gloves", "mill-boots"]}
     ]
   },
+  "forest": {
+    "zone": {"id": "forest", "name": "금빛 숲", "kills": 8, "gradeBP": [600, 550, 400, 50, 0]},
+    "monsters": [
+      {"id": "isle-025", "name": "솔방울꼬리다람쥐", "gold": 15, "items": ["bolt-staff", "dust-robe", "reed-boots", "fall-charm"]},
+      {"id": "isle-026", "name": "나이테딱따구리", "gold": 20, "items": ["erupt-staff", "plumb", "quarry-gloves", "brace-charm"]},
+      {"id": "isle-027", "name": "열매왕관박쥐", "gold": 25, "items": ["whirl-staff", "lamp-robe", "ash-boots", "spare-charm"]},
+      {"id": "isle-028", "name": "잎날사마귀", "gold": 30, "items": ["blade-staff", "stone-robe", "scribe-gloves", "clear-charm"]}
+    ],
+    "boss": {"id": "isle-108", "name": "나이테 기어가는 고목", "gold": 180, "gradeBP": [0, 0, 6500, 3000, 500], "items": ["giant-staff", "marsh-gloves", "mill-boots"]}
+  },
   "passive": {
     "addQ": 2,
     "duration": 4,
