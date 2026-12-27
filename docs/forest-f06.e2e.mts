@@ -30,6 +30,7 @@ try {
     if (!log?.solved) throw Error('invalid journal fixture');
     Evidence.book.save=log;localStorage.setItem(E.KEY,JSON.stringify(log));
     document.getElementById('field-btn')!.click();
+    __T.frames(2); // 타이틀의 두 프레임 뒤 필드 생성
     if(!V.on)throw Error('field start failed');
     locked=!IS_TOUCH;playing=started=true;document.body.classList.add('playing');startOverlay.classList.add('hidden');pauseOverlay.classList.add('hidden');
     V.air.hold('clear');__T.frames(20);__draw();

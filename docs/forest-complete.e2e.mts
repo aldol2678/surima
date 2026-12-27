@@ -84,7 +84,23 @@ try {
       const result=await p.evaluate(id=>{const w=window as any;return w.attack(w.nearFoe(id));},id);
       console.log('hunt',id,result,await p.evaluate(()=>(window as any).report()));
     }
-    const boss=await p.evaluate(()=>{const w=window as any;w.walkTo(-107,247,1.2);__T.frames(210);const btn=document.getElementById('field-act')!;if(!btn.textContent?.includes('고목'))throw Error('boss not offered '+JSON.stringify({...w.report(),calm:w.V.field.calm,ready:Journey.forestBossReady(),note:btn.textContent,alert:w.V.field.sense.minds.filter(m=>m.mark==='!').map(m=>[m.foe.kind,m.foe.x,m.foe.z])}));btn.click();__T.frames(3);const f=w.V.field.ancient;if(!f)throw Error('boss not started');__T.aim(f.x,f.y+2.2,f.z);__draw();return {hp:f.hp,phase:f.rootPhase};});
+    const boss=await p.evaluate(()=>{
+      const w=window as any, field=w.V.field, btn=document.getElementById('field-act')!;
+      // An alerted patrol may follow us into the clearing. Defeat it, walk back and wait for calm.
+      const alert=()=>field.sense.minds.find(m=>m.mark==='!'&&!m.foe.dead)?.foe;
+      const offered=()=>btn.classList.contains('on')&&btn.textContent?.includes('고목');
+      const cleared:string[]=[];
+      for(let attempt=0;attempt<5;attempt++){
+        w.walkTo(-107,247,1.2);__T.frames(210);
+        if(offered())break;
+        const foe=alert();
+        if(!foe)break;
+        cleared.push(foe.kind);w.attack(foe);
+      }
+      if(!offered())throw Error('boss not offered '+JSON.stringify({...w.report(),calm:field.calm,ready:Journey.forestBossReady(),note:btn.textContent,cleared,alert:alert()?.kind}));
+      btn.click();__T.frames(3);const f=field.ancient;if(!f)throw Error('boss not started');
+      __T.aim(f.x,f.y+2.2,f.z);__draw();return {hp:f.hp,phase:f.rootPhase,cleared};
+    });
     console.log('boss challenge',boss);assert.equal(boss.hp,540);
     if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'/boss.png'});
     const clear=await p.evaluate(()=>{const w=window as any;const f=w.V.field.ancient;return w.attack(f);});console.log('boss clear',clear);

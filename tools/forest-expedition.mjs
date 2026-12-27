@@ -43,7 +43,8 @@ function expedition() {
   }
   start.addEventListener('click',prepare,true);
   go.addEventListener('click',()=>start.click());
-  start.addEventListener('click',()=>{
+  // 본편의 로딩이 끝나고 타이틀이 닫힌 뒤에만 지도를 열 수 있다.
+  function guide(){
     if(!FieldView.on)return;
     const state=J.phase(Journey.save(),q);
     if(state==='ready'){
@@ -54,11 +55,12 @@ function expedition() {
     const goal=state==='done'?{id:'',name:'고목 빈터',x:boss.x,z:boss.z,near:9}:Journey.wayTo(q);
     if(goal)FieldView.map.go(goal);
     FieldView.tell(document.getElementById('trail-tip').textContent,5);
-  });
+  }
   refresh();
   new MutationObserver(refresh).observe(start,{attributes:true,attributeFilter:['disabled']});
   new MutationObserver(()=>{
-    if(!document.getElementById('start-overlay').classList.contains('hidden'))refresh();
+    if(document.getElementById('start-overlay').classList.contains('hidden'))guide();
+    else refresh();
   }).observe(document.getElementById('start-overlay'),{attributes:true,attributeFilter:['class']});
 }
 

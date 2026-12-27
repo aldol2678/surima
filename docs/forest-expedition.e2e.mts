@@ -25,12 +25,16 @@ try {
         await p.goto(url+path);
         await B.wait(p,()=>typeof physReady!=='undefined'&&physReady);
       };
-      const go=()=>p.evaluate(()=>{
+      const go=()=>p.evaluate(async()=>{
         const el=document.querySelector<HTMLButtonElement>('#trail-start')!, rect=el.getBoundingClientRect();
         if(el.disabled || rect.height<44 || rect.y<0 || rect.bottom>innerHeight ||
           !el.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))throw Error('체험 입장 단추 가림');
         canvas.requestPointerLock=()=>{};
-        el.click();locked=playing=started=true;for(let frame=0;frame<8;frame++)__frame();
+        el.click();for(let frame=0;frame<8;frame++)__frame();
+        if(!FieldView.on)throw Error('체험 로딩 실패');
+        // PC의 포인터 잠금 완료와 타이틀 숨김을 모의하고, 화면 전환 관찰자까지 기다린다.
+        if(!IS_TOUCH){locked=playing=started=true;startOverlay.classList.add('hidden')}
+        await Promise.resolve();
         return [Growth.level().level,Growth.state().circle,Journey.forestOpen(),FieldView.map.goal?.id,
           Journey.save().quests[JourneyRules.FOREST_QUEST]?.state,FieldRules.regionAt(player.pos.x,player.pos.z).id,
           run.foes.filter(f=>/^isle-(025|026|027|028|049)$/.test(f.kind)).length];
