@@ -1,10 +1,11 @@
 /* 마탑과 필드의 접점. 체험에 들어갈 때 공방 전체를 복제하고 저장·내보내기는 원본만 쓴다. */
 import data from './growth.json';
+import table from './equipment.json';
 import Rules from './growth-rules.ts';
 import magic from './growth-magic.ts';
 import hud from './growth-hud.ts';
 
-const rules = Rules.create(data);
+const rules = Rules.create(data,table);
 type Character = ReturnType<typeof rules.fresh>;
 let demo: any = null, busy = false, pending = false, queued = false;
 const state = (): Character => shopSave().growth;
@@ -12,9 +13,88 @@ const mats = () => shopSave().mats;
 const sandbox = () => !!demo;
 const editable = () => FieldView.atHome() && !FieldView.field.practice;
 let cached: Character | undefined, bonuses: ReturnType<typeof rules.stats>;
+const claimed = new WeakSet<object>();
+const active:Record<string,number>={};
+let frozen:Character|undefined, owner:Character|undefined, retry=0, needsSync=false;
+const eq = rules.eq;
+function snapshot(g:Character) {
+  // 드롭과 레벨업은 즉시 저장하되 이미 착용한 장비의 수치는 마을에서 바뀐다.
+  if (!FieldView.atHome() && !frozen && Object.keys(g.equipped).length) {
+    owner=g;
+    frozen={...g, grade:{...g.grade}, gear:{...g.gear}, option:{...g.option}};
+  }
+}
+function dirty() {
+  if (demo || queued) return;
+  queued=true;
+  queueMicrotask(()=>{
+    queued=false;
+    if (demo) return;
+    saveShop(false);
+    if (!shopStoreOk) {
+      if (!retry) FieldView.tell('저장 공간이 부족해요 · 다시 저장을 시도합니다',4);
+      retry=5;
+    } else retry=0;
+  });
+}
+function loot(foe:object,kind:string,zone:string) {
+  if (!rule.field || !foe || claimed.has(foe) || FieldView.field?.practice || pending || demo) return;
+  const g=state();
+  snapshot(g);
+  const note=eq.loot(g,mats(),kind,zone);
+  if (note===null) return;
+  claimed.add(foe);
+  dirty();
+  if (note) hud.reward(note);
+}
+function proc(type:string,n=1) {
+  if (!rule.field || !FieldView.field || FieldView.field.practice || pending || FieldView.field.phase==='down') return;
+  const g=state();
+  // 체험에서도 내 장비 효과를 시험할 수 있지만 사냥 기록과 과제는 적립하지 않는다.
+  if (!demo && eq.progress(g,type,n)) {
+    const goal=eq.goals[type];
+    const ready=g.learned.includes(goal.second);
+    if (ready) rules.refresh(g);
+    hud.reward(data.spells.find(s=>s.id===goal.second)!.name+(ready?' 습득':' · '+g.awakeProgress[type]+'/'+goal.target));
+    dirty();
+  }
+  if (FieldView.atHome()) return;
+  const kit=owner===g && frozen ? frozen : g;
+  if (!kit.equipped[type] && !Object.values(kit.equipped).includes(type)) return;
+  if (eq.activate(kit,rules.level(kit).level,active,type)) {
+    cached=undefined;
+    needsSync=true;
+    dirty();
+  }
+}
+function clearBuffs() {
+  frozen=owner=cached=undefined;
+  for (const slot in active) delete active[slot];
+  needsSync=false;
+}
+function gearTick(dt:number) {
+  if (dt<=0 || !FieldView.field || FieldView.field.practice || pending) return;
+  const g=state(), home=FieldView.atHome(), down=FieldView.field.phase==='down';
+  if (frozen && (home || owner!==g)) { frozen=owner=cached=undefined; needsSync=true; }
+  for (const slot in active) {
+    if (home || down || (active[slot]-=dt)<=0) {
+      delete active[slot]; cached=undefined; needsSync=true;
+    }
+  }
+  for (const slot in g.cooldown) {
+    if ((g.cooldown[slot]-=dt)<=0) { delete g.cooldown[slot]; dirty(); }
+  }
+  if (needsSync) {
+    needsSync=false;
+    syncLoadout();
+    FieldView.refreshStats();
+  }
+  if (retry && (retry-=dt)<=0) dirty();
+}
+
 function stats() {
   const g = state();
-  if (cached !== g) { bonuses = rules.stats(g); cached = g; }
+  if (cached !== g) { bonuses = rules.stats(g,owner===g && frozen ? frozen : g,active); cached = g; }
   return bonuses;
 }
 function hydrate(s: any, legacy: boolean) {
@@ -25,6 +105,7 @@ function hydrate(s: any, legacy: boolean) {
 function event(type: string, n = 1, id = '') {
   if (!rule.field || FieldView.field?.practice || pending) return;
   const g = state(), before = JSON.stringify(g), old = rules.level(g), tech = g.techniques.length;
+  if (type==='kill') snapshot(g);
   if (rules.apply(g, 'event', { type, n, id }) || before === JSON.stringify(g)) return;
   const now = rules.level(g);
   if (now.level > old.level) {
@@ -32,12 +113,10 @@ function event(type: string, n = 1, id = '') {
     FieldView.tell('Lv.' + now.level + ' · 스탯 +' + (now.level-old.level) + '점' +
       (exam ? ' · 마탑에서 ' + (g.circle+1) + '서클 시험 가능' : ''), 4);
   } else if (tech < g.techniques.length) FieldView.tell('새 특기를 배웠어요 · 마탑에서 확인', 3);
-  if (!demo && !queued) {
-    queued = true;
-    queueMicrotask(() => { queued = false; saveShop(false); });
-  }
+  dirty();
 }
 function refresh() {
+  clearBuffs();
   syncLoadout();
   FieldView.refreshStats();
   if (state().circle < 4 && FieldView.mounted()) FieldView.toggleBroom();
@@ -51,9 +130,12 @@ function act(action: string, arg?: any): string {
   }
   const s = shopSave(), old = s.growth, oldMats = s.mats;
   const g = structuredClone(old), amounts = { ...oldMats };
-  const error = rules.apply(g, action, arg);
+  const gearAction=['buy','forge','equip','option','awake','claim'].includes(action);
+  const error = gearAction ? eq.trade(g,amounts,rules.level(g).level,action,arg) : rules.apply(g, action, arg);
+  if (!error && gearAction) rules.refresh(g);
   if (error) return error;
   if (action === 'preview') {
+    eq.sample(g);
     for (const k of WorkshopRules.MATS) amounts[k] = 99;
     demo = { ...structuredClone(s), growth: g, mats: amounts };
     magic.reset(); refresh(); return '';
@@ -94,7 +176,7 @@ function open(page?: string) {
   document.body.classList.remove('playing');
   pauseOverlay.classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
-  GrowthView.show(api, '', false, page === 'book' ? 'book' : 'growth');
+  GrowthView.show(api, '', false, page === 'book' || page === 'gear' ? page : 'growth');
 }
 function close() {
   if (pending) { GrowthTrials.cancel(); return; }
@@ -104,12 +186,12 @@ function close() {
 function exit() {
   busy = false;
   if (pending) GrowthTrials.cancel();
-  GrowthView.hide(); hud.exit(); magic.reset();
+  GrowthView.hide(); hud.exit(); magic.reset(); clearBuffs();
   demo = null;
 }
 
 const api = {
-  data, state, stats, event, mats, editable, act, open, close, exit, hydrate, sandbox,
+  data, state, stats, event, loot, proc, eq, previewStats: rules.stats, mats, editable, act, open, close, exit, hydrate, sandbox,
   get busy() { return busy; }, get demo() { return demo; },
   valid: (raw: any) => !!rules.clean(raw),
   level: () => rules.level(state()), available: () => rules.available(state()),
@@ -123,7 +205,7 @@ const api = {
     });
   },
   clearSlot: (slot: number) => { state().bookSlots[slot] = null; },
-  tick(dt: number) { magic.tick(dt); hud.tick(); },
+  tick(dt: number) { magic.tick(dt); gearTick(dt); hud.tick(); },
   ...magic.hooks
 };
 export default api;

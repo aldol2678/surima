@@ -1,6 +1,7 @@
 /* 레벨·스탯과 마탑의 규칙. 시각, 저장소와 전투 장면은 호출자가 맡는다.
  * 시험이 끝난 뒤에만 promote / job / master를 호출한다. 다음 목표와 전투 수치는 저장하지 않는다. */
-export type Growth = {
+import Equipment, { type Inventory } from './equipment-rules.ts';
+export type Growth = Inventory & {
   v: number; xp10: number; circle: number; legacyParts: boolean; stats: Record<string, number>;
   job: string | null; branch: string | null; passed: string[]; lastBranch: Record<string, string>;
   masters: string[]; usedClass: boolean; originOpen: boolean; learned: string[];
@@ -21,7 +22,8 @@ const unique = (list: string[], ok: (id: string) => boolean) =>
 const add = (list: string[], id: string) => { if (!list.includes(id)) list.push(id); };
 const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map(row => [row.id, row]));
 
-function create(data: Data) {
+function create(data: Data, table: typeof import('./equipment.json')) {
+  const eq = Equipment.create(table, data.attributes);
   const points = new Map(data.attributes.map(a => [a.key,a]));
   const blankStats = () => Object.fromEntries(data.attributes.map(a => [a.key,0]));
   const items = byId(data.items), classes = byId(data.classes), branches = byId(data.branches);
@@ -41,7 +43,7 @@ function create(data: Data) {
   const itemFor = new Map(data.gear.map(row => [row.element, row.id]));
 
   function fresh(legacyParts = false): Growth {
-    return { v: 2, xp10: 0, circle: 1, legacyParts, stats: blankStats(),
+    return { ...eq.empty(), v: 3, xp10: 0, circle: 1, legacyParts, stats: blankStats(),
       job: null, branch: null, passed: [], lastBranch: {}, masters: [], usedClass: false, originOpen: false,
       learned: [...basic], bookSlots: [null, null, null, null], weatherSlot: null, returnSlots: {},
       techniques: [], active: null, progress: {}, gear: {}, equipped: {}, awake: null, spent: [] };
@@ -50,7 +52,7 @@ function create(data: Data) {
   function allowed(g: Growth, spell: Spell, legacy = false) {
     const circle = legacy ? spell.legacyCircle ?? spell.circle : spell.circle;
     if (circle > g.circle || (spell.class && spell.class !== g.job) || (spell.branch && spell.branch !== g.branch)) return false;
-    if (spell.access === 'item' && (!legacy || itemFor.get(spell.elements[0]) !== g.awake)) return false;
+    if (spell.access === 'item' && itemFor.get(spell.elements[0]) !== g.awake) return false;
     return spell.circle !== 9 || g.masters.includes(path(g));
   }
   function available(g: Growth) {
@@ -61,7 +63,7 @@ function create(data: Data) {
   function refresh(g: Growth) {
     const open = new Set<string>(), known = new Set(g.learned);
     for (const s of data.spells) {
-      if (!allowed(g, s) || (g.circle === 1 && !basic.includes(s.id))) continue;
+      if (!allowed(g, s) || (s.access==='item' && !known.has(s.id)) || (g.circle === 1 && !basic.includes(s.id))) continue;
       open.add(s.id);
       if (!known.has(s.id)) g.learned.push(s.id);
     }
@@ -74,9 +76,11 @@ function create(data: Data) {
       delete g.returnSlots[id];
     }
   }
-  function stats(g: Growth) {
+  function stats(g: Growth, loadout = g, active: Counts = {}) {
     const values: Counts = { crit:0 };
-    for (const {key,step} of data.attributes) values[key] = g.stats[key] * step;
+    const extra = eq.bonus(loadout,level(loadout).level,active);
+    for (const {key,step,cap} of data.attributes)
+      values[key] = Math.min(cap * step, g.stats[key] * step + (extra[key] || 0));
     values.hp += 100;
     values.mana += 100;
     return values;
@@ -222,7 +226,7 @@ function create(data: Data) {
 
   // 숫자를 잘라 맞추지 않고 원본을 거절한다. 저장과 WS1 불러오기가 같은 검사를 거친다.
   function clean(raw: any): Growth | null {
-    if (!record(raw) || ![1,2].includes(raw.v) || !integer(raw.circle, 1, cap)) return null;
+    if (!record(raw) || ![1,2,3].includes(raw.v) || !integer(raw.circle, 1, cap)) return null;
     const template = fresh();
     if (Object.keys(raw).some(key => !Object.hasOwn(template, key))) return null;
     const g: Growth = { ...raw, spent: raw.spent === undefined ? [] : raw.spent };
@@ -255,15 +259,19 @@ function create(data: Data) {
     if (!unique(g.masters, id => g.circle === 9 && g.passed.includes(id) && (branches.has(id) || id === 'origin'))) return null;
     if (g.circle === 9 && !g.masters.length) return null;
 
-    for (const [id, rank] of Object.entries(g.gear)) {
-      if (!items.has(id) || !integer(rank, 0, data.upgrades.length)) return null;
+    if (g.v === 3) {
+      if (!eq.valid(g,level(g).level)) return null;
+    } else {
+      for (const [id, rank] of Object.entries(g.gear)) {
+        if (!items.has(id) || !integer(rank, 0, data.upgrades.length)) return null;
+      }
+      if (!legacy && (g.awake !== null || Object.keys(g.equipped).length)) return null;
+      for (const [slot, id] of Object.entries(g.equipped)) {
+        const item = items.get(id);
+        if (!item || item.slot !== slot || !Object.hasOwn(g.gear, id) || item.circle > g.circle) return null;
+      }
+      if (g.awake !== null && (!gear.has(g.awake) || !Object.values(g.equipped).includes(g.awake))) return null;
     }
-    if (!legacy && (g.awake !== null || Object.keys(g.equipped).length)) return null;
-    for (const [slot, id] of Object.entries(g.equipped)) {
-      const item = items.get(id);
-      if (!item || item.slot !== slot || !Object.hasOwn(g.gear, id) || item.circle > g.circle) return null;
-    }
-    if (g.awake !== null && (!gear.has(g.awake) || !Object.values(g.equipped).includes(g.awake))) return null;
     if (!unique(g.spent, id => charms.includes(id) && Object.hasOwn(g.gear, id))) return null;
     const ready = (id: string) => {
       const t = techniques.get(id);
@@ -296,16 +304,26 @@ function create(data: Data) {
     const copy: Growth = structuredClone(g);
     if (legacy) {
       // 과거의 장비 소유·강화 기록과 주문 이력은 보존한다. 잠긴 칸은 공방 마법으로 돌아간다.
-      copy.v = 2;
+      copy.v = 3;
       copy.stats = { ...blankStats(), ...copy.stats };
       copy.equipped = {}; copy.awake = null; copy.spent = [];
       for (const key of Object.keys(copy.progress)) if (!Object.hasOwn(targets,key)) delete copy.progress[key];
       refresh(copy);
     }
+    if (g.v < 3) {
+      eq.migrate(copy);
+      copy.v = 3;
+    } else {
+      if (copy.spent.length || (copy.awake && !copy.learned.includes(eq.goals[copy.awake].first))) return null;
+      for (const [id, n] of Object.entries(copy.awakeProgress)) {
+        const goal = eq.goals[id];
+        if (!copy.learned.includes(goal.first) || (n === goal.target) !== copy.learned.includes(goal.second)) return null;
+      }
+    }
     return copy;
   }
 
-  return { fresh, clean, apply, stats, available, level, required, castCircle };
+  return { eq, fresh, clean, apply, stats, refresh, available, level, required, castCircle };
 }
 const GrowthRules = { create };
 export default GrowthRules;

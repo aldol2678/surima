@@ -49,6 +49,10 @@ const FieldView = (() => {
   const bonus = () => live() ? Growth.stats() : {};
   const technique = (id: string) => live() && Growth.state().active === id;
   const earn = (type: string, n = 1, id = '') => { if (live()) Growth.event(type, n, id); };
+  // 적중과 처치는 사망 직후에도 유효하다. 연습 상대와 물레 받침은 장비 효과를 주지 않는다.
+  const target = (f: any) => f && !f.trial && (f.mill ? f.kind === MillRules.KIND :
+    !!field.packs[f.pack] && !['root', 'summon', 'isle-049'].includes(f.kind));
+  const inField = () => live() && rule.field && !field.inVillage && field.phase === 'play';
   const maxMana = view.maxMana = () => bonus().mana || WorkshopRules.MANA.max;
   view.refreshStats = () => {
     if (!live()) return;
@@ -73,6 +77,11 @@ const FieldView = (() => {
     if (horn) field.counterUntil = field.time + 2;
     if (blink) earn(horn ? 'perfectHorn' : 'perfect');
     else if (poor) earn('step');
+    if (inField()) {
+      Growth.proc('charm');
+      if (horn || o.by.act === 'dash' || ['charge', 'breach', 'ambush', 'weave'].includes(o.by.move))
+        Growth.proc('marsh-gloves');
+    }
     if (blink && technique('sidestep')) refund(2);
     if (technique('slipstream')) field.tailwind = field.time + 2;
     if (!blink && technique('last-breath') && !(field.breathUntil > field.time)) {
@@ -246,13 +255,19 @@ const FieldView = (() => {
   };
   const makeRain = () => RainRules.createRain(physEngine, {
     foes: () => run.foes.map(FOE),
-    hurt: (f, damage, cause, kx, ky, kz) => {
+    hurt: (f: any, damage, cause, kx, ky, kz) => {
       if (cause === 'crush') {
         const land = rain.events.at(-1);
         if (land?.type === 'land' && !(f as any).mill) land.targets = Number(land.targets || 0) + 1;
         damage *= debris();
       }
+      const hp = f.hp, open = opening(f);
       run.wound(f, damage, cause === 'crush' ? 'crush' : 'craft', kx, ky, kz);
+      if (cause === 'spell' && f.hp < hp) {
+        // 솟음·떠밀기는 발동 사건, 가르기로 낸 틈은 맞은 적을 기록한 틈 하나가 한 시전이다.
+        const cast = ky ? rain.events.at(-1) : rain.gaps.find(g => g.hit.has(f.id));
+        if (cast) spellHit(cast, f, open);
+      }
     },
     daze: (f, s) => { field.dazed(f, s * stagger()); }, bend: (f, face) => { f.face = face; }, trap: (f, s) => { field.trapped(f, s); },
     burnHero: (damage, x, z) => { if (feet() - low(player.pos.x, player.pos.z) < 1.2) field.hurt(damage, '무너지는 기둥', { x, z }, 'crush'); }, raise,
@@ -295,8 +310,13 @@ const FieldView = (() => {
       const x = f.x - from.x, z = f.z - from.z, l = Math.hypot(x, z) || 1;
       const weak = f.mill ? set.mill.weak(f) : f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1;
       const reaction = f.wet > 0 ? 1 + Math.min(.3, (bonus().reaction || 0) / 100) : 1;
+      const hp = f.hp, open = opening(f), wet = wetFoe(f);
       run.wound(f, damage * Math.max(weak, reaction), 'craft', x / l * 1.5, 0.6, z / l * 1.5);
       field.react(f,{prop:'lightning'},{});
+      if (f.hp < hp && field.boltCast) {
+        recoverOnHit(field.boltCast, f);
+        spellHit(field.boltCast, f, open, wet);
+      }
     }, daze: (f, s) => { field.dazed(f, s * stagger()); },
   });
   function stepPillars(dt) {
@@ -534,6 +554,20 @@ const FieldView = (() => {
   function flick(kind) { const el = ui.crossMark; el.className = ''; void el.offsetWidth; el.className = kind; crossKind = kind; cross = kind === 'kill' ? 0.5 : 0.28; }
   let lastTick = 0;
   // 본체의 맞히기를 감싸 누가 얼마나 다쳤는지 본다
+  const opening = (f: any) => f.act === 'stun' || f.exposed > 0 || f.openUntil > field.time ||
+    f.flankUntil > field.time || f.mill && set.mill.weak(f) > 1;
+  // 같은 시전의 장판·연쇄가 여러 적에게 닿아도 조건마다 한 번만 처리한다.
+  function spellHit(cast: any, f: any, open: boolean, reaction = false, soaked = false) {
+    if (!inField() || !target(f)) return;
+    if (!cast.firstHit) { cast.firstHit = true; Growth.proc('staff'); }
+    if (open && !cast.firstOpening) { cast.firstOpening = true; Growth.proc('mill-gloves'); }
+    if (soaked && !cast.firstSoak) { cast.firstSoak = true; Growth.proc('marsh-orb'); }
+    if (reaction && !cast.firstReaction) {
+      cast.firstReaction = true;
+      Growth.proc('gloves');
+      Growth.proc('mill-book');
+    }
+  }
   function recoverOnHit(cast: any, f: any) {
     if (!live() || f.trial || f.kind === 'mill-post') return;
     if (field.counterUntil > field.time) { field.counterUntil = 0; earn('counter'); }
@@ -546,13 +580,17 @@ const FieldView = (() => {
     }
   }
   view.watch = (cast, go, jumped = false) => {
-    if (!run) return; const list = run.foes.slice(), was = list.map(f => f.hp); go(); let sum = 0;
+    if (!run) return;
+    // 각성 주문이 화면 효과용으로 빌린 속성을 전투에 다시 적용하지 않는다.
+    const equipment = cast.plan.skill?.access === 'item';
+    const list = run.foes.slice(), was = list.map(f => ({ hp: f.hp, open: opening(f), burning: f.burn > 0 }));
+    go(); let sum = 0;
     list.forEach((f, i) => {
-      const d = was[i] - f.hp;
+      const d = was[i].hp - f.hp;
       if (d <= 0) return;
       sum += d;
       const wet = f.wet > 0;
-      if (!f.dead) {
+      if (!f.dead && !equipment) {
         field.struck(f, cast.plan.prop); view.struckBy(f, cast.plan.prop);
         field.react(f, cast.plan, cast, wet);
       }
@@ -563,12 +601,17 @@ const FieldView = (() => {
           targets.add(f.id);
           if (targets.size === (form === 'blade' ? 2 : 3)) earn('hit', targets.size, form);
         }
-        if (!wet && f.wet > 0 && (cast.wetted ||= new Set()).add(f.id).size === 2) earn('wet', 2);
+        const soaked = !equipment && !wet && f.wet > 0;
+        if (soaked && (cast.wetted ||= new Set()).add(f.id).size === 2) earn('wet', 2);
         if (jumped && !cast.hopped && wetFoe(f)) { cast.hopped = true; hop(); }
         if (form === 'bolt' && f.dead) earn('boltKill');
         recoverOnHit(cast, f);
+        const prop = cast.plan.prop;
+        const reaction = !equipment && (wet && (Isle.has(prop, 'lightning') || Isle.has(prop, 'ice')) ||
+          was[i].burning && Isle.has(prop, 'water'));
+        spellHit(cast, f, was[i].open, reaction, soaked);
       }
-      if (d > 4) reactFx(f, cast.plan.prop);
+      if (!equipment && d > 4) reactFx(f, cast.plan.prop);
     });
     if (sum > 0) { if (!cast.hit) Journey.tell('hit', cast.plan.id); cast.hit = (cast.hit || 0) + sum; if (clock - lastTick > 0.09) { lastTick = clock; if (crossKind !== 'kill' || cross <= 0) flick('hit'); tone(2100, 1500, 0.045, 0.13, { type: 'triangle' }); hiss(5200, 2600, 0.03, 0.12, { type: 'bandpass', q: 2 }); if (sum > 30) tone(150, 70, 0.1, 0.24); } }
   };
@@ -584,7 +627,7 @@ const FieldView = (() => {
   }
   function stepCasts(dt) {
     for (let i = casts.length - 1; i >= 0; i--) {
-      const o = casts[i]; o.t += dt; if (crafts.some(u => u.den && u.den.cast === o.cast)) continue; casts.splice(i, 1); if (o.cast.hit || o.t < 0.02) continue;
+      const o = casts[i]; o.t += dt; if (crafts.some(u => u.den && u.den.cast === o.cast)) continue; casts.splice(i, 1); if (o.cast.plan?.skill?.access === 'item' || o.cast.hit || o.t < 0.02) continue;
       let broke = 0; for (const p of pieces) if (p.disturbed) broke++; if (broke > o.broke) continue; // 물건을 부쉈으면 빗나간 것이 아니다
       const at = o.cast.at || player.pos, foe = run.foes.some(f => f.act !== 'idle' && f.act !== 'back' && Math.hypot(f.x - player.pos.x, f.z - player.pos.z) < 30) || o.aimed; if (!foe) continue;
       field.stats.miss = (field.stats.miss || 0) + 1; flick('miss'); const el = document.createElement('div'); el.className = 'miss'; el.textContent = '빗나감'; popBox.appendChild(el); pops.push({ id: 'miss' + clock, el, t: 0, sum: 0, x: at.x, y: Math.max(1.1, at.y + 0.6), z: at.z });
@@ -752,6 +795,12 @@ const FieldView = (() => {
     const f = e.foe, P = player.pos;
     if (['notice', 'engage', 'hurt', 'down'].includes(e.type)) dismount();
     if (e.type === 'home' && !e.practice) { earn('home'); field.sparkUntil = field.counterUntil = field.tailwind = 0; }
+    if (e.type === 'rockDodge' && inField() && target(f)) Growth.proc('spring-boots');
+    if (e.type === 'hurt' && e.damage > 0 && e.element !== 'crush' && inField() && (e.from?.swing || target(e.from))) {
+      Growth.proc('robe');
+      if (e.element === 'earth') Growth.proc('giant-robe');
+      if (e.element === 'water') Growth.proc('mill-boots');
+    }
     if (e.type === 'freeze' && e.whole && !f.trial) earn('freeze', 1, e.wet ? 'wet' : 'dry');
     if (e.type === 'miss' && field.hidden && zoneNow === 'meadow' && !f?.trial) earn('hidden');
     if (f && f.kind === 'giant' && stage.on(e)) return; // 거인의 장면과 예고는 giant-view.ts가 맡는다
@@ -822,11 +871,15 @@ const FieldView = (() => {
   view.event = (e) => {
     (globalThis as any).SurimaSheets?.field(K.fx, e);
     const f = e.foe;
+    if (e.cause === 'crush' && e.damage > 0 && target(f) && inField() && (e.type === 'hurt' || e.type === 'die'))
+      Growth.proc('giant-charm');
     if (f?.mill) { if (e.type === 'hurt' || e.type === 'die') popDamage(f, e.damage); set.mill.event(e); return true; }
     if (e.type === 'hurt') { popDamage(f, e.damage); field.struck(f, null); }
     else if (e.type === 'die') { popDamage(f, e.damage); dying = f; mana = Math.min(maxMana(), mana + field.killed(f, e.cause)); dying = null; if (!f.trial) {
         Journey.tell('kill', f.kind);
         earn('kill', f.kind === 'giant' || f.kind === 'isle-101' ? 1500 : KIND[f.kind].hp, f.kind);
+        // 경험치 상한과 무관하게 출생 무리의 지역으로 추첨한다.
+        if (live() && target(f)) Growth.loot(f, f.kind, F.zoneOf(field.packs[f.pack].z).id);
         if (e.cause === 'crush') earn('crush');
       }
       else { view.practiceResults[f.kind]='격파'; tell('모의전 완료 · 도감에서 다시 고를 수 있다',3); }
@@ -838,11 +891,14 @@ const FieldView = (() => {
   const nearPieces = (x, z) => !!awake && Math.hypot(x - set.mid[awake][0], z - set.mid[awake][1]) < set.mid[awake][2] + 4 || raised.some(g => g.on && Math.hypot(x - g.parts[0].home.x, z - g.parts[0].home.z) < 8);
   const IO = {
     bonuses: bonus, technique,
+    gearBlock: (s, x, z) => inField() && target(s.owner) && Growth.gearBlock(s, x, z),
     blockShot(x, y, z, r) {
       for (const u of crafts) {
         const w = u.growthWall;
         if (w && w.seen() > .5 && y >= w.c.y - r && y <= w.c.y + w.H * w.seen() + r && WorkshopRules.wallOut(w.seg, x, z, r)) {
-          earn('block'); return true;
+          earn('block');
+          if (inField()) Growth.proc('folding-book');
+          return true;
         }
       }
       return false;
@@ -878,14 +934,33 @@ const FieldView = (() => {
     const g = push ? 0 : air.gust(), l = Math.hypot(vx, vz), k = wade * (g > 0 && l > 0.1 ? 1 + WeatherRules.T.gale.walk * g * (vx * air.wind.x + vz * air.wind.z) / l : 1); vx *= k; vz *= k;
     if (slick > 0.01) { const t = Math.min(1, dt * 14 * mix(1, WeatherRules.T.cold.grip, slick)); vx = slide.x + (vx - slide.x) * t; vz = slide.z + (vz - slide.z) * t; } slide.x = vx; slide.z = vz; return [vx, vz];
   }
+  // 골짜기 다리는 동서로 놓인 통나무 두 줄이다. 한쪽 둑에서 들어와
+  // 파손된 다리 위를 거쳐 반대편 둑을 밟아야 한다. 우회와 순간이동은 제외한다.
+  const bridge = F.SPOTS.find(p => p.id === 'bridge');
+  function crossBridge(x: number, z: number) {
+    const dx = x - bridge.x;
+    if (Math.abs(z - bridge.z) > 1.65 || Math.abs(dx) > bridge.r) { field.bridgeEntry = null; return; }
+    const entry = field.bridgeEntry;
+    if (Math.abs(dx) >= 3.42) {
+      const side = Math.sign(dx);
+      if (entry?.damaged && entry.side !== side) Growth.proc('whetstone-gloves');
+      field.bridgeEntry = { side, damaged: false };
+    } else if (entry && !entry.damaged && Math.abs(dx) < 2 && player.onGround) {
+      entry.damaged = pieces.some(p => p.cell === 'bridge' && p.den?.kind === 'log' && (p.disturbed || p.frag || p.chunk));
+    }
+  }
   view.move = (dt) => {
     const speed = field.frozen > 0 ? 0 : view.mounted() ? 16 / 10.5 :
-      1 + Math.min(15, (bonus().move || 0) + (field.tailwind > field.time ? 12 : 0)) / 100;
+      (1 + Math.min(15, (bonus().move || 0) + (field.tailwind > field.time ? 12 : 0)) / 100) *
+      (live() ? Growth.gearSpeed() : 1);
     const push = field.pushOf(dt), slick = feet() - low(player.pos.x, player.pos.z) < 0.1 && !push ? iceAt(player.pos.x, player.pos.z) : 0, wade = inStream(player.pos.x, player.pos.z) && feet() < 0.1 ? mix(0.62, 1, air.frost()) : feet() - low(player.pos.x, player.pos.z) < 0.1 && !push ? mix(1, RainRules.T.soft.hero, rain.softAt(player.pos.x, player.pos.z)) : 1, [vx, vz] = skid(push ? push[0] : player.vel.x, push ? push[1] : player.vel.z, wade * (push ? 1 : speed * field.drag), slick, push, dt), was = feet();
     const o = physEngine.walk(player.pos.x, was, player.pos.z, vx * dt, player.vel.y * dt, vz * dt, BODY.r, BODY.h, BODY.step);
     if (player.onGround && Math.abs(o[1] - was) > 0.02 && Math.abs(o[1] - was) < 0.5) eyeY += o[1] - was;
     if (player.onGround && player.vel.y <= 0 && o[1] - o[3] < 0.36) { if (o[1] > o[3]) eyeY -= o[1] - o[3]; o[1] = o[3]; }
     const by = field.aside(o[0], o[2]); if (by) { o[0] = by.x; o[2] = by.z; } const s = F.slide(o[0], o[2], BODY.r, o[1]); player.pos.set(s.x, Math.max(low(s.x, s.z), o[1]) + BODY.eye, s.z); if (o[1] <= o[3] + 1e-6 && player.vel.y <= 0) { player.vel.y = 0; player.onGround = true; } else player.onGround = false;
+    if (awake === 'bridge' && inField() && !field.broom && Growth.state().awake === 'whetstone-gloves') {
+      crossBridge(s.x, s.z);
+    } else field.bridgeEntry = null;
     field.tick(dt); if (soon > 0) { soon -= dt; if (field.dodgeRest <= 0) view.roll(); }
   };
   view.hit = (p, radius, vel, dt) => {
@@ -911,6 +986,12 @@ const FieldView = (() => {
     if (o.kind === 'step') HV.dodged(o.ux, o.uz, F.STEP.time + 0.1);
     else { mana -= cost; field.sparkUntil = 0; P.set(b.x, b.y + BODY.eye, b.z); player.vel.y = from.ground ? 0 : Math.max(0, player.vel.y * 0.3); eyeY = 0; wasAt = [P.x, P.z]; HV.blinked(b.x - from.x, b.y - from.y, b.z - from.z); if (charging) charge *= 0.5; }
     if (o.perfect) perfect(o, poor);
+    if (o.kind === 'blink' && inField() && view.fighting()) {
+      Growth.proc('boots');
+      if (b.y - low(b.x, b.z) < .2 && iceAt(b.x, b.z) < .5 &&
+          (inStream(b.x, b.z) || F.lakeAt(b.x, b.z) > .5 || rain.wetAt(b.x, b.z) >= SOAK))
+        Growth.proc('marsh-boots');
+    }
     return o;
   };
   view.runs = () => view.mounted() || (!joyVec.mag || joyVec.mag > 0.92) && !keys.KeyC; // 폰은 끝까지 밀면 달린다. PC는 늘 달리고, C를 누르는 동안 살금살금 걷는다 (Shift는 블링크)
@@ -1045,6 +1126,7 @@ const FieldView = (() => {
     const paid = cost ?? raw * wildRate();
     if (cost === undefined) earn('cast', 1, spell === 'bolt' ? 'bolt' : spell === 'stone' ? 'erupt' : spell === 'push' ? 'target' : 'shower');
     mana -= paid;
+    if (paid >= 10 && inField() && view.fighting()) Growth.proc('offhand');
     if (spell === 'stone') field.stoneCost = paid;
     if (spell === 'rain') field.castRain = casting?.spot;
     if (isBolt(spell)) field.boltCast = { spell };
@@ -1056,8 +1138,6 @@ const FieldView = (() => {
   const told: Record<string, boolean> = {}, hints: { text: string; t: number }[] = [], once = (id: string, text: string, wait = 0.7) => { if (told[id]) return; told[id] = true; hints.push({ text, t: Math.max(wait, ...hints.map(h => h.t + 3.2)) }); }; // 처음 한 번만 알려 준다. 번개가 다 옮아간 뒤에 뜨고, 적이 소리를 들었다는 말에 덮이지 않는다
   function onBolt(e) {
     if (e.type === 'hop' && e.n === 1) hop();
-    if ((e.type === 'hit' || e.type === 'hop') && e.foe && field.boltCast)
-      recoverOnHit(field.boltCast, e.foe);
     set.bolt.event(e); if (e.type === 'bolt' || e.type === 'strike') field.noiseAt(e.x, e.z, 'crash');
     if (e.type === 'bolt' && !e.foe) { field.stats.miss = (field.stats.miss || 0) + 1; flick('miss'); }
     else if (e.type === 'bolt' && e.hops) once('hop', '젖은 적에게 닿은 번개는 옆의 젖은 적에게 옮아간다');
@@ -1076,12 +1156,14 @@ const FieldView = (() => {
     if (e.type === 'pour' && e.x === field.castRain?.x && e.z === field.castRain?.z) {
       const wet = run.foes.filter(f => !f.dead && !f.trial && !f.mill && Math.hypot(e.x - f.x, e.z - f.z) < RainRules.T.rain.r);
       if (wet.length >= 2) earn('wet', wet.length);
+      if (inField() && wet.some(target)) Growth.proc('marsh-orb');
       field.castRain = null;
     }
     if (e.type === 'crack') cracked(e.x, e.y, e.z);
     if (e.type === 'fall') {
       field.noiseAt(e.x, e.z, 'crash');
       if (e.p.raised) earn('fell');
+      if (inField() && view.fighting() && ['crack', 'push', 'lean'].includes(e.why)) Growth.proc('giant-staff');
     }
     if (e.type === 'land' && e.targets >= 2) earn('crushMulti');
     if (e.type === 'knock') {

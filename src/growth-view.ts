@@ -3,6 +3,7 @@
 import type { Growth as Character } from './growth-rules.ts';
 import Icons from './growth-icons.ts';
 import css from './growth-skin.ts';
+import Equipment from './equipment-view.ts';
 
 const { icon } = Icons;
 type Data = typeof import('./growth.json');
@@ -10,7 +11,7 @@ type Spell = Data['spells'][number];
 type Amounts = Record<string, number>;
 
 const forms: Record<string, string> = { bolt:'탄', blade:'칼날', whirl:'회오리', erupt:'솟음', wall:'벽', shower:'비' };
-const fmt = (x: number) => (+x.toFixed(2)).toLocaleString('ko-KR');
+const fmt = (x: number) => x.toLocaleString('ko-KR',{maximumFractionDigits:4});
 const esc = (x: unknown) => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const btn = (act: string, id: string, text: string, disabled = false, extra = '') =>
   `<button type="button" data-do="${act}" data-val="${esc(id)}" ${extra}${disabled ? ' disabled' : ''}>${text}</button>`;
@@ -50,7 +51,9 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   const activePath = (g: Character) => g.branch || g.job || '';
   let tab = first, filter = 'ready', spell = '', technique = '';
   let job = '', branch = '', targetPath = '', preview = 6;
+  const gear = Equipment.create(api, { btn, split, inspect, draw, tell, list: () => changePage('gear') });
   function follow() {
+    gear.reset();
     const g = api.state();
     job = g.job || data.classes[0].id;
     branch = g.branch || data.branches.find(b => b.class === job)?.id || '';
@@ -101,6 +104,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
       <div class="gr-exam">${exam}</div>
       <div class="gr-options">${controls}</div>
       ${g.circle >= 3 && !g.job ? btn('tab','job','직업 고르기') : ''}
+      ${!api.sandbox() ? btn('to-preview','',icon('preview')+'서클 체험으로 장비와 마법 미리 써 보기',false,'class="gr-demo-link"') : ''}
       <h4>주요 마법 해금</h4>
       <div class="gr-gates">${gates}</div>
       <div class="gr-quick">
@@ -111,6 +115,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
 
   function stats(g: Character) {
     const values = api.stats(), { spent, left } = api.level();
+    const extra = api.eq.bonus(g,api.level().level);
     const categories = groups.map(name => {
       const used = data.attributes.filter(a => a.group === name).reduce((n,a) => n + g.stats[a.key],0);
       return pick('group',name,`${name}<small>${used}점</small>`,group === name);
@@ -121,8 +126,9 @@ function show(api: any, message = '', isError = false, first = 'growth') {
       const more = (d: number) => btn('stat',key,d === 1 ? '+' : '−', !api.editable() || (d === 1 ? !left || value >= cap : !value),
         `data-delta="${d}" aria-label="${name} 1점 ${d === 1 ? '배분' : '회수'}"`);
       const marks = Array.from({length:cap},(_,i) => i < value ? '<i class="on"></i>' : '<i></i>').join('');
+      const equipment = extra[key] ? ` · 장비 +${fmt(Math.min(extra[key],(cap-value)*step))}${unit}` : '';
       return `<div class="gr-stat">
-        ${tile(icon(a.icon,30),`${name} <strong>${fmt(values[key])}${unit}</strong>`,`1점당 +${fmt(step)}${unit}`)}
+        ${tile(icon(a.icon,30),`${name} <strong>${fmt(values[key])}${unit}</strong>`,`1점당 +${fmt(step)}${unit}${equipment}`)}
         <div class="gr-step">${more(-1)}<div><b>${value}</b><span> / ${cap}</span><div class="gr-pips" aria-hidden="true">${marks}</div></div>${more(1)}</div>
         <small>${esc(desc)}</small>
       </div>`;
@@ -182,7 +188,9 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   }
   // 상세 정보와 시전이 같은 비용·시전 시간·재사용 규칙을 쓴다.
   function spellPanel(g: Character, s: Spell, ready: boolean) {
+    const item = s.access === 'item' && data.gear.find(i => i.element === s.elements[0]);
     const locked = [
+      item && gear.spellLock(g,item.id,s),
       g.circle < s.circle && `${s.circle}서클 승급`,
       s.class && s.class !== g.job && `${jobName(s.class)} 전직`,
       s.branch && s.branch !== g.branch && `${jobName(s.branch)} 선택`,
@@ -195,6 +203,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
        <div><dt>충전</dt><dd>${fmt(info.cast)}초</dd></div>
        <div><dt>재사용</dt><dd>${info.rest ? fmt(info.rest)+'초' : '즉시'}</dd></div></dl>`);
     if (!ready) return titleBar + effect + `<h4>필요한 조건</h4><p>${locked || '2서클 승급'}</p>` +
+      (item ? btn('gear-jump',item.id,icon('gear') + item.name + ' 보기') : '') +
       (s.class && tab !== 'job' ? btn('to-job',s.id,icon('job') + '직업 보기') : '');
     const craft = api.craftNames();
     const belt = g.bookSlots.map((id,i) => {
@@ -210,16 +219,15 @@ function show(api: any, message = '', isError = false, first = 'growth') {
 
   const filters = [
     ['ready','사용 가능'], ['all','전체'], ['worn','장착 중'], ['basic','기본'],
-    ['mix','조합'], ['jobs','직업'], ['locked','잠김'], ['weather','날씨']
+    ['mix','조합'], ['jobs','직업'], ['item','장비'], ['locked','잠김'], ['weather','날씨']
   ];
   const normalize = (value: string) => value.normalize('NFC').replace(/\s/g,'').toLowerCase();
   const searchKeys = new Map(data.spells.map(s => [s.id,normalize([s.name, jobName(s.class || ''), jobName(s.branch || ''),
-    forms[s.form]].join(' '))]));
+    forms[s.form], s.access === 'item' ? data.gear.find(i => i.element === s.elements[0])?.name : ''].join(' '))]));
   function spellList(g: Character) {
     const ready = new Set<string>(api.available().map((s: Spell) => s.id));
     const word = normalize(query);
     const list = data.spells.filter(s => {
-      if (s.access === 'item') return false;
       if (tab === 'job') return s.class === job && (!s.branch || s.branch === branch);
       if ((circle && s.circle !== circle) || !searchKeys.get(s.id)!.includes(word)) return false;
       if (filter === 'ready') return ready.has(s.id);
@@ -254,9 +262,9 @@ function show(api: any, message = '', isError = false, first = 'growth') {
       <select id="growth-circle" aria-label="마법 서클"><option value="0">모든 서클</option>${options}</select></div></div>
       <div id="growth-results">${spellList(g)}</div>`;
   }
-  const tabs: Record<string,string> = { growth:'성장', job:'직업', tech:'특기', book:'마법책' };
-  const pages: Record<string,(g: Character) => string> = { growth, job:spellBook, tech:techniqueTree, book:spellBook };
-  dlg.innerHTML = `<style>${css}</style><div class="gr-frame">
+  const tabs: Record<string,string> = { growth:'성장', job:'직업', tech:'특기', book:'마법책', gear:'장비' };
+  const pages: Record<string,(g: Character) => string> = { growth, job:spellBook, tech:techniqueTree, book:spellBook, gear:gear.page };
+  dlg.innerHTML = `<style>${css}${Equipment.css}</style>${Equipment.sprite}<div class="gr-frame">
     <header><h2>마탑</h2><nav aria-label="마탑 메뉴"></nav>
       ${btn('close','',icon('close',24),false,'aria-label="마탑 닫기" title="닫기 (Esc)"')}</header>
     <div id="growth-bar"></div><div id="growth-pages"></div>
@@ -269,6 +277,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   function draw(top = false) {
     const active = focused(), pos = pagesNode.scrollTop;
     const offset = pagesNode.querySelector('.gr-detail')?.scrollTop || 0;
+    const checkout = pagesNode.querySelector('.eq-checkout')?.scrollTop || 0;
     const g: Character = api.state();
     dlg.querySelector('nav')!.innerHTML = Object.entries(tabs).map(([key,name]) =>
       pick('tab',key,icon(key,29)+`<span>${name}</span>`,tab === key)).join('');
@@ -277,6 +286,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     pagesNode.innerHTML = pages[tab](g);
     pagesNode.scrollTop = top ? 0 : pos;
     if (!top && offset) pagesNode.querySelector('.gr-detail')?.scrollTo(0,offset);
+    if (!top && checkout) pagesNode.querySelector('.eq-checkout')?.scrollTo(0,checkout);
     if (active?.do) {
       const same = [...dlg.querySelectorAll('button')].find(b => !b.disabled && b.dataset.do === active.do && b.dataset.val === active.val && b.dataset.delta === active.delta && b.dataset.slot === active.slot);
       same?.focus({preventScroll:true});
@@ -287,6 +297,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     note.textContent = api.editable() ? message : '마을에서만 변경할 수 있습니다.';
   }
   function changePage(name: string) {
+    gear.cancel();
     tab = name;
     detail = false;
     draw(true);
@@ -307,7 +318,8 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     detail = false;
     pagesNode.classList.remove('gr-inspect');
     pagesNode.scrollTop = listTop;
-    const chosen = pagesNode.querySelector<HTMLButtonElement>('.gr-list button[aria-pressed=true]');
+    const chosen = pagesNode.querySelector<HTMLButtonElement>(tab === 'gear' ?
+      '[data-do=eq-item][aria-pressed=true]' : '.gr-list button[aria-pressed=true]');
     chosen?.focus({preventScroll:true});
     chosen?.scrollIntoView({block:'nearest'});
   }
@@ -323,6 +335,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   function press(button: HTMLButtonElement) {
     const type = button.dataset.do!, val = button.dataset.val!;
     tell('');
+    if (type.startsWith('eq-')) { gear.press(type,val); return; }
     switch (type) {
       case 'close': api.close(); return;
       case 'back': back(); return;
@@ -336,12 +349,16 @@ function show(api: any, message = '', isError = false, first = 'growth') {
         job = val; branch = api.state().lastBranch[job] || data.branches.find(b => b.class === job)?.id || '';
         spell = ''; changePage('job'); return;
       case 'pick-branch': branch = val; spell = ''; changePage('job'); return;
+      case 'to-preview':
+        pagesNode.querySelector('.gr-try')?.scrollIntoView({block:'center'});
+        dlg.querySelector<HTMLSelectElement>('#growth-preview')?.focus({preventScroll:true}); return;
       case 'to-stats':
         pagesNode.querySelector<HTMLButtonElement>('.gr-groups button[aria-pressed=true]')?.focus({preventScroll:true});
         pagesNode.querySelector('.gr-stats')?.scrollIntoView({block:'start'}); return;
       case 'group': group = val; draw(); return;
+      case 'gear-jump': gear.reset(val); changePage('gear'); inspect(); return;
       case 'gate':
-        resetSearch(); filter = 'all'; circle = spells.get(val)!.circle; spell = val;
+        resetSearch(); filter = spells.get(val)!.access === 'item' ? 'item' : 'all'; circle = spells.get(val)!.circle; spell = val;
         changePage('book'); inspect(); return;
       case 'to-job': {
         const s = spells.get(val)!;
@@ -372,10 +389,12 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     if (target && !target.disabled) press(target);
   });
   dlg.addEventListener('input', e => {
+    if (tab === 'gear') gear.input(e.target as HTMLInputElement,dlg);
     if (e.target === search()) { query = search()!.value; updateSearch(); }
   });
   dlg.addEventListener('change', e => {
     const target = e.target as HTMLSelectElement;
+    if (tab === 'gear') gear.select(target);
     if (target.id === 'growth-target') targetPath = target.value;
     if (target.id === 'growth-preview') preview = Number(target.value);
     if (target.id === 'growth-circle') { circle = Number(target.value); updateSearch(); }
@@ -401,6 +420,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   });
   dlg.addEventListener('cancel', e => {
     e.preventDefault();
+    if (tab === 'gear' && gear.cancel()) { draw(true); return; }
     if (detail && compact.matches) back(); else api.close();
   });
   draw(true);

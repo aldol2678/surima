@@ -118,7 +118,7 @@ export default `
 .gr-fork { display:grid; grid-template-columns:1fr 26px 1fr; grid-template-rows:1fr 1fr; margin-top:14px; row-gap:6px }
 .gr-fork > svg,.gr-fork button:first-child { grid-row:span 2; align-self:center }
 .gr-fork > svg { height:100%; width:100% }
-.gr-filters { grid-template-columns:repeat(8,1fr) }
+.gr-filters { grid-template-columns:repeat(9,1fr) }
 #growth-win .gr-filters button { padding:5px 1px; font-size:15px }
 .gr-search { position:relative; margin:10px 0 14px }
 .gr-search label { flex:1; position:relative }
@@ -162,7 +162,7 @@ export default `
   #growth-win .gr-search input { padding-right:34px }
 }
 @media(max-width:800px) {
-  .gr-filters { grid-template-columns:repeat(4,1fr) }
+  .gr-filters { grid-template-columns:repeat(3,1fr) }
   .gr-fork { grid-template-columns:1fr 18px 1fr }
   #growth-win nav button { gap:4px }
   #growth-win button,.gr-stats .gr-tile { font-size:15px }

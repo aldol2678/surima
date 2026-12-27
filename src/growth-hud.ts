@@ -153,7 +153,7 @@ function tick() {
   const g = Growth.state(), { circle, xp10 } = g;
   const demo = Growth.sandbox(), riding = FieldView.mounted();
   // 사냥은 경험치만 누적하고 마탑의 배분은 캐릭터 객체를 교체한다.
-  const status = `${circle}/${xp10}/${demo}/${riding}`;
+  const status = `${g.pending.length}/${circle}/${xp10}/${demo}/${riding}`;
   if (lastStatus === status && lastCharacter === g) return;
   lastStatus = status;
   lastCharacter = g;
@@ -167,9 +167,10 @@ function tick() {
   open.style.setProperty('--xp', (next === null ? 100 : 100 * (xp - start) / (next - start)) + '%');
   open.querySelector('b span')!.textContent = title;
   open.querySelector('.short-name')!.textContent = ready ? '승급' : '마탑';
-  open.querySelector('small span')!.textContent = ready ? '승급 가능' : detail;
+  open.querySelector('small span')!.textContent = g.pending.length ? '장비 선택 '+g.pending.length : ready ? '승급 가능' : detail;
   open.querySelector('strong')!.textContent = left ? `+${left}점` : '';
   open.title = `${title} · ${detail} · 남은 스탯 ${left}점${ready ? ' · 승급 시험 가능' : ''}`;
+  if (g.pending.length) open.title+=' · 장비 선택 '+g.pending.length+'건';
   open.setAttribute('aria-label', '마탑 열기 · ' + open.title);
   const broom = bar.querySelector<HTMLButtonElement>('#growth-broom')!;
   broom.hidden = circle < 4;
@@ -177,10 +178,24 @@ function tick() {
   broom.querySelector('span')!.textContent = riding ? '내리기' : '빗자루';
 }
 
+let notice:HTMLElement|null=null, noticeTimer=0;
+function reward(text:string) {
+  if (!notice) {
+    notice=document.createElement('div');
+    notice.setAttribute('role','status');
+    notice.id='equipment-reward';
+    notice.style.cssText='position:fixed;z-index:15;left:50%;transform:translateX(-50%);top:30%;width:max-content;max-width:88vw;padding:7px 14px;border-radius:10px;border:1px solid #d2a05d;background:#21170fed;color:#ffe3a4;font:700 15px/1.5 JnBody,sans-serif;pointer-events:none;text-align:center;word-break:keep-all';
+    document.body.append(notice);
+  }
+  notice.textContent='◆ '+text;
+  clearTimeout(noticeTimer);
+  noticeTimer=window.setTimeout(()=>{notice?.remove();notice=null;},2800);
+}
 function exit() {
+  clearTimeout(noticeTimer);notice?.remove();notice=null;
   window.removeEventListener('keydown', shortcut);
   bar?.remove();
   bar = lastLayout = lastCharacter = null;
   lastStatus = '';
 }
-export default { tick, exit };
+export default { tick, exit, reward };

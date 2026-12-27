@@ -41,7 +41,7 @@ async function main() {
     const saved = await snapshot();
     await click('#growth-win [data-do=preview]');
     assert.deepEqual(await p.evaluate(() => [Growth.sandbox(), Growth.level().level,Growth.level().left]),[true,30,29]);
-    assert.equal(await p.locator('#growth-win [data-val=gear]').count(),0);
+    assert.equal(await p.locator('#growth-win [data-val=gear]').count(),1);
     await click('#growth-win [data-do=group][data-val=전투]');
     await click('#growth-win [data-do=stat][data-val=armor][data-delta="1"]');
     assert.equal(await p.evaluate(() => Growth.stats().armor),2.5);
@@ -56,7 +56,7 @@ async function main() {
     const vp = p.viewportSize();
     await p.setViewportSize({width:390, height:844});
     await menu('tab','book'); await menu('filter','all');
-    assert.equal(await count(), 146);
+    assert.equal(await count(), 158);
     const y = await p.evaluate(() => {
       document.querySelector('[data-do=spell][data-val=s036]').scrollIntoView({block:'center'});
       return document.querySelector('#growth-pages').scrollTop;

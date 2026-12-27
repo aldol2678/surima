@@ -4,9 +4,10 @@ import F from '../src/field-rules.ts';
 import Weather from '../src/weather-rules.ts';
 import I from '../invasion-rules.js';
 import Growth from '../src/growth-rules.ts';
+import equipment from '../src/equipment.json' with { type: 'json' };
 import data from '../src/growth.json' with { type: 'json' };
 
-const rules = Growth.create(data);
+const rules = Growth.create(data,equipment);
 function fieldWith(...maxed: string[]) {
   const f = F.createField();
   const g = rules.fresh();
