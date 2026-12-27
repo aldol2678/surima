@@ -1,11 +1,12 @@
 /* 실험일지(M0)의 화면: 들판의 단추 하나(공방 열기와 같은 자리)와 의뢰 창 안의 '연구일지' 카드. 규칙과 저장은 evidence-rules.ts, 글은 evidence.json
    field-view.ts가 매 프레임 offer로 묻고 누르면 use를 부른다. journey-view.ts가 카드를 의뢰 창에 넣는다 */
 import E from './evidence-rules.ts';
+import J from './journey-rules.ts';
 import type { Here, Kind, Offer } from './evidence-rules.ts';
 import TEXT from './evidence.json';
 
 const Evidence = (() => {
-  const store = (() => { try { return window.localStorage; } catch (e) { return null; } })(), book = E.open(store), F = FieldRules, words = (o: object) => o as Record<string, string>;
+  const store = (() => { try { return J.rewardStorage(); } catch (e) { return null; } })(), book = E.open(store), F = FieldRules, words = (o: object) => o as Record<string, string>;
   const names: Record<string, string> = { ruin: F.MARKS.ruin.name }; for (const k of E.BEASTS) names[k] = F.KINDS[k].name; const fill = (t: string) => t.replace(/\{(\w+)\}/g, (_, k) => names[k] || k);
   const ICON: Record<Kind, string> = { R: 'scroll', E: 'foe', W: 'w_rain' }, found = words(TEXT.found);
   let picks: Record<string, string> = {}, hint = '', wait = 0, now: Offer | null = null, hit = false;

@@ -18,7 +18,7 @@ import BODY from './fonts/Galmuri14.woff2';
 
 const Journey = (() => {
   const K = DungeonView.kit, CR = WorkshopRules, F = FieldRules, data: Data = { quests: (QUESTS.quests as unknown as Quest[]).filter(q => Isle.forestMode || q.id !== J.FOREST_QUEST), steps: GUIDE.steps }; // 본편의 CR은 아직 없다. 자바스크립트에서 옮긴 파일(field-rules, hud-*)은 엄격한 검사에 들지 않아 전역으로 읽는다
-  const store = (() => { try { return window.localStorage; } catch (e) { return null; } })(), book = J.open(store);
+  const store = (() => { try { return J.rewardStorage(); } catch (e) { return null; } })(), book = J.open(store);
   const get = (id: string) => document.getElementById(id) as HTMLElement, esc = (t: unknown) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const kinds = F.KINDS as Record<string, { name: string }>, names: Record<string, string> = { ruin: F.MARKS.ruin.name, ring: F.MARKS.ring.name, tree: F.MARKS.tree.name };
   for (const k in kinds) names[k] = kinds[k].name; for (const k of CR.MATS) names[k] = CR.CATS[k].name;
@@ -510,7 +510,7 @@ const Journey = (() => {
   const ids = () => shopSave().spells.map((q: { id: number }) => q.id), pack = () => [...J.pack(save(), ids()) as unknown[], Evidence.pack(), ...(save().research || save().findings ? [save().research || {}] : []), ...(save().findings ? [save().findings] : [])]; // 연구일지는 여섯째 칸(EvidenceRules.SLOT)
   // 코드로 공방을 바꾼 바로 뒤에 부른다. 진행이 담기지 않은 옛 코드면 지금 진행을 그대로 둔다
   function load(more: unknown) { const s = J.unpack(more, ids()); if (s) book.save = s; else J.unlink(save()); book.broken = false; Evidence.load(more); forestRecover(); keep(); return !!s; }
-  const stored = () => book.ok && Evidence.stored(); // 마지막 저장이 기기에 남았는가
+  const stored = () => book.ok && Evidence.stored() && !store?.uncommitted; // 마지막 저장이 기기에 남았는가
   const guiding = () => !!J.stepOf(save(), data);
   const breaking = () => { const step = J.stepOf(save(), data); return !!step && step.type === 'break'; };
 
@@ -825,6 +825,6 @@ const Journey = (() => {
   }
   `;
   Object.defineProperty(state, 'busy', { get: () => state.open || HudSeat.open || !!(FieldView.on && FieldView.map && FieldView.map.open) }); // 메뉴·지도·단추 옮기기 가운데 하나라도 떠 있다
-  return Object.assign(state, { forestOpen, forestBossReady, plantHint, materialTargets, traceMaterial, discover, study, settings, wayTo, tell, frame, show: open, close, enter, leave, shopHint, px, skinOn: makeWin, art: (k: string) => !!rows[k], pack, load, stored, guiding, breaking, lineOf, signAt });
+  return Object.assign(state, { forestOpen, forestBossReady, plantHint, materialTargets, traceMaterial, discover, study, settings, wayTo, tell, keep, frame, show: open, close, enter, leave, shopHint, px, skinOn: makeWin, art: (k: string) => !!rows[k], pack, load, stored, guiding, breaking, lineOf, signAt });
 })();
 export default Journey;

@@ -956,6 +956,7 @@ const FieldView = (() => {
     if (f?.mill) { if (e.type === 'hurt' || e.type === 'die') popDamage(f, e.damage); set.mill.event(e); return true; }
     if (e.type === 'hurt') { popDamage(f, e.damage); field.struck(f, null); }
     else if (e.type === 'die') { popDamage(f, e.damage); dying = f; mana = Math.min(maxMana(), mana + field.killed(f, e.cause)); dying = null; if (!f.trial) {
+        Growth.killReward(f, () => {
         Journey.tell('kill', f.kind);
         earn('kill', f.kind === 'giant' || f.kind === 'isle-101' || f.kind === F.FOREST_BOSS.key ? 1500 : KIND[f.kind].hp, f.kind);
         // 경험치 상한과 무관하게 출생 무리의 지역으로 추첨한다.
@@ -964,6 +965,7 @@ const FieldView = (() => {
           Growth.loot(f, f.kind, F.regionAt(pack.x, pack.z).id);
         }
         if (e.cause === 'crush') earn('crush');
+        });
       }
       else { view.practiceResults[f.kind]='격파'; tell('모의전 완료 · 도감에서 다시 고를 수 있다',3); }
       flick('kill'); killFx(f, e.cause); set.manaGlow = 1; if (field.rested !== f) dropFoe(f.id); if (feel().freeze) K.hold = Math.max(K.hold, 0.05); buzz(25); }

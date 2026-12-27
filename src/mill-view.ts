@@ -10,12 +10,12 @@ function record(s: Mill) {
   const how = s.diverted ? 'water' : s.broken ? 'posts' : 'plain';
   if (!seen.includes(how)) seen.push(how);
   Evidence.book.save.notes[NOTE] = { zone: 'valley', kind: 'W', how: 'compare', got: true, seen };
-  Evidence.keep();
-  Journey.tell('kill', M.KIND);
-  if (typeof Growth !== 'undefined') {
+  Growth.killReward(s, () => {
+    Evidence.keep();
+    Journey.tell('kill', M.KIND);
     Growth.event('kill', 1500, M.KIND);
     Growth.loot(s, M.KIND, 'valley');
-  }
+  });
 }
 function card() {
   if (!unlocked()) return '';
