@@ -22,6 +22,8 @@ const CASES = [
   { name: 'ABI 버전이 다름', code: 'version', html: edit(/const ABI_VERSION = \d+;/, 'const ABI_VERSION = 99;') },
   { name: '함수가 빠진 코어', code: 'version', html: edit("'tw_abi_version',", "'tw_abi_version', 'tw_not_there',") },
   { name: 'wasm-core.js가 실행되지 않음', code: 'load', html: HTML.replace(facade, '') },
+  { name: '모드 프리뷰에서 WebAssembly 없음', code: 'unsupported', html: require('../tools/preview-modes.js')(HTML),
+    init: () => { delete window.WebAssembly; }, modes: true },
 ];
 
 (async () => {
@@ -56,8 +58,13 @@ const CASES = [
       ok(r.code === c.code, `${c.name}: 원인 ${r.code} (기대 ${c.code}) ${r.detail}`);
       ok(r.shown && r.onTop && r.title && r.why.length > 15 && r.fix.length > 10 && r.detail, `${c.name}: 안내가 비었거나 가려짐 ` + JSON.stringify(r));
       ok(!r.physReady && r.disabled && r.badge === '사용할 수 없음' && r.focus === 'phys-fail-btn' && r.box === 'none', `${c.name}: 상태 ` + JSON.stringify(r));
+      if (c.modes) {
+        const disabled = await p.evaluate(() => ['sr-hunt', 'den-btn', 'start-btn', 'invade-btn', 'shop-btn']
+          .every(id => document.getElementById(id)?.disabled));
+        ok(disabled, '물리 없이 모드 프리뷰의 시작 단추가 열려 있다');
+      }
       // 시작 버튼을 코드로 눌러도, 가운데를 눌러도 게임이 시작되지 않는다
-      await p.evaluate(() => { const b = document.getElementById('field-btn'); b.disabled = false; b.click(); beginPlay(); }); await p.mouse.click(480, 60); await p.waitForTimeout(200);
+      await p.evaluate(id => { const b = document.getElementById(id); b.disabled = false; b.click(); beginPlay(); }, c.modes ? 'start-btn' : 'field-btn'); await p.mouse.click(480, 60); await p.waitForTimeout(200);
       ok(await p.evaluate(() => !started && !playing && !document.pointerLockElement), `${c.name}: 물리 없이 게임이 시작됨`);
       ok(!p.errs.length, `${c.name}: 잡히지 않은 오류 ` + p.errs.join(' | '));
       whys.set(r.code, r.why); console.log(`  ${c.name} → ${r.code}: ${r.detail.slice(0, 90)}`);
