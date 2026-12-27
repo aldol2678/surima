@@ -8,7 +8,7 @@
    필요: playwright + chromium. 시계·난수·오디오를 고정하고 렌더를 건너뛰므로 결과가 매번 같다. 허용 오차 1e-6.
    비교하는 값(조각마다 30개): 화면 자세(위치·회전·배율·속도·상태·건드려짐) 13개 + 코어 블록 17개. 그 밖에 조각 수·덩어리 수·카운터·난수 위치. */
 const http = require('node:http'), os = require('node:os'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { freeHtml, enterFree } = require('./invasion.bot.js');
 const store = require('./baseline/store.js');
 const argv = process.argv.slice(2), REC = /^--(re)?record$/.test(argv[0]) ? path.resolve(argv[1]) : null;
 const ONLY = argv[0] === '--rerecord' ? { scenarios: argv[2], why: argv[3] } : null;
@@ -20,7 +20,8 @@ const serve = (dir) => new Promise(res => {
   const s = http.createServer((q, r) => {
     const f = path.join(dir, q.url.split('?')[0].replace(/\/$/, '/index.html'));
     if (!f.startsWith(dir) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-    r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+    if (f.endsWith('.html')) { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return r.end(freeHtml(f)); }
+    r.writeHead(200, { 'content-type': 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
   });
   s.listen(0, '127.0.0.1', () => res({ url: `http://127.0.0.1:${s.address().port}/index.html`, close: () => s.close() }));
 });
@@ -31,7 +32,7 @@ async function open(browser, url) {
   p.on('console', m => { if (/error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text())) p.logs.push(m.text()); });
   await p.addInitScript(() => {
     window.AudioContext = window.webkitAudioContext = undefined;
-    localStorage.setItem('wizard-sandbox:gfx:v1', JSON.stringify({ v: 1, preset: 'low' }));
+    for (const at of ['surima-modes:', 'wizard-sandbox:']) localStorage.setItem(at + 'gfx:v1', JSON.stringify({ v: 1, preset: 'low' })); // 모드 프리뷰와 옛 기준본
     document.addEventListener('mousemove', e => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
     window.setInterval = () => 0; // HUD·깃발 타이머(실시간)는 쓰지 않는다
     let vt = 1000, q = [], s = 7;
@@ -43,7 +44,7 @@ async function open(browser, url) {
   });
   await p.goto(url);
   await p.waitForFunction(() => typeof physReady !== 'undefined' && physReady, null, { polling: 50 });
-  await p.click('#start-btn'); await p.waitForFunction(() => locked, null, { polling: 50 });
+  await enterFree(p); await p.waitForFunction(() => locked, null, { polling: 50 });
   await p.evaluate(([hashSrc, COLS]) => {
     const hashStep = new Function('return ' + hashSrc)(), ST = { static: 0, active: 1, sleep: 2, resetting: 3 };
     const grab = () => {

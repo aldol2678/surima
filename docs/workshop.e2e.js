@@ -9,7 +9,7 @@ const shot = async (p, name) => { if (!process.env.SHOT_DIR) return; await p.eva
 const clean = async (p) => { assert.deepEqual(p.logs, []); assert.equal(await p.evaluate(() => document.getElementById('error-box').textContent), ''); };
 const act = (a, v) => `#shop [data-act="${a}"]` + (v === undefined ? '' : `[data-val="${v}"]`);
 const text = (p, sel) => p.evaluate(s => document.querySelector(s).textContent, sel);
-const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('wizard-sandbox:workshop:v1')));
+const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('surima-modes:workshop:v1')));
 const enter = async (p) => { await p.evaluate(() => { started = locked = playing = true; document.body.classList.add('playing'); for (const o of [startOverlay, pauseOverlay]) o.classList.add('hidden'); }); };
 
 const GROUPS = {
@@ -85,8 +85,8 @@ const GROUPS = {
     const q = await B.open(browser, url, PC); await q.evaluate(() => openShop()); await q.click(act('tab', 'code')); await q.fill('#shop-in', code.slice(0, -1)); await q.click(act('paste')); assert.ok((await text(q, '#shop-note')).includes('읽지 못'));
     await q.fill('#shop-in', code); await q.click(act('paste')); await q.click(act('paste')); const b = await saved(q); assert.deepEqual(b, a);
     // 저장이 망가져 있어도 게임은 열린다. 망가진 저장본은 옆에 남긴다
-    await q.evaluate(() => localStorage.setItem('wizard-sandbox:workshop:v1', '{깨짐')); await q.reload(); await B.wait(q, () => typeof physReady !== 'undefined' && physReady); await q.evaluate(() => openShop()); await q.click(act('tab', 'mine'));
-    assert.ok((await text(q, '#shop-body')).includes('불꽃탄')); assert.equal(await q.evaluate(() => localStorage.getItem('wizard-sandbox:workshop:v1:broken')), '{깨짐');
+    await q.evaluate(() => localStorage.setItem('surima-modes:workshop:v1', '{깨짐')); await q.reload(); await B.wait(q, () => typeof physReady !== 'undefined' && physReady); await q.evaluate(() => openShop()); await q.click(act('tab', 'mine'));
+    assert.ok((await text(q, '#shop-body')).includes('불꽃탄')); assert.equal(await q.evaluate(() => localStorage.getItem('surima-modes:workshop:v1:broken')), '{깨짐');
     await clean(p); await clean(q); await p.context().close(); await q.context().close(); return '새로 고침, 다른 브라우저, 망가진 저장본';
   },
   /* 폰: 손가락만으로 섞기 → 재료 → 시험 → 만들기 → 벼리기 → 네 칸 → 침략 → 시전 → 일시정지에서 칸 바꾸기 → 끝 → 공방 */
@@ -115,7 +115,7 @@ const GROUPS = {
     await p.tap('#btn-pause'); assert.ok(await p.evaluate(() => document.getElementById('shop-pause-btn').disabled)); await p.tap('#resume-btn');
     await p.evaluate(() => { for (let i = 0; i < 60 * 200 && !resultShown; i++) { if (run.phase === 'prep') run.left = Math.min(run.left, 0.05); for (const f of run.foes) run.wound(f, 999, 'craft', 0, 0, 0); __frame(); } });
     assert.ok(/얻은 재료: .*이빨/.test(await text(p, '#result-loot'))); await shot(p, 'phone_result'); const n = (await saved(p)).mats.tooth; assert.ok(n > 20 - 10);
-    await p.evaluate(() => openShop()); assert.ok((await text(p, '#shop-mats')).includes('이빨 ' + n)); await tap(act('close')); await p.tap('#start-btn'); await frames(p, 10);
+    await p.evaluate(() => openShop()); assert.ok((await text(p, '#shop-mats')).includes('이빨 ' + n)); await tap(act('close')); await p.tap('#sr-pick'); await p.tap('#start-btn'); await frames(p, 10);
     assert.deepEqual(await p.evaluate(() => [rule === InvasionRules.MODES.free, run, blockers.length, crafts.length, document.body.className.includes('crafted'), pieces.filter(q => q.pos.distanceTo(q.home || q.pos) > 0.01).length]), [true, null, 0, 0, false, 0]);
     await clean(p); await p.context().close(); return '폰 크기에서 손가락만으로 끝까지, 자유 모드로 돌아오면 흔적 없음';
   },
@@ -130,7 +130,7 @@ const GROUPS = {
     const m = await p.evaluate(() => { startCraftInvasion(1); started = playing = locked = true; mana = 3; const k = crafts.length; castSlot(1); const same = crafts.length === k && mana === 3; __frame(); const a = mana; __T.frames(60); const up = mana - a; for (const q of pieces) if (q.struct === 2) q.pos.y += 30; __T.frames(40); const b = mana; __T.frames(60); return [same, up, mana - b]; });
     assert.ok(m[0] && Math.abs(m[1] - 12) < 0.3 && Math.abs(m[2] - 8) < 0.3, String(m));
     // 그래픽 설정은 PC와 폰이 따로다
-    assert.equal(await p.evaluate(() => GFX_STORE_KEY), 'wizard-sandbox:gfx:v1'); const q = await B.open(browser, url, PHONE); assert.equal(await q.evaluate(() => GFX_STORE_KEY), 'wizard-sandbox:gfx:touch:v1'); await q.context().close();
+    assert.equal(await p.evaluate(() => GFX_STORE_KEY), 'surima-modes:gfx:v1'); const q = await B.open(browser, url, PHONE); assert.equal(await q.evaluate(() => GFX_STORE_KEY), 'surima-modes:gfx:touch:v1'); await q.context().close();
     await clean(p); await p.context().close(); return '마우스 잠금, 키, 글자 입력, 마력, 그래픽 설정 분리';
   },
 };

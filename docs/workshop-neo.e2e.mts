@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import B from './invasion.bot.js';
 const only = process.argv[2] || '', LOW = { v: 1, preset: 'low' }, tests: any[] = [], test = (name: string, opt: any, f: (p: any) => Promise<void>) => tests.push([name, opt, f]);
-const BASE = JSON.parse(fs.readFileSync(new URL('./baseline/workshop-700.json', import.meta.url), 'utf8')), KEY = 'wizard-sandbox:workshop:v1';
+const BASE = JSON.parse(fs.readFileSync(new URL('./baseline/workshop-700.json', import.meta.url), 'utf8')), KEY = 'surima-modes:workshop:v1';
 const PC = { vp: { width: 1280, height: 720 }, gfx: LOW }, TALL = { vp: { width: 390, height: 844 }, touch: true, gfx: LOW };
 const shot = async (p, name: string) => { if (!process.env.SHOT_DIR) return; await p.evaluate(() => __draw()); await p.screenshot({ path: path.join(process.env.SHOT_DIR, name + '.png') }); };
 const tools = (p) => p.evaluate(() => {
@@ -95,7 +95,7 @@ test('모션은 조작을 막지 않는다: 도는 동안 눌러도 되고, 건�
       const busy = []; tap('[data-do=prop][data-val=steam]'); busy.push(WorkshopBrew.busy()); step(); tap('[data-do=part][data-val=cat]'); tap('[data-do=tobrew]'); tap('[data-do=seat][data-val=end]'); tap('[data-do=mat][data-val=wood]'); step(); tap('[data-do=brew]'); step(); tap('[data-do=tomagic]'); step(); tap('[data-do=make]'); busy.push(WorkshopBrew.busy()); step();
       tap('[data-do=slot][data-val="0"]'); tap('[data-do=equip]'); step(); tap('[data-do=tab][data-val=mine]'); tap('[data-do=ask][data-val=forge]'); tap('[data-do=forge][data-val=swift]'); busy.push(WorkshopBrew.busy()); step();
       if (!wait) { let n = 0; while (WorkshopBrew.busy() && n++ < 9) tap('#ws-skip'); } const calm = !WorkshopBrew.busy(); __T.frames(200);
-      return { busy, calm, save: JSON.stringify(shopSave()), stored: localStorage.getItem('wizard-sandbox:workshop:v1'), fly: getComputedStyle(document.getElementById('ws-fly')).display }; };
+      return { busy, calm, save: JSON.stringify(shopSave()), stored: localStorage.getItem('surima-modes:workshop:v1'), fly: getComputedStyle(document.getElementById('ws-fly')).display }; };
     const a = flow(true), b = flow(false); return { a, b };
   });
   assert.deepEqual(r.b.busy, [true, true, true], '누른 바로 뒤에는 모션이 돌고 있다'); assert.ok(r.b.calm, '미리 보기를 누르면 모션이 끝난다');
@@ -134,7 +134,7 @@ test('옛 저장과 공유 코드가 새 화면에서 그대로 열린다. 모�
   const next = structuredClone(old.save); next.spells.push({ id: 8, prop: 'spark', form: 'bolt', path: null, end: 'tooth', forge: null, name: '번개 이빨', paid: { tooth: 6 } }); next.slots = [1, 8, 5, 4]; next.next = 9;
   await reopen(p, JSON.stringify(next)); await shot(p, 'neo-locked');
   const c = await p.evaluate(() => { tap('[data-do=tab][data-val=mine]'); const lock = document.querySelector<any>('#ws-pane .ws-cell.locked'); lock.click(); const text = document.getElementById('ws-card').textContent, held = CR.held(shopSave());
-    tap('[data-do=forget]'); const once = CR.lockedOf(shopSave()).length; saveShop(); const stored = JSON.parse(localStorage.getItem('wizard-sandbox:workshop:v1')); tap('[data-do=forget]'); return { text, held, once, twice: CR.lockedOf(shopSave()).length, stored, slots: shopSave().slots, bad: fit('잠김') }; });
+    tap('[data-do=forget]'); const once = CR.lockedOf(shopSave()).length; saveShop(); const stored = JSON.parse(localStorage.getItem('surima-modes:workshop:v1')); tap('[data-do=forget]'); return { text, held, once, twice: CR.lockedOf(shopSave()).length, stored, slots: shopSave().slots, bad: fit('잠김') }; });
   assert.ok(c.text.includes('번개 이빨') && c.text.includes('spark'), c.text); assert.equal(c.held, 8); assert.equal(c.once, 1, '한 번 눌러서는 지워지지 않는다'); assert.equal(c.twice, 0);
   assert.equal(c.stored.locked[0].prop, 'spark'); assert.equal(c.stored.locked[0].slot, 1, '끼워 두었던 칸을 기억한다'); assert.equal(c.slots[1], 0); assert.deepEqual(c.bad, []);
 });

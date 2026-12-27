@@ -6,7 +6,7 @@
      node docs/wind.e2e.js --others 폴더       같은 자리를 다른 기본 주문(불꽃탄·바위)으로 쏜 값
    필요: playwright + chromium. 시계·난수를 고정하고 렌더를 건너뛰므로 결과가 매번 같다. */
 const http = require('node:http'), os = require('node:os'), fs = require('node:fs'), path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { freeHtml, enterFree } = require('./invasion.bot.js');
 const argv = process.argv.slice(2), MODE = /^--/.test(argv[0] || '') ? argv.shift().slice(2) : 'test', HERE = path.join(__dirname, '..');
 const DIRS = (argv.length ? argv : [HERE]).map(d => path.resolve(d));
 
@@ -14,7 +14,8 @@ const serve = (dir) => new Promise(res => {
   const s = http.createServer((q, r) => {
     const f = path.join(dir, q.url.split('?')[0].replace(/\/$/, '/index.html'));
     if (!f.startsWith(dir) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-    r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+    if (f.endsWith('.html')) { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return r.end(freeHtml(f)); }
+    r.writeHead(200, { 'content-type': 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
   });
   s.listen(0, '127.0.0.1', () => res({ url: `http://127.0.0.1:${s.address().port}/index.html`, close: () => s.close() }));
 });
@@ -25,7 +26,7 @@ async function open(browser, url) {
   p.on('console', m => { if (/error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text())) p.logs.push(m.text()); });
   await p.addInitScript(() => {
     window.AudioContext = window.webkitAudioContext = undefined;
-    localStorage.setItem('wizard-sandbox:gfx:v1', JSON.stringify({ v: 1, preset: 'low' }));
+    for (const at of ['surima-modes:', 'wizard-sandbox:']) localStorage.setItem(at + 'gfx:v1', JSON.stringify({ v: 1, preset: 'low' })); // 모드 프리뷰와 옛 기준본
     document.addEventListener('mousemove', e => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
     window.setInterval = () => 0;
     let vt = 1000, q = [], s = 7;
@@ -37,7 +38,7 @@ async function open(browser, url) {
   });
   await p.goto(url);
   await p.waitForFunction(() => typeof physReady !== 'undefined' && physReady, null, { polling: 50 });
-  await p.click('#start-btn'); await p.waitForFunction(() => locked, null, { polling: 50 });
+  await enterFree(p); await p.waitForFunction(() => locked, null, { polling: 50 });
   return p;
 }
 

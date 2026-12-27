@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import B from './invasion.bot.js';
 import W from '../workshop-rules.js';
-const want = process.argv.slice(2), LOW = { v: 1, preset: 'low' }, KEY = 'wizard-sandbox:workshop:v1';
+const want = process.argv.slice(2), LOW = { v: 1, preset: 'low' }, KEY = 'surima-modes:workshop:v1';
 const PC = { vp: { width: 1280, height: 720 }, gfx: LOW }, TALL = { vp: { width: 390, height: 844 }, touch: true, gfx: LOW };
 const BASE = JSON.parse(fs.readFileSync(new URL('./baseline/workshop-700.json', import.meta.url), 'utf8'));
 const shot = async (p, name: string) => { if (!process.env.SHOT_DIR) return; await p.evaluate(() => __draw()); await p.screenshot({ path: path.join(process.env.SHOT_DIR, name + '.png') }); };
@@ -97,7 +97,7 @@ const GROUPS: Record<string, (url: string, browser: any) => Promise<string>> = {
     assert.equal(via.room, 'alchemy'); assert.deepEqual(via.cat, { path: 'stone', end: null, heat: 'low' }); assert.ok(via.from); assert.ok(via.cap.includes('고르던'), via.cap); assert.equal(via.room2, 'magic'); assert.equal(via.mix.prop, 'wind'); assert.equal(via.mix.path, 'stone'); assert.equal(via.mix.heat, 'low');
     // 달이기와 풀기: 쓰지 않은 촉매를 풀면 낸 재료가 그대로 돌아온다. 책에는 남는다
     await fresh(30); const un = await p.evaluate(() => { tap('[data-do=room]'); tap('[data-do=mat][data-val=wood]'); tap('[data-do=mat][data-val=tooth]'); tap('[data-do=brew]'); __T.frames(200); const s = shopSave(), mid = { mats: { ...s.mats }, n: CR.shelfCount(s), card: document.getElementById('ws-card').textContent, foot: document.getElementById('ws-foot').textContent };
-      tap('[data-do=unbrew]'); __T.frames(30); return { mid, mats: { ...s.mats }, n: CR.shelfCount(s), book: s.book.slice(), note: document.getElementById('ws-note').textContent, stored: JSON.parse(localStorage.getItem('wizard-sandbox:workshop:v1')) }; });
+      tap('[data-do=unbrew]'); __T.frames(30); return { mid, mats: { ...s.mats }, n: CR.shelfCount(s), book: s.book.slice(), note: document.getElementById('ws-note').textContent, stored: JSON.parse(localStorage.getItem('surima-modes:workshop:v1')) }; });
     assert.deepEqual(un.mid.mats, { stone: 30, wood: 30 - W.MAKE, tile: 30, tooth: 30 - W.MAKE, horn: 30, spore: 30, moss: 30, char: 30 }); assert.equal(un.mid.n, 1); assert.ok(un.mid.card.includes('새로 알았다'), un.mid.card); assert.ok(un.mid.foot.includes('이 촉매로 마법 만들기'));
     assert.deepEqual(un.mats, { stone: 30, wood: 30, tile: 30, tooth: 30, horn: 30, spore: 30, moss: 30, char: 30 }); assert.equal(un.n, 0); assert.deepEqual(un.book, ['wood.tooth.mid']); assert.ok(un.note.includes('돌려받은'), un.note); assert.deepEqual(un.stored.mats, un.mats); assert.deepEqual(un.stored.shelf, {});
     // 낌새: 재료 둘이 비법과 맞고 불만 다르면 언제나 말해 준다. 비법을 찾으면 그렇게 말한다
