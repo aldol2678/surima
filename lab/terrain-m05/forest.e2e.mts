@@ -72,17 +72,22 @@ async function walk(touch: boolean) {
     // iframe은 부모 페이지의 메모리 저장소 대신 같은 주소의 실제 브라우저 저장소를 본다.
     const keys = await p.evaluate(() => {
       const f = document.createElement('iframe'); document.body.append(f);
+      f.contentWindow!.sessionStorage.setItem('wizard-sandbox:import-message:v1', '본편에서만 보일 안내');
       const k = Object.keys(f.contentWindow!.localStorage); f.remove(); return k;
     });
     assert.deepEqual(keys, ['wizard-sandbox:gfx:v1']); // B.open이 미리 쓴 저사양 설정뿐
     await p.evaluate(() => FieldView.exit());
     assert.equal(await p.evaluate(() => physEngine.groundHeight(99, 130)), 0);
+    await p.reload();
+    assert.ok(await p.locator('#sr-hint').isHidden(), '실험판이 본편의 불러오기 결과를 가져갔다');
+    await p.evaluate(() => sessionStorage.setItem('wizard-sandbox:import-message:v1', '실험판 안내'));
     await p.goto(server.root + '/');
     await p.waitForFunction(() => typeof physReady !== 'undefined' && physReady, null, { polling: 50 });
     const original = await p.evaluate(() => ({ edge: FieldRules.edge(99, 130), height: FieldRules.groundY(99,130),
       journal: !!document.getElementById('forest-journal'), keys: Object.keys(localStorage) }));
     console.log('본편 대조', original);
     assert.ok(original.edge > 0 && !original.journal);
+    assert.equal(await p.locator('#sr-hint').innerText(), '본편에서만 보일 안내');
     assert.deepEqual(original.keys.filter(key => !/^wizard-sandbox:gfx:v1(:last)?$/.test(key)), []);
   } finally { await p.context().close(); }
 }

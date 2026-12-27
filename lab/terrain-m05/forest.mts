@@ -12,14 +12,16 @@ function ridge(x: number, z: number, edge: number) {
   return Math.max(0, Math.min(6, (x - 66) / 4, (116 - x) / 2, (24 - Math.abs(z - 130)) / 2, -edge * 0.7));
 }
 
-// 같은 주소에서 실행한 본편의 저장본도 만지지 않게 페이지 수명 동안 메모리만 쓴다.
+// 같은 주소의 본편 저장본과 새로고침 뒤 보여 줄 복원 안내를 모두 보호한다.
 function temporary() {
-  const m = new Map<string, string>();
-  Object.defineProperty(window, 'localStorage', { value: {
-    get length() { return m.size; }, key: i => [...m.keys()][i] ?? null,
-    getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)),
-    removeItem: k => m.delete(k), clear: () => m.clear(),
-  } });
+  for (const name of ['localStorage', 'sessionStorage']) {
+    const m = new Map<string, string>();
+    Object.defineProperty(window, name, { value: {
+      get length() { return m.size; }, key: i => [...m.keys()][i] ?? null,
+      getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)),
+      removeItem: k => m.delete(k), clear: () => m.clear(),
+    } });
+  }
 }
 
 export function forest(html: string) {
