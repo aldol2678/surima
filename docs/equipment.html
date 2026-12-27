@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수리마 · 장비 도감</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme:dark;
+  --gold:#ffda95; --mint:#83e5cf; --ink:#0c1422; --panel:#131f32; --text:#f0f4ff; --soft:#b1c1d8; --line:#314059;
+  --serif:"Noto Serif CJK KR","Nanum Myeongjo",serif;
+  font:15px/1.5 "Pretendard","Apple SD Gothic Neo","Noto Sans CJK KR",system-ui,sans-serif;
+  background:var(--ink);color:var(--text);word-break:keep-all;
+}
+* {box-sizing:border-box}
+body {margin:0;min-height:100vh;background:radial-gradient(ellipse at 19% 0,#16304580,transparent 50%),radial-gradient(ellipse at 90% 0,#2c25495c,transparent 43%)}
+header,main,footer {max-width:1192px;margin:auto;padding-inline:24px}
+header, .row {display:flex;align-items:center;gap:12px}
+header {padding-block:26px 22px;gap:17px}
+header small {letter-spacing:.16em;color:var(--gold);font-weight:bold;font-size:12px}
+header>svg {color:var(--gold);flex-shrink:0}
+h1,h2,h3,p {margin:0}
+h1 {font: bold 30px/1.45 var(--serif);letter-spacing:-.03em}
+h2 {font: bold 21px/1.45 var(--serif)}
+h3 {font-size:15px}
+a {color:var(--mint);text-underline-offset:5px}
+header nav {margin-left:auto;display:flex;align-items:center;gap:22px}
+header nav a {text-decoration:none;font-size:14px;color:var(--soft)}
+header nav a:hover {color:var(--gold)}
+button,select,input {font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:#101a2a;padding:8px 11px;min-height:44px;max-width:100%;min-width:0}
+select,button {cursor:pointer}
+button {color:var(--soft)}
+button:not(:disabled):hover,select:hover {border-color:var(--mint);color:white}
+button:disabled {cursor:default;color:#8292a9;background:#111a29}
+button[aria-pressed=true] {color:var(--gold);border-color:#d9ae65;background:#342d28}
+:focus-visible {outline:3px solid var(--mint);outline-offset:2px}
+main {display:grid;grid-template-columns:minmax(0, .95fr) minmax(0, 1.2fr);gap:18px}
+section {padding:22px;border:1px solid var(--line);background:var(--panel);box-shadow:0 12px 44px #070a121f;border-radius:17px;min-width:0}
+#catalog {display:flex;flex-direction:column;gap:15px}
+.row {justify-content:space-between;flex-wrap:wrap}
+small,.muted,.note,footer {color:var(--soft);font-size:13px}
+#filters {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#search {grid-column:1/-1}
+input::placeholder {color:#9daec5}
+#grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;overflow-y:auto;min-height:200px;height:461px;scrollbar-width:thin;scrollbar-color:#53657e transparent;align-content:start;padding:4px 6px 5px 4px;margin:-4px -4px -4px -4px}
+#grid button {position:relative;font-size:13px;min-height:107px;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.36;gap:7px;padding:9px 2px;color:#dbe8fa;background:linear-gradient(#1a2a41,#142135)}
+#grid button[aria-pressed=true] {box-shadow:inset 0 0 0 1px #edbf71;background:radial-gradient(circle at 50% 35%,#654934,#292528);color:#ffe6b5}
+#grid .empty {grid-column:1/-1;text-align:center;margin:48px 0}
+#grid i {position:absolute;top:5px;right:6px;font-size:10px;font-style:normal}
+.relic {color:var(--gold)}
+.magic {color:#c8a3ff}
+.item {display:block;width:54px;height:54px;filter:drop-shadow(0 5px 3px #07081080)}
+#detail {--accent:var(--gold);display:flex;flex-direction:column;gap:16px;position:relative;overflow:hidden}
+.hero {position:relative;overflow:hidden;margin:-22px -22px 0;padding:14px 22px;isolation:isolate;background:linear-gradient(114deg,#111d30,#1c2d45 75%,#16243c);display:flex;align-items:center;gap:19px;border-bottom:1px solid var(--line)}
+.hero:before {content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 16% 48%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 38%)}
+.medal {width:157px;aspect-ratio:1;position:relative;flex-shrink:0;color:var(--accent)}
+.medal>svg:first-child {position:absolute;inset:0;width:100%;height:100%}
+.medal .item {position:absolute;inset:14%;width:72%;height:72%}
+.hero h2 {font-size:26px;margin-block:6px}
+.hero b {color:var(--accent);font-size:14px}
+.hero p {color:#cedaec;font-size:14px}
+#grades,#levels,#options {display:flex;gap:6px}
+#grades button,#levels button,#options button {flex:1;padding:6px 3px}
+#grades button[aria-pressed=true] {color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,#10192b)}
+.block {display:grid;gap:9px}
+#upgrade {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:12px}
+#cost {text-align:right;line-height:1.6}
+.primary,#options button {display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;background:#0f192a;border-radius:10px;padding:11px 14px}
+.primary strong {font-size:21px;color:var(--mint)}
+#primary {font-size:16px}
+#options button {border:1px solid var(--line);font-size:14px}
+#options button[aria-pressed=true] {border-color:#66baa9;background:#143437;color:#c8f7ea}
+#options button b {color:inherit}
+#effect {border-top:1px solid var(--line);padding-top:13px}
+#effect strong,#cost b,#price b {color:var(--gold)}
+#effect p {font-size:14px;margin-top:5px;line-height:1.65;color:#d1dbec}
+#effect p.lock {color:var(--soft)}
+#price {font-size:14px;line-height:1.55}
+#odds {grid-column:1/-1;display:grid;grid-template-columns:1fr 1.25fr;gap:22px}
+#odds>div {min-width:0}
+#odds h2 {margin-bottom:12px}
+#odds select {width:100%;margin-block:6px 10px}
+#odds label {font-size:14px;color:var(--soft)}
+#attempts {accent-color:var(--gold);width:100%;margin:0;padding:0;display:block}
+#chance {border-radius:13px;background:#0e1828;border:1px solid var(--line);padding:16px 20px;display:grid;gap:12px;align-content:center}
+#chance strong {color:var(--mint);font-size:23px}
+#chance .meter {background:#28394f;border-radius:8px;height:7px;overflow:hidden;margin-top:4px}
+#chance .meter i {background:var(--mint);display:block;height:100%}
+#chance>div:first-child strong {color:var(--gold)}
+#chance>div:first-child i {background:#e2b36b}
+footer {padding-block:20px 36px;text-align:center}
+@media(max-width:1030px) {
+  #grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .medal {width:119px}
+  .hero h2 {font-size:22px}
+  .hero {gap:12px}
+}
+@media(max-width:840px) {
+  main,#odds {grid-template-columns:1fr}
+  #grid {grid-template-columns:repeat(4,minmax(0,1fr));height:229px}
+  header nav {display:none}
+  #catalog {gap:12px}
+  header,main,footer {max-width:680px;padding-inline:14px}
+  section {padding:16px}
+  .hero {margin:-16px -16px 0}
+}
+@media(max-width:490px) {
+  header {padding-block:17px;gap:10px}
+  header>svg {width:48px}
+  header small {font-size:11px}
+  h1 {font-size:25px}
+  main {gap:12px}
+  #grid {grid-template-columns:repeat(3,minmax(0,1fr));min-height:0;height:187px}
+  #grid button {font-size:12px;min-height:85px;gap:4px}
+  .item {width:42px;height:42px}
+  #grid i {right:4px}
+  #upgrade {grid-template-columns:1fr;gap:6px}
+  #cost {text-align:left;font-size:13px}
+  #cost br {display:none}
+  #cost b {margin-right:8px}
+  #options button {display:grid;justify-content:start;text-align:left;font-size:13px;padding:10px}
+  .medal {width:98px}
+  .hero {padding:16px 12px}
+  .hero h2 {font-size:20px}
+  .hero p,.hero b,#price {font-size:13px}
+  #grades,#levels {font-size:14px}
+  #chance {padding:14px}
+}
+</style>
+</head>
+<body>
+<!-- equipment:start -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden">
+  <defs>
+    <linearGradient id="eq-gold" x1="0" y1="0" x2=".85" y2=".85">
+      <stop stop-color="#fff5bf"/><stop offset=".2" stop-color="#ffda7b"/><stop offset=".45" stop-color="#d67a2b"/>
+      <stop offset=".54" stop-color="#fff3ab"/><stop offset=".76" stop-color="#efb852"/><stop offset="1" stop-color="#9e4d28"/>
+    </linearGradient>
+    <linearGradient id="eq-silver" x1="0" y1="0" x2=".87" y2=".92">
+      <stop stop-color="#d8f4ff"/><stop offset=".28" stop-color="#9ab8d6"/><stop offset=".52" stop-color="#f0fffc"/>
+      <stop offset=".67" stop-color="#97afcd"/><stop offset="1" stop-color="#445472"/>
+    </linearGradient>
+    <linearGradient id="eq-copper" x2="0" y2="1">
+      <stop stop-color="#ffbd78"/><stop offset=".35" stop-color="#e47c3d"/><stop offset=".71" stop-color="#983d31"/><stop offset="1" stop-color="#551f2d"/>
+    </linearGradient>
+    <linearGradient id="eq-leather" x2=".45" y2="1">
+      <stop stop-color="#ffcf82"/><stop offset=".32" stop-color="#be7346"/><stop offset=".68" stop-color="#773933"/><stop offset="1" stop-color="#412234"/>
+    </linearGradient>
+    <linearGradient id="eq-blue" x2=".72" y2=".98">
+      <stop stop-color="#9bf5ff"/><stop offset=".28" stop-color="#42bcef"/><stop offset=".64" stop-color="#3271ca"/><stop offset="1" stop-color="#282f80"/>
+    </linearGradient>
+    <linearGradient id="eq-jade" x2=".6" y2=".98">
+      <stop stop-color="#c5fff4"/><stop offset=".22" stop-color="#55f5d7"/><stop offset=".64" stop-color="#13949e"/><stop offset="1" stop-color="#124858"/>
+    </linearGradient>
+    <linearGradient id="eq-moss" x2=".33" y2="1">
+      <stop stop-color="#f2f689"/><stop offset=".38" stop-color="#92c346"/><stop offset=".71" stop-color="#447d44"/><stop offset="1" stop-color="#1c4838"/>
+    </linearGradient>
+    <linearGradient id="eq-flame" x2=".16" y2="1">
+      <stop stop-color="#fff1ac"/><stop offset=".2" stop-color="#ffad37"/><stop offset=".55" stop-color="#ff5631"/><stop offset="1" stop-color="#b3234c"/>
+    </linearGradient>
+    <linearGradient id="eq-rose" x2=".5" y2="1">
+      <stop stop-color="#ffb7ad"/><stop offset=".3" stop-color="#ff6d6d"/><stop offset=".64" stop-color="#c43257"/><stop offset="1" stop-color="#622248"/>
+    </linearGradient>
+    <linearGradient id="eq-violet" x2=".44" y2="1">
+      <stop stop-color="#fec0ff"/><stop offset=".25" stop-color="#ba88fa"/><stop offset=".63" stop-color="#7745cf"/><stop offset="1" stop-color="#3e2a6f"/>
+    </linearGradient>
+    <linearGradient id="eq-slate" x2=".33" y2="1">
+      <stop stop-color="#b3bada"/><stop offset=".41" stop-color="#69779f"/><stop offset=".76" stop-color="#444561"/><stop offset="1" stop-color="#24253d"/>
+    </linearGradient>
+    <linearGradient id="eq-shade" x2="1" y2=".05">
+      <stop stop-color="#100f2b" stop-opacity="0"/><stop offset=".58" stop-color="#130c2c" stop-opacity=".25"/><stop offset="1" stop-color="#0f1026" stop-opacity=".7"/>
+    </linearGradient>
+    <path id="eq-glint" fill="#fff9c5" d="M0-6 1.4-1.5 5 0 1.4 1.3 0 6-1.4 1.3-5 0-1.4-1.5Z"/>
+    <g id="eq-gem" stroke="none" stroke-linejoin="round">
+      <path d="M-9-1-5-7H5L9-1 0 10Z" stroke="#101327" stroke-width="2.2"/>
+      <path d="M-9-1H9L0 10Z" fill="#2c194f" opacity=".34"/>
+      <path d="M-5-7-3-1H-9ZM-3-1 0-7 3-1Z" fill="#fff9d1" opacity=".75"/>
+      <path d="M-3-1H3L0 10Z" fill="#efffff" opacity=".5"/>
+    </g>
+    <g id="eq-droplet">
+      <path d="M0-12C-3-5-10 0-10 5A10 10 0 0 0 10 5C10 0 3-5 0-12Z" stroke="#101327" stroke-width="2.4"/>
+      <path d="M-1-5-4 2Q-7 6-7 3Q-7 1-1-5" fill="#fff"/>
+      <path d="M6 2Q7 11-3 12Q4 9 6 2" fill="#b5ffff"/>
+    </g>
+    <g id="eq-wheel" stroke="#211c33" stroke-width="1.4" stroke-linejoin="round">
+      <circle r="13" fill="#17475c"/>
+      <path d="M-2-18H3V-12H-2ZM-2 12H3V18H-2ZM12-3H18V2H12ZM-18-3H-12V2H-18Z" fill="url(#eq-copper)"/>
+      <path d="M-14-10-10-14-6-10-10-6ZM10-14 14-10 10-6 6-10ZM-14 10-10 14-6 10-10 6ZM10 14 14 10 10 6 6 10Z" fill="url(#eq-copper)"/>
+      <circle r="12.2" stroke="url(#eq-gold)" stroke-width="3.6" fill="none"/>
+      <path d="M-12 0H12M0-12V12M-8-8 8 8M-8 8 8-8" fill="none" stroke="#eaac60" stroke-width="2"/>
+      <circle r="5.6" fill="url(#eq-gold)"/><circle r="3.2" fill="#51eae4"/>
+    </g>
+    <g id="eq-shaft" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M4 60 5 55 39 17 46 24 9 58Z" fill="url(#eq-leather)" stroke="#111529" stroke-width="3"/>
+      <path d="M7 56 40 20" fill="none" stroke="#ffd491" stroke-width="1.6"/>
+      <path d="M3 61 4 54 9 51 13 55 9 60Z M12 46 18 39 24 44 16 51Z M24 31 29 25 38 35 33 39Z" fill="url(#eq-gold)" stroke="#161526" stroke-width="2"/>
+      <path d="M16 43 21 47M27 30 32 35M5 56 9 53" stroke="#fff4b7" stroke-width="1.5"/>
+    </g>
+    <g id="eq-collar" stroke-linejoin="round">
+      <path d="M22 13Q26 29 44 33L52 39Q37 42 27 33T22 13Z" fill="url(#eq-gold)" stroke="#171628" stroke-width="2.4"/>
+      <path d="M25 22Q31 35 46 36" fill="none" stroke="#fff2b9" stroke-width="1.75"/>
+      <path d="M26 22 39 35 29 35 24 30Z" fill="url(#eq-gold)" stroke="#251d31" stroke-width="1.7"/>
+    </g>
+  </defs>
+
+  <!-- 지팡이 -->
+  <symbol id="eq-bolt-staff" viewBox="0 0 64 64">
+    <use href="#eq-shaft"/>
+    <path d="M32 35C19 27 24 14 34 9Q33 18 38 18C47 11 44 4 43 2Q57 8 55 21L60 17Q62 40 32 35Z" fill="url(#eq-flame)" stroke="#171328" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M37 33C30 30 31 24 33 21Q37 25 40 23Q48 21 49 12Q58 29 43 33Z" fill="#ffce43"/>
+    <path d="M39 33Q35 29 42 26L47 21Q48 34 39 33" fill="#fff5bf"/>
+    <use href="#eq-collar"/>
+    <use href="#eq-glint" x="22" y="8"/>
+    <use href="#eq-gem" transform="translate(29 32) scale(.47)" fill="url(#eq-rose)"/>
+  </symbol>
+  <symbol id="eq-blade-staff" viewBox="0 0 64 64">
+    <use href="#eq-shaft"/>
+    <g stroke="#101829" stroke-width="2.4" stroke-linejoin="round">
+      <path d="M29 31Q14 16 28 5Q33 12 34 20Q35 7 59 3Q56 24 36 28Q46 20 60 28Q53 40 29 31Z" fill="url(#eq-moss)"/>
+      <path d="M28 17Q33 38 52 32L45 39Q20 39 28 17Z" fill="url(#eq-gold)"/>
+    </g>
+    <path d="M33 27 53 9M37 30 54 28M28 11 29 18" fill="none" stroke="#fbffaf" stroke-width="2"/>
+    <path d="M34 25 53 10 46 23Z" fill="#1e613b"/>
+    <use href="#eq-gem" transform="translate(31 29) scale(.61)" fill="url(#eq-jade)"/><use href="#eq-glint" x="39" y="7"/>
+  </symbol>
+  <symbol id="eq-whirl-staff" viewBox="0 0 64 64">
+    <use href="#eq-shaft"/>
+    <path d="M46 38C22 40 12 17 32 7C46 0 57 10 53 22Q61 19 61 12Q66 30 45 30Q28 30 33 18Q26 29 46 38Z" fill="url(#eq-jade)" stroke="#0b172c" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M19 2Q20 17 39 13C48 11 48 19 41 21C29 26 17 20 19 2Z" fill="url(#eq-blue)" stroke="#0d1729" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M23 12Q27 18 41 16M37 25Q49 33 58 22" stroke="#cafff2" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M21 21Q28 32 42 34L35 39Q20 36 21 21Z" fill="url(#eq-gold)" stroke="#131528" stroke-width="2.2"/>
+    <use href="#eq-glint" x="54" y="9"/>
+  </symbol>
+  <symbol id="eq-erupt-staff" viewBox="0 0 64 64">
+    <use href="#eq-shaft"/>
+    <path d="M22 21 30 7 45 3 59 13 56 26 43 34 27 30Z" fill="url(#eq-leather)" stroke="#151325" stroke-width="2.8"/>
+    <path d="M23 21 31 8 45 4 58 13 46 15 34 21Z" fill="#e69e63"/>
+    <path d="M33 22 46 15 43 33 36 30Z" fill="#ffd68f" opacity=".45"/>
+    <path d="M36 7 39 13 31 20 34 27M52 17 49 23 52 25" fill="none" stroke="#623630" stroke-width="2.4"/>
+    <path d="M29 10 36 8 30 14Z" fill="#fff2bd"/>
+    <path d="M20 13Q24 31 39 31L57 29 51 36 37 40 24 33 18 21Z" fill="url(#eq-gold)" stroke="#1c1627" stroke-width="2.4"/>
+    <use href="#eq-gem" transform="translate(31 32) scale(.55)" fill="url(#eq-flame)"/>
+  </symbol>
+  <symbol id="eq-wall-staff" viewBox="0 0 64 64">
+    <use href="#eq-shaft"/>
+    <path d="M21 5 39 9 46 3 53 11 61 13 57 30 47 39 33 38 23 29Z" fill="url(#eq-gold)" stroke="#0b1529" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M27 12 41 14 46 10 50 15 55 17 52 27 45 34 35 33 28 27Z" fill="url(#eq-slate)" stroke="#38263b" stroke-width="1.5"/>
+    <path d="M31 25V17H35V21H39V17H43V21H47V17H51V25H49V31H33V25Z" fill="url(#eq-silver)" stroke="#171529" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M39 32V27Q41 22 43 27V32Z" fill="#222641"/>
+    <use href="#eq-glint" x="26" y="9"/>
+  </symbol>
+  <symbol id="eq-shower-staff" viewBox="0 0 64 64">
+    <use href="#eq-shaft"/>
+    <path d="M20 15C20 8 29 9 30 10C33-1 49 0 52 10C63 10 65 24 54 25H26Q14 25 20 15Z" fill="url(#eq-blue)" stroke="#12152b" stroke-width="2.4"/>
+    <path d="M23 16Q25 10 31 13Q40 0 49 10Q40 8 38 16Z" fill="#d5fbff"/>
+    <path d="M24 24 44 23 37 30 30 31Z" fill="url(#eq-gold)" stroke="#12132a" stroke-width="2"/>
+    <use href="#eq-droplet" transform="translate(46 34) scale(.53)" fill="url(#eq-jade)"/>
+    <use href="#eq-droplet" transform="translate(58 30) scale(.38)" fill="url(#eq-blue)"/>
+    <use href="#eq-droplet" transform="translate(54 44) scale(.34)" fill="url(#eq-blue)"/>
+    <use href="#eq-glint" x="23" y="10"/>
+  </symbol>
+  <symbol id="eq-needle-staff" viewBox="0 0 64 64">
+    <use href="#eq-shaft"/>
+    <path d="M21 14 25 7 53 11 49 19 45 32 49 37 44 42 22 31 26 26 28 16Z" stroke="#161226" stroke-width="2.6" fill="url(#eq-gold)" stroke-linejoin="round"/>
+    <path d="M26 14 49 18 45 35 22 28Z" fill="url(#eq-rose)" stroke="#241932" stroke-width="2"/>
+    <path d="M25 25 47 19M30 29 45 26M32 15 24 20" stroke="#ffd1cc" stroke-width="2"/>
+    <path d="M34 26Q56-2 60 4T34 26Z" fill="url(#eq-silver)" stroke="#1a1629" stroke-width="1.8"/>
+    <path d="M56 8 51 12" stroke="#471736" stroke-width="2" stroke-linecap="round"/>
+    <path d="M53 10C39 8 60 25 53 33Q48 39 55 44" fill="none" stroke="#ff9aa0" stroke-width="2.1" stroke-linecap="round"/>
+    <use href="#eq-glint" x="18" y="15"/>
+  </symbol>
+  <symbol id="eq-giant-staff" viewBox="0 0 64 64">
+    <use href="#eq-shaft"/>
+    <path d="M19 35C23 39 30 29 19 19L17 8 29 15 35 5 41 16 57 22 61 17Q62 35 46 40L30 39 23 42 17 40Z" stroke="#18162a" stroke-width="2.4" fill="url(#eq-moss)" stroke-linejoin="round"/>
+    <path d="M21 37 16 45 11 46 17 39Z" fill="url(#eq-moss)" stroke="#1b2428" stroke-width="1.5"/>
+    <path d="M19 16Q17 30 30 39L42 40 50 32Q25 36 19 16Z" stroke="#151728" stroke-width="2" fill="url(#eq-gold)"/>
+    <path d="M30 19 35 9 45 11 53 6 59 13 56 23 45 33 33 29Z" fill="url(#eq-slate)" stroke="#17172d" stroke-width="2.4"/>
+    <path d="M43 12 40 18 46 21 42 25 45 31M51 12 49 17" fill="none" stroke="#9afaad" stroke-width="2.2"/>
+    <path d="M27 14 29 6 36 3 44 7 53 2 60 9 55 14 52 10 46 15 35 10 33 20Z" fill="url(#eq-moss)" stroke="#192b25" stroke-width="1.7"/>
+    <path d="M27 29 36 30 34 40 26 38 23 33Z" fill="url(#eq-gold)" stroke="#261725" stroke-width="1.8"/>
+    <use href="#eq-gem" transform="translate(30 34) scale(.56)" fill="url(#eq-jade)"/>
+    <use href="#eq-glint" x="27" y="7"/><use href="#eq-glint" x="54" y="38"/>
+  </symbol>
+
+  <!-- 보조 손 -->
+  <defs>
+    <g id="eq-tome" stroke-linejoin="round">
+      <path d="M8 47V13Q8 9 13 8L53 3 56 50 15 60Q8 59 8 47Z" fill="#483147" stroke="#151326" stroke-width="3"/>
+      <path d="M13 46 52 39 52 49 14 56Q6 54 13 46Z" fill="#ffdc9e"/>
+      <path d="M14 50 52 43M23 52 39 49" stroke="#b97949" stroke-width="1.4"/>
+      <path d="M8 50Q9 46 14 45L55 38 53 4 12 8Q7 9 8 15Z" stroke="#0c162b" stroke-width="2.6"/>
+      <path d="M10 14Q10 10 14 10L16 44 10 45Z" fill="#130f36" opacity=".4"/>
+      <path d="M16 9 18 45M10 17 17 16M10 37 17 36M21 13 47 10 50 34 23 38Z" fill="none" stroke="#ffd986" stroke-width="1.6"/>
+      <path d="M40 5 54 4 55 16ZM56 28V39L44 41Z" fill="url(#eq-gold)" stroke="#211932" stroke-width="1.6"/>
+    </g>
+    <g id="eq-hood" stroke="#13142b" stroke-width="2.6" stroke-linejoin="round">
+      <path d="M18 12 25 6 38 6 46 12 57 18 62 38 51 43 46 27 52 55Q34 65 12 55L18 27 13 43 2 38 7 18Z"/>
+      <path d="M44 19 56 19 60 38 52 40 46 26 48 50 41 39 44 57 35 59 32 31 38 30Z" fill="url(#eq-shade)" stroke="none"/>
+      <path d="M7 18 17 15 7 26 5 35ZM19 38 25 34 20 53 14 54Z" fill="white" opacity=".25" stroke="none"/>
+      <path d="M16 16 21 6Q32-1 43 6L48 16 32 30Z"/>
+      <path d="M23 14Q31 2 41 14L32 25Z" fill="#19162f" stroke-width="1.6"/>
+      <path d="M16 15 32 28 48 15M9 20 16 17M55 20 48 17M32 32V57" fill="none" stroke="#ffda8a" stroke-width="2"/>
+      <path d="M18 30Q32 35 46 30L47 35Q32 40 17 35ZM2 38 3 33 15 38 13 43ZM51 43 49 38 61 33 62 38Z" fill="url(#eq-gold)" stroke-width="1.6"/>
+      <path d="M14 51Q29 59 50 51" stroke="#ffda89" fill="none" stroke-width="2"/>
+      <path d="M23 37 26 40 21 55 26 50 30 38M42 37 40 54 44 52Z" fill="#1c142c" opacity=".42" stroke="none"/>
+    </g>
+  </defs>
+  <symbol id="eq-ledger" viewBox="0 0 64 64">
+    <use href="#eq-tome" fill="url(#eq-blue)"/>
+    <use href="#eq-droplet" transform="translate(35 23) scale(.82)" fill="url(#eq-jade)"/>
+    <path d="M31 51 31 62 35 58 40 60 39 49Z" fill="url(#eq-rose)" stroke="#291d31" stroke-width="1.6"/>
+    <use href="#eq-glint" x="45" y="15"/>
+  </symbol>
+  <symbol id="eq-mill-book" viewBox="0 0 64 64">
+    <use href="#eq-tome" fill="url(#eq-jade)"/>
+    <use href="#eq-wheel" transform="translate(35 24) scale(.98)"/>
+    <path d="M11 55Q19 53 22 40Q26 48 36 44Q46 42 50 31Q61 38 58 52Q51 38 41 52Q31 68 11 55Z" fill="url(#eq-blue)" stroke="#152036" stroke-width="2.2"/>
+    <path d="M21 56Q30 58 35 51M41 47Q48 40 52 40" fill="none" stroke="#aefff9" stroke-width="2.6" stroke-linecap="round"/>
+    <use href="#eq-glint" x="17" y="11"/>
+  </symbol>
+  <symbol id="eq-folding-book" viewBox="0 0 64 64">
+    <path d="M3 16 16 11 30 20 47 9 61 15V53L47 49 30 59 16 50 3 56Z" fill="url(#eq-violet)" stroke="#14162c" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M6 13 16 7 30 16 47 5 58 10V46L47 42 30 53 16 44 6 50Z" fill="#ffe7bb" stroke="#41233c" stroke-width="1.8"/>
+    <path d="M16 8 30 17V52L16 43ZM47 5 58 11V45L47 41Z" fill="#b77976"/>
+    <path d="M9 20 14 17M9 26 14 23M36 23 43 18M36 29 43 24M19 36 26 40M51 32 55 34" stroke="#79414e" stroke-width="2.4"/>
+    <path d="M20 4 37 8 28 15 30 28Z" fill="url(#eq-rose)" stroke="#492036" stroke-width="1.7"/>
+    <use href="#eq-gem" transform="translate(30 34) scale(.85)" fill="url(#eq-violet)"/>
+  </symbol>
+  <symbol id="eq-hand-mirror" viewBox="0 0 64 64">
+    <g transform="rotate(34 32 32)" stroke-linejoin="round">
+      <path d="M28 34H36L35 57 39 63 32 68 25 63 29 57Z" fill="url(#eq-gold)" stroke="#19152e" stroke-width="2.6"/>
+      <ellipse cx="32" cy="19" rx="18" ry="22" fill="url(#eq-gold)" stroke="#131629" stroke-width="2.5"/>
+      <ellipse cx="32" cy="19" rx="13.5" ry="17" fill="url(#eq-blue)" stroke="#422d50" stroke-width="2"/>
+      <path d="M20 20 35 4 40 7 21 25ZM26 32 44 13 44 19 29 34Z" fill="#d6faff" opacity=".85"/>
+      <path d="M20 35 32 41 44 35 38 46 26 46Z" fill="url(#eq-gold)" stroke="#231830" stroke-width="1.9"/>
+      <use href="#eq-gem" transform="translate(32 42) scale(.64)" fill="url(#eq-rose)"/>
+    </g>
+    <use href="#eq-glint" x="53" y="13"/>
+  </symbol>
+  <symbol id="eq-plumb" viewBox="0 0 64 64">
+    <path d="M32 22Q42 4 29 4C13 4 17 20 25 21" fill="none" stroke="#0d1427" stroke-width="7"/>
+    <path d="M32 22Q42 4 29 4C13 4 17 20 25 21" fill="none" stroke="#ffc96e" stroke-width="3"/>
+    <path d="M25 14H39V21L53 32 32 61 11 32 25 21Z" fill="url(#eq-gold)" stroke="#151426" stroke-width="2.7" stroke-linejoin="round"/>
+    <path d="M14 32 33 23 26 33 32 58ZM51 33 39 33 32 58Z" fill="#7d392d"/>
+    <path d="M14 32 32 35 50 32M25 21H39" fill="none" stroke="#fff0a8" stroke-width="2"/>
+    <use href="#eq-gem" transform="translate(32 32) scale(.95)" fill="url(#eq-jade)"/>
+    <use href="#eq-glint" x="16" y="28"/>
+  </symbol>
+
+  <symbol id="eq-marsh-orb" viewBox="0 0 64 64">
+    <g stroke="#151627" stroke-width="2.4" stroke-linejoin="round">
+      <circle cx="32" cy="26" r="21" fill="url(#eq-jade)"/>
+      <path d="M12 27Q21 12 32 22T52 20Q50 47 32 47T12 27Z" fill="url(#eq-moss)" opacity=".75" stroke="none"/>
+      <path d="M7 43Q18 47 5 22L24 36 32 29 40 36 59 22Q46 47 57 43L39 51 32 62 25 51Z" fill="url(#eq-gold)"/>
+      <path d="M17 43Q32 49 47 43L32 56Z" fill="url(#eq-jade)"/>
+      <path d="M29 12Q20 13 17 23" fill="none" stroke="#ebfff9" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <use href="#eq-gem" x="32" y="43" fill="url(#eq-violet)"/>
+    <use href="#eq-glint" x="47" y="13"/>
+    <circle cx="39" cy="20" r="2" fill="#ebffac"/>
+  </symbol>
+
+  <!-- 로브 -->
+  <symbol id="eq-dust-robe" viewBox="0 0 64 64">
+    <use href="#eq-hood" fill="url(#eq-leather)"/>
+    <path d="M15 12Q24 24 42 17L51 12Q49 22 36 24Q22 33 9 28L17 26 8 23 20 22Z" fill="url(#eq-gold)" stroke="#392235" stroke-width="1.8" stroke-linejoin="round"/>
+    <use href="#eq-gem" transform="translate(32 34) scale(.58)" fill="url(#eq-jade)"/>
+  </symbol>
+  <symbol id="eq-stone-robe" viewBox="0 0 64 64">
+    <use href="#eq-hood" fill="url(#eq-slate)"/>
+    <path d="M16 11 6 15 2 27 15 24 23 17ZM48 11 58 15 62 27 49 24 41 17Z" stroke="#1c1b32" stroke-width="2" fill="url(#eq-silver)"/>
+    <path d="M14 19 19 18 13 23 6 24ZM50 19 45 18 51 23 58 24Z" fill="#48567b"/>
+    <path d="M23 22 32 26 41 22 40 31 32 38 24 31Z" fill="url(#eq-gold)" stroke="#16172c" stroke-width="2"/>
+    <path d="M27 27 32 29 37 27 32 34Z" fill="#525271"/>
+  </symbol>
+  <symbol id="eq-wet-robe" viewBox="0 0 64 64">
+    <use href="#eq-hood" fill="url(#eq-blue)"/>
+    <path d="M12 55 18 46Q19 53 24 50Q32 49 34 38Q40 53 50 45L53 55Q42 65 12 55Z" fill="url(#eq-jade)" stroke="#182746" stroke-width="2"/>
+    <path d="M15 55Q33 60 34 46Q37 53 46 51" stroke="#e7fffe" fill="none" stroke-width="2.1"/>
+    <use href="#eq-droplet" transform="translate(32 29) scale(.63)" fill="url(#eq-jade)"/>
+  </symbol>
+  <symbol id="eq-lamp-robe" viewBox="0 0 64 64">
+    <use href="#eq-hood" fill="url(#eq-rose)"/>
+    <path d="M16 16 9 12 12 21 23 26ZM48 16 55 12 52 21 41 26Z" fill="url(#eq-gold)" stroke="#422138" stroke-width="1.8"/>
+    <path d="M24 28 32 21 40 28 38 43 32 48 26 43Z" fill="url(#eq-gold)" stroke="#35182c" stroke-width="2"/>
+    <path d="M27 30H37L35 41H29Z" fill="#ff921f" stroke="#61332b" stroke-width="1.4"/>
+    <use href="#eq-glint" x="32" y="35"/>
+  </symbol>
+  <symbol id="eq-giant-robe" viewBox="0 0 64 64">
+    <use href="#eq-hood" fill="url(#eq-moss)"/>
+    <path d="M2 28 4 15 14 10 18 14 26 11 33 21 40 13 49 9 59 15 62 29 48 25 42 31 32 38 18 27Z" fill="url(#eq-slate)" stroke="#12162c" stroke-width="2.5"/>
+    <path d="M3 20 6 12 16 9 26 14 17 18 13 15 10 24 6 19ZM40 15 48 8 59 13 63 22 56 19 54 26 48 16Z" fill="url(#eq-moss)" stroke="#213122" stroke-width="1.8"/>
+    <path d="M21 17 16 21 23 22 21 28M43 18 48 21 42 23 43 29" stroke="#ddf98a" stroke-width="1.8" fill="none"/>
+    <path d="M21 25 32 16 43 25 32 42Z" fill="url(#eq-gold)" stroke="#231733" stroke-width="1.8"/>
+    <use href="#eq-gem" x="32" y="27" fill="url(#eq-jade)"/>
+    <use href="#eq-glint" x="37" y="24"/>
+  </symbol>
+
+  <!-- 장갑 -->
+  <defs>
+    <g id="eq-gauntlet" stroke-linejoin="round">
+      <path d="M17 45 9 32 4 22Q4 17 9 17L17 25 14 10Q15 5 21 7L25 21 25 5Q29 0 33 5L33 20 37 6Q42 3 45 8L41 23 48 13Q53 12 55 17L48 31 45 45 39 53 23 53Z" stroke="#12152a" stroke-width="2.8"/>
+      <path d="M19 29 46 24 44 43 40 51 22 47Z" fill="url(#eq-shade)"/>
+      <path d="M15 43 30 47 46 43 49 58 32 62 13 57Z" fill="url(#eq-leather)" stroke="#12152a" stroke-width="2.6"/>
+      <path d="M14 53 31 57 48 54 49 58 32 62 13 57Z" fill="url(#eq-gold)" stroke="#301833" stroke-width="1.5"/>
+      <path d="M17 15 22 14M26 12 32 12M36 14 42 16M46 20 51 23M10 27 14 23" fill="none" stroke="#331c30" stroke-width="1.8"/>
+      <path d="M17 10 18 12M28 6V9M39 9 38 12M50 16 48 18M8 21 10 23" fill="none" stroke="#ffffc6" stroke-width="1.7" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <symbol id="eq-quarry-gloves" viewBox="0 0 64 64">
+    <use href="#eq-gauntlet" fill="url(#eq-silver)"/>
+    <g stroke="#171529" stroke-width="2.1" stroke-linejoin="round">
+      <path d="M13 24 43 19 51 26 46 46 30 52 15 43Z" fill="url(#eq-slate)"/>
+      <path d="M16 26 27 22 30 29 20 32ZM29 22 41 20 47 26 33 28Z" fill="url(#eq-gold)"/>
+      <path d="M22 35 44 30 40 42 30 47Z" fill="url(#eq-silver)"/>
+    </g>
+    <path d="M28 36 37 34 33 42Z" fill="#425070"/>
+  </symbol>
+  <symbol id="eq-scribe-gloves" viewBox="0 0 64 64">
+    <use href="#eq-gauntlet" fill="url(#eq-jade)"/>
+    <path d="M19 51 37 23Q45 12 61 11L54 26 48 27 51 30Q44 42 30 41Z" fill="url(#eq-silver)" stroke="#181731" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M20 52 55 18 31 47Z" fill="url(#eq-gold)" stroke="#502943" stroke-width="1.5"/>
+    <use href="#eq-gem" transform="translate(29 49) scale(.75)" fill="url(#eq-blue)"/>
+    <use href="#eq-glint" x="56" y="13"/>
+  </symbol>
+  <symbol id="eq-whetstone-gloves" viewBox="0 0 64 64">
+    <use href="#eq-gauntlet" fill="url(#eq-rose)"/>
+    <g stroke="#1b1326" stroke-width="2" stroke-linejoin="round">
+      <path d="M17 28 30 21 46 24 51 38 43 48 28 51 19 43Z" fill="url(#eq-slate)"/>
+      <path d="M20 28 29 35 48 26 42 42 30 48Z" fill="url(#eq-gold)"/>
+      <path d="M29 41 52 13 48 32Z" fill="url(#eq-silver)"/>
+    </g>
+    <use href="#eq-gem" transform="translate(29 35) scale(.76)" fill="url(#eq-flame)"/>
+  </symbol>
+  <symbol id="eq-mill-gloves" viewBox="0 0 64 64">
+    <use href="#eq-gauntlet" fill="url(#eq-blue)"/>
+    <path d="M10 35 16 29 47 27 52 33 46 46 32 54 18 47Z" fill="url(#eq-gold)" stroke="#241532" stroke-width="2"/>
+    <use href="#eq-wheel" transform="translate(32 35) rotate(12)"/>
+    <use href="#eq-glint" x="42" y="24"/>
+  </symbol>
+  <symbol id="eq-marsh-gloves" viewBox="0 0 64 64">
+    <use href="#eq-gauntlet" fill="url(#eq-moss)"/>
+    <path d="M13 24 32 19 51 27 47 45 31 54 18 45Z" fill="url(#eq-gold)" stroke="#17132e" stroke-width="2.4"/>
+    <path d="M19 28 32 24 46 29 43 42 31 48 22 42Z" fill="url(#eq-jade)" stroke="#351c2f" stroke-width="1.8"/>
+    <path d="M26 35 32 30 39 36M28 42 32 38 36 41" fill="none" stroke="#e2ffb7" stroke-width="2.6"/>
+    <use href="#eq-glint" x="47" y="27"/>
+  </symbol>
+
+  <!-- 장화 -->
+  <defs>
+    <g id="eq-boot" stroke-linejoin="round">
+      <path d="M23 8 56 9 49 27 47 37 51 45 50 56 35 58 34 53 24 58 7 58 4 52Q4 44 14 42L24 38 29 29Z" stroke="#15142b" stroke-width="2.7"/>
+      <path d="M37 12 54 12 47 36 50 48 41 50 36 33Z" fill="url(#eq-shade)"/>
+      <path d="M4 50Q20 54 32 47L51 45 51 58 35 59 34 55 24 60H7Q2 56 4 50Z" fill="url(#eq-leather)" stroke="#141324" stroke-width="2.4"/>
+      <path d="M5 51Q22 55 32 49L49 47" fill="none" stroke="#ffdb8f" stroke-width="2.3"/>
+      <path d="M20 6 59 5 56 15 45 15 34 21 23 16Z" fill="url(#eq-gold)" stroke="#20132b" stroke-width="2.4"/>
+      <path d="M26 10 51 9 34 16Z" fill="#673239"/>
+      <path d="M10 47 18 44 21 46" fill="none" stroke="#fff9c8" stroke-width="2" stroke-linecap="round"/>
+      <path d="M23 36 32 40 48 34 49 40 31 45 19 39Z" fill="url(#eq-gold)" stroke="#26132a" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <symbol id="eq-bank-boots" viewBox="0 0 64 64">
+    <use href="#eq-boot" fill="url(#eq-jade)"/>
+    <path d="M27 23Q31 30 38 24T51 20M28 30Q32 36 40 30T49 27" fill="none" stroke="#a6fcff" stroke-width="2.5"/>
+    <use href="#eq-droplet" transform="translate(32 35) scale(.65)" fill="url(#eq-blue)"/>
+  </symbol>
+  <symbol id="eq-rock-boots" viewBox="0 0 64 64">
+    <use href="#eq-boot" fill="url(#eq-slate)"/>
+    <g stroke="#141527" stroke-width="2" fill="url(#eq-silver)" stroke-linejoin="round">
+      <path d="M21 17 37 10 52 16 47 32 32 42 24 32Z"/>
+      <path d="M4 50 8 41 18 39 25 49 16 52Z"/>
+    </g>
+    <path d="M37 11 32 39 47 31 51 17Z" fill="url(#eq-slate)"/>
+    <path d="M25 21 33 26 46 20 33 31Z" fill="url(#eq-gold)" stroke="#392033" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="eq-reed-boots" viewBox="0 0 64 64">
+    <use href="#eq-boot" fill="url(#eq-moss)"/>
+    <g stroke="#151825" stroke-width="2.1" stroke-linejoin="round">
+      <path d="M31 38Q4 35 5 12Q28 17 31 38Z" fill="url(#eq-moss)"/>
+      <path d="M32 40Q16 26 18 2Q36 12 32 40Z" fill="url(#eq-jade)"/>
+    </g>
+    <path d="M12 20 29 36 23 13" fill="none" stroke="#f6f8a9" stroke-width="2"/>
+    <use href="#eq-gem" transform="translate(32 37) scale(.7)" fill="url(#eq-moss)"/>
+  </symbol>
+  <symbol id="eq-copper-boots" viewBox="0 0 64 64">
+    <use href="#eq-boot" fill="url(#eq-copper)"/>
+    <path d="M9 42 18 39 22 49 13 52 4 50ZM24 16 33 19 55 13 47 31 32 36Z" fill="url(#eq-copper)" stroke="#24132b" stroke-width="2.2"/>
+    <path d="M37 13 52 12 38 26 46 25 27 42 32 30 24 31Z" fill="url(#eq-gold)" stroke="#311630" stroke-width="1.9" stroke-linejoin="round"/>
+    <use href="#eq-glint" x="50" y="12"/>
+  </symbol>
+  <symbol id="eq-ash-boots" viewBox="0 0 64 64">
+    <use href="#eq-boot" fill="url(#eq-slate)"/>
+    <path d="M28 45Q17 36 23 26L30 32Q26 20 37 11Q35 22 42 25L49 19Q53 41 28 45Z" fill="url(#eq-flame)" stroke="#171325" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M31 41Q28 37 35 27L37 34 42 30Q40 38 31 41Z" fill="#ffed92"/>
+    <path d="M21 13 32 20 40 13 55 15 34 23Z" fill="url(#eq-silver)" stroke="#25162d" stroke-width="1.7"/>
+  </symbol>
+  <symbol id="eq-frost-boots" viewBox="0 0 64 64">
+    <use href="#eq-boot" fill="url(#eq-blue)"/>
+    <path d="M19 7 28 3 37 6 48 2 60 5 55 20 50 13 42 15 33 25 30 15 22 19Z" fill="url(#eq-silver)" stroke="#17182f" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M35 20V43M25 26 45 38M25 38 45 26M31 23 35 27 39 23M31 40 35 36 39 40" fill="none" stroke="#e0ffff" stroke-width="2.5" stroke-linecap="round"/>
+    <use href="#eq-glint" x="52" y="10"/>
+  </symbol>
+  <symbol id="eq-spring-boots" viewBox="0 0 64 64">
+    <use href="#eq-boot" fill="url(#eq-violet)"/>
+    <path d="M47 15Q62 19 35 26T41 21Q64 25 35 34T38 29Q60 32 30 41" fill="none" stroke="#201734" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M47 15Q62 19 35 26T41 21Q64 25 35 34T38 29Q60 32 30 41" fill="none" stroke="url(#eq-silver)" stroke-width="3.5" stroke-linecap="round"/>
+    <use href="#eq-glint" x="52" y="24"/>
+  </symbol>
+  <symbol id="eq-mill-boots" viewBox="0 0 64 64">
+    <use href="#eq-boot" fill="url(#eq-blue)"/>
+    <path d="M33 38Q10 39 6 20L21 24 16 12 37 22Z" fill="url(#eq-jade)" stroke="#14142a" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M13 26 31 33 22 21" fill="none" stroke="#c5fcff" stroke-width="1.9"/>
+    <use href="#eq-wheel" transform="translate(37 30) scale(.88)"/>
+    <use href="#eq-glint" x="47" y="22"/>
+  </symbol>
+  <symbol id="eq-marsh-boots" viewBox="0 0 64 64">
+    <use href="#eq-boot" fill="url(#eq-jade)"/>
+    <path d="M34 42Q35 29 56 18L53 32 61 36 49 40 49 47ZM4 52 2 42 11 43 16 35 24 42 32 41 30 51Q16 57 4 52Z" fill="url(#eq-moss)" stroke="#131625" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M9 46 16 51 17 42M41 40 51 29M44 41 53 36" fill="none" stroke="#d5f593" stroke-width="1.9"/>
+    <use href="#eq-gem" transform="translate(34 38) scale(.72)" fill="url(#eq-violet)"/>
+  </symbol>
+
+  <!-- 부적 -->
+  <defs>
+    <g id="eq-chain">
+      <path d="M8 4Q11 15 32 25Q53 15 56 4" stroke="#15132b" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path d="M8 4Q11 15 32 25Q53 15 56 4" stroke="url(#eq-gold)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+      <path d="M8 4Q11 15 32 25Q53 15 56 4" stroke="#fff5bd" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="1 5"/>
+      <circle cx="32" cy="19" r="7" stroke="#15132b" stroke-width="7" fill="none"/>
+      <circle cx="32" cy="19" r="7" stroke="url(#eq-gold)" stroke-width="4" fill="none"/>
+    </g>
+  </defs>
+  <symbol id="eq-brace-charm" viewBox="0 0 64 64">
+    <use href="#eq-chain"/>
+    <g stroke="#141628" stroke-width="2.5" stroke-linejoin="round">
+      <path d="M9 22 22 23 32 16 42 23 55 22Q57 49 32 62Q7 49 9 22Z" fill="url(#eq-gold)"/>
+      <path d="M15 28 24 28 32 22 40 28 49 28Q49 44 32 55Q15 45 15 28Z" fill="url(#eq-rose)"/>
+    </g>
+    <path d="M32 24 32 53Q48 43 48 30L40 30Z" fill="#611844" opacity=".63"/>
+    <path d="M21 37 32 28 43 37 36 37 32 47 28 37Z" fill="url(#eq-gold)" stroke="#3a1637" stroke-width="1.5"/>
+    <use href="#eq-glint" x="12" y="24"/>
+  </symbol>
+  <symbol id="eq-spare-charm" viewBox="0 0 64 64">
+    <use href="#eq-chain"/>
+    <path d="M8 43Q8 33 20 26L25 21H39L44 26Q56 33 56 43Q56 57 32 62Q8 57 8 43Z" fill="url(#eq-gold)" stroke="#141529" stroke-width="2.4"/>
+    <path d="M13 42Q13 32 32 22Q51 32 51 42Q51 55 32 56Q13 55 13 42Z" fill="#1f285b" stroke="#26162d" stroke-width="2.2"/>
+    <use href="#eq-droplet" transform="translate(32 36) scale(1.25)" fill="url(#eq-blue)"/>
+    <path d="M8 42Q8 27 20 26M56 42Q56 27 44 26" fill="none" stroke="#ffdb84" stroke-width="2"/>
+    <use href="#eq-glint" x="46" y="29"/>
+  </symbol>
+  <symbol id="eq-clear-charm" viewBox="0 0 64 64">
+    <use href="#eq-chain"/>
+    <g stroke="#12142c" stroke-width="2.3" stroke-linejoin="round">
+      <path d="M6 25 21 30 32 20 43 30 58 25 50 43 55 50 39 55 32 62 25 55 9 50 14 43Z" fill="url(#eq-gold)"/>
+      <circle cx="32" cy="40" r="18" fill="url(#eq-jade)"/>
+      <path d="M25 49 18 39 20 36 25 39 24 30 28 29 30 35 31 26 35 26 35 35 39 29 42 31 40 39 44 36 46 39 39 50 33 53Z" fill="#c0fce2" stroke-width="1.65"/>
+    </g>
+    <path d="M31 39 36 39 33 46Z" fill="#148d8d"/>
+    <use href="#eq-glint" x="48" y="32"/>
+  </symbol>
+  <symbol id="eq-fall-charm" viewBox="0 0 64 64">
+    <use href="#eq-chain"/>
+    <g stroke="#15122a" stroke-width="2.3" stroke-linejoin="round">
+      <path d="M8 24 32 18 56 24 50 34 54 33 32 62 10 33 14 34Z" fill="url(#eq-gold)"/>
+      <path d="M15 26 32 22 49 26 32 55Z" fill="url(#eq-violet)"/>
+      <path d="M18 29 32 34 46 29 32 45Z" fill="url(#eq-silver)" stroke-width="1.5"/>
+    </g>
+    <path d="M32 24 27 30 32 32 37 30Z" fill="#fff3ff"/>
+    <use href="#eq-glint" x="14" y="26"/>
+  </symbol>
+  <symbol id="eq-top-charm" viewBox="0 0 64 64">
+    <use href="#eq-chain"/>
+    <g transform="rotate(-15 32 37)" stroke="#161427" stroke-width="2.3" stroke-linejoin="round">
+      <path d="M28 16H36L39 49 32 62 25 49Z" fill="url(#eq-gold)"/>
+      <path d="M8 36Q9 45 32 54Q55 45 56 36L38 23H26Z" fill="url(#eq-jade)"/>
+      <path d="M7 35Q10 22 32 22Q54 22 57 35Q32 29 7 35Z" fill="url(#eq-copper)"/>
+      <path d="M6 32Q32 25 58 32V40Q31 33 6 40Z" fill="url(#eq-gold)"/>
+      <use href="#eq-gem" transform="translate(32 33) scale(.85)" fill="url(#eq-flame)"/>
+      <path d="M20 41 32 46 44 41" fill="none" stroke="#d0fff0"/>
+    </g>
+    <use href="#eq-glint" x="10" y="38"/>
+  </symbol>
+  <symbol id="eq-giant-charm" viewBox="0 0 64 64">
+    <use href="#eq-chain"/>
+    <g stroke="#151529" stroke-width="2.4" stroke-linejoin="round">
+      <path d="M4 32 12 19 24 18 32 25 41 17 54 20 60 32 54 45 33 62 11 45Z" fill="url(#eq-gold)"/>
+      <path d="M10 32 15 24 24 23 32 30 42 23 51 24 54 32 50 41 33 56 15 41Z" fill="url(#eq-slate)"/>
+      <path d="M5 34 6 23 13 17 25 17 28 24 19 23 16 34 12 30 8 40ZM40 20 51 17 59 23 60 35 55 30 53 38 47 25Z" fill="url(#eq-moss)"/>
+      <path d="M32 27 25 38 35 40 31 47 33 57 36 47 44 36 34 35 37 28Z" fill="#afff91" stroke-width="1.5"/>
+    </g>
+    <path d="M16 38 27 37 23 42M42 37 47 31" fill="none" stroke="#bfff99" stroke-width="1.6"/>
+    <use href="#eq-glint" x="39" y="36"/>
+  </symbol>
+</svg>
+<script type="application/json" id="data">{"dataVersion":1,"note":"별도 장비 기획안. 게임 저장 및 전투에는 미적용. Q는 스탯 1점의 1/4, BP는 1/10000.","slots":{"staff":"지팡이","offhand":"보조 손","robe":"로브","gloves":"장갑","boots":"장화","charm":"부적"},"grades":[{"id":"common","name":"일반","level":1,"mainQ":2,"optionQ":0,"duplicate":1},{"id":"fine","name":"고급","level":3,"mainQ":3,"optionQ":1,"duplicate":2},{"id":"rare","name":"희귀","level":5,"mainQ":4,"optionQ":2,"duplicate":4},{"id":"hero","name":"영웅","level":15,"mainQ":5,"optionQ":2,"duplicate":6},{"id":"legend","name":"전설","level":25,"mainQ":6,"optionQ":3,"duplicate":8}],"economy":{"materials":["stone","wood","tile","tooth","horn","spore","moss","char"],"shopLevel":2,"standardPrice":[12,36,96],"magicPrice":120,"magicCircle":4},"forge":[{"to":1,"level":2,"materials":6,"addMainQ":1,"successBP":10000},{"to":2,"level":7,"materials":12,"addMainQ":1,"successBP":10000},{"to":3,"level":15,"materials":24,"addMainQ":1,"successBP":10000}],"gearCapQ":16,"ordinary":{"guarantee":12,"zones":[{"id":"meadow","name":"해 지는 들녘","kills":17,"gradeBP":[700,300,90,10,0]},{"id":"valley","name":"비 젖은 골짜기","kills":15,"gradeBP":[600,500,270,30,0]}],"monsters":[{"id":"fox","name":"덤불여우","items":["bolt-staff","blade-staff","ledger","dust-robe","scribe-gloves","reed-boots","ash-boots","clear-charm"]},{"id":"horn","name":"뿔멧","items":["erupt-staff","wall-staff","plumb","stone-robe","quarry-gloves","rock-boots","brace-charm","fall-charm"]},{"id":"spore","name":"떠돌이 홀씨","items":["whirl-staff","shower-staff","wet-robe","lamp-robe","bank-boots","copper-boots","frost-boots","spare-charm"]},{"id":"isle-001","name":"물꼬리 도롱뇽","items":["shower-staff","ledger","wet-robe","bank-boots"]},{"id":"isle-002","name":"축대갑충","items":["wall-staff","stone-robe","quarry-gloves","brace-charm"]},{"id":"isle-003","name":"갈대망령","items":["blade-staff","dust-robe","reed-boots","clear-charm"]},{"id":"isle-013","name":"진흙달팽이","items":["erupt-staff","plumb","rock-boots","fall-charm"]},{"id":"isle-014","name":"여울왜가리","items":["bolt-staff","lamp-robe","scribe-gloves","ash-boots"]},{"id":"isle-015","name":"빗등해파리","items":["whirl-staff","copper-boots","frost-boots","spare-charm"]}]},"boss":{"first":"rare","guarantee":20,"choice":"legend","groupBP":{"relic":6000,"magic":1600,"standard":2400},"monsters":[{"id":"giant","name":"이끼거인","gradeBP":[0,0,7800,2000,200],"items":["giant-staff","giant-robe","giant-charm"]},{"id":"isle-101","name":"제방의 늪왕","gradeBP":[0,0,7000,2700,300],"items":["marsh-orb","marsh-gloves","marsh-boots"]},{"id":"isle-106","name":"물레방앗간의 망령","gradeBP":[0,0,6500,3000,500],"items":["mill-book","mill-gloves","mill-boots"]}]},"passive":{"addQ":2,"duration":4,"cooldown":12,"effects":{"staff":{"name":"잔불","trigger":"시전한 주문이 적에게 처음 적중","stat":"cast"},"offhand":{"name":"여백","trigger":"주문으로 마력 10 이상을 한 번에 지출","stat":"regen"},"robe":{"name":"겹솔기","trigger":"적의 공격으로 체력 감소","stat":"armor"},"gloves":{"name":"매듭","trigger":"적에게 원소 반응 발생","stat":"mastery"},"boots":{"name":"발돋움","trigger":"블링크가 끝남","stat":"move"},"charm":{"name":"고른 숨","trigger":"적의 공격을 정확히 회피","stat":"cost"},"giant-staff":{"name":"뿌리 울림","trigger":"내가 기둥을 처음 넘어뜨림","stat":"chain"},"giant-robe":{"name":"이끼층","trigger":"적의 흙 공격으로 체력 감소","stat":"resist.earth"},"giant-charm":{"name":"심장의 맥","trigger":"내 잔해가 적에게 적중","stat":"stagger"},"marsh-orb":{"name":"물숨","trigger":"적에게 젖음 부여","stat":"regen"},"marsh-gloves":{"name":"수문","trigger":"적의 돌진을 정확히 회피","stat":"stagger"},"marsh-boots":{"name":"갈퀴질","trigger":"물 위에서 블링크가 끝남","stat":"haste"},"mill-book":{"name":"역회전","trigger":"적에게 원소 반응 발생","stat":"reaction"},"mill-gloves":{"name":"톱니 맞물림","trigger":"적의 빈틈에 주문 적중","stat":"onHitMana"},"mill-boots":{"name":"물비늘","trigger":"적의 물 공격으로 체력 감소","stat":"resist.water"}}},"items":[{"id":"bolt-staff","name":"불씨 지팡이","slot":"staff","family":"standard","main":"cost","options":["cast","resist.fire"]},{"id":"blade-staff","name":"갈대 지팡이","slot":"staff","family":"standard","main":"cast","options":["reach","move"]},{"id":"whirl-staff","name":"소용돌이 지팡이","slot":"staff","family":"standard","main":"reaction","options":["mastery","resist.wind"]},{"id":"erupt-staff","name":"들돌 지팡이","slot":"staff","family":"standard","main":"stagger","options":["debris","chain"]},{"id":"wall-staff","name":"돌담 지팡이","slot":"staff","family":"standard","main":"chain","options":["armor","sense"]},{"id":"shower-staff","name":"빗줄기 지팡이","slot":"staff","family":"standard","main":"mastery","options":["reaction","weather"]},{"id":"ledger","name":"빗물 수첩","slot":"offhand","family":"standard","main":"mana","options":["regen","weather"]},{"id":"plumb","name":"망루의 다림추","slot":"offhand","family":"standard","main":"sense","options":["reach","chain"]},{"id":"dust-robe","name":"먼지 로브","slot":"robe","family":"standard","main":"hp","options":["tenacity","resist.wind"]},{"id":"stone-robe","name":"돌 로브","slot":"robe","family":"standard","main":"armor","options":["hp","resist.earth"]},{"id":"wet-robe","name":"젖은 로브","slot":"robe","family":"standard","main":"resist.water","options":["regen","armor"]},{"id":"lamp-robe","name":"등불 로브","slot":"robe","family":"standard","main":"resist.fire","options":["mana","mastery"]},{"id":"quarry-gloves","name":"채석 장갑","slot":"gloves","family":"standard","main":"debris","options":["stagger","chain"]},{"id":"scribe-gloves","name":"필사 장갑","slot":"gloves","family":"standard","main":"onHitMana","options":["cost","cast"]},{"id":"bank-boots","name":"여울 장화","slot":"boots","family":"standard","main":"resist.water","options":["haste","move"]},{"id":"rock-boots","name":"선돌 장화","slot":"boots","family":"standard","main":"resist.earth","options":["armor","stagger"]},{"id":"reed-boots","name":"갈대 장화","slot":"boots","family":"standard","main":"resist.wind","options":["move","reach"]},{"id":"copper-boots","name":"구리 장화","slot":"boots","family":"standard","main":"resist.lightning","options":["cost","haste"]},{"id":"ash-boots","name":"잿빛 장화","slot":"boots","family":"standard","main":"resist.fire","options":["tenacity","regen"]},{"id":"frost-boots","name":"서리 장화","slot":"boots","family":"standard","main":"resist.ice","options":["tenacity","haste"]},{"id":"brace-charm","name":"버팀 부적","slot":"charm","family":"standard","main":"tenacity","options":["hp","armor"]},{"id":"spare-charm","name":"여분 부적","slot":"charm","family":"standard","main":"regen","options":["mana","cost"]},{"id":"clear-charm","name":"맑은 손 부적","slot":"charm","family":"standard","main":"haste","options":["move","onHitMana"]},{"id":"fall-charm","name":"낙하 부적","slot":"charm","family":"standard","main":"sense","options":["debris","chain"]},{"id":"needle-staff","name":"바늘 지팡이","slot":"staff","family":"magic","main":"reach","options":["cast","onHitMana"]},{"id":"folding-book","name":"접이책","slot":"offhand","family":"magic","main":"mana","options":["mastery","regen"]},{"id":"top-charm","name":"팽이 부적","slot":"charm","family":"magic","main":"reaction","options":["haste","move"]},{"id":"spring-boots","name":"용수철 장화","slot":"boots","family":"magic","main":"move","options":["haste","tenacity"]},{"id":"whetstone-gloves","name":"숫돌 장갑","slot":"gloves","family":"magic","main":"stagger","options":["cast","chain"]},{"id":"hand-mirror","name":"손거울","slot":"offhand","family":"magic","main":"mastery","options":["resist.lightning","resist.ice"]},{"id":"giant-staff","name":"이끼 심장 지팡이","slot":"staff","family":"relic","main":"chain","options":["sense","debris"]},{"id":"giant-robe","name":"거석 외투","slot":"robe","family":"relic","main":"armor","options":["resist.earth","hp"]},{"id":"giant-charm","name":"금이 간 심장","slot":"charm","family":"relic","main":"debris","options":["stagger","tenacity"]},{"id":"marsh-orb","name":"늪왕의 구슬","slot":"offhand","family":"relic","main":"regen","options":["resist.water","mana"]},{"id":"marsh-gloves","name":"제방 장갑","slot":"gloves","family":"relic","main":"stagger","options":["armor","reach"]},{"id":"marsh-boots","name":"물갈퀴 장화","slot":"boots","family":"relic","main":"move","options":["resist.water","haste"]},{"id":"mill-book","name":"물레의 장부","slot":"offhand","family":"relic","main":"weather","options":["regen","resist.lightning"]},{"id":"mill-gloves","name":"수차 장갑","slot":"gloves","family":"relic","main":"cast","options":["reaction","onHitMana"]},{"id":"mill-boots","name":"여울걸음 장화","slot":"boots","family":"relic","main":"haste","options":["resist.ice","cost"]}],"stats":{"hp":{"key":"hp","name":"체력","group":"기본","step":8,"unit":"","cap":8,"icon":"hp","desc":"최대 체력이 늘어납니다."},"mana":{"key":"mana","name":"마력","group":"기본","step":6,"unit":"","cap":8,"icon":"mana","desc":"최대 마력이 늘어납니다."},"cast":{"key":"cast","name":"시전 단축","group":"기본","step":2,"unit":"%","cap":8,"icon":"cast","desc":"마법의 충전 시간이 줄어듭니다."},"mastery":{"key":"mastery","name":"원소 숙련","group":"기본","step":4,"unit":"","cap":8,"icon":"mastery","desc":"숙련 4마다 원소 효과의 지속 시간이 2% 늘어납니다."},"regen":{"key":"regen","name":"마력 회복","group":"기본","step":0.25,"unit":"/초","cap":10,"icon":"life","desc":"전투 중 초당 기본 회복 4에 더합니다."},"haste":{"key":"haste","name":"블링크 가속","group":"기동","step":5,"unit":"","cap":10,"icon":"sidestep","desc":"대기 시간은 2.5초 ÷ (1 + 가속 ÷ 100)입니다."},"move":{"key":"move","name":"이동 속도","group":"기동","step":1.5,"unit":"%","cap":10,"icon":"slipstream","desc":"걷고 달릴 때 적용됩니다. 뒷바람 포함 최대 15%입니다."},"reach":{"key":"reach","name":"시전 사거리","group":"기동","step":2.5,"unit":"%","cap":10,"icon":"arrow","desc":"마법을 놓을 수 있는 지면 거리가 늘어납니다."},"cost":{"key":"cost","name":"마력 절약","group":"기동","step":3,"unit":"%","cap":10,"icon":"bubble","desc":"마법과 블링크의 마력 소모가 줄어듭니다. 최대 30%입니다."},"armor":{"key":"armor","name":"방어력","group":"전투","step":2.5,"unit":"%","cap":10,"icon":"gear","desc":"적의 공격 피해를 줄입니다. 속성 방어와 합쳐 최대 40%입니다."},"tenacity":{"key":"tenacity","name":"강인함","group":"전투","step":5,"unit":"%","cap":8,"icon":"metal","desc":"빙결 시간이 줄어듭니다. 얼음 방어와 더 큰 쪽을 씁니다."},"reaction":{"key":"reaction","name":"원소 반응","group":"전투","step":5,"unit":"%","cap":8,"icon":"steam","desc":"원소 반응 효과가 길어집니다. 반응 피해는 최대 30% 늘어납니다."},"onHitMana":{"key":"onHitMana","name":"적중 회복","group":"전투","step":0.5,"unit":"","cap":4,"icon":"spark","desc":"마법 적중 시 마력을 회복합니다. 시전당 한 번, 초당 최대 6입니다."},"stagger":{"key":"stagger","name":"자세 무너뜨리기","group":"전투","step":5,"unit":"%","cap":8,"icon":"aftershock","desc":"기둥 충격과 우두머리의 빈틈이 길어집니다."},"debris":{"key":"debris","name":"잔해 지배","group":"지형","step":5,"unit":"%","cap":8,"icon":"fall-line","desc":"떨어지는 잔해가 적에게 주는 피해가 늘어납니다."},"chain":{"key":"chain","name":"연쇄","group":"지형","step":3,"unit":"%","cap":10,"icon":"pressure","desc":"마을 밖에서 기둥이 다음 기둥을 넘기는 힘이 커집니다."},"sense":{"key":"sense","name":"지형 감각","group":"지형","step":2,"unit":"m","cap":6,"icon":"read-stone","desc":"기울어진 기둥의 낙하 방향을 더 멀리서 봅니다."},"weather":{"key":"weather","name":"날씨 지배","group":"지형","step":10,"unit":"","cap":10,"icon":"rain-sign","desc":"7서클 광역 날씨의 지속 시간은 2초씩 늘고 대기는 2.5초씩 줄어듭니다."},"resist.fire":{"key":"resist.fire","name":"불 방어","group":"내성","step":3,"unit":"%","cap":10,"icon":"fire","desc":"불 속성 피해를 줄입니다. 화상 시간도 줄어듭니다."},"resist.water":{"key":"resist.water","name":"물 방어","group":"내성","step":3,"unit":"%","cap":10,"icon":"water","desc":"물 속성 피해를 줄입니다. 방어력과 합쳐 최대 40%입니다."},"resist.wind":{"key":"resist.wind","name":"바람 방어","group":"내성","step":3,"unit":"%","cap":10,"icon":"wind","desc":"바람 속성 피해를 줄입니다. 방어력과 합쳐 최대 40%입니다."},"resist.earth":{"key":"resist.earth","name":"흙 방어","group":"내성","step":3,"unit":"%","cap":10,"icon":"earth","desc":"흙 속성 피해를 줄입니다. 방어력과 합쳐 최대 40%입니다."},"resist.lightning":{"key":"resist.lightning","name":"번개 방어","group":"내성","step":3,"unit":"%","cap":10,"icon":"lightning","desc":"번개 속성 피해를 줄입니다. 방어력과 합쳐 최대 40%입니다."},"resist.ice":{"key":"resist.ice","name":"얼음 방어","group":"내성","step":3,"unit":"%","cap":10,"icon":"ice","desc":"얼음 속성 피해를 줄입니다. 빙결은 강인함과 더 큰 쪽을 씁니다."}},"pairs":{"needle-staff":{"names":["꿰매기","당김줄"],"learn":"바늘 지팡이로 적 셋을 묶는다."},"folding-book":{"names":["종이새 떼","접은 성벽"],"learn":"접이책으로 투사체를 열 번 막는다."},"top-charm":{"names":["맷돌 돌리기","되돌이 원반"],"learn":"팽이 부적으로 적 다섯을 어지럽게 한다."},"spring-boots":{"names":["튀는 바닥","튕겨 내기"],"learn":"용수철 장화를 신고 우두머리의 바위를 피한다."},"whetstone-gloves":{"names":["미끄럼 길","꽉 붙들기"],"learn":"숫돌 장갑으로 무너지는 다리를 건넌다."},"hand-mirror":{"names":["되비추기","거울 기둥"],"learn":"손거울로 적의 투사체를 열 번 되돌린다."}}}</script>
+<!-- equipment:end -->
+<header>
+  <svg width="60" height="60" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+    <path d="M32 3 57 17V46L32 61 7 46V17Z" opacity=".48"/>
+    <circle cx="32" cy="32" r="20" stroke-dasharray="3 4"/>
+    <path d="M32 4 38 25 55 32 38 38 32 60 26 38 9 32 26 25Z" fill="#3a352d"/>
+    <path d="M32 18 36 32 32 46 28 32Z" fill="currentColor"/>
+    <path d="M12 12 18 18M52 12 46 18M12 52 18 46M52 52 46 46"/>
+  </svg>
+  <div><small>수리마　/　성장 기획</small><h1>장비 도감</h1></div>
+  <nav><a href="#catalog">장비 찾기</a><a href="#detail">옵션과 강화</a><a href="#odds">획득 확률 ↓</a></nav>
+</header>
+<main>
+  <section id="catalog" aria-label="장비 찾기">
+    <div class="row"><h2>보관함</h2><small id="count" aria-live="polite"></small></div>
+    <div id="filters">
+      <input type="search" id="search" aria-label="장비, 스탯, 몬스터 검색" placeholder="장비 이름, 스탯, 몬스터 검색">
+      <select id="slot" aria-label="부위"><option value="">모든 부위</option></select>
+      <select id="family" aria-label="품목 분류">
+        <option value="">전체 장비</option><option value="standard">일반품</option>
+        <option value="magic">깃든 장비</option><option value="relic">보스 전용</option>
+      </select>
+    </div>
+    <div id="grid"></div>
+    <div class="row note"><span><span class="relic">◆ 보스 전용</span>　<span class="magic">✦ 깃든 장비</span></span><a href="#detail">선택한 장비 보기 ↓</a></div>
+  </section>
+  <section id="detail" aria-label="장비 효과와 강화">
+    <div class="hero">
+      <div class="medal">
+        <svg viewBox="0 0 160 160" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="80" cy="80" r="68" opacity=".4"/><circle cx="80" cy="80" r="61" stroke-dasharray="1 5" stroke-width="3" opacity=".65"/>
+          <path d="M80 22 138 80 80 138 22 80Z M39 39H121V121H39Z" opacity=".25"/>
+          <path fill="currentColor" d="M80 2 84 12 80 22 76 12ZM80 138 84 148 80 158 76 148ZM2 80 12 76 22 80 12 84ZM138 80 148 76 158 80 148 84Z"/>
+        </svg>
+        <span id="art"></span>
+      </div>
+      <div aria-live="polite"><b id="tag"></b><h2 id="title"></h2><p id="origin"></p></div>
+    </div>
+    <div class="block">
+      <div class="row"><h3>등급</h3><small id="condition"></small></div>
+      <div id="grades" role="group" aria-label="등급"></div>
+    </div>
+    <div class="block">
+      <div class="row"><h3>강화 단계</h3><small>성공률 100% · 등급 상승 시 유지</small></div>
+      <div id="upgrade">
+        <div id="levels" role="group" aria-label="강화 단계"></div>
+        <div id="cost"></div>
+      </div>
+    </div>
+    <div class="primary"><span id="primary"></span><strong id="value"></strong></div>
+    <div class="block">
+      <div class="row"><h3>보조 옵션</h3><small id="choice"></small></div>
+      <div id="options" role="group" aria-label="보조 옵션"></div>
+    </div>
+    <div id="effect"></div>
+    <div id="price"></div>
+  </section>
+  <section id="odds" aria-label="획득 확률 계산기">
+    <div>
+      <h2>획득 확률</h2>
+      <label for="source">사냥 대상</label>
+      <select id="source"></select>
+      <div class="row"><label id="times" for="attempts">처치 횟수</label><b id="attemptLabel"></b></div>
+      <input id="attempts" type="range" min="1" max="20" value="10">
+      <p id="hint" class="note"></p>
+    </div>
+    <div id="chance" aria-live="polite"></div>
+  </section>
+</main>
+<footer>장비 기획안　·　수치는 장비 한 개의 상한 적용 전 효과입니다. 게임 저장에는 영향을 주지 않습니다.</footer>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const {items, stats, grades, slots, ordinary, boss, passive, economy, pairs, forge} = JSON.parse(el('data').textContent);
+const themes = ['#d4dfec','#8be1ac','#83c8ff','#d7a2ff','#ffda95'];
+const labels = {standard:'일반품',magic:'깃든 장비',relic:'보스 전용'};
+const bossFor = item => boss.monsters.find(b => b.items.includes(item.id));
+const mobsFor = item => ordinary.monsters.filter(m => m.items.includes(item.id));
+const effectFor = item => passive.effects[item.family==='relic' ? item.id : item.slot];
+const icon = item => `<svg class="item" viewBox="0 0 64 64" aria-hidden="true"><use href="#eq-${item.id}"/></svg>`;
+const bonus = (stat, q) => '+' + (stats[stat].step * q / 4) + stats[stat].unit;
+const maxGrade = grades.length-1;
+let selected = items.find(i => i.id==='giant-staff'), grade = maxGrade, level = 2, option = 0;
+const cards = [...items].sort((a,b) => ['relic','magic','standard'].indexOf(a.family) - ['relic','magic','standard'].indexOf(b.family));
+for(const [id,name] of Object.entries(slots)) el('slot').add(new Option(name,id));
+function results() {
+  const q = el('search').value.trim().replaceAll(' ','').toLowerCase();
+  const visible = cards.filter(i => {
+    if (el('slot').value && i.slot !== el('slot').value) return false;
+    if (el('family').value && i.family !== el('family').value) return false;
+    const words = [i.name, slots[i.slot], labels[i.family], effectFor(i).name,
+      ...[i.main,...i.options,effectFor(i).stat].map(k => stats[k].name),
+      ...(pairs[i.id]?.names || []), ...mobsFor(i).map(m => m.name), bossFor(i)?.name];
+    return words.some(s => s?.replaceAll(' ','').toLowerCase().includes(q));
+  });
+  el('count').textContent = `${visible.length} / ${items.length}종`;
+  el('grid').replaceChildren();
+  el('grid').scrollTop = 0;
+  if (!visible.length) {
+    el('grid').innerHTML = '<div class="empty">조건에 맞는 장비가 없습니다.<br><br><button id="reset">필터 초기화</button></div>';
+    el('reset').onclick = () => {
+      for(const id of ['search','slot','family']) el(id).value='';
+      results();
+    };
+    return;
+  }
+  for (const i of visible) {
+    const b = document.createElement('button');
+    const mark = i.family==='relic' ? '◆' : i.family==='magic' ? '✦' : '';
+    b.dataset.key = i.id;
+    b.innerHTML = `${icon(i)}<i aria-hidden="true" class="${i.family}">${mark}</i><span>${i.name}</span>`;
+    b.title = `${labels[i.family]} · ${stats[i.main].name}`;
+    b.onclick = () => choose(i);
+    el('grid').append(b);
+  }
+  choose(visible.includes(selected) ? selected : visible[0]);
+}
+function choose(i) {
+  if (i !== selected) option = 0;
+  selected = i;
+  for (const b of el('grid').children) b.setAttribute('aria-pressed', b.dataset.key===i.id);
+  if (i.family!=='standard') grade = Math.max(grade,2);
+  const prev = el('source').value;
+  el('source').replaceChildren();
+  for (const m of mobsFor(i)) {
+    for (const z of ordinary.zones) {
+      if (z.id==='meadow' && m.id.startsWith('isle-')) continue;
+      el('source').add(new Option(z.name+' · '+m.name,z.id+'/'+m.id));
+    }
+  }
+  for (const b of boss.monsters) {
+    if(i.family!=='relic' || b.items.includes(i.id))
+      el('source').add(new Option(b.name+' · 재전',b.id));
+  }
+  if ([...el('source').options].some(o=>o.value===prev) && !prev.includes('/') && i.family!=='standard')
+    el('source').value=prev;
+  render();
+}
+function controls(id,n,handler) {
+  for(let i=0;i<n;i++) {
+    const b=document.createElement('button');
+    b.onclick=()=>{ handler(i); render(); };
+    el(id).append(b);
+  }
+}
+controls('grades',grades.length,n=>grade=n);
+controls('levels',forge.length+1,n=>level=n);
+controls('options',2,n=>option=n);
+function buttons(id, current, label, enabled) {
+  [...el(id).children].forEach((b,n)=>{
+    b.innerHTML=label(n);
+    b.disabled=!enabled(n);
+    b.setAttribute('aria-pressed',n===current);
+  });
+}
+function render() {
+  const i=selected, g=grades[grade], e=effectFor(i);
+  const minLevel=Math.max(g.level,level ? forge[level-1].level : 1);
+  el('detail').style.setProperty('--accent',themes[grade]);
+  el('art').innerHTML=icon(i);
+  el('title').textContent=i.name+' +'+level;
+  el('tag').textContent=`${g.name}　·　${slots[i.slot]}　·　Lv.${minLevel}`;
+  el('origin').textContent= i.family==='relic' ? bossFor(i).name+' 전용' :
+    i.family==='magic' ? '깃든 장비 · 4서클 각성' : '일반품 · '+mobsFor(i).map(m=>m.name).join(' / ');
+  el('condition').textContent=`등급 적용 Lv.${g.level} · 중복 시 석재 ${g.duplicate}개`;
+  buttons('grades',grade,n=>grades[n].name,n=>n>=2 || i.family==='standard');
+  buttons('levels',level,n=>'+'+n,()=>true);
+  const paid=forge.slice(0,level).reduce((sum,f)=>sum+f.materials,0);
+  el('cost').innerHTML=`<b>누적 재료 ${paid}개</b><br><small>${level===forge.length ? '최대 강화' : '다음 '+forge[level].materials+'개 · Lv.'+forge[level].level}</small>`;
+  el('primary').textContent='주 스탯　'+stats[i.main].name;
+  el('value').textContent=bonus(i.main,g.mainQ+level);
+  if(grade<2) option=0;
+  el('choice').textContent=['고급부터 적용','A 고정'][grade] || '마을에서 무료 선택';
+  buttons('options',grade===0 ? -1 : option, n=>{
+    const k=i.options[n];
+    return `<span>${n?'B':'A'} · ${stats[k].name}</span><b>${grade>n ? bonus(k,g.optionQ) : n?'희귀부터':'고급부터'}</b>`;
+  },n=>grade>n);
+  const duration = `${passive.duration}초간 ${stats[e.stat].name} ${bonus(e.stat,passive.addQ)} · 대기 ${passive.cooldown}초`;
+  el('effect').innerHTML=`<strong>${grade>=3?'✦':'영웅부터'}　${e.name}</strong><p class="${grade<3?'lock':''}">${e.trigger} → ${duration}</p>`;
+  if(i.family==='magic') el('effect').innerHTML+=`<p>각성 주문　${pairs[i.id].names.join(' · ')}</p><p>두 번째 주문　${pairs[i.id].learn}</p>`;
+  if([i.main, grade ? i.options[option] : null].includes('weather')) el('effect').innerHTML+='<p>날씨 지배는 7서클부터 적용됩니다.</p>';
+  const price=i.family==='standard' ? economy.standardPrice[grade] : i.family==='magic' && grade===2 ? economy.magicPrice : 0;
+  const gate=i.family==='magic' ? economy.magicCircle+'서클' : 'Lv.'+Math.max(economy.shopLevel,g.level);
+  el('price').innerHTML=price ? `<b>상점　재료 ${price}개</b> · ${gate}부터, 강화 포함 ${price+paid}개` :
+    i.family==='relic' ? '<b>보스 전용</b>　첫 승리 희귀 선택 · 20회 재전마다 전설 선택' :
+    '<b>상점 미판매</b>　'+(grade===maxGrade || i.family==='magic' ? '보스 재전에서 획득' : '일반 몬스터와 보스 재전에서 획득');
+  odds();
+}
+function pct(p) {
+  if (p>0 && p<0.000001) return '0.0001% 미만';
+  return +(Math.min(1,p)*100).toFixed(4)+'%';
+}
+// 아직 목표를 얻지 못한 확률만 연속 미획득 수별로 남긴다. 다른 품목도 카운터를 초기화한다.
+function huntChance(row, count, n) {
+  const all=row.reduce((a,b)=>a+b)/10000, miss=1-all;
+  const want=row.slice(grade).reduce((a,b)=>a+b)/10000/count;
+  if (want===0) return 0;
+  let dry=Array(ordinary.guarantee).fill(0);
+  dry[0]=1;
+  for(let step=0;step<n;step++){
+    const reset=dry.reduce((a,b)=>a+b)*(all-want) + dry[dry.length-1]*miss*(1-(grade===0 ? 1/count : 0));
+    dry=[reset,...dry.slice(0,-1).map(x=>x*miss)];
+  }
+  return Math.max(0,1-dry.reduce((a,b)=>a+b));
+}
+function odds() {
+  const [id,mob]=el('source').value.split('/');
+  el('attempts').max=mob ? 100 : boss.guarantee;
+  const n=+el('attempts').value;
+  el('attemptLabel').textContent=n+'회';
+  el('times').textContent=mob?'처치 횟수':'첫 승리 이후 재전 횟수';
+  let exact, cumulative;
+  if (mob) {
+    const z=ordinary.zones.find(z=>z.id===id);
+    const m=ordinary.monsters.find(m=>m.id===mob), count=m.items.length;
+    exact=z.gradeBP[grade]/10000/count;
+    cumulative=huntChance(z.gradeBP,count,n);
+    el('hint').textContent=grade===maxGrade?'일반 몬스터의 최고 등급은 영웅입니다. 전설은 보스 재전을 선택하세요.':
+      `미획득 0회부터 같은 적을 사냥합니다. ${ordinary.guarantee-1}회 연속 장비가 없으면 다음에 최소 일반을 얻습니다. ${count}종 중 하나가 나옵니다.`;
+  } else {
+    const b=boss.monsters.find(b=>b.id===id);
+    const group=selected.family;
+    const count=group==='relic'?b.items.length:items.filter(i=>i.family===group).length;
+    const share=boss.groupBP[group]/10000/count;
+    exact=share*b.gradeBP[grade]/10000;
+    const atLeast=share*b.gradeBP.slice(grade).reduce((a,b)=>a+b)/10000;
+    cumulative=n===boss.guarantee ? 1 : 1-(1-atLeast)**n;
+    el('hint').textContent=`첫 승리의 전용 희귀 선택은 제외합니다. 재전 ${boss.guarantee}회째에 이 장비의 전설을 고릅니다. ${grade<2?'보스는 희귀 이상만 줍니다.':''}`;
+  }
+  const line=(p,label)=>`<div><div class="row"><span>${label}</span><strong>${pct(p)}</strong></div><div class="meter"><i style="width:${p*100}%"></i></div></div>`;
+  const name=grades[grade].name;
+  el('chance').innerHTML=line(exact,`${mob?'기본 1회':'재전 추첨 1회'} · ${name} ${selected.name}`) +
+    line(cumulative,`${n}회 내 · ${name}${grade===maxGrade?'':' 이상'} ${selected.name}`) +
+    '<small>선택한 품목에 한해 계산합니다. 강화와 옵션은 획득 확률에 영향을 주지 않습니다.</small>';
+}
+for(const id of ['search','slot','family']) el(id).oninput=results;
+el('source').onchange=odds;
+el('attempts').oninput=odds;
+results();
+</script>
+</body>
+</html>

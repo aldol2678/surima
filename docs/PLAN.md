@@ -22,7 +22,7 @@
 | **마법서** | 1~9서클 146종을 다룬다. 장비 주문 12종은 별도로 보류한다 | [PLAN_SPELLBOOK.md](PLAN_SPELLBOOK.md) |
 | **성장과 스킬트리** | 45레벨과 9서클, 다섯 직업과 열 갈래, 원소의 길, 행동으로 배우는 특기 9개 | [성장 설계](PLAN_PROGRESSION.md) · [미리보기 실행](PLAN_PROGRESSION.md#미리보기와-검증) |
 | **스탯** | 레벨마다 1점씩 최대 44점. 기본·기동·전투·지형·내성 24종 | [직업 계보와 스탯](PLAN_CLASSES.md) |
-| **장비** | 상점 구매와 일반 몬스터·보스의 등급별 획득을 추후 설계한다 | [후속 과제](PLAN_EQUIPMENT.md) |
+| **장비** | 6부위 39종, 5등급. 상점 구매와 일반 몬스터·보스 드롭, 스탯과 옵션, +3 강화 | [장비 설계안](PLAN_EQUIPMENT.md) · [도감과 확률·강화 계산기](equipment.html) |
 | **3인칭 액션** | 카메라, 블링크, 앞만 보는 적, 미니맵, 단추 자리 | [PLAN_ACTION.md](PLAN_ACTION.md) |
 | **두 공방** | 연금술 공방에서 촉매를 달이고, 마법 공방에서 마법을 만들고 벼린다. 핵심 재미다 | [PLAN_BREW.md](PLAN_BREW.md), 지금 게임의 규칙은 [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) |
 | **마탑** | 마을 뒤 산자락의 300 m 탑. 어느 구역에서나 마을 쪽을 알려 주는 이정표이고, 서클 시험과 직업, 던전 입구가 모인다 | [PLAN_TOWER.md](PLAN_TOWER.md) |
@@ -67,7 +67,7 @@ flowchart LR
 
 **1~5의 순서는 알돌이 정했다**("이 순서로 문서 고쳐줘", 2026-12-27). 폰 성능은 단계가 아니라 [판이 나올 때마다](PLAN_ROADMAP.md#폰-성능--판이-나올-때마다) 보는 것이다. 알돌은 "아직 괜찮아"라고 했고 잰 값은 없다.
 
-납품한 것은 main에 병합하지 않았다. 규모가 예전 계획의 몇 배로 커졌다. 그래서 **앞의 셋은 일부러 작게** 잡았다. 마법 158종 중 146종을 이번 성장 범위에 담고 장비 주문 12종은 후속 설계로 남긴다. 자세한 범위와 수용 기준은 [PLAN_ROADMAP.md](PLAN_ROADMAP.md)에 있다.
+납품한 것은 main에 병합하지 않았다. 규모가 예전 계획의 몇 배로 커졌다. 그래서 **앞의 셋은 일부러 작게** 잡았다. 마법 158종 중 146종을 이번 성장 범위에 담고 장비 주문 12종은 [별도 설계안](PLAN_EQUIPMENT.md)에서 다룬다. 자세한 범위와 수용 기준은 [PLAN_ROADMAP.md](PLAN_ROADMAP.md)에 있다.
 
 ## 정해진 것과 남은 것
 
@@ -93,7 +93,7 @@ flowchart LR
 | [PLAN_DATA.md](PLAN_DATA.md) | **스킬 데이터(JSON).** 무엇을 JSON에 두고 무엇을 코드에 두나, id, 필드 정의, 예시 |
 | [PLAN_CLASSES.md](PLAN_CLASSES.md) | **레벨, 서클, 전직, 스탯** |
 | [PLAN_PROGRESSION.md](PLAN_PROGRESSION.md) | **성장 설계안.** 경험치 동선, 시험, 스킬트리, 전직 변경, 저장, 검토 화면 |
-| [PLAN_EQUIPMENT.md](PLAN_EQUIPMENT.md) | **후속 장비 설계.** 상점 구매와 일반 몬스터·보스의 등급별 획득 |
+| [PLAN_EQUIPMENT.md](PLAN_EQUIPMENT.md) | **장비 설계안.** 일반품 24종, 깃든 장비 6종, 보스 전용 9종의 획득과 강화. [기획표](plan-data/equipment.json) |
 | [PLAN_ACTION.md](PLAN_ACTION.md) | **3인칭 액션.** 카메라, 조작, 적의 눈, 미니맵 |
 | [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) | 지금 게임의 공방. 부품, 벼리기, 재료, 시험판에서 잰 값 |
 | [PLAN_BREW.md](PLAN_BREW.md) | **두 공방.** 촉매를 달이는 연금술 공방, 마법을 만드는 마법 공방, 재료 열둘, 대장간의 자리, 불 수치를 잰 값 |

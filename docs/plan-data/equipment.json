@@ -1,0 +1,111 @@
+{
+  "dataVersion": 1,
+  "note": "별도 장비 기획안. 게임 저장 및 전투에는 미적용. Q는 스탯 1점의 1/4, BP는 1/10000.",
+  "slots": {"staff": "지팡이", "offhand": "보조 손", "robe": "로브", "gloves": "장갑", "boots": "장화", "charm": "부적"},
+  "grades": [
+    {"id": "common", "name": "일반", "level": 1, "mainQ": 2, "optionQ": 0, "duplicate": 1},
+    {"id": "fine", "name": "고급", "level": 3, "mainQ": 3, "optionQ": 1, "duplicate": 2},
+    {"id": "rare", "name": "희귀", "level": 5, "mainQ": 4, "optionQ": 2, "duplicate": 4},
+    {"id": "hero", "name": "영웅", "level": 15, "mainQ": 5, "optionQ": 2, "duplicate": 6},
+    {"id": "legend", "name": "전설", "level": 25, "mainQ": 6, "optionQ": 3, "duplicate": 8}
+  ],
+  "economy": {"materials": ["stone", "wood", "tile", "tooth", "horn", "spore", "moss", "char"], "shopLevel": 2, "standardPrice": [12, 36, 96], "magicPrice": 120, "magicCircle": 4},
+  "forge": [
+    {"to": 1, "level": 2, "materials": 6, "addMainQ": 1, "successBP": 10000},
+    {"to": 2, "level": 7, "materials": 12, "addMainQ": 1, "successBP": 10000},
+    {"to": 3, "level": 15, "materials": 24, "addMainQ": 1, "successBP": 10000}
+  ],
+  "gearCapQ": 16,
+  "ordinary": {
+    "guarantee": 12,
+    "zones": [
+      {"id": "meadow", "name": "해 지는 들녘", "kills": 17, "gradeBP": [700, 300, 90, 10, 0]},
+      {"id": "valley", "name": "비 젖은 골짜기", "kills": 15, "gradeBP": [600, 500, 270, 30, 0]}
+    ],
+    "monsters": [
+      {"id": "fox", "name": "덤불여우", "items": ["bolt-staff", "blade-staff", "ledger", "dust-robe", "scribe-gloves", "reed-boots", "ash-boots", "clear-charm"]},
+      {"id": "horn", "name": "뿔멧", "items": ["erupt-staff", "wall-staff", "plumb", "stone-robe", "quarry-gloves", "rock-boots", "brace-charm", "fall-charm"]},
+      {"id": "spore", "name": "떠돌이 홀씨", "items": ["whirl-staff", "shower-staff", "wet-robe", "lamp-robe", "bank-boots", "copper-boots", "frost-boots", "spare-charm"]},
+      {"id": "isle-001", "name": "물꼬리 도롱뇽", "items": ["shower-staff", "ledger", "wet-robe", "bank-boots"]},
+      {"id": "isle-002", "name": "축대갑충", "items": ["wall-staff", "stone-robe", "quarry-gloves", "brace-charm"]},
+      {"id": "isle-003", "name": "갈대망령", "items": ["blade-staff", "dust-robe", "reed-boots", "clear-charm"]},
+      {"id": "isle-013", "name": "진흙달팽이", "items": ["erupt-staff", "plumb", "rock-boots", "fall-charm"]},
+      {"id": "isle-014", "name": "여울왜가리", "items": ["bolt-staff", "lamp-robe", "scribe-gloves", "ash-boots"]},
+      {"id": "isle-015", "name": "빗등해파리", "items": ["whirl-staff", "copper-boots", "frost-boots", "spare-charm"]}
+    ]
+  },
+  "boss": {
+    "first": "rare",
+    "guarantee": 20,
+    "choice": "legend",
+    "groupBP": {"relic": 6000, "magic": 1600, "standard": 2400},
+    "monsters": [
+      {"id": "giant", "name": "이끼거인", "gradeBP": [0, 0, 7800, 2000, 200], "items": ["giant-staff", "giant-robe", "giant-charm"]},
+      {"id": "isle-101", "name": "제방의 늪왕", "gradeBP": [0, 0, 7000, 2700, 300], "items": ["marsh-orb", "marsh-gloves", "marsh-boots"]},
+      {"id": "isle-106", "name": "물레방앗간의 망령", "gradeBP": [0, 0, 6500, 3000, 500], "items": ["mill-book", "mill-gloves", "mill-boots"]}
+    ]
+  },
+  "passive": {
+    "addQ": 2,
+    "duration": 4,
+    "cooldown": 12,
+    "effects": {
+      "staff": {"name": "잔불", "trigger": "시전한 주문이 적에게 처음 적중", "stat": "cast"},
+      "offhand": {"name": "여백", "trigger": "주문으로 마력 10 이상을 한 번에 지출", "stat": "regen"},
+      "robe": {"name": "겹솔기", "trigger": "적의 공격으로 체력 감소", "stat": "armor"},
+      "gloves": {"name": "매듭", "trigger": "적에게 원소 반응 발생", "stat": "mastery"},
+      "boots": {"name": "발돋움", "trigger": "블링크가 끝남", "stat": "move"},
+      "charm": {"name": "고른 숨", "trigger": "적의 공격을 정확히 회피", "stat": "cost"},
+      "giant-staff": {"name": "뿌리 울림", "trigger": "내가 기둥을 처음 넘어뜨림", "stat": "chain"},
+      "giant-robe": {"name": "이끼층", "trigger": "적의 흙 공격으로 체력 감소", "stat": "resist.earth"},
+      "giant-charm": {"name": "심장의 맥", "trigger": "내 잔해가 적에게 적중", "stat": "stagger"},
+      "marsh-orb": {"name": "물숨", "trigger": "적에게 젖음 부여", "stat": "regen"},
+      "marsh-gloves": {"name": "수문", "trigger": "적의 돌진을 정확히 회피", "stat": "stagger"},
+      "marsh-boots": {"name": "갈퀴질", "trigger": "물 위에서 블링크가 끝남", "stat": "haste"},
+      "mill-book": {"name": "역회전", "trigger": "적에게 원소 반응 발생", "stat": "reaction"},
+      "mill-gloves": {"name": "톱니 맞물림", "trigger": "적의 빈틈에 주문 적중", "stat": "onHitMana"},
+      "mill-boots": {"name": "물비늘", "trigger": "적의 물 공격으로 체력 감소", "stat": "resist.water"}
+    }
+  },
+  "items": [
+    {"id": "bolt-staff", "name": "불씨 지팡이", "slot": "staff", "family": "standard", "main": "cost", "options": ["cast", "resist.fire"]},
+    {"id": "blade-staff", "name": "갈대 지팡이", "slot": "staff", "family": "standard", "main": "cast", "options": ["reach", "move"]},
+    {"id": "whirl-staff", "name": "소용돌이 지팡이", "slot": "staff", "family": "standard", "main": "reaction", "options": ["mastery", "resist.wind"]},
+    {"id": "erupt-staff", "name": "들돌 지팡이", "slot": "staff", "family": "standard", "main": "stagger", "options": ["debris", "chain"]},
+    {"id": "wall-staff", "name": "돌담 지팡이", "slot": "staff", "family": "standard", "main": "chain", "options": ["armor", "sense"]},
+    {"id": "shower-staff", "name": "빗줄기 지팡이", "slot": "staff", "family": "standard", "main": "mastery", "options": ["reaction", "weather"]},
+    {"id": "ledger", "name": "빗물 수첩", "slot": "offhand", "family": "standard", "main": "mana", "options": ["regen", "weather"]},
+    {"id": "plumb", "name": "망루의 다림추", "slot": "offhand", "family": "standard", "main": "sense", "options": ["reach", "chain"]},
+    {"id": "dust-robe", "name": "먼지 로브", "slot": "robe", "family": "standard", "main": "hp", "options": ["tenacity", "resist.wind"]},
+    {"id": "stone-robe", "name": "돌 로브", "slot": "robe", "family": "standard", "main": "armor", "options": ["hp", "resist.earth"]},
+    {"id": "wet-robe", "name": "젖은 로브", "slot": "robe", "family": "standard", "main": "resist.water", "options": ["regen", "armor"]},
+    {"id": "lamp-robe", "name": "등불 로브", "slot": "robe", "family": "standard", "main": "resist.fire", "options": ["mana", "mastery"]},
+    {"id": "quarry-gloves", "name": "채석 장갑", "slot": "gloves", "family": "standard", "main": "debris", "options": ["stagger", "chain"]},
+    {"id": "scribe-gloves", "name": "필사 장갑", "slot": "gloves", "family": "standard", "main": "onHitMana", "options": ["cost", "cast"]},
+    {"id": "bank-boots", "name": "여울 장화", "slot": "boots", "family": "standard", "main": "resist.water", "options": ["haste", "move"]},
+    {"id": "rock-boots", "name": "선돌 장화", "slot": "boots", "family": "standard", "main": "resist.earth", "options": ["armor", "stagger"]},
+    {"id": "reed-boots", "name": "갈대 장화", "slot": "boots", "family": "standard", "main": "resist.wind", "options": ["move", "reach"]},
+    {"id": "copper-boots", "name": "구리 장화", "slot": "boots", "family": "standard", "main": "resist.lightning", "options": ["cost", "haste"]},
+    {"id": "ash-boots", "name": "잿빛 장화", "slot": "boots", "family": "standard", "main": "resist.fire", "options": ["tenacity", "regen"]},
+    {"id": "frost-boots", "name": "서리 장화", "slot": "boots", "family": "standard", "main": "resist.ice", "options": ["tenacity", "haste"]},
+    {"id": "brace-charm", "name": "버팀 부적", "slot": "charm", "family": "standard", "main": "tenacity", "options": ["hp", "armor"]},
+    {"id": "spare-charm", "name": "여분 부적", "slot": "charm", "family": "standard", "main": "regen", "options": ["mana", "cost"]},
+    {"id": "clear-charm", "name": "맑은 손 부적", "slot": "charm", "family": "standard", "main": "haste", "options": ["move", "onHitMana"]},
+    {"id": "fall-charm", "name": "낙하 부적", "slot": "charm", "family": "standard", "main": "sense", "options": ["debris", "chain"]},
+    {"id": "needle-staff", "name": "바늘 지팡이", "slot": "staff", "family": "magic", "main": "reach", "options": ["cast", "onHitMana"]},
+    {"id": "folding-book", "name": "접이책", "slot": "offhand", "family": "magic", "main": "mana", "options": ["mastery", "regen"]},
+    {"id": "top-charm", "name": "팽이 부적", "slot": "charm", "family": "magic", "main": "reaction", "options": ["haste", "move"]},
+    {"id": "spring-boots", "name": "용수철 장화", "slot": "boots", "family": "magic", "main": "move", "options": ["haste", "tenacity"]},
+    {"id": "whetstone-gloves", "name": "숫돌 장갑", "slot": "gloves", "family": "magic", "main": "stagger", "options": ["cast", "chain"]},
+    {"id": "hand-mirror", "name": "손거울", "slot": "offhand", "family": "magic", "main": "mastery", "options": ["resist.lightning", "resist.ice"]},
+    {"id": "giant-staff", "name": "이끼 심장 지팡이", "slot": "staff", "family": "relic", "main": "chain", "options": ["sense", "debris"]},
+    {"id": "giant-robe", "name": "거석 외투", "slot": "robe", "family": "relic", "main": "armor", "options": ["resist.earth", "hp"]},
+    {"id": "giant-charm", "name": "금이 간 심장", "slot": "charm", "family": "relic", "main": "debris", "options": ["stagger", "tenacity"]},
+    {"id": "marsh-orb", "name": "늪왕의 구슬", "slot": "offhand", "family": "relic", "main": "regen", "options": ["resist.water", "mana"]},
+    {"id": "marsh-gloves", "name": "제방 장갑", "slot": "gloves", "family": "relic", "main": "stagger", "options": ["armor", "reach"]},
+    {"id": "marsh-boots", "name": "물갈퀴 장화", "slot": "boots", "family": "relic", "main": "move", "options": ["resist.water", "haste"]},
+    {"id": "mill-book", "name": "물레의 장부", "slot": "offhand", "family": "relic", "main": "weather", "options": ["regen", "resist.lightning"]},
+    {"id": "mill-gloves", "name": "수차 장갑", "slot": "gloves", "family": "relic", "main": "cast", "options": ["reaction", "onHitMana"]},
+    {"id": "mill-boots", "name": "여울걸음 장화", "slot": "boots", "family": "relic", "main": "haste", "options": ["resist.ice", "cost"]}
+  ]
+}
