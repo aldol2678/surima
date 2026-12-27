@@ -220,6 +220,36 @@ async function rays(p, slope: boolean) {
   gate('A4 같은 지상 폭발의 파임', depth, near(depth.delta, -0.546875, 1 / 64), slope && depth.delta === 0);
 }
 
+async function ridgeAim(p) {
+  const result = await p.evaluate(() => {
+    const fox = only('fox');
+    at(-14, 347, Math.PI, 0);
+    Object.assign(cleave, { ax: innerWidth * .36, bx: innerWidth * .64, ay: innerHeight / 2, by: innerHeight / 2 });
+    const cuts = [0, .035, .33].map(pitch => {
+      player.pitch = pitch; __T.look();
+      const ground = V.aimAt().ground, preview = V.split(false);
+      const gap = V.split(true) && V.rain.gaps.pop();
+      return [ground, preview, !!gap];
+    });
+    at(-14, 358, Math.PI, 0);
+    const targets = [362, 379].map(z => {
+      const y = window.surface(-14, z);
+      Object.assign(fox, { x: -14, y, z });
+      player.pitch = Math.atan2(y + F.KINDS.fox.height / 2 - player.pos.y, z - player.pos.z);
+      __T.look();
+      const aim = V.aimAt(), spot = V.spot({ form: 'erupt' }), held = V.hold();
+      if (held) V.hold();
+      return { foe: aim.foe === fox, held: held === fox, ground: aim.ground, spot: spot.z };
+    });
+    return { cuts, targets };
+  });
+  console.log('오르막 가르기와 능선 앞뒤의 조준', result);
+  assert.deepEqual(result.cuts, [[true, true, true], [true, true, true], [false, false, false]]);
+  const [visible, hidden] = result.targets;
+  assert.deepEqual(visible, { foe: true, held: true, ground: false, spot: 362 });
+  assert.ok(!hidden.foe && !hidden.held && hidden.ground && hidden.spot > 358 && hidden.spot < 364);
+}
+
 async function saved(p, slope: boolean) {
   const a = await p.evaluate(() => {
     const X = EvidenceRules, exp = () => localStorage.getItem(X.KEY);
@@ -279,6 +309,7 @@ async function saved(p, slope: boolean) {
 await withGame(async (b, url) => {
   console.log('원본 갈라진 틈');
   await field(b, url, false, gaps);
+  await field(b, url + '/slope', false, ridgeAim);
   for (const slope of [false, true]) {
     console.log(slope ? '경사 입력' : '원본 대조');
     await field(b, url + (slope ? '/slope' : ''), false, async p => {

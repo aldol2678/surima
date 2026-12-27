@@ -220,7 +220,7 @@ const FieldView = (() => {
   view.boltAim = boltAim;
   const makeBolt = () => BoltRules.createBolt({
     foes: () => run.foes.map(f => { f.r = KIND[f.kind].radius; f.h = KIND[f.kind].height; return f; }), wet: wetFoe, wetAt: (x, z) => rain.wetAt(x, z) >= SOAK, raining: (x, z) => rain.raining(x, z), chain: (x, z) => iceAt(x, z) > 0.5 ? 0 : air.now === 'clear' && rain.raining(x, z) ? BoltRules.T.chain.rain : rain.shower(x, z) && rain.raining(x, z) ? BoltRules.T.chain.rain : air.chain(),
-    blocked: (a, b) => wallOn(a.x, a.y, a.z, b.x, b.y, b.z, 0.05) >= 0, aim: boltAim,
+    blocked: (a, b) => coverOn(a.x, a.y, a.z, b.x, b.y, b.z, 0.05) >= 0, aim: boltAim,
     hurt: (f: any, damage, from) => { const x = f.x - from.x, z = f.z - from.z, l = Math.hypot(x, z) || 1; run.wound(f, damage * (f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1), 'craft', x / l * 1.5, 0.6, z / l * 1.5); }, daze: (f, s) => { field.dazed(f, s); },
   });
   function stepPillars(dt) {
@@ -240,7 +240,15 @@ const FieldView = (() => {
     if (!rain || !field || field.inVillage) return false; const P = player.pos, e = camera.position, G = RainRules.T.gap; let best: number[][] = [], now2: number[][] = [];
     for (let i = 0; i <= 24; i++) {
       const t = i / 24, d = screenRay(mix(cleave.ax, cleave.bx, t), mix(cleave.ay, cleave.by, t)); let p: number[] | null = null;
-      if (d[1] < -0.01) { const k = DigRules.meet(varied() ? low : null, e, { x: d[0], y: d[1], z: d[2] }, 0, FAR, relief()), x = e.x + d[0] * k, z = e.z + d[2] * k; if (Math.hypot(x - P.x, z - P.z) < G.far && F.edge(x, z) < -0.5) { const w = wallOn(e.x, e.y, e.z, x, low(x, z) + 0.06, z, 0.02); if (w < 0 || (1 - w) * k < 0.6) p = [x, z]; } }
+      // 오르막은 수평선 위에서도 만난다. 지면을 만나지 않은 광선의 끝은 틈으로 쓰지 않는다.
+      if (relief() || d[1] < -0.01) {
+        const k = DigRules.meet(varied() ? low : null, e, { x: d[0], y: d[1], z: d[2] }, 0, FAR, relief());
+        const x = e.x + d[0] * k, z = e.z + d[2] * k;
+        if (k < FAR && Math.hypot(x - P.x, z - P.z) < G.far && F.edge(x, z) < -0.5) {
+          const w = wallOn(e.x, e.y, e.z, x, low(x, z) + 0.06, z, 0.02);
+          if (w < 0 || (1 - w) * k < 0.6) p = [x, z];
+        }
+      }
       if (p) { now2.push(p); if (now2.length > best.length) best = now2; } else now2 = [];
     }
     if (best.length < 3) return false; const a = best[0], b = best[best.length - 1]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5) return false; return open ? rain.openGap(a[0], a[1], b[0], b[1]) : true;
@@ -397,15 +405,33 @@ const FieldView = (() => {
   function aimRay() { const d = aimDir(), e = camera.position, t0 = Math.max(0, (player.pos.x - e.x) * d.x + (HV.cam.foot + H.PIVOT - e.y) * d.y + (player.pos.z - e.z) * d.z + 0.5); return { d, x: e.x + d.x * t0, y: e.y + d.y * t0, z: e.z + d.z * t0 }; }
   function foeOn(o, far, slack) { let best = null, bt = far; for (const f of run.foes) { if (f.dead) continue; const k = KIND[f.kind], x = f.x - o.x, y = f.y + k.height / 2 - o.y, z = f.z - o.z, t = x * o.d.x + y * o.d.y + z * o.d.z; if (t < 0 || t > bt) continue; const q = Math.hypot(x - o.d.x * t, y - o.d.y * t, z - o.d.z * t); if (q < Math.max(k.radius, k.height / 2) + slack) { best = f; bt = t; } } return best && { f: best, t: bt }; }
   function wallOn(ax, ay, az, bx, by, bz, r) { let t = pieces.length ? physEngine.ray(ax, ay, az, bx, by, bz, r)[0] : -1; const q = F.trace(ax, ay, az, bx, by, bz, r); return q >= 0 && (t < 0 || q < t) ? q : t; }
+  // 지면 접점을 이미 구한 조준선과 달리, 대상까지 직접 잇는 선은 능선도 검사한다.
+  function coverOn(ax, ay, az, bx, by, bz, r) {
+    const w = wallOn(ax, ay, az, bx, by, bz, r);
+    if (!relief()) return w;
+    const t = DigRules.land(low, ax, ay, az, bx, by, bz, r);
+    return t >= 0 && (w < 0 || t < w) ? t : w;
+  }
+  function visibleFoe(o, f) {
+    if (F.trace(o.x, o.y, o.z, f.x, f.y + 1, f.z, 0.05) >= 0) return false;
+    return !relief() || DigRules.land(low, o.x, o.y, o.z, f.x, f.y + KIND[f.kind].height / 2, f.z, 0.05) < 0;
+  }
   const aimAt = view.aimAt = () => {
     const o = aimRay(), { d } = o; let t = FAR, hit = false; if (relief() || d.y < -1e-4) { const g = DigRules.meet(varied() ? low : null, o, d, 0.05, FAR, relief()); if (g < t) { t = Math.max(0.5, g); hit = true; } } const foe = foeOn(o, t, 0), far = foe ? foe.t : t, w = wallOn(o.x, o.y, o.z, o.x + d.x * far, o.y + d.y * far, o.z + d.z * far, 0.05);
     aimed.foe = foe && w < 0 ? foe.f : null; t = w >= 0 ? w * far : far; aimed.ground = hit && w < 0 && !aimed.foe; aimed.hit = hit || w >= 0 || !!aimed.foe; aimed.t = t; aimed.x = o.x + d.x * t; aimed.y = o.y + d.y * t; aimed.z = o.z + d.z * t; return aimed;
   };
-  function aimedFoe() { const o = aimRay(), a = foeOn(o, 60, 0.12); return a && F.trace(o.x, o.y, o.z, a.f.x, a.f.y + 1, a.f.z, 0.05) < 0 ? a.f : null; }
+  function aimedFoe() { const o = aimRay(), a = foeOn(o, 60, 0.12); return a && visibleFoe(o, a.f) ? a.f : null; }
   view.tip = (v) => { const t = HV.tip(); return v.set(t[0], t[1], t[2]); };
   // 땅에 놓는 마법의 자리: 겨눈 땅. 주인공에게서 REACH보다 멀리는 놓지 못한다
   view.spot = (plan) => {
-    const o = aimRay(), a = foeOn(o, FAR, 0.15), P = player.pos, s = new THREE.Vector3(); if (a) s.set(a.f.x, 0, a.f.z); else { const l = Math.hypot(o.d.x, o.d.z) || 1e-6, t = relief() || o.d.y < -0.001 ? Math.min(FAR, Math.max(0, DigRules.meet(varied() ? low : null, o, o.d, 0, FAR, relief()))) : FAR; s.set(o.x + o.d.x * t, 0, o.z + o.d.z * t); if (!relief() && o.d.y >= -0.001) s.set(P.x + o.d.x / l * FAR, 0, P.z + o.d.z / l * FAR); }
+    const o = aimRay(), P = player.pos, s = new THREE.Vector3();
+    const t = relief() || o.d.y < -0.001 ? clamp(DigRules.meet(varied() ? low : null, o, o.d, 0, FAR, relief()), 0, FAR) : FAR;
+    const a = foeOn(o, relief() ? t : FAR, 0.15);
+    if (a) s.set(a.f.x, 0, a.f.z);
+    else if (!relief() && o.d.y >= -0.001) {
+      const l = Math.hypot(o.d.x, o.d.z) || 1e-6;
+      s.set(P.x + o.d.x / l * FAR, 0, P.z + o.d.z / l * FAR);
+    } else s.set(o.x + o.d.x * t, 0, o.z + o.d.z * t);
     const dx = s.x - P.x, dz = s.z - P.z, l = Math.hypot(dx, dz), R = WorkshopRules.REACH; if (l > R) s.set(P.x + dx / l * R, 0, P.z + dz / l * R); view.clampSpot(P, s); return plan.form === 'whirl' ? wallAim(P, s) : s;
   };
   // 겨눈 곳 바로 뒤가 꺼지면 조금 낮게 겨눈다: 굵기만큼 위를 겨눈 탄이 몇 cm 차이로 가장자리를 넘어간다
@@ -618,14 +644,14 @@ const FieldView = (() => {
     if (lock) { const d = Math.hypot(lock.x - player.pos.x, lock.z - player.pos.z); if (lock.dead || field.phase !== 'play' || d > 48 || Math.hypot(pullX, pullY) > HELP.loose) lock = null; else { e = errTo(eye, { ...bodyOf(lock), y0: lock.y + KIND[lock.kind].height * 0.5, y1: lock.y + KIND[lock.kind].height * 0.66 }); k = 8; most = 5; helped = lock; } }
     else if (IS_TOUCH && ctl.help && (charging || lookId !== null || bolting()) && !cleaveMode() && field.phase === 'play') {
       if ((postT -= dt) <= 0) { postT = 0.4; posts = standing(); } const pull = Math.hypot(pullX, pullY), list = []; for (const g of [...run.foes.filter(f => !f.dead).map(bodyOf), ...posts]) { const q = errTo(eye, g), far = Math.hypot(g.x - player.pos.x, g.z - player.pos.z); if (q.a > HELP.angle || far < HELP.near || far > HELP.far) continue; let s = q.a + (g.f ? 0 : 0.03); if (pull > 0.004 && q.a > 0.002) { const c = (pullX * q.dy + pullY * q.dp) / (pull * Math.hypot(q.dy, q.dp) || 1); if (c < -0.2) continue; s *= 1 - 0.45 * c; } list.push([s, g, q]); }
-      list.sort((a, b) => a[0] - b[0]); for (const [, g, q] of list.slice(0, 3)) { const y = clamp(eye.y + Math.tan(player.pitch) * q.l, g.y0, g.y1), l = Math.hypot(g.x - o.x, y - o.y, g.z - o.z), w = wallOn(o.x, o.y, o.z, g.x, y, g.z, 0.05); if (w >= 0 && w * l < l - g.r - 0.7) continue; e = q; helped = g.f || g; break; } k = charging || bolting() ? HELP.hold : HELP.look; if (!charging && !bolting()) most *= 0.4;
+      list.sort((a, b) => a[0] - b[0]); for (const [, g, q] of list.slice(0, 3)) { const y = clamp(eye.y + Math.tan(player.pitch) * q.l, g.y0, g.y1), l = Math.hypot(g.x - o.x, y - o.y, g.z - o.z), w = coverOn(o.x, o.y, o.z, g.x, y, g.z, 0.05); if (w >= 0 && w * l < l - g.r - 0.7) continue; e = q; helped = g.f || g; break; } k = charging || bolting() ? HELP.hold : HELP.look; if (!charging && !bolting()) most *= 0.4;
     }
     if (e) { const s = 1 - Math.exp(-k * dt), l = Math.hypot(e.dy, e.dp), m = l * s > most * dt ? most * dt / l : s; player.yaw += e.dy * m; player.pitch = clamp(player.pitch + e.dp * m, -1.45, 1.45); } lastYaw = player.yaw; lastPitch = player.pitch;
   }
   // 붙들기를 걸거나 푼다. 자리를 주면(폰의 톡) 그 둘레의 적, 없으면 화면 가운데에 가장 가까운 적
   view.hold = (x, y) => {
     if (!field || !playing || field.phase !== 'play') return null; const tap = x !== undefined; if (lock && !tap) { lock = null; return null; } let best = null, bs = 1e9; const o = aimRay();
-    for (const f of run.foes) { if (f.dead || Math.hypot(f.x - player.pos.x, f.z - player.pos.z) > 45) continue; const g = bodyOf(f); let s; if (tap) { const h = KIND[f.kind].height; _sp.set(f.x, f.y + h * 0.5, f.z).project(camera); if (_sp.z > 1) continue; const px = (_sp.x + 1) / 2 * innerWidth, py = (1 - _sp.y) / 2 * innerHeight; _sp.set(f.x, f.y + h, f.z).project(camera); const half = Math.abs((1 - _sp.y) / 2 * innerHeight - py); s = Math.max(0, Math.hypot(px - x, (py - y) * 0.8) - half) ; if (s > 34) continue; } else { s = errTo(camera.position, g).a; if (s > 0.6) continue; } if (s < bs && F.trace(o.x, o.y, o.z, f.x, f.y + 1, f.z, 0.05) < 0) { bs = s; best = f; } }
+    for (const f of run.foes) { if (f.dead || Math.hypot(f.x - player.pos.x, f.z - player.pos.z) > 45) continue; const g = bodyOf(f); let s; if (tap) { const h = KIND[f.kind].height; _sp.set(f.x, f.y + h * 0.5, f.z).project(camera); if (_sp.z > 1) continue; const px = (_sp.x + 1) / 2 * innerWidth, py = (1 - _sp.y) / 2 * innerHeight; _sp.set(f.x, f.y + h, f.z).project(camera); const half = Math.abs((1 - _sp.y) / 2 * innerHeight - py); s = Math.max(0, Math.hypot(px - x, (py - y) * 0.8) - half) ; if (s > 34) continue; } else { s = errTo(camera.position, g).a; if (s > 0.6) continue; } if (s < bs && visibleFoe(o, f)) { bs = s; best = f; } }
     if (!best) return null; if (best === lock) { lock = null; return null; } lock = best; pullX = pullY = 0; K.tone(880, 0.05, 0.05); return best;
   };
   function lockMark() { const on = !!lock && !lock.dead; let v = false; if (on) { const k = KIND[lock.kind], s = BIG[lock.kind] || 1; _sp.set(lock.x, lock.y + k.height * 0.55, lock.z).project(camera); if (_sp.z < 1) { const x = (_sp.x + 1) / 2 * innerWidth, y = (1 - _sp.y) / 2 * innerHeight; _sp.set(lock.x, lock.y + k.height * 1.1 * s, lock.z).project(camera); const r = clamp(Math.abs((1 - _sp.y) / 2 * innerHeight - y) * 1.15, 18, 120); ui.lock.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; ui.lock.style.setProperty('--r', r.toFixed(0) + 'px'); v = true; } } if (ui.lock.on !== v) { ui.lock.on = v; ui.lock.classList.toggle('on', v); } }
@@ -765,7 +791,7 @@ const FieldView = (() => {
   function clearOf(x, y) { const b = heroBox(), over = (u, v) => u > b.l && u < b.r && v > b.t && v < b.b; if (!over(x, y)) return [x, y]; for (let i = 1; i <= 32; i++) { const k = 1 - i / 32; if (!over(x * k, y * k)) return [x * k, y * k]; } return [b.r < -b.l ? b.r : b.l, y]; }
   function stopMark() {
     if (stopN++ % 4) return; const p = curPlan(), P = player.pos, el = ui.stop; let on = false;
-    if (playing && p && !cleaveMode() && !cleave.on && (p.form === 'bolt' || p.form === 'blade') && field.phase === 'play') { const a = aimAt(), cy = heroY() + H.PIVOT, far = Math.hypot(a.x - P.x, a.y - cy, a.z - P.z), w = far > 1.5 ? wallOn(P.x, cy, P.z, a.x, a.y, a.z, 0.1) : -1;
+    if (playing && p && !cleaveMode() && !cleave.on && (p.form === 'bolt' || p.form === 'blade') && field.phase === 'play') { const a = aimAt(), cy = heroY() + H.PIVOT, far = Math.hypot(a.x - P.x, a.y - cy, a.z - P.z), w = far > 1.5 ? coverOn(P.x, cy, P.z, a.x, a.y, a.z, 0.1) : -1;
       if (w >= 0 && (1 - w) * far > 0.9) { _sp.set(mix(P.x, a.x, w), mix(cy, a.y, w), mix(P.z, a.z, w)).project(camera); on = _sp.z < 1; if (on) { const [x, y] = clearOf(_sp.x * 0.5 * innerWidth, -_sp.y * 0.5 * innerHeight); el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; } } }
     if (on !== el.on) { el.on = on; el.classList.toggle('on', on); }
   }
@@ -836,7 +862,7 @@ const FieldView = (() => {
   view.heroArt = () => { const P = player.pos; return Portrait.take({ hero: { geo: set.hero.mesh.geometry, own: set.hero.own, bones: set.hero.mesh.material.defines.SKIN }, at: [P.x, feet() + 1.0, P.z], size: 2.45, yaw: player.yaw + Math.PI + 0.45, tilt: 0.12 }, 64); };
   function openStall() { if (view.on && set.near && !shop.open) openShop('field', true); }
   /* 실험일지에 넘기는 지금 여기. 적은 화면 안에 있고, 주인공의 눈에서 가슴까지 조각과 지형에 막히지 않아야 보인 것이다 */
-  function here() { const P = player.pos; return { me: { x: P.x, z: P.z }, open: F.world.open, zoneOf: F.zoneOf, foes: run.foes, clear(f) { const y = f.y + KIND[f.kind].height * 0.6; _a.set(f.x, y, f.z).project(camera); return _a.z < 1 && Math.abs(_a.x) < 0.95 && Math.abs(_a.y) < 0.95 && wallOn(P.x, P.y, P.z, f.x, y, f.z, 0.02) < 0; } }; }
+  function here() { const P = player.pos; return { me: { x: P.x, z: P.z }, open: F.world.open, zoneOf: F.zoneOf, foes: run.foes, clear(f) { const y = f.y + KIND[f.kind].height * 0.6; _a.set(f.x, y, f.z).project(camera); return _a.z < 1 && Math.abs(_a.x) < 0.95 && Math.abs(_a.y) < 0.95 && coverOn(P.x, P.y, P.z, f.x, y, f.z, 0.02) < 0; } }; }
   /* 손가락은 누르는 순간에 적는다: 조이스틱을 쥔 채 둘째 손가락으로 누르면 click이 오지 않는 브라우저가 있고, 관찰할 적은 움직인다. 공방은 전처럼 뗄 때(click) 연다
      낮은 가로 화면에서는 조이스틱 자리(#joy-zone)가 이 단추를 덮는다. 그 자리가 받은 손가락을 hud-view.ts가 여기에 먼저 묻는다. 참이면 단추를 누른 것이다 */
   let pressed = -1e9; function pressAct(e) { const r = ui.act.getBoundingClientRect(); if (!r.width || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return false; if (!set.near) { e.preventDefault(); pressed = performance.now(); useNear(); } return true; }
