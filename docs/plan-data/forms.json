@@ -1,0 +1,23 @@
+{
+ "dataVersion": 1,
+ "note": "기획용 제안 데이터. 게임이 읽는 파일이 아니다. 필드 정의는 docs/PLAN_DATA.md",
+ "forms": [
+  {"id": "bolt", "name": "탄", "workshop": true, "built": true, "does": "날아가 터진다"},
+  {"id": "blade", "name": "칼날", "workshop": true, "built": true, "does": "얇게 한 줄을 꿰뚫는다"},
+  {"id": "whirl", "name": "회오리", "workshop": true, "built": true, "does": "돌아다니며 갉는다"},
+  {"id": "erupt", "name": "솟음", "workshop": true, "built": true, "does": "겨눈 땅에서 솟는다"},
+  {"id": "wall", "name": "벽", "workshop": true, "built": false, "does": "겨눈 자리에 선다"},
+  {"id": "shower", "name": "비", "workshop": true, "built": false, "does": "넓은 곳에 떨어진다"},
+  {"id": "target", "name": "짚기", "workshop": false, "built": false, "does": "하나를 가리켜 건다"},
+  {"id": "self", "name": "몸", "workshop": false, "built": false, "does": "나에게 쓴다"}
+ ],
+ "controls": [
+  {"id": "aim", "name": "겨눠 쏘기"},
+  {"id": "place", "name": "자리 잡기"},
+  {"id": "draw", "name": "선 긋기"},
+  {"id": "pick", "name": "짚기"},
+  {"id": "pick-two", "name": "두 번 짚기"},
+  {"id": "instant", "name": "바로 쓰기"},
+  {"id": "recast", "name": "다시 누르기"}
+ ]
+}

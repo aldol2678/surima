@@ -1,0 +1,12 @@
+{
+ "dataVersion": 1,
+ "note": "기획용 제안 데이터. 게임이 읽는 파일이 아니다. 필드 정의는 docs/PLAN_DATA.md",
+ "materials": [
+  {"id": "stone", "name": "석재", "built": true, "path": "크고 묵직해진다", "end": "돌무더기가 남아 적을 늦춘다", "cost": "시전이 1.3배 느리다"},
+  {"id": "wood", "name": "목재", "built": true, "path": "셋으로 갈라져 나간다", "end": "맞은 자리에서 조각 셋이 튄다", "cost": "하나하나는 0.58배로 약하다"},
+  {"id": "tile", "name": "기와", "built": true, "path": "한 번 튕겨 다음 적에게 간다", "end": "뒤쪽으로 부채꼴로 퍼진다", "cost": "첫 타격이 0.66배다"},
+  {"id": "tooth", "name": "이빨", "built": true, "path": "적 쪽으로 휘어 쫓아간다", "end": "가까운 적 하나로 옮겨 간다", "cost": "피해가 0.92배다"},
+  {"id": "coal", "name": "숯", "built": false, "path": "지나간 길에 불씨가 남는다", "end": "잠시 뒤 한 번 더 터진다", "cost": null},
+  {"id": "horn", "name": "뿔", "built": false, "path": "첫 적을 꿰뚫는다", "end": "맞은 적을 멀리 밀친다", "cost": null}
+ ]
+}
