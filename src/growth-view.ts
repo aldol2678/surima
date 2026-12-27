@@ -119,7 +119,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
       <div class="gr-exam">${exam}</div>
       <div class="gr-options">${controls}</div>
       ${g.circle >= 3 && !g.job ? btn('tab','job','직업 고르기') : ''}
-      ${!api.sandbox() ? btn('to-preview','',icon('preview')+'서클 체험으로 장비와 마법 미리 써 보기',false,'class="gr-demo-link"') : ''}
+      ${!api.sandbox() ? btn('to-preview','',icon('preview')+'장비와 마법 미리 체험하기',false,'class="gr-demo-link"') : ''}
       <h4>주요 마법 해금</h4>
       <div class="gr-gates">${gates}</div>
       <div class="gr-quick">
@@ -150,14 +150,14 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     }).join('');
     return panel(row('<h3>스탯 배분</h3>',`<strong>남은 점수 ${left}</strong>`)
       + `<div class="gr-groups" role="group" aria-label="스탯 분류">${categories}</div>` + rows
-      + row(`<small>레벨마다 1점 획득 · 총 ${spent + left}점<br>마을에서 무료로 재배분할 수 있습니다.</small>`,btn('reset','','전체 회수',!spent || !api.editable())), 'gr-stats');
+      + row(`<small>레벨당 1점 · 총 ${spent + left}점<br>마을에서 무료로 재배분할 수 있어요.</small>`,btn('reset','','전체 회수',!spent || !api.editable())), 'gr-stats');
   }
   function growth(g: Character) {
     const circles = data.circles.map(c => `<option value="${c.id}"${preview === c.id ? ' selected' : ''}>${c.id}서클</option>`).join('');
     const demo = api.sandbox();
     const trial = panel(heading(icon('preview',32),demo ? '서클 체험 중' : '서클 체험',
-      '9서클 체험에서는 깃든 장비를 장착하고 각성하면 두 주문을 모두 쓸 수 있습니다.') +
-      '<small>체험을 마치면 성장·장비·골드·공방이 복원되고 탐험·의뢰는 남습니다.</small>' +
+      '9서클에서 깃든 장비를 장착·각성하면 주문 두 개가 열려요.') +
+      '<small>체험 종료 시 성장·장비·골드·공방은 복원되고 탐험·의뢰는 남아요.</small>' +
       `<div class="gr-options"><select id="growth-preview" aria-label="체험 서클">${circles}</select>
       ${action('preview','',demo ? '다시 체험' : '체험 시작')}</div>`, 'gr-try');
     return `<div class="gr-home"><div class="gr-rank">${promotion(g)}${trial}</div>${stats(g)}</div>`;
@@ -266,7 +266,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
       return choices.length ? `<div class="gr-tier"><h4>${c.id}서클</h4><div>${choices.join('')}</div></div>` : '';
     }).join('');
     const head = tab === 'job' ? '직업 마법' : filters.find(([id]) => id === filter)![1];
-    return split(row(`<h3>${head} · ${list.length}</h3>`,'<small>마법을 선택하세요</small>') + levels, spellPanel(g,selected,ready.has(selected.id)));
+    return split(row(`<h3>${head} · ${list.length}</h3>`,'<small>주문 선택</small>') + levels, spellPanel(g,selected,ready.has(selected.id)));
   }
   function spellBook(g: Character) {
     if (tab === 'job') return `<div class="gr-tools">${professions(g)}</div>`+spellList(g);

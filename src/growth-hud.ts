@@ -1,4 +1,4 @@
-/* 들판 HUD의 기존 나무판과 안전영역을 공유한다. */
+/* 들판 HUD의 공통 프레임과 안전영역을 공유한다. */
 import Icons from './growth-icons.ts';
 
 let bar: HTMLElement | null = null;
@@ -63,39 +63,41 @@ function create() {
     body:not(.field.playing) #growth-hud, body:is(.shopping,.field-scene) #growth-hud,
     #growth-hud[hidden], #growth-hud button[hidden], body.touch #growth-hud kbd, #growth-hud kbd:empty { display:none }
     #growth-hud button { display:flex; align-items:center; justify-content:center; gap:5px;
-      border-width:6px; height:44px; padding:0 5px; color:#ffe09e; font:700 14px/15px JnBody,sans-serif;
+      border-width:1px; height:44px; padding:0 9px; color:var(--rpg-text); font:700 14px/15px var(--rpg-font);
       white-space:nowrap; touch-action:manipulation; pointer-events:auto; cursor:pointer; -webkit-tap-highlight-color:transparent }
-    #growth-hud button:active { filter:brightness(1.4) }
-    #growth-hud button:focus-visible { outline:2px solid #ffe4a9 }
-    #growth-hud kbd { color:#ffeecf; font:700 12px/14px JnBody,sans-serif; background:#160c07; padding:0 4px; border-bottom:1px solid #a46a3c }
+    #growth-hud button:hover, #growth-hud button:focus-visible { border-color:var(--rpg-gold) }
+    #growth-hud button:active { filter:brightness(1.2) }
+    #growth-hud button:focus-visible { outline:2px solid var(--rpg-jade) }
+    #growth-hud kbd { color:var(--rpg-text); font:700 11px/14px var(--rpg-font); background:var(--rpg-bg); padding:0 4px; border:1px solid #52647a; border-radius:4px }
     #growth-hud #growth-open { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:15px 14px 3px;
-      gap:0 5px; width:196px; min-width:0; font-variant-numeric:tabular-nums }
+      gap:2px 7px; width:196px; align-content:center; min-width:0; font-variant-numeric:tabular-nums }
     body.touch #growth-hud #growth-open { width:176px }
-    #growth-open svg { grid-row:1/4 }
+    #growth-open svg { grid-row:1/4; align-self:center }
     #growth-open .short-name { display:none }
     #growth-open b, #growth-open small { display:flex; align-items:center; justify-content:space-between; gap:3px }
-    #growth-open small { color:#fff1d4; font:700 12px/14px JnBody,sans-serif }
-    #growth-open strong, #growth-open.demo b { color:#9fe5ff }
-    #growth-open i { display:block; height:3px; background:#150b08; box-shadow:0 1px #74422a }
-    #growth-open i::before { content:''; display:block; height:100%; width:var(--xp); background:#85e9d4 }
-    #growth-open.ready small, #growth-broom[aria-pressed=true] { color:#a9f3a3 }
+    #growth-open small { color:var(--rpg-muted); font:700 12px/14px var(--rpg-font) }
+    #growth-open strong, #growth-open.demo b { color:var(--rpg-jade) }
+    #growth-open i { display:block; height:3px; border-radius:2px; overflow:hidden; background:#445973 }
+    #growth-open i::before { content:''; display:block; height:100%; width:var(--xp); background:var(--rpg-jade) }
+    #growth-open.ready small, #growth-broom[aria-pressed=true] { color:var(--rpg-jade) }
     #growth-hud #growth-broom { flex:none }
-    #growth-hud #gear-open { display:grid; grid-template-rows:16px 16px; gap:0; flex:none;
-      width:108px; padding:0 2px; color:#a9f4ed; border-color:transparent }
+    #growth-hud #growth-open.ready i::before { background:var(--rpg-gold) }
+    #growth-hud #gear-open { display:grid; grid-template-rows:16px 16px; align-content:center; gap:2px; flex:none;
+      width:100px; padding:0 3px; color:var(--rpg-text) }
     body.touch #growth-hud #gear-open { width:88px }
     #gear-open b, #growth-gold { display:flex; justify-content:center; align-items:center; gap:3px }
     #gear-open b { font-size:13px }
     #gear-open.pending b::after { content:attr(data-count); min-width:13px; height:13px; border-radius:6px;
-      font:700 11px/13px JnBody,sans-serif; color:white; background:#ac3819; box-shadow:0 0 0 1px #ffd587 }
-    #growth-gold { font:700 13px/15px JnBody,sans-serif; color:#ffdc86; font-variant-numeric:tabular-nums }
+      font:700 11px/13px var(--rpg-font); color:white; background:#bf4150; box-shadow:0 0 0 1px #ffd587 }
+    #growth-gold { font:700 13px/15px var(--rpg-font); color:var(--rpg-gold); font-variant-numeric:tabular-nums }
     #growth-gold svg { flex:none }
-    #growth-hud.compact #gear-open { width:80px }
+    #growth-hud.compact #gear-open { width:80px; padding-inline:2px }
     body.touch #growth-hud.compact #gear-open { width:68px }
     #growth-hud.compact #growth-gold { font-size:12px; gap:1px }
     #growth-hud.compact #gear-open b { font-size:12px; gap:2px }
     #growth-hud.compact #gear-open b svg { width:14px }
     #growth-hud.compact #gear-open.pending b svg { display:none }
-    #growth-hud.short #growth-open { width:70px; grid-template-columns:1fr; grid-template-rows:16px 13px 3px }
+    #growth-hud.short #growth-open { width:70px; padding-inline:3px; grid-template-columns:1fr; grid-template-rows:16px 13px 3px }
     #growth-hud.short #gear-open { width:76px }
     body.touch #growth-hud.short #gear-open { width:68px }
     #growth-hud.narrow { gap:2px }
@@ -106,11 +108,11 @@ function create() {
     #growth-hud.narrow #growth-gold { font-size:11px }
     #growth-hud.narrow #growth-gold svg { width:12px }
     #growth-hud.compact #growth-gold svg { width:13px }
-    #growth-hud.compact button { padding:0 3px; font-size:12px }
-    #growth-hud.compact #growth-open { column-gap:2px }
+    #growth-hud.compact button { padding:0 6px; font-size:12px }
+    #growth-hud.compact #growth-open { column-gap:3px }
     #growth-hud.compact #growth-open svg { width:20px }
     #growth-hud.compact #growth-open small { font-size:11px }
-    #growth-hud.compact #growth-broom { display:grid; grid-template-rows:18px 14px; gap:0; justify-items:center; width:52px }
+    #growth-hud.compact #growth-broom { display:grid; align-content:center; padding-inline:2px; grid-template-rows:18px 14px; gap:0; justify-items:center; width:52px }
     #growth-hud.compact #growth-broom span { grid-row:2; grid-column:1/-1 }
     body:not(.touch) #growth-hud.compact #growth-broom { grid-template-columns:auto auto }
     #growth-hud.compact #growth-broom svg { height:18px }
@@ -125,7 +127,7 @@ function create() {
     body:not(.touch) #growth-hud.short #growth-open b { position:absolute; left:40px; top:8px }
     #growth-hud.short #growth-open .short-name { display:block }
     /* 지역 이름은 의뢰판과 성장 단추 아래에 띄운다. 연출 중의 자막 자리는 그대로 둔다. */
-    body.field:not(.field-scene) #den-title { top:max(13%, 114px) }
+    body.field:not(.field-scene) #den-title { top:max(14%, 125px) }
     body.field:not(.field-scene):has(#growth-hud.lower) #den-title { top:max(13%, calc(164px + env(safe-area-inset-top))) }
     @media (orientation:portrait) {
       body.field.touch:not(.field-scene):has(#growth-hud.lower) #den-title { top:max(20%, calc(154px + env(safe-area-inset-top))) }
@@ -187,9 +189,11 @@ function place(node: HTMLElement, L: any) {
   const mounted = !node.querySelector<HTMLButtonElement>('#growth-broom')!.hidden;
   const available = room - (mounted ? 56 : 0);
   node.classList.toggle('compact', room < (IS_TOUCH ? 366 : 428));
-  node.classList.toggle('tiny', available >= 206 && available < 242);
+  node.classList.toggle('tiny', IS_TOUCH && available >= 206 && available < 242);
   node.classList.toggle('short', available < (IS_TOUCH ? 206 : 250));
   node.classList.toggle('narrow', IS_TOUCH && available < 126);
+  // 지명 표시가 단추 뒤에 반쯤 보이지 않도록 재배치할 때만 경계를 읽는다.
+  L.toolbar = node.getBoundingClientRect();
   lastLayout = L;
 }
 
@@ -227,6 +231,7 @@ function tick() {
   const hidden = circle < 4;
   const layoutChanged = L !== lastLayout || broom.hidden !== hidden;
   broom.hidden = hidden;
+  broom.querySelector('span')!.textContent = riding ? '내리기' : '빗자루';
   if (layoutChanged) place(bar, L);
   const gear = bar.querySelector<HTMLButtonElement>('#gear-open')!;
   const money = bar.querySelector<HTMLElement>('#growth-gold')!;
@@ -246,7 +251,6 @@ function tick() {
   }
   lastGold=g.gold;
   broom.setAttribute('aria-pressed', String(riding));
-  broom.querySelector('span')!.textContent = riding ? '내리기' : '빗자루';
 }
 
 let notice:HTMLElement|null=null, noticeTimer=0;
@@ -255,7 +259,7 @@ function reward(text:string) {
     notice=document.createElement('div');
     notice.setAttribute('role','status');
     notice.id='equipment-reward';
-    notice.style.cssText='position:fixed;z-index:15;left:50%;transform:translateX(-50%);top:30%;width:max-content;max-width:88vw;padding:7px 14px;border-radius:10px;border:1px solid #d2a05d;background:#21170fed;color:#ffe3a4;font:700 15px/1.5 JnBody,sans-serif;pointer-events:none;text-align:center;word-break:keep-all';
+    notice.style.cssText='position:fixed;z-index:15;left:50%;transform:translateX(-50%);top:30%;width:max-content;max-width:88vw;padding:7px 14px;border-radius:10px;border:1px solid var(--rpg-brass);background:var(--rpg-hud);color:var(--rpg-gold);box-shadow:0 3px 14px #02091855;font:700 15px/1.5 var(--rpg-font);pointer-events:none;text-align:center;word-break:keep-all';
     document.body.append(notice);
   }
   notice.textContent='◆ '+text;
