@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import math
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -31,9 +30,18 @@ args = parser.parse_args()
 
 circles = index(load("circles"), "circles", 9)
 check(list(circles) == list(range(1, 10)), "서클 순서")
-xp = [row["xp"] for row in circles.values()]
-check(xp[0] == 0 and all(a < b for a, b in zip(xp, xp[1:])), "누적 경험치")
-check([row["statPoints"] for row in circles.values()] == [0] + [2] * 8, "승급당 2점, 총 16점")
+ladder = load("circles")
+xp = ladder["levels"]
+check(len(xp) == 45 and xp[0] == 0 and xp[-1] == 16000 and all(a < b for a, b in zip(xp, xp[1:])), "레벨별 누적 경험치")
+check([c["minLevel"] for c in circles.values()] == [1,5,10,15,20,25,30,35,40], "시험 최소 레벨")
+check([xp[c["minLevel"]-1] for c in circles.values()] == [0,120,450,1000,1900,3300,5300,8000,11500], "이전 경험치 유지")
+attrs = {a["key"]:a for a in ladder["attributes"]}
+check(len(attrs) == len(ladder["attributes"]) == 24 and all(a["step"] > 0 and a["cap"] > 0 for a in attrs.values()), "배분 스탯")
+for name, limit in [("armor",25),("regen",2.5),("move",15),("cost",30),("haste",50),("weather",100)]:
+    check(attrs[name]["step"] * attrs[name]["cap"] == limit, name)
+for el in ["fire","water","wind","earth","lightning","ice"]:
+    defense = attrs["resist."+el]
+    check(defense["step"] * defense["cap"] == 30, el)
 
 jobs = load("classes")
 classes = index(jobs, "classes", 6)
@@ -79,10 +87,10 @@ for key, job in owners.items():
     levels = [3, 3, 3, 4, 5] if key in regular else [6, 6, 7, 8, 9]
     check(sorted(by_owner[key]) == levels and job["circle"] == levels[0], f"{key} 서클별 마법")
     if key not in regular:
-        count = sum(common.values()) + 2 + len(by_owner[key])  # 깃든 장비 하나만 활성화
+        count = sum(common.values()) + len(by_owner[key])
         if key in branches:
             count += len(by_owner[job["class"]])
-        check(count == (73 if key == "origin" else 78), f"{key} 최종 사용 가능 마법")
+        check(count == (71 if key == "origin" else 76), f"{key} 최종 사용 가능 마법")
 
 tree = load("skill-tree")
 nodes = index(tree, "techniques", 9)
@@ -99,42 +107,19 @@ for key, trial in trials.items():
         spell = spells[sid]
         check((spell["branch"] or spell["class"]) == key, f"{key} 대여 마법 {sid}")
 
-# 고유 효과도 장비의 두 효과 중 한 자리를 쓴다.
-equipment = load("equipment")
-items = index(equipment, "items", 30)
-slots = {"staff", "offhand", "robe", "gloves", "boots", "charm"}
-check({item["slot"] for item in items.values()} == slots, "장비 여섯 칸")
-forms = [f["id"] for f in load("forms")["forms"] if f["workshop"]]
-check(Counter(i["form"] for i in items.values() if "form" in i) == Counter(forms), "형태별 지팡이")
-for key, g in gear.items():
-    check(items[key]["circle"] == 4 and items[key]["name"] == g["name"], f"{key} 깃든 장비")
-    check(elements[g["element"]]["gear"] == key, f"{key} 장비 속성")
-stats = set("cost cast crit reaction stagger reach mastery regen sense chain armor debris "
-            "move tenacity haste weather onHitMana".split()) | {f"resist.{e}" for e in basic}
-for key, item in items.items():
-    fields = item["stats"]
-    check(item["circle"] in circles and item["source"], f"{key} 획득 조건")
-    check(1 <= len(fields) + ("passive" in item) <= 2, f"{key} 효과 수")
-    check("armor" not in fields or item["slot"] == "robe", f"{key} 방어력")
-    resist = sum(stat.startswith("resist.") for stat in fields)
-    check(not resist or (resist == 1 and item["slot"] in {"robe", "boots", "charm"}), f"{key} 속성 방어")
-    if "form" in item:
-        check(item["slot"] == "staff" and fields["cost"] == [15, 0], f"{key} 형태별 마력 감소")
-    for stat, pair in fields.items():
-        check(stat in stats and isinstance(pair, list) and len(pair) == 2, f"{key} {stat}")
-        check(all(type(n) in (float, int) and math.isfinite(n) and n >= 0 for n in pair), f"{key} {stat} 값")
-materials = {m["id"] for m in load("materials")["materials"]}
-check(len(equipment["upgrades"]) == 3, "강화 세 단계")
-for step, cost in enumerate(equipment["upgrades"], 1):
-    check(cost and cost.keys() <= materials, f"{step}단계 재료")
-    check(all(type(n) is int and n > 0 for n in cost.values()), f"{step}단계 수량")
+for sid, tier in {"s009":4, "s010":4, "s020":5, "s024":5, "s029":5, "s030":5, "s036":6, "s121":7}.items():
+    check(spells[sid]["circle"] == tier, f"{sid} 사용 조건")
+for spell in spells.values():
+    if "lightning" in (spell["recipe"] or spell["elements"]):
+        check(spell["circle"] >= 4, spell["name"])
+check(sum(s["access"] != "item" for s in spells.values()) == 146, "장비 주문 12개 보류")
 
-print("성장 기획표 검사 통과 — 9서클, 16점, 마법 158종(일반 78·원소 73), 특기 9개, 시험 16개, 장비 30종",
+print("성장 기획표 검사 통과 — 45레벨, 44점, 24스탯, 9서클, 마법 146종, 특기 9개, 전직 시험 16개",
       file=sys.stderr if args.html else sys.stdout)
 
 if args.html:
     page = Path(__file__).with_name("progression.html").read_text(encoding="utf-8")
-    tables = [load("circles"), jobs, {"spells": list(spells.values())}, tree, equipment]
+    tables = [load("circles"), jobs, {"spells": list(spells.values())}, tree]
     payload = json.dumps(tables, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
     check(page.count("<script>") == 1, "미리보기 스크립트 위치")
     source = f'<script type="application/json" id="source">{payload}</script>'
