@@ -20,7 +20,8 @@
 | --- | --- | --- |
 | **날씨와 속성** | 비·가뭄·강풍·한파. 속성 41가지를 셋까지 순서대로 섞는다 | [PLAN_ELEMENTS.md](PLAN_ELEMENTS.md) |
 | **마법서** | 1~9서클 마법 158가지. 적, 지형, 날씨, 조작까지 하나씩 | [PLAN_SPELLBOOK.md](PLAN_SPELLBOOK.md) |
-| **서클과 전직** | 9서클, 다섯 직업, 열 갈래, 숨은 전직 하나. 스탯과 장비 | [PLAN_CLASSES.md](PLAN_CLASSES.md) |
+| **성장과 스킬트리** | 9서클, 다섯 직업과 열 갈래, 원소의 길, 행동으로 배우는 특기 9개 | [성장 설계](PLAN_PROGRESSION.md) · [미리보기 실행](PLAN_PROGRESSION.md#미리보기와-검증) |
+| **스탯과 장비** | 16점 배분, 여섯 칸의 장비 30종, 공격별 방어와 강화 | [장비 설계](PLAN_EQUIPMENT.md) · [직업 계보와 스탯](PLAN_CLASSES.md) |
 | **3인칭 액션** | 카메라, 블링크, 앞만 보는 적, 미니맵, 단추 자리 | [PLAN_ACTION.md](PLAN_ACTION.md) |
 | **두 공방** | 연금술 공방에서 촉매를 달이고, 마법 공방에서 마법을 만들고 벼린다. 핵심 재미다 | [PLAN_BREW.md](PLAN_BREW.md), 지금 게임의 규칙은 [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) |
 | **마탑** | 마을 뒤 산자락의 300 m 탑. 어느 구역에서나 마을 쪽을 알려 주는 이정표이고, 서클 시험과 직업, 던전 입구가 모인다 | [PLAN_TOWER.md](PLAN_TOWER.md) |
@@ -32,7 +33,9 @@ flowchart LR
   W --> F[들판에서<br/>날씨와 땅을 바꾼다]
   F --> B[무너뜨려 잡는다]
   B -->|재료와 경험치| W
-  B -->|서클이 오른다| C[전직하고<br/>새 속성을 얻는다]
+  B -->|경험치가 찬다| T[마탑 시험으로 승급]
+  T -->|3서클부터| C[스승에게서 전직]
+  T --> W
   C --> W
 ```
 
@@ -83,6 +86,8 @@ flowchart LR
 | [PLAN_SPELLBOOK.md](PLAN_SPELLBOOK.md) | **마법서.** 읽는 법과 찾아보기. [1~3](PLAN_SPELLBOOK_1-3.md), [4~6](PLAN_SPELLBOOK_4-6.md), [7~9서클](PLAN_SPELLBOOK_7-9.md) |
 | [PLAN_DATA.md](PLAN_DATA.md) | **스킬 데이터(JSON).** 무엇을 JSON에 두고 무엇을 코드에 두나, id, 필드 정의, 예시 |
 | [PLAN_CLASSES.md](PLAN_CLASSES.md) | **서클, 전직, 스탯, 장비** |
+| [PLAN_PROGRESSION.md](PLAN_PROGRESSION.md) | **성장 설계안.** 경험치 동선, 시험, 스킬트리, 전직 변경, 저장, 검토 화면 |
+| [PLAN_EQUIPMENT.md](PLAN_EQUIPMENT.md) | **장비 설계안.** 획득과 강화, 주인공이 받는 피해, 상황별 장비 비교 |
 | [PLAN_ACTION.md](PLAN_ACTION.md) | **3인칭 액션.** 카메라, 조작, 적의 눈, 미니맵 |
 | [PLAN_WORKSHOP.md](PLAN_WORKSHOP.md) | 지금 게임의 공방. 부품, 벼리기, 재료, 시험판에서 잰 값 |
 | [PLAN_BREW.md](PLAN_BREW.md) | **두 공방.** 촉매를 달이는 연금술 공방, 마법을 만드는 마법 공방, 재료 열둘, 대장간의 자리, 불 수치를 잰 값 |

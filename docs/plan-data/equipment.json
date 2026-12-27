@@ -1,0 +1,47 @@
+{
+  "dataVersion": 1,
+  "note": "기획용. stats의 값은 [기본값, 강화 1회당 증가량]. 형태와 고유 효과는 고정. 깃든 장비는 elements.json의 gear와 같은 id를 쓴다.",
+  "upgrades": [
+    {"wood":2,"stone":2},
+    {"wood":3,"stone":3,"horn":2},
+    {"wood":4,"stone":4,"horn":4}
+  ],
+  "items": [
+    {"id":"bolt-staff","name":"불씨 지팡이","slot":"staff","circle":1,"source":"탄으로 적 셋 처치","form":"bolt","stats":{"cost":[15,0],"cast":[2,1]}},
+    {"id":"blade-staff","name":"갈대 지팡이","slot":"staff","circle":1,"source":"칼날 한 발로 적 둘 관통","form":"blade","stats":{"cost":[15,0],"crit":[0.06,0.03]}},
+    {"id":"whirl-staff","name":"소용돌이 지팡이","slot":"staff","circle":2,"source":"회오리 한 번으로 적 셋 적중","form":"whirl","stats":{"cost":[15,0],"reaction":[8,4]}},
+    {"id":"erupt-staff","name":"들돌 지팡이","slot":"staff","circle":2,"source":"솟음으로 적 셋 띄우기","form":"erupt","stats":{"cost":[15,0],"stagger":[8,4]}},
+    {"id":"wall-staff","name":"돌담 지팡이","slot":"staff","circle":2,"source":"벽으로 투사체 셋 차단","form":"wall","stats":{"cost":[15,0],"reach":[6,3]}},
+    {"id":"shower-staff","name":"빗줄기 지팡이","slot":"staff","circle":5,"source":"비 형태 마법 한 번으로 적 셋 적중","form":"shower","stats":{"cost":[15,0],"mastery":[8,4]}},
+
+    {"id":"ledger","name":"빗물 수첩","slot":"offhand","circle":2,"source":"2서클 승급 후 대장장이와 대화","stats":{"regen":[0.4,0.2],"cost":[4,2]}},
+    {"id":"plumb","name":"망루의 다림추","slot":"offhand","circle":2,"source":"무너진 망루의 기둥 두 개 넘어뜨리기","stats":{"sense":[3,1],"chain":[6,3]}},
+
+    {"id":"dust-robe","name":"먼지 로브","slot":"robe","circle":2,"source":"들녘 풀숲에서 적의 추격 떨치기","stats":{"armor":[4,2]},"passive":"블링크 후 1초간 일반 적이 나를 놓친다. 이미 시작한 공격은 계속된다."},
+    {"id":"stone-robe","name":"돌 로브","slot":"robe","circle":2,"source":"선돌 터 뒤 바위 손의 샛길 조사","stats":{"armor":[16,3]},"passive":"무너진 구조물에 깔릴 때 환경 피해가 절반이 된다. 적이 던진 바위에는 적용되지 않는다."},
+    {"id":"wet-robe","name":"젖은 로브","slot":"robe","circle":2,"source":"개울 위쪽의 물길 조사","stats":{"resist.fire":[8,4]},"passive":"바닥 잔불을 밟아도 다치지 않는다. 직접 맞은 화상은 남는다."},
+    {"id":"lamp-robe","name":"등불 로브","slot":"robe","circle":3,"source":"물레방앗간 뒤 수로 조사","stats":{"armor":[6,2]},"passive":"주위를 밝히고 8 m 안의 숨은 금과 샛길을 비춘다."},
+
+    {"id":"quarry-gloves","name":"채석 장갑","slot":"gloves","circle":2,"source":"잔해로 적 셋 처치","stats":{"debris":[10,5],"stagger":[8,4]}},
+    {"id":"scribe-gloves","name":"필사 장갑","slot":"gloves","circle":2,"source":"마법 공방에서 서로 다른 두 속성 조합 세 가지 제작","stats":{"cast":[5,3],"mastery":[8,4]}},
+
+    {"id":"bank-boots","name":"여울 장화","slot":"boots","circle":2,"source":"골짜기 입구에서 비를 맞거나 내 건너기","stats":{"resist.water":[15,5],"move":[3,2]}},
+    {"id":"rock-boots","name":"선돌 장화","slot":"boots","circle":2,"source":"이끼거인 첫 승리","stats":{"resist.earth":[15,5],"tenacity":[8,4]}},
+    {"id":"reed-boots","name":"갈대 장화","slot":"boots","circle":2,"source":"뿔멧 돌진을 피한 뒤 2초 안에 적중","stats":{"resist.wind":[15,5],"haste":[10,5]}},
+    {"id":"copper-boots","name":"구리 장화","slot":"boots","circle":2,"source":"들녘에서 젖은 적 사이에 번개 전이","stats":{"resist.lightning":[15,5],"regen":[0.2,0.1]}},
+    {"id":"ash-boots","name":"잿빛 장화","slot":"boots","circle":2,"source":"물로 타는 적의 불 끄기","stats":{"resist.fire":[15,5],"cost":[2,1]}},
+    {"id":"frost-boots","name":"서리 장화","slot":"boots","circle":2,"source":"들녘에서 적 둘 빙결","stats":{"resist.ice":[15,5],"tenacity":[10,5]}},
+
+    {"id":"brace-charm","name":"버팀 부적","slot":"charm","circle":2,"source":"이끼거인 첫 승리","stats":{"tenacity":[5,3]},"passive":"출정마다 한 번 치명적인 일격을 체력 1로 버틴다."},
+    {"id":"spare-charm","name":"여분 부적","slot":"charm","circle":3,"source":"제방의 늪왕 첫 승리","stats":{"haste":[10,5]},"passive":"마법이나 블링크를 쓴 직후 마력이 1 미만이면 최대치의 절반을 채운다. 출정 또는 던전 방마다 한 번."},
+    {"id":"clear-charm","name":"맑은 손 부적","slot":"charm","circle":3,"source":"물레방앗간의 망령 첫 승리","stats":{"resist.water":[6,3]},"passive":"불을 끄거나 젖은 적을 쓰러뜨리면 마력 5를 받는다. 시전당 한 번."},
+    {"id":"fall-charm","name":"낙하 부적","slot":"charm","circle":3,"source":"금빛 숲 고목 첫 승리 후 의뢰 수령","stats":{"debris":[6,3]},"passive":"가르기로 떨어진 첫 덩어리가 착지하면 반경 3 m 안의 일반 적을 1 m 민다. 피해는 없다."},
+
+    {"id":"needle-staff","name":"바늘 지팡이","slot":"staff","circle":4,"source":"거미줄 덮인 폐가","stats":{"reach":[5,2],"cast":[2,1]}},
+    {"id":"folding-book","name":"접이책","slot":"offhand","circle":4,"source":"바람 부는 절벽의 둥지","stats":{"reaction":[8,4],"regen":[0.4,0.2]}},
+    {"id":"top-charm","name":"팽이 부적","slot":"charm","circle":4,"source":"멈춘 물레방아","stats":{"resist.wind":[6,3],"weather":[10,5]}},
+    {"id":"spring-boots","name":"용수철 장화","slot":"boots","circle":4,"source":"무너진 다리 밑","stats":{"move":[6,3],"haste":[10,5]}},
+    {"id":"whetstone-gloves","name":"숫돌 장갑","slot":"gloves","circle":4,"source":"채석장","stats":{"chain":[6,3],"crit":[0.06,0.03]}},
+    {"id":"hand-mirror","name":"손거울","slot":"offhand","circle":4,"source":"마른 호수 바닥","stats":{"onHitMana":[0.5,0.5],"mastery":[10,5]}}
+  ]
+}

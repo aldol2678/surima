@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>수리마 · 성장 설계</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink:#0a1321; --panel:#111f32; --line:#2b4057;
+    --text:#eaf1fb; --muted:#a8bbce; --gold:#ffd994; --mint:#8ce3d4;
+    font: 15px/1.55 system-ui, sans-serif;
+    background:var(--ink); color:var(--text);
+  }
+  * { box-sizing:border-box }
+  body { margin:0; background:radial-gradient(ellipse at top,#1c3650,transparent 65%); word-break:keep-all }
+  main { max-width:1180px; margin:auto; padding:24px }
+  header, .row, .stepper, nav, .choices, .track { display:flex; align-items:center; gap:10px }
+  header { color:var(--gold); margin-bottom:20px }
+  header::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,#ab8e5e66,transparent) }
+  h1,h2,h3,p { margin:0 }
+  h1,h2,h3 { font-family:"Noto Serif CJK KR",serif }
+  h1 { font-size:24px; letter-spacing:.08em }
+  h2 { font-size:20px }
+  h3 { font-size:19px }
+  small,.note { font-size:13px; color:var(--muted) }
+  strong { color:var(--gold) }
+  button { cursor:pointer; background:#182a40; color:#d7e5f4; font:inherit; font-size:14px; border:1px solid #344b64; border-radius:7px; min-height:44px; padding:6px 11px }
+  button[aria-pressed=true] { color:var(--gold); background:#3a3430; border-color:#cfab71 }
+  button:hover:enabled { border-color:var(--gold) }
+  button:disabled { opacity:.45; cursor:default }
+  :focus-visible { outline:2px solid var(--mint); outline-offset:2px }
+  .panel { border-radius:15px; padding:22px; background:var(--panel); border:1px solid var(--line) }
+  .hero { position:relative; overflow:hidden; background:linear-gradient(105deg,#182a40,#192b46 55%,#25506c); padding:22px 26px }
+  .hero svg { position:absolute; right:0; bottom:0; height:100%; width:32% }
+  .hero .row { flex-wrap:wrap; gap:6px 18px }
+  #rank { font-size:34px; color:var(--gold); line-height:1.3 }
+  #xp { color:var(--mint); font-weight:600 }
+  .summary { width:67%; position:relative }
+  .track { justify-content:space-between; gap:0; margin:18px 0; background:linear-gradient(#62758b,#62758b) center / 94% 1px no-repeat }
+  .track button { width:44px; font:600 18px Georgia,serif; border-radius:50%; background:#14263c }
+  .track button.past { border-color:#a28a69; color:var(--gold) }
+  .track button[aria-pressed=true] { color:#34230c; background:var(--gold); outline:1px solid var(--gold); outline-offset:4px; box-shadow:0 0 26px #efa43450 }
+  #next { font-size:14px; color:#dbe7f4 }
+  #next strong { margin-right:10px }
+  .board { display:grid; grid-template-columns:330px minmax(0,1fr); gap:18px; margin:18px 0; align-items:start }
+  .stats .row > :last-child { margin-left:auto }
+  .stats .row { border-bottom:1px solid var(--line); padding:13px 0 }
+  .stats b { color:var(--mint); margin-left:7px }
+  .stepper { min-width:124px; justify-content:space-between }
+  .stepper button { font-size:20px; width:44px; padding:0 }
+  .stats footer { margin-top:14px; display:flex; align-items:center; gap:12px }
+  #reset { white-space:nowrap }
+  aside { display:grid; gap:16px }
+  #trial h2 { margin-bottom:8px }
+  #trial p { margin-top:8px; font-size:14px }
+  #trial p+p { border-top:1px solid var(--line); padding-top:12px }
+  nav { gap:18px; border-bottom:1px solid var(--line); margin-bottom:16px }
+  nav button, nav button[aria-pressed=true] { font-weight:600; background:none; border:none; border-radius:0; border-bottom:2px solid transparent; padding:0 2px 10px }
+  nav button[aria-pressed=true] { border-color:var(--gold) }
+  .choices { gap:6px; flex-wrap:wrap; margin-bottom:10px }
+  .choices button { flex:1 0 auto }
+  .choices .branch { flex:1; background:#101c2c; font-weight:600 }
+  .branch small { font-weight:400; margin-left:8px }
+  .branch[aria-pressed=true] { border-color:var(--mint); color:var(--mint); background:#19383f }
+  .tree { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(210px,1fr); gap:20px; align-items:start; margin-top:15px }
+  .tier { position:relative; padding:4px 0 4px 46px; display:flex; gap:6px; flex-wrap:wrap }
+  .tier::before { content:""; position:absolute; width:1px; background:var(--line); top:0; bottom:0; left:14px }
+  .tier:first-child::before { top:26px }
+  .tier:last-child::before { bottom:calc(100% - 26px) }
+  .tier b { position:absolute; left:0; top:11px; display:grid; place-items:center; background:#17383f; border:1px solid #427278; color:var(--mint); border-radius:50%; width:30px; height:30px }
+  .later button:not([aria-pressed=true]), .later b { background:#0e1b2b; color:var(--muted); border:1px dashed #4c6278 }
+  .fork { padding:10px 0; display:grid; grid-template-columns:1fr 1fr; gap:10px 24px; position:relative }
+  .fork button:first-child { grid-row:span 2; align-self:center }
+  .fork::before { position:absolute; content:""; height:50%; width:11px; left:calc(50% + 1px); top:25%; border-left:1px solid var(--line); border-block:1px solid var(--line) }
+  .fork::after { content:""; position:absolute; top:50%; left:calc(50% - 12px); width:13px; height:1px; background:var(--line) }
+  #detail { background:#0d1929; border-radius:10px; padding:16px; position:sticky; top:12px; font-size:14px }
+  #detail h3 { color:var(--gold); margin:4px 0 }
+  #detail p { margin-top:12px }
+  #detail b { color:var(--mint); font-size:13px; display:block }
+  #detail table { width:100%; margin-top:12px; font-size:13px; text-align:right; border-spacing:0 5px }
+  #detail th:first-child { text-align:left }
+  #detail td, #detail th { padding-right:5px; font-weight:400 }
+  #detail tr:first-child { color:var(--mint) }
+  @media (max-width:1000px) {
+    main { padding:16px }
+    .board { grid-template-columns:295px minmax(0,1fr); gap:12px }
+    .panel { padding:16px }
+    .tree { grid-template-columns:1fr; gap:10px }
+    #detail { grid-row:1; position:static }
+    .branch small { display:block; margin:0 }
+    .choices button { min-width:29% }
+  }
+  @media (max-width:760px) {
+    main { max-width:620px; padding:12px }
+    header { margin:0 0 12px }
+    h1 { font-size:20px }
+    .board { grid-template-columns:1fr; margin:12px 0 }
+    aside { display:contents }
+    #trial { grid-row:3 }
+    .summary { width:100% }
+    .hero svg { width:35%; height:90px; top:0 }
+    .hero .row { width:75%; gap:3px 10px }
+    #rank { font-size:26px }
+    .hero .row span:last-child { width:100%; font-size:13px }
+    .track { margin:15px 0 10px }
+    .track button { width:44px; min-height:44px; padding:0; font-size:16px }
+    .track button[aria-pressed=true] { outline-offset:1px }
+    #next strong { display:block }
+    .stats .row { padding:7px 0 }
+    nav { gap:4px; justify-content:space-between }
+    nav button { padding-inline:0; min-width:44px }
+    .choices button { padding:6px 4px }
+  }
+  @media (max-width:479px) {
+    .track { flex-wrap:wrap; gap:6px; justify-content:center; background:none }
+    .track button { width:18%; min-height:44px; aspect-ratio:auto; border-radius:10px }
+    .track button[aria-pressed=true] { outline:none }
+  }
+</style>
+<main>
+  <header>
+    <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor">
+      <circle cx="20" cy="20" r="14"/><path d="M20 1 25 15 39 20 25 25 20 39 15 25 1 20 15 15Z"/><path d="M20 12 23 20 20 28 17 20Z" fill="currentColor"/>
+    </svg>
+    <h1>수리마 성장 설계</h1><small>기획 미리보기</small>
+  </header>
+  <p id="loading" role="status">기획 자료를 읽고 있습니다.</p>
+  <div hidden id="app">
+    <section class="hero panel" aria-label="서클 선택">
+      <svg viewBox="0 0 380 194" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+        <defs>
+          <radialGradient id="halo"><stop stop-color="#ffe4a6" stop-opacity=".75"/><stop offset="1" stop-color="#7cd7f7" stop-opacity="0"/></radialGradient>
+          <linearGradient id="stone"><stop stop-color="#223b54"/><stop offset=".55" stop-color="#456078"/><stop offset=".55" stop-color="#0b1b32"/></linearGradient>
+          <path id="star" d="M0 -6 1.4 -1.4 5 0 1.4 1.4 0 6 -1.4 1.4 -5 0 -1.4 -1.4Z" fill="#ffe3a7"/>
+        </defs>
+        <circle cx="215" cy="78" r="118" fill="url(#halo)"/>
+        <g fill="none" stroke="#ffda91" opacity=".55">
+          <circle cx="215" cy="84" r="72"/><circle cx="215" cy="84" r="67" stroke-dasharray="1 6"/>
+          <ellipse cx="215" cy="84" rx="110" ry="32" transform="rotate(-22 215 84)"/>
+        </g>
+        <use href="#star" x="142" y="41"/><use href="#star" x="295" y="39"/><use href="#star" x="86" y="87"/>
+        <path fill="#2c5067" d="M5 194 82 135 112 148 151 100 183 127 238 94 260 113 285 91 327 124 367 86 380 108V194Z"/>
+        <path fill="#183450" d="M44 194 112 148 142 154 184 127 222 157 263 124 311 141 380 100V194Z"/>
+        <g transform="translate(215 0)">
+          <path d="M-8 59 -29 185H29L8 59Z" fill="url(#stone)"/>
+          <g id="rings"></g>
+          <path fill="#152b44" stroke="#e7be7c" d="M-11 67 -24 39 -8 54 0 43 8 54 24 39 11 67Z"/>
+          <path fill="#ffedb8" d="M0 15 7 31 0 44 -7 31Z"/>
+        </g>
+        <path fill="#102338" d="M0 194 114 177 134 164 166 173 208 155 257 168 294 148 310 155 380 129V194Z"/>
+      </svg>
+      <div class="summary">
+        <div class="row"><h2 id="rank"></h2><span id="xp"></span><span id="unlock"></span></div>
+        <div id="track" class="track" role="group" aria-label="서클"></div>
+        <p id="next"></p>
+      </div>
+    </section>
+    <div class="board">
+      <aside>
+        <section class="panel stats">
+          <div class="row"><h2>스탯 배분</h2><strong id="balance" aria-live="polite"></strong></div>
+          <div id="points"></div>
+          <footer><small>한 항목에 최대 8점까지 배분합니다. 장비 효과는 제외합니다.</small><button id="reset">초기화</button></footer>
+        </section>
+        <section class="panel" id="trial"></section>
+      </aside>
+      <section class="panel">
+        <nav aria-label="스킬트리와 장비">
+          <button data-view="job">직업 마법</button>
+          <button data-view="tech">공통 특기</button>
+          <button data-view="book">공통 마법</button>
+          <button data-view="gear">장비</button>
+        </nav>
+        <div id="routes"></div>
+        <p class="note" id="hint"></p>
+        <div class="tree">
+          <div id="nodes"></div>
+          <div id="detail" aria-live="polite"></div>
+        </div>
+      </section>
+    </div>
+    <small>모든 단계의 제안을 미리 봅니다. 선택과 배분은 게임에 저장되지 않습니다.</small>
+  </div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  async function loadData() {
+    if ($('source')) return JSON.parse($('source').textContent);
+    return Promise.all(['circles','classes','spells','skill-tree','equipment'].map(async key => {
+      const response = await fetch('plan-data/' + key + '.json');
+      if (!response.ok) throw Error(key);
+      return response.json();
+    }));
+  }
+  function start([{circles}, {classes, branches}, {spells}, {techniques, trials}, {items, upgrades}]) {
+    let circle = 6, job = classes[0], branch = branches[0], view = 'job', slot = 'staff';
+    const stats = [
+      ['체력', '+8', n => 100 + n * 8], ['마력', '+6', n => 100 + n * 6],
+      ['시전 시간', '−2%', n => n ? '−' + n * 2 + '%' : '0%'], ['원소 숙련', '+4', n => '+' + n * 4]
+    ];
+    // 서클을 낮출 때 초과한 점수만 마지막에 찍은 순서부터 돌려준다.
+    const spent = [];
+    function allocation() {
+      const total = circles.filter(c => c.id <= circle).reduce((sum,c) => sum + c.statPoints, 0);
+      if (spent.length > total) spent.length = total;
+      $('balance').textContent = '남은 점수 ' + (total - spent.length) + ' / ' + total;
+      $('reset').disabled = !spent.length;
+      stats.forEach(([name,step,value],i) => {
+        const n = spent.filter(p => p === i).length;
+        $('value'+i).textContent = value(n);
+        $('used'+i).textContent = n;
+        $('less'+i).disabled = !n;
+        $('more'+i).disabled = n === 8 || spent.length === total;
+      });
+    }
+    $('points').innerHTML = stats.map(([name,step],i) => `
+      <div class="row">
+        <div><span>${name}</span><b id="value${i}"></b><br><small>1점당 ${step}</small></div>
+        <div class="stepper">
+          <button id="less${i}" aria-label="${name} 1점 회수">−</button>
+          <span id="used${i}"></span>
+          <button id="more${i}" aria-label="${name} 1점 배분">+</button>
+        </div>
+      </div>`).join('');
+    stats.forEach((_,i) => {
+      $('more'+i).onclick = () => { spent.push(i); allocation(); };
+      $('less'+i).onclick = () => { spent.splice(spent.lastIndexOf(i), 1); allocation(); };
+    });
+    $('reset').onclick = () => { spent.length = 0; allocation(); };
+
+    function renderCircle() {
+      const c = circles[circle-1], next = circles[circle];
+      $('rank').textContent = circle + '서클';
+      $('xp').textContent = '누적 ' + c.xp.toLocaleString('ko') + ' XP';
+      $('unlock').textContent = c.unlocks;
+      $('next').innerHTML = next ? `<strong>${next.id}서클 시험 · ${next.xp.toLocaleString('ko')} XP</strong>${next.test}`
+        : '<strong>최고 서클</strong>새 갈래의 대마법은 해당 스승을 이긴 뒤에 배웁니다.';
+      $('rings').innerHTML = circles.map(({id}) => `<ellipse cy="${162 - id*11}" rx="${33-id*2}" ry="3" fill="#142238" stroke="${id <= circle ? '#ffdaa2' : '#5e7c93'}" stroke-width="2"/>`).join('');
+      for (const btn of $('track').children) {
+        btn.classList.toggle('past', +btn.value < circle);
+        btn.setAttribute('aria-pressed', +btn.value === circle);
+      }
+      allocation();
+      tree();
+    }
+    $('track').innerHTML = circles.map(c => `<button aria-label="${c.id}서클" value="${c.id}">${c.id}</button>`).join('');
+    $('track').onclick = e => {
+      if (!e.target.value) return;
+      if (view === 'job' && +e.target.value < 3) view = 'book';
+      else if (view === 'book' && circle < 3 && +e.target.value >= 3) view = 'job';
+      circle = +e.target.value;
+      renderCircle();
+    };
+    document.querySelector('nav').onclick = e => {
+      if (e.target.dataset.view) { view = e.target.dataset.view; tree(); }
+    };
+
+    function routes() {
+      const options = branches.filter(b => b.class === job.id);
+      $('routes').innerHTML = '<div class="choices">' + classes.map(c =>
+        `<button data-job="${c.id}" aria-pressed="${job === c}">${c.name}</button>`).join('') + '</div>' +
+        (job.hidden ? `<p>6서클에 오를 때까지 직업 마법을 쓰지 않으면 열립니다. <strong>9서클 · ${job.master}</strong></p>` :
+        '<div class="choices">' + options.map(b =>
+          `<button class="branch" data-branch="${b.id}" aria-pressed="${branch === b}">${b.name}<small>9서클 · ${b.master}</small></button>`).join('') + '</div>');
+      $('trial').hidden = false;
+      $('trial').innerHTML = '<h2>전직 변경 시험</h2>' + [job, branch].filter(Boolean).map(c => {
+        const trial = trials.find(t => t.id === c.id);
+        const loans = trial.loan.map(id => spells.find(s => s.id === id).name).join(', ');
+        return `<p><strong>${c.circle}서클 · ${c.name}</strong><br>${trial.goal}<br><small>직업 마법 대여 · ${loans}<br>복귀 시 · ${trial.short}</small></p>`;
+      }).join('');
+    }
+    $('routes').onclick = e => {
+      const button = e.target.closest('button');
+      if (!button) return;
+      if (button.dataset.slot) slot = button.dataset.slot;
+      else if (button.dataset.job) {
+        job = classes.find(c => c.id === button.dataset.job);
+        branch = branches.find(b => b.class === job.id);
+      } else branch = branches.find(b => b.id === button.dataset.branch);
+      tree();
+      $('routes').querySelector('[data-' + Object.keys(button.dataset)[0] + '][aria-pressed=true]').focus({preventScroll:true});
+    };
+    function equipment() {
+      const slots = {staff:'지팡이', offhand:'보조 손', robe:'로브', gloves:'장갑', boots:'장화', charm:'부적'};
+      $('routes').innerHTML = '<div class="choices">' + Object.entries(slots).map(([id,name]) =>
+        `<button data-slot="${id}" aria-pressed="${slot === id}">${name}</button>`).join('') + '</div>';
+      $('trial').hidden = false;
+      $('trial').innerHTML = '<h2>대장간 강화 비용</h2>' + upgrades.map((u,i) =>
+        `<p><strong>+${i+1}단계</strong>　목재 ${u.wood} · 석재 ${u.stone}${u.horn ? ' · 뿔 ' + u.horn : ''}</p>`).join('');
+    }
+    function compare(item) {
+      const forms = {bolt:'탄',blade:'칼날',whirl:'회오리',erupt:'솟음',wall:'벽',shower:'비'};
+      const names = {
+        cost:(forms[item.form] || '') + ' 마력 소모 감소', cast:'시전 시간 감소', crit:'치명타 배율', reaction:'원소 반응',
+        stagger:'자세 무너뜨리기', reach:'시전 사거리', mastery:'속성 숙련', regen:'마력 회복', sense:'지형 감각',
+        chain:'연쇄', armor:'방어력', debris:'잔해 지배', move:'이동 속도', tenacity:'강인함', haste:'블링크 가속',
+        weather:'날씨 지배', onHitMana:'적중 마력 회복', 'resist.fire':'불 방어', 'resist.water':'물 방어', 'resist.earth':'흙 방어',
+        'resist.wind':'바람 방어', 'resist.lightning':'번개 방어', 'resist.ice':'얼음 방어'
+      };
+      const units = {haste:'',weather:'',mastery:'',regen:'/초',sense:'m',onHitMana:'',crit:'배'};
+      const rows = Object.entries(item.stats).map(([key,[base,step]]) => {
+        const unit = units[key] ?? '%';
+        const sign = key === 'crit' ? '+' : '';
+        return `<tr><th>${names[key]}</th><td>${sign}${base}${unit}</td><td>${sign}${+(base+3*step).toFixed(2)}${unit}</td></tr>`;
+      }).join('');
+      return `<table aria-label="장비 보너스"><tr><th>효과</th><th>+0</th><th>+3</th></tr>${rows}</table>
+        <p><b>획득 조건</b>${item.source}</p>` + (item.passive ? `<p><b>고유 효과</b>${item.passive}</p>` : '');
+    }
+    const node = s => `<button value="${s.id}" aria-label="${s.circle}서클 ${s.name}">${s.name}</button>`;
+    function tree() {
+      document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+      $('trial').hidden = true;
+      $('routes').replaceChildren();
+      let list;
+      if (view === 'tech') {
+        list = techniques;
+        $('hint').textContent = '2서클에 왼쪽 특기를 배운 뒤 3서클부터 오른쪽 두 특기를 익힐 수 있습니다. 효과는 하나만 적용합니다.';
+        $('nodes').innerHTML = list.filter(t => !t.parent).map(t =>
+          '<div class="fork">' + node(t) + list.filter(s => s.parent === t.id).map(node).join('') + '</div>').join('');
+      } else {
+        if (view === 'gear') {
+          equipment();
+          list = items.filter(i => i.slot === slot);
+          $('hint').textContent = '장비를 누르면 기본값과 세 번 강화한 값을 비교합니다. 숫자는 필요 서클입니다.';
+        } else {
+          if (view === 'job') routes();
+          list = spells.filter(s => view === 'book' ? !s.class : s.class === job.id && (!s.branch || s.branch === branch?.id));
+          $('hint').textContent = (view === 'book' ? '기본·조합·장비·날씨 마법입니다. ' : '') + '숫자는 필요 서클입니다. 점선은 이후 단계이며 각 마법을 누르면 습득 조건을 볼 수 있습니다.';
+        }
+        $('nodes').innerHTML = circles.map(({id}) => {
+          const items = list.filter(s => s.circle === id);
+          return items.length ? `<div class="tier ${id > circle ? 'later' : ''}"><b>${id}</b>${items.map(node).join('')}</div>` : '';
+        }).join('');
+      }
+      const current = list.find(s => s.circle === circle) || list[0];
+      select(current);
+      $('nodes').onclick = e => {
+        if (!e.target.value) return;
+        select(list.find(s => s.id === e.target.value));
+        const box = $('detail').getBoundingClientRect();
+        if (box.top < 0 || box.bottom > innerHeight) $('detail').scrollIntoView({block:'nearest'});
+      };
+    }
+    function learnText(s) {
+      if (s.id === 's060') return '접이책을 깨운 채 대지 장벽으로 투사체를 열 번 막습니다.';
+      if (s.access === 'item') return s.learn + ' 해당 장비를 대장간에서 깨워야 합니다. 한 번에 하나만 깨어 있습니다.';
+      if (s.id === 's036') return '3서클에서 전용 게이지로 사용합니다. 기존 저장은 계속 사용할 수 있습니다.';
+      if (s.circle === 9) return s.learn + ' 해당 스승을 이겨야 합니다.';
+      return s.learn;
+    }
+    function select(s) {
+      $('nodes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.value === s.id));
+      const parent = techniques.find(t => t.id === s.parent);
+      const fields = s.effect ? [['효과',s.effect]] : [['적에게',s.foe],['지형에',s.ground]];
+      $('detail').innerHTML = `<small>${s.id} · ${s.circle}서클${s.circle > circle ? ' 필요' : ''}</small><h3>${s.name}</h3>`;
+      if (s.slot) { $('detail').innerHTML += compare(s); return; }
+      $('detail').innerHTML += `${s.effect ? '' : '<small>' + (s.gauge ? '게이지' : '마력 ' + s.mana) + ' · 시전 ' + s.castSec + '초</small>'}
+        <p><b>습득 조건</b>${parent ? parent.name + ' 습득 후 ' : ''}${learnText(s)}</p>` +
+        fields.map(([key,text]) => `<p><b>${key}</b>${text}</p>`).join('');
+    }
+    renderCircle();
+    $('loading').hidden = true;
+    $('app').hidden = false;
+  }
+  loadData().then(start).catch(error => {
+    $('loading').textContent = '기획 자료를 열지 못했습니다. docs 폴더에서 python3 -m http.server 3000 --bind 127.0.0.1 실행 후 http://127.0.0.1:3000/progression.html을 여세요.';
+    console.error(error);
+  });
+</script>
+</html>

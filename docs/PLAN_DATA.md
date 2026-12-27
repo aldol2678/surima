@@ -25,12 +25,14 @@
 | [circles.json](plan-data/circles.json) | 서클 9 | 9 |
 | [classes.json](plan-data/classes.json) | 직업 5와 숨은 전직 1, 갈래 10 | 16 |
 | [spells.json](plan-data/spells.json) | 이름 붙은 마법 158 | 158 |
+| [skill-tree.json](plan-data/skill-tree.json) | 공통 특기 9와 직업·갈래 변경 시험 16 | 25 |
+| [equipment.json](plan-data/equipment.json) | 장비 30과 세 단계의 강화 비용 | 33 |
 | [qa-visual-checks-c1-c2.json](plan-data/qa-visual-checks-c1-c2.json) | 1·2서클 마법 35종의 화면에서 확인할 동작 한 줄 | 35 |
 | [qa-visual-checks-c3.json](plan-data/qa-visual-checks-c3.json) | 3서클 마법 21종의 화면에서 확인할 동작 한 줄 | 21 |
 | [qa-visual-checks-c4-c6.json](plan-data/qa-visual-checks-c4-c6.json) | 4~6서클 마법 64종의 화면에서 확인할 동작 한 줄 | 64 |
 | [qa-visual-checks-c7-c9.json](plan-data/qa-visual-checks-c7-c9.json) | 7~9서클 마법 38종의 화면에서 확인할 동작 한 줄 | 38 |
 
-게임이 읽는 여섯 파일(QA 파일 넷은 빼고)을 합쳐 약 178 KB이고, 압축하면 약 41 KB다(측정). 이 컨테이너에서 모두 읽어 들이는 데 1 ms가 걸리지 않았다(Node, 200번의 가운데 값 0.5 ms). 폰에서는 재지 않았다.
+처음 측정한 여섯 파일(속성·형태·재료·서클·직업·마법)을 합쳐 약 178 KB이고, 압축하면 약 41 KB다(측정). 이 컨테이너에서 모두 읽어 들이는 데 1 ms가 걸리지 않았다(Node, 200번의 가운데 값 0.5 ms). 폰에서는 재지 않았다.
 
 ## id의 규칙
 
@@ -41,6 +43,18 @@
 5. 파일마다 `dataVersion`이 있다. 필드의 뜻이 바뀌면 올리고, 옛 저장을 읽는 규칙을 함께 넣는다.
 
 SQL로 옮길 때는 id가 그대로 표의 열쇠가 된다.
+
+## 성장 기획표
+
+[성장 설계안](PLAN_PROGRESSION.md)의 [미리보기](progression.html)는 서클·직업·마법과 아래 두 표를 함께 읽는다. 실행 방법과 검사 명령은 [미리보기와 검증](PLAN_PROGRESSION.md#미리보기와-검증)에 있다.
+
+| 표 | 필드와 연결 |
+| --- | --- |
+| circles | `xp`는 누적 경험치, `statPoints`는 그 서클에서 새로 받는 점수다. `test`는 승급 목표, `retest`는 전직을 바꾸는 원칙이다. 구체적인 변경 시험은 아래 표를 따른다 |
+| skill-tree `techniques` | `id`, `name`, `circle`, `parent`(첫 특기는 null, 후속은 부모 특기 id), `learn`(사냥 중 행동), `effect`(하나만 적용) |
+| skill-tree `trials` | `id`는 직업이나 갈래 id, `loan`은 대여할 마법 id 목록, `goal`과 `short`는 첫 변경과 복귀 목표다. 직업 마법은 기존 마법표의 소속과 서클로 나눈다 |
+| equipment `items` | `id`, `name`, `slot`, `circle`(착용), `source`(획득), `stats`(항목별 기본값과 강화당 증가량). `form`은 해당 지팡이의 할인 대상, `passive`는 고정 효과다. 깃든 장비는 elements의 gear id로 연결한다 |
+| equipment `upgrades` | +1부터 순서대로 한 단계에 드는 재료 id와 개수. 비용은 누적값이 아니다 |
 
 ## 마법의 필드
 
