@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
-import {chromium} from 'playwright';
 import B from './invasion.bot.js';
 import {forest} from '../tools/preview-forest.mjs';
 const base=readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -12,7 +11,7 @@ const candidate=forest(base),server=createServer((req,res)=>{
 });
 server.listen(0,'127.0.0.1');await once(server,'listening');
 const root='http://127.0.0.1:'+(server.address() as any).port;
-const browser=await chromium.launch({executablePath:process.env.F06_CHROMIUM||undefined,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await B.launch(process.env.F06_CHROMIUM||undefined);
 try {
  for(const touch of [false,true]){
   const p=await B.open(browser,root+'/forest',{fieldOnly:true,touch,vp:touch?{width:390,height:844}:{width:1280,height:720}});

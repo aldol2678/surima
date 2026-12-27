@@ -15,7 +15,8 @@ const serve = (o = {}) => new Promise(res => {
 const freeHtml = (file) => { const html = fs.readFileSync(file, 'utf8'); return html.includes('id="start-btn"') ? html : buildPreview(html); };
 const enterFree = async (p, press = 'click') => { if (await p.locator('#sr-pick').count()) await p[press]('#sr-pick'); await p[press]('#start-btn'); };
 
-const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+/** @param {string=} executablePath Optional explicit Chromium executable for isolated QA. */
+const launch = (executablePath = undefined) => chromium.launch({ ...(executablePath ? { executablePath } : {}), args: [...(executablePath ? ['--no-sandbox'] : []), '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const wait = (p, f) => p.waitForFunction(f, null, { polling: 50 }); // 시험이 requestAnimationFrame을 가져가므로 시간으로 확인한다
 
 // o: { vp, touch, gfx, scale, fieldOnly }
