@@ -1,4 +1,5 @@
 import Isle from './bestiary.ts';
+import mossGiantGlb from '../lab/moss-giant-blender/moss-giant.glb';
 /* 필드 사냥의 풍경: 땅·풀·나무·물·하늘·먼 산, 길잡이, 사냥감과 물건의 모양. 규칙과 자리는 field-rules.ts, 싸움과 소리는 field-view.ts에 있다.
  * 빛은 하나로 정해져 있다: 서쪽 호수 위로 기운 낮은 해. 그림자는 땅 지도 한 장에 미리 그려 두고, 움직이는 것만 발밑에 길게 눕힌다 (그림자맵을 쓰지 않는다).
  * 많은 것은 묶어 그린다: 나무·덤불·바위·풀은 인스턴싱, 부서지는 물건과 사냥감은 BatchedMesh. 가까운 나무만 자세한 모양을 쓴다.
@@ -425,6 +426,49 @@ const FieldLand = (() => {
     list('slab', (g, i) => { g.box(0, 0, 0, 1, 1, 1, C.stone, { top: 0.96, grad: 0.15, j: 0.06 }); if (i) { g.box(0, 0.05, 1.0, 0.09, 0.6, 0.035, C.blue, { glow: 0.5 }); g.box(0.24, 0.3, 1.0, 0.24, 0.09, 0.035, C.blue, { glow: 0.5, rz: 0.5 }); g.box(0, 0.05, -1.0, 0.09, 0.6, 0.035, C.blue, { glow: 0.5 }); g.box(-0.2, -0.2, -1.0, 0.24, 0.09, 0.035, C.blue, { glow: 0.5, rz: 0.5 }); } }, 2);
     return S;
   };
+  // #63: approved Blender geometry only; existing rigs, material, hitboxes and gameplay are unchanged.
+  // The bundled GLB is the exact lab asset. Keep procedural shapes as fallback and preserve their RNG consumption.
+  const giantNames = ['giantBody', 'giantHead', 'giantArm', 'giantFist', 'giantLeg'];
+  let giantParts: Record<string, any> | null | undefined;
+  function loadGiant() {
+    if (giantParts !== undefined) return giantParts;
+    try {
+      const b = Uint8Array.from(atob(mossGiantGlb), c => c.charCodeAt(0)).buffer;
+      const v = new DataView(b), n = v.getUint32(12, true);
+      if (v.getUint32(0, true) !== 0x46546c67 || v.getUint32(4, true) !== 2 || v.getUint32(8, true) !== b.byteLength) throw Error('invalid moss giant GLB');
+      const d = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n)));
+      const T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array }, out = {};
+      const get = (i, k): Int8Array | Uint8Array | Int16Array | Uint16Array => {
+        const a = d.accessors[i], w = d.bufferViews[a.bufferView], A = T[a.componentType];
+        const stride = (w.byteStride || k * A.BYTES_PER_ELEMENT) / A.BYTES_PER_ELEMENT;
+        const q = new A(b, 28 + n + w.byteOffset + (a.byteOffset || 0), stride * a.count);
+        if (stride === k) return q;
+        const r = new A(a.count * k);
+        for (let j = 0; j < a.count; j++) for (let c = 0; c < k; c++) r[j * k + c] = q[j * stride + c];
+        return r;
+      };
+      for (const o of d.nodes) {
+        if (o.mesh === undefined) continue;
+        const m = d.meshes[o.mesh];
+        if (!giantNames.includes(m.name) || out[m.name]) continue;
+        const p = m.primitives[0], a = p.attributes, g = new THREE.BufferGeometry();
+        const f = (k, x, c, u = false) => g.setAttribute(k, new THREE.BufferAttribute(x, c, u));
+        const e = o.scale[0] / 32767;
+        f('position', Float32Array.from(get(a.POSITION, 3), x => x * e), 3);
+        f('normal', Float32Array.from(get(a.NORMAL, 3), x => x / 127), 3);
+        f('aC', get(a.COLOR_0, 4).map((x, i) => i % 4 === 3 ? x : Math.sqrt(x / 255) * 255 + 0.5), 4, true);
+        f('aK', get(a.TEXCOORD_0, 2), 2, true);
+        g.setIndex([...get(p.indices, 1)]);
+        if (g.index.count % 3 || g.index.array.some(x => x >= g.attributes.position.count)) throw Error('invalid moss giant indices');
+        out[m.name] = g;
+      }
+      if (!giantNames.every(n => out[n])) throw Error('missing moss giant part');
+      giantParts = out;
+    } catch {
+      giantParts = null;
+    }
+    return giantParts;
+  }
   // 사냥감마다 움직이는 부위들. 자리는 field-view.ts의 자세가 정한다
   land.foeShapes = () => {
     R = F.rng(99); const P = {}, part = (k, f) => { const g = new G(); f(g); P[k] = g; }, fur = [0.36, 0.13, 0.045], furTip = [0.56, 0.27, 0.07], belly = [0.72, 0.56, 0.36], soot = [0.06, 0.045, 0.045], eye = [1, 0.72, 0.16], bone = [0.75, 0.66, 0.48], hide = [0.2, 0.155, 0.13], hideTip = [0.33, 0.27, 0.2], glow = { glow: 1, j: 0 };
@@ -538,6 +582,8 @@ const FieldLand = (() => {
         } else g.blob(s*.12,-.05,0,w*.45,.12,.26,t,{sub:0,rz:-s*.4});
       });
     }
+    const replacement = loadGiant();
+    if (replacement) for (const n of giantNames) P[n].build = () => replacement[n].clone();
     return P;
   };
   // 마을 조각: 본체가 만든 모양을 그대로 가져와 이 풍경의 빛을 받게 한다
