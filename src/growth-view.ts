@@ -68,9 +68,12 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     group = groups[0];
   }
   follow();
-  if (first === 'job' && data.classes.some(c => c.id === focusId)) {
-    job = focusId;
-    branch = api.state().lastBranch[job] || data.branches.find(b => b.class === job)?.id || '';
+  if (first === 'job') {
+    const fork = data.branches.find(b => b.id === focusId);
+    if (fork || data.classes.some(c => c.id === focusId)) {
+      job = fork?.class || focusId;
+      branch = fork?.id || api.state().lastBranch[job] || data.branches.find(b => b.class === job)?.id || '';
+    }
   }
   if (place === 'gear' && focusId && api.eq.data.items.some((i: {id:string}) => i.id === focusId)) {
     gear.reset(focusId);

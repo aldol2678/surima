@@ -1,6 +1,7 @@
 /* 고리의 홀. 필드와 카메라·주인공만 공유한다. 건물과 고리는 처음 문을 지날 때 한 번만 만든다. */
 import R from './mage-tower-rules.ts';
 import Master from './tower-master.ts';
+import Upper from './tower-floors.ts';
 import Icons from './growth-icons.ts';
 import floor from './shaders/tower-hall-floor.frag.glsl';
 import wall from './shaders/tower-hall-wall.frag.glsl';
@@ -93,12 +94,12 @@ const vertex = `
     vPanel = aPanel;
     gl_Position = projectionMatrix * viewMatrix * vec4(vWorld,1.);
   }`;
-function make() {
+function make(level = 1) {
   // 바깥 탑처럼 Three.js가 만드는 물체 식별자 때문에 필드 난수 순서가 바뀌지 않게 한다.
   const real = Math.random;
-  let seed = 20261227;
+  let seed = 20261226 + level;
   Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
-  try { return buildRoom(); } finally { Math.random = real; }
+  try { return level===1 ? buildRoom() : Upper.make(level); } finally { Math.random = real; }
 }
 function buildRoom() {
   const room = new THREE.Scene();
@@ -184,6 +185,9 @@ const skin = `
   #hall-ui button:first-of-type { left:calc(env(safe-area-inset-left) + 12px) }
   #hall-ui button:last-of-type { right:calc(env(safe-area-inset-right) + 12px) }
   body.touch #hall-ui button:last-of-type { right:calc(env(safe-area-inset-right) + 62px) }
+  #hall-ui #hall-lift { left:50%; transform:translateX(-50%); color:#ffdf9c; border-color:#f2c679;
+    background:linear-gradient(#293b5c,#13223c); gap:7px }
+  #hall-lift svg { color:#ffd584 }
   #hall-ui small { display:block; font-size:12px; margin-top:2px; color:#86effb }
   #hall-ui .hall-label { position:absolute; white-space:nowrap; text-shadow:0 1px 2px #080b19,0 1px 5px #000;
     color:#fff2ce; transform:translate(-50%,-100%); background:linear-gradient(90deg,transparent,#091322dc 20% 80%,transparent);
@@ -195,19 +199,43 @@ const skin = `
     border-radius:8px; text-align:center; line-height:1.7; white-space:pre-line }
   #hall-ui aside::first-line { color:#ffd583 }
   body.tower-hall:not(.touch) #field-act { translate:0 110px }
+  #hall-ui .hall-tip { position:absolute; left:50%; bottom:2.4%; transform:translateX(-50%);
+    background:linear-gradient(90deg,transparent,#08162ee8 12% 88%,transparent); white-space:nowrap;
+    color:#ffebbd; font-size:14px; padding:7px 40px; text-align:center; }
+  body.touch #hall-ui .hall-tip { bottom:19%; font-size:12px; padding:7px 28px }
+  @media(max-width:540px) {
+    #hall-ui #hall-lift { left:calc(50% - 3px); gap:4px; padding:6px 8px }
+    #hall-ui #hall-lift svg, #hall-ui kbd {display:none}
+    #hall-ui button:last-of-type svg {display:none}
+    #hall-ui button:first-of-type svg { width:24px }
+  }
+  @media(max-width:365px) {
+    #hall-ui button:first-of-type svg {display:none}
+    #hall-ui #hall-lift {left:calc(50% - 10px)}
+    #hall-ui button:last-of-type {min-width:52px;justify-content:center}
+  }
+  @media(max-height:480px) {
+    body.touch #hall-ui .hall-tip {bottom:1%; padding:4px 18px}
+  }
   @media(max-width:430px) {
     #hall-ui button { top:calc(env(safe-area-inset-top) + 8px); font-size:13px; padding:6px 8px; gap:4px }
     #hall-ui button:first-of-type { left:calc(env(safe-area-inset-left) + 8px) }
     #hall-ui .hall-label { font-size:12px }
   }`;
-function hud(leave: () => void) {
+function hud(leave: () => void, choose: () => void) {
   const ui = document.createElement('div');
   ui.id = 'hall-ui';
   ui.innerHTML = `<style>${skin}</style>
-    <button type="button" aria-label="마탑 성장 열기">${Icons.icon('growth',32)}<span>고리의 홀<small></small></span></button>
+    <button type="button" aria-label="마탑 성장 열기"><i></i><span><b></b><small></small></span></button>
+    <button type="button" id="hall-lift"><svg width="19" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m1 6 9-4 9 4-9 4zM1 11l9 4 9-4M1 16l9 4 9-4"/></svg>층 이동${IS_TOUCH ? '' : '<kbd></kbd>'}</button>
+    <div class="hall-tip" hidden></div>
     <button type="button" aria-keyshortcuts="Backspace">마을로${IS_TOUCH ? Icons.icon('arrow',19) : '<kbd>Backspace</kbd>'}</button><aside hidden></aside>`;
   document.body.appendChild(ui);
-  const [open, exit] = ui.querySelectorAll('button');
+  const [open, lift, exit] = ui.querySelectorAll('button');
+  const name = ui.querySelector('b')!, art = ui.querySelector('i')!, tip = ui.querySelector<HTMLElement>('.hall-tip')!;
+  const key = lift.querySelector('kbd');
+  let current=0;
+  lift.onclick = () => { if (playing) choose(); };
   open.onclick = () => { if (playing) Growth.open(); };
   exit.onclick = () => { if (playing) leave(); };
   const status = ui.querySelector('small')!, records = ui.querySelector('aside')!;
@@ -227,9 +255,36 @@ function hud(leave: () => void) {
     return true;
   }
   const jobs = new Map<string,string>(Growth.data.classes.map((c: { id: string; name: string })=>[c.id,c.name]));
-  return function update(spot: string, circle: number) {
-    setText(status, (Growth.sandbox() ? '체험' : '마탑')+' · '+circle+'서클');
+  const paths = (id:string) => Growth.data.branches.filter((b:{class:string})=>b.class===id);
+  return function update(spot: string, circle: number, level:number) {
+    const f = R.floors[level-1];
+    if (current!==level) {
+      current=level;
+      setText(name,level+'층 '+f.name);
+      art.innerHTML=Icons.icon(f.icon,30);
+      status.style.color=f.accent;
+    }
+    setText(tip, R.forks(level) ? '중앙은 직업 마법 · 양쪽은 갈래 제단' :
+      f.job ? '중앙 마법진에서 직업 마법 확인' :
+      level===9 ? (circle===9 ? '중앙 마법진에서 스승과 겨루기' : '9서클부터 스승과 겨룰 수 있습니다') :
+      '중앙 마법진에서 승급 시험 확인');
+    if (key) setText(key,Settings.key('map'));
+    setText(status, (Growth.sandbox() ? '체험' : f.job ? f.title : '마탑')+' · '+circle+'서클');
     mark.hidden = true;
+    tip.hidden = level===1 || !!spot || player.pos.z<5 || Math.abs(player.pos.x)>4 || Math.cos(player.yaw)<.65;
+    if (level!==1) {
+      records.hidden=true;
+      if (spot==='exit') return '1층 고리의 홀로';
+      if (spot==='relic') return f.spell;
+      if (spot==='center') return f.job ? f.title+' · 마법 보기' :
+        level===9 && circle===9 ? '스승과 겨루기' : '서클 승급과 시험';
+      if (spot==='left' || spot==='right') return paths(f.job)[spot==='left'?0:1].name+' · 갈래 보기';
+      const {x,z} = player.pos;
+      if (R.forks(level) && Math.hypot(Math.abs(x)-R.shrine.x,z-R.shrine.z)<7.5)
+        label(Math.sign(x)*R.shrine.x,2.8,R.shrine.z,paths(f.job)[x<0?0:1].name);
+      if (mark.hidden && z<4 && !label(0,3,R.radius(level)-.8,'1층 고리의 홀로')) label(0,2.4,-4.8,f.spell);
+      return '';
+    }
     records.hidden = spot !== 'records';
     if (spot === 'records') {
       const range = player.pos.x<0 ? [2,3,4,5] : [6,7,8,9];
@@ -243,7 +298,7 @@ function hud(leave: () => void) {
     if (spot === 'exit') return '마을로 나가기';
     if (spot === 'master') return '마탑 스승에게 배우기';
     if (spot === 'trial') return circle < 9 ? (circle+1)+'서클 승급 시험' : '스승과 겨루기';
-    return jobs.has(spot) ? jobs.get(spot)+' · 직업 보기' : '';
+    return jobs.has(spot) ? R.destination(spot)+'층 '+jobs.get(spot)+'의 방으로' : '';
   };
 }
 

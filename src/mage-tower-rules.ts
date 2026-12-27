@@ -24,6 +24,24 @@ function foot(x0: number, x1: number, edge: (x: number, z: number) => number): n
 // 고리의 홀은 들판과 별개인 좌표계다. 남쪽(+z) 문 안에서 북쪽의 시험장을 본다.
 const HALL = { radius: 16, height: 40, seal: 4.5, door: 2.3, master: { x: -4.88, z: -3.1 },
   start: { x: 0, z: 11, yaw: 0, pitch: -0.09 }, back: { x: GATE.x, z: GATE.z + 4, yaw: Math.PI, pitch: -0.15 } };
+// 층은 장소이고 서클은 성장 단계다. 방문만으로 마법이나 시험이 해금되지는 않는다.
+const floors = [
+  { level:1, name:'고리의 홀', icon:'growth', job:'', accent:'#72dffb', title:'마탑 스승', spell:'' },
+  { level:2, name:'시험의 방', icon:'gear', job:'', accent:'#72acff', title:'서클 승급', spell:'수호 문장 깨우기' },
+  { level:3, name:'중력의 궤도', icon:'gravity', job:'gravity-mage', accent:'#5acbff', title:'중력술사', spell:'중력 뒤집기' },
+  { level:4, name:'시간의 종루', icon:'time', job:'time-mage', accent:'#ffc463', title:'시간술사', spell:'시곗바늘 되감기' },
+  { level:5, name:'공간의 회랑', icon:'space', job:'space-mage', accent:'#62ffcf', title:'공간술사', spell:'공간 접기' },
+  { level:6, name:'그림자 정원', icon:'shadow', job:'shadow-mage', accent:'#c28aff', title:'그림자술사', spell:'그림자 부르기' },
+  { level:7, name:'언령의 서고', icon:'word', job:'word-mage', accent:'#ff8962', title:'언령술사', spell:'주문 읽기' },
+  { level:8, name:'원소의 제단', icon:'origin', job:'origin', accent:'#50e2e6', title:'원소의 길', spell:'원소 공명' },
+  { level:9, name:'하늘마당', icon:'mastery', job:'', accent:'#ffcf71', title:'스승과의 대결', spell:'별자리 깨우기' },
+];
+const upstairs = { x:0, z:8.5, yaw:0, pitch:-.08 };
+const radius = (level:number) => level===2 ? 16 : level===9 ? 15 : level===1 ? HALL.radius : 13;
+const forks = (level:number) => level>=3 && level<=7;
+const shrine = { x:6.8,z:-3 };
+const relic = { x:0,z:-7.5 };
+const destination = (job:string) => job ? floors.find(f=>f.job===job)?.level : undefined;
 const jobs = ['time-mage', 'shadow-mage', 'gravity-mage', 'word-mage', 'space-mage'];
 const alcoves = jobs.map((job, i) => {
   const angle = (i - 2) * Math.PI / 4;
@@ -35,23 +53,44 @@ function crossesGate(x: number, z: number, toX: number, toZ: number, body: numbe
   const at = x + (toX - x) * (GATE.z - z) / (toZ - z);
   return Math.abs(at - GATE.x) < GATE.half - GATE.post - body;
 }
-function hallSpot(x: number, z: number) {
+function hallSpot(x: number, z: number, level = 1) {
+  if (level !== 1) {
+    if (Math.abs(x) <= HALL.door && z >= radius(level)-3.5) return 'exit';
+    if (forks(level) && Math.hypot(Math.abs(x)-shrine.x,z-shrine.z) < 2.75) return x<0 ? 'left' : 'right';
+    if (Math.hypot(x-relic.x,z-relic.z) < 4.6) return 'relic';
+    if (Math.hypot(x,z) <= 3.3) return 'center';
+    return '';
+  }
   if (Math.abs(x) <= HALL.door && z >= 12.5) return 'exit';
   if (Math.hypot(x - HALL.master.x, z - HALL.master.z) <= 2.5) return 'master';
   if (Math.hypot(x, z) <= HALL.seal) return 'trial';
   if (Math.hypot(Math.abs(x) - 10.25, z - 10.25) < 3) return 'records';
   return alcoves.find(a => Math.hypot(x - a.x, z - a.z) < 3.4)?.job || '';
 }
-function hallMove(x: number, z: number, body: number) {
-  const dx = x - HALL.master.x, dz = z - HALL.master.z;
-  const d = Math.hypot(dx, dz), gap = body + 0.54;
-  if (d < gap) {
-    x = HALL.master.x + (d ? dx / d : 0) * gap;
-    z = HALL.master.z + (d ? dz / d : 1) * gap;
+function hallMove(x: number, z: number, body: number, level = 1) {
+  function avoid(cx:number, cz:number, r:number) {
+    const dx = x-cx, dz = z-cz;
+    const d = Math.hypot(dx,dz), gap = body+r;
+    if (d < gap) {
+      x = cx + (d ? dx/d : 0)*gap;
+      z = cz + (d ? dz/d : 1)*gap;
+    }
   }
-  const door = Math.abs(x) <= HALL.door && z >= 15;
-  const k = Math.min(1, (HALL.radius - 0.5 - body) / Math.max(0.01, Math.hypot(x, z)));
-  return { x: x * k, z: z * k, door };
+  if (level === 1) avoid(HALL.master.x,HALL.master.z,.54);
+  else {
+    avoid(relic.x,relic.z,2.25);
+    const sign = x<0 ? -1 : 1;
+    if (forks(level)) avoid(shrine.x*sign,shrine.z,.76);
+    if (level === 2) {
+      avoid(4.9*sign,-10.7,.6);
+      avoid(4.8*sign,-7.5,.65);
+    }
+  }
+  const limit = radius(level);
+  // 원형 벽과 같은 곡률로 문 가장자리까지 걸어서 나갈 수 있게 한다.
+  const door = Math.abs(x) <= HALL.door && z > 0 && Math.hypot(x,z) >= limit-1;
+  const k = Math.min(1, (limit-.5-body) / Math.max(.01,Math.hypot(x,z)));
+  return { x:x*k, z:z*k, door };
 }
 const HAZE = { low: 0.6, top: 0.35 };                // 탑만 흐림을 여기서 멈춘다 (밑, 꼭대기)
 const DEPTH = { from: 0.85, max: 0.999995 };         // 카메라가 그리는 거리의 이 비율부터 깊이를 눌러 담는다
@@ -75,4 +114,4 @@ function depth(d: number, near: number, far: number): number {
 }
 const hazeCap = (y: number) => HAZE.low + (HAZE.top - HAZE.low) * Math.max(0, Math.min(1, y / HIGH));
 
-export default { HALL, alcoves, crossesGate, hallMove, hallSpot, AT, HIGH, PLINTH, TIERS, EAVE, NECK, CROWN, ORB, CLOUD, GATE, STAIRS, HAZE, DEPTH, LOD, state, covers, hides, posts, stairY, foot, depth, hazeCap };
+export default { floors, upstairs, radius, forks, shrine, relic, destination, HALL, alcoves, crossesGate, hallMove, hallSpot, AT, HIGH, PLINTH, TIERS, EAVE, NECK, CROWN, ORB, CLOUD, GATE, STAIRS, HAZE, DEPTH, LOD, state, covers, hides, posts, stairY, foot, depth, hazeCap };

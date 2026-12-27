@@ -3,6 +3,7 @@
 import assert from 'node:assert';
 import R from '../src/mage-tower-rules.ts';
 import F from '../src/field-rules.ts';
+import growth from '../src/growth.json' with { type: 'json' };
 let n = 0; const test = (name: string, f: () => void) => { f(); n++; console.log('확인  ' + name); };
 
 test('아홉 단이 24 m에서 220 m까지 이어지고, 위로 갈수록 낮고 좁다', () => {
@@ -68,6 +69,73 @@ test('정문으로만 나가고, 원형 벽과 스승을 뚫을 수 없다', () 
     const b = R.hallMove(Math.sin(a)*radius,Math.cos(a)*radius,r);
     assert.equal(b.door, i === 0);
     assert.ok(Math.hypot(b.x,b.z) < radius-r);
+  }
+});
+test('아홉 층과 직업 여섯, 벽감 다섯, 좌우 갈래 열 곳이 성장 표와 맞는다', () => {
+  assert.deepEqual(R.floors.map(f => f.level), [1,2,3,4,5,6,7,8,9]);
+  assert.deepEqual(R.floors.map(f => f.job),
+    ['', '', 'gravity-mage', 'time-mage', 'space-mage', 'shadow-mage', 'word-mage', 'origin', '']);
+  assert.deepEqual(R.alcoves.map(a => R.destination(R.hallSpot(a.x,a.z))), [4,6,3,7,5]);
+  assert.equal(R.destination(''), undefined);
+  assert.equal(R.destination('master'), undefined);
+  const paths = [['meteor','tide'], ['recall','fate'], ['double','giant'], ['dreamer','abyss'], ['genesis','inkwork']];
+  for (const {level,job,title} of R.floors) {
+    const branches = growth.branches.filter(b => b.class === job).map(b => b.id);
+    assert.deepEqual(branches, paths[level-3] || []);
+    assert.equal(R.forks(level), branches.length === 2);
+    if (!job) continue;
+    assert.equal(R.destination(job), level);
+    assert.equal(growth.classes.find(c => c.id === job)?.name, title);
+  }
+});
+test('층별 출발점은 비어 있고 원형 벽을 따라 걸을 때 남쪽 문에서만 나간다', () => {
+  const { r } = F.BODY;
+  assert.deepEqual(R.floors.map(f => R.radius(f.level)), [16,16,13,13,13,13,13,13,15]);
+  for (const {level} of R.floors) {
+    const {x,z} = level === 1 ? R.HALL.start : R.upstairs, limit = R.radius(level);
+    assert.deepEqual(R.hallMove(x,z,r,level), {x,z,door:false});
+    assert.equal(R.hallSpot(x,z,level), '');
+    assert.equal(R.hallSpot(0,limit-2,level), 'exit');
+    assert.equal(R.hallMove(0,limit-2,r,level).door, false);
+    for (let i=0; i<32; i++) {
+      const a = i*Math.PI/16;
+      const b = R.hallMove(limit*Math.sin(a),limit*Math.cos(a),r,level);
+      assert.equal(b.door, i===0);
+      assert.ok(Math.abs(Math.hypot(b.x,b.z)-(limit-r-.5))<1e-6);
+    }
+    for (const s of [-1,1]) {
+      const edge = Math.sqrt((limit-.5-r)**2-R.HALL.door**2);
+      assert.equal(R.hallMove(s*R.HALL.door,edge,r,level).door, true);
+      const x = s*(R.HALL.door+.1);
+      assert.equal(R.hallSpot(x,limit-2,level), '');
+      assert.equal(R.hallMove(x,limit,r,level).door, false);
+    }
+  }
+});
+test('위층 중앙 마법진과 전시물, 갈래 제단을 구분하고 받침과 화로는 뚫지 않는다', () => {
+  const { r } = F.BODY;
+  for (const {level,spell} of R.floors.slice(1)) {
+    assert.ok(spell);
+    assert.equal(R.hallSpot(0,0,level), 'center');
+    assert.equal(R.hallSpot(0,-4,level), 'relic');
+    const {x,z} = R.hallMove(R.relic.x,R.relic.z,r,level);
+    assert.ok(Math.hypot(x-R.relic.x,z-R.relic.z) >= 2.25+r-1e-6);
+    assert.equal(R.hallSpot(x,z,level), 'relic');
+    for (const s of [-1,1]) {
+      const sx = R.shrine.x*s, sz = R.shrine.z;
+      const p = R.hallMove(sx,sz,r,level);
+      if (R.forks(level)) {
+        assert.ok(Math.hypot(p.x-sx,p.z-sz) > 1);
+        assert.equal(R.hallSpot(p.x,p.z,level), s<0 ? 'left' : 'right');
+      } else {
+        assert.deepEqual(p,{x:sx,z:sz,door:false});
+        assert.equal(R.hallSpot(sx,sz,level), '');
+      }
+      if (level===2) for (const [dx,dz] of [[4.9,-10.7],[4.8,-7.5]]) {
+        const b = R.hallMove(s*dx,dz,r,level);
+        assert.ok(Math.hypot(b.x-s*dx,b.z-dz) > .9);
+      }
+    }
   }
 });
 test('나무 목록은 그대로이고, 탑·층계·문이 덮는 자리의 나무만 그리지도 부딪히지도 않는다', () => {
