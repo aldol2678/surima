@@ -8,7 +8,7 @@
 
 | 두는 곳 | 담는 것 | 이유 |
 | --- | --- | --- |
-| **JSON** | 속성, 형태, 재료, 서클, 직업과 갈래, 이름 붙은 마법 | 숫자와 글을 코드 없이 고친다. 바뀐 줄이 GitHub에 그대로 보인다 |
+| **JSON** | 속성, 형태, 재료, 레벨, 스탯, 서클, 직업과 갈래, 이름 붙은 마법 | 숫자와 글을 코드 없이 고친다. 바뀐 줄이 GitHub에 그대로 보인다 |
 | **코드** | 부품을 합쳐 마법을 만드는 규칙, 성질과 반응이 일어나는 방식 | 규칙은 표로 적기 어렵고 자동 시험이 필요하다 |
 | **저장하지 않음** | 조합한 결과의 피해, 마력, 범위 | 조합이 9천만 가지다. 쏠 때 그 자리에서 계산한다 |
 | **SQL (나중에)** | 계정, 마법 코드 공유, 순위표 | 서버가 필요해질 때 쓴다. 이번 계획에는 서버가 없다([결정 목록](PLAN_DECISIONS.md) 19번) |
@@ -19,18 +19,21 @@
 
 | 파일 | 담긴 것 | 항목 수 |
 | --- | --- | ---: |
-| [elements.json](plan-data/elements.json) | 속성 41과 예전 섞임 3, 날씨 4, 속성이 깃든 장비 6 | 54 |
+| [elements.json](plan-data/elements.json) | 속성 41과 예전 섞임 3, 날씨 4, 보류한 장비 속성 참조 6 | 54 |
 | [forms.json](plan-data/forms.json) | 형태 8, 조작 7 | 15 |
 | [materials.json](plan-data/materials.json) | 재료 6(지금 4, 새로 2) | 6 |
-| [circles.json](plan-data/circles.json) | 서클 9 | 9 |
+| [circles.json](plan-data/circles.json) | 레벨 45, 스탯 24, 서클 9 | 78 |
 | [classes.json](plan-data/classes.json) | 직업 5와 숨은 전직 1, 갈래 10 | 16 |
-| [spells.json](plan-data/spells.json) | 이름 붙은 마법 158 | 158 |
-| [qa-visual-checks-c1-c2.json](plan-data/qa-visual-checks-c1-c2.json) | 1·2서클 마법 35종의 화면에서 확인할 동작 한 줄 | 35 |
-| [qa-visual-checks-c3.json](plan-data/qa-visual-checks-c3.json) | 3서클 마법 21종의 화면에서 확인할 동작 한 줄 | 21 |
-| [qa-visual-checks-c4-c6.json](plan-data/qa-visual-checks-c4-c6.json) | 4~6서클 마법 64종의 화면에서 확인할 동작 한 줄 | 64 |
-| [qa-visual-checks-c7-c9.json](plan-data/qa-visual-checks-c7-c9.json) | 7~9서클 마법 38종의 화면에서 확인할 동작 한 줄 | 38 |
+| [spells.json](plan-data/spells.json) | 이번 성장 대상 146종과 보류한 장비 주문 12종 | 158 |
+| [skill-tree.json](plan-data/skill-tree.json) | 공통 특기 9와 직업·갈래 변경 시험 16 | 25 |
+| [qa-visual-checks-c1-c2.json](plan-data/qa-visual-checks-c1-c2.json) | `s001~s035`의 화면 동작 | 35 |
+| [qa-visual-checks-c3.json](plan-data/qa-visual-checks-c3.json) | `s036~s056`의 화면 동작 | 21 |
+| [qa-visual-checks-c4-c6.json](plan-data/qa-visual-checks-c4-c6.json) | `s057~s120`의 화면 동작 | 64 |
+| [qa-visual-checks-c7-c9.json](plan-data/qa-visual-checks-c7-c9.json) | `s121~s158`의 화면 동작 | 38 |
 
-게임이 읽는 여섯 파일(QA 파일 넷은 빼고)을 합쳐 약 178 KB이고, 압축하면 약 41 KB다(측정). 이 컨테이너에서 모두 읽어 들이는 데 1 ms가 걸리지 않았다(Node, 200번의 가운데 값 0.5 ms). 폰에서는 재지 않았다.
+화면 검사 파일명은 **처음 분류한 마법 id 구간**을 유지한다. 예를 들어 `s036` 가르기의 화면 검사는 `c3`에 남아 있고 현재 사용 조건은 6서클이다. 시전 조건은 `spells.json`의 `circle` 값을 따른다. 장비 속성 참조와 장비 주문은 기존 id를 유지하기 위해 남겼다. 획득처와 등급은 [장비 설계](PLAN_EQUIPMENT.md)에서 추후 정한다.
+
+처음 측정한 여섯 파일(속성·형태·재료·서클·직업·마법)을 합쳐 약 178 KB이고, 압축하면 약 41 KB다(측정). 이 컨테이너에서 모두 읽어 들이는 데 1 ms가 걸리지 않았다(Node, 200번의 가운데 값 0.5 ms). 폰에서는 재지 않았다.
 
 ## id의 규칙
 
@@ -41,6 +44,20 @@
 5. 파일마다 `dataVersion`이 있다. 필드의 뜻이 바뀌면 올리고, 옛 저장을 읽는 규칙을 함께 넣는다.
 
 SQL로 옮길 때는 id가 그대로 표의 열쇠가 된다.
+
+## 성장 기획표
+
+[성장 설계안](PLAN_PROGRESSION.md)의 [미리보기](progression.html)는 레벨·스탯·서클과 직업·마법·특기 표를 함께 읽는다. 실행 방법과 검사 명령은 [미리보기와 검증](PLAN_PROGRESSION.md#미리보기와-검증)에 있다.
+
+| 표 | 필드와 연결 |
+| --- | --- |
+| circles `levels` | 레벨 순서대로 누적 XP 하한을 적는다. 1레벨은 0, 45레벨은 16,000이다. `xp10`은 실제 경험치의 10배를 정수로 저장한다 |
+| circles `attributes` | 스탯별 `key`, `name`, `group`, 한 점당 `step`, 단위 `unit`, 점수 한도 `cap`, `icon`, `desc`. 남은 점수는 `레벨 − 1 − 배분한 점수`다 |
+| circles `circles` | `minLevel`은 승급 시험을 볼 수 있는 레벨이다. `test`는 목표, `retest`는 직업이나 갈래를 바꾸는 원칙이다. 시험을 통과해야 서클이 오른다 |
+| skill-tree `techniques` | `id`, `name`, `circle`, `parent`(첫 특기는 null, 후속은 부모 특기 id), `learn`(사냥 중 행동), `effect`(하나만 적용) |
+| skill-tree `trials` | `id`는 직업이나 갈래 id, `loan`은 대여할 마법 id 목록, `goal`과 `short`는 첫 변경과 복귀 목표다. 직업 마법은 기존 마법표의 소속과 서클로 나눈다 |
+
+예를 들어 `xp10 = 5310`이면 누적 531 XP로 10레벨, 총 9점이다. 2서클인 캐릭터가 3서클 시험에 합격하면 서클 값만 바뀌고 531 XP와 총 9점은 유지된다.
 
 ## 마법의 필드
 
@@ -54,7 +71,7 @@ SQL로 옮길 때는 id가 그대로 표의 열쇠가 된다.
 | 속성 | `elements` | 속성 id의 배열. 겹침 마법과 두 직업 속성 마법은 여럿이다 |
 | (공방에서 넣는 순서) | `recipe` | 기본 속성 id를 넣는 순서대로 1~3개. 이 순서로 넣으면 이 속성이 나온다. 공방에서 섞지 않는 마법은 `null` |
 | 형태 | `form` | 형태 id |
-| 쓰는 사람 | `access` | `basic` 기본, `mix` 조합, `item` 아이템, `weather` 날씨, `class` 직업, `branch` 갈래, `origin` 원소의 길 |
+| 쓰는 사람 | `access` | `basic` 기본, `mix` 조합, `item` 장비 전용(보류), `weather` 날씨, `class` 직업, `branch` 갈래, `origin` 원소의 길 |
 | 〃 | `class`, `branch` | 직업과 갈래의 id. 누구나 쓰면 `null` |
 | 마력 | `mana` | 숫자 |
 | (가르기의 게이지) | `gauge` | 마력 대신 게이지를 쓰면 `true`. 지금은 가르기 하나뿐이다 |
@@ -99,12 +116,12 @@ SQL로 옮길 때는 id가 그대로 표의 열쇠가 된다.
 
 | 파일 | 필드 |
 | --- | --- |
-| elements `elements` | `id`, `name`, `group`(`basic` 기본, `mix` 조합, `legacy-mix` 예전 섞임 셋, `item` 아이템, `class` 직업), `recipe`(섞는 두 속성), `gear`(깃든 장비), `class`, `branch`, `foe`, `ground`, `bestWeather`, `phone`, `phoneHow` |
+| elements `elements` | `id`, `name`, `group`(`basic` 기본, `mix` 조합, `legacy-mix` 예전 섞임 셋, `item` 장비 전용(보류), `class` 직업), `recipe`(섞는 두 속성), `gear`(깃든 장비), `class`, `branch`, `foe`, `ground`, `bestWeather`, `phone`, `phoneHow` |
 | elements `weathers`, `gear` | `id`, `name`, 장비는 `element`도 |
 | forms `forms` | `id`, `name`, `workshop`(공방에서 고를 수 있나), `built`(지금 코드에 있나), `does` |
 | forms `controls` | `id`, `name` |
 | materials `materials` | `id`, `name`, `built`, `path`(가는 길에 넣으면), `end`(끝에 넣으면), `cost`(대신 치르는 것. 새 재료 둘은 아직 정하지 않아 `null`). B3에서 더할 것: `kind`(종류: `herb` 약초, `ore` 광물, `wood` 목재, `beast` 짐승), `from`(얻는 길. 여럿: `hunt`, `crush`, `weather`, `life`), `use`(쓰는 곳. 여럿: `brew` 연금술, `smith` 대장간) |
-| circles `circles` | `id`(서클), `xp`(쌓인 경험치), `statPoints`, `maxElements`(섞는 수), `forgeStage`(벼리기 단계), `unlocks`, `test`(승급 시험), `retest`(전직한 뒤 바꾸는 시험. 3서클의 직업 바꾸기와 6서클의 갈래 바꾸기 둘, 나머지는 `null`) |
+| circles `circles` | `id`(서클), `minLevel`(시험에 필요한 레벨), `maxElements`(섞는 수), `forgeStage`(벼리기 단계), `unlocks`, `test`(승급 시험), `retest`(전직한 뒤 바꾸는 시험. 3서클의 직업 바꾸기와 6서클의 갈래 바꾸기 둘, 나머지는 `null`) |
 | classes `classes` | `id`, `name`, `hidden`, `element`(첫 직업 속성), `circle`(전직하는 서클). 숨은 전직은 `master`도 |
 | classes `branches` | `id`, `name`, `class`, `element`(둘째 직업 속성), `circle`, `master`(9서클의 이름) |
 

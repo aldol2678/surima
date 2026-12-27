@@ -5,7 +5,7 @@
 | 파일 | 담긴 것 |
 | --- | --- |
 | [1~3서클](PLAN_SPELLBOOK_1-3.md) | 기본 속성, 둘 섞기, 첫 전직 |
-| [4~6서클](PLAN_SPELLBOOK_4-6.md) | 장비의 속성, 셋 섞기, 두 갈래 |
+| [4~6서클](PLAN_SPELLBOOK_4-6.md) | 번개, 국지 날씨, 가르기, 두 갈래 |
 | [7~9서클](PLAN_SPELLBOOK_7-9.md) | 날씨, 직업 속성 둘, 대마법 |
 | [plan-data/spells.json](plan-data/spells.json) | 같은 내용의 데이터. 이름 아래의 `s001` 같은 번호로 찾는다. 필드의 뜻은 [PLAN_DATA.md](PLAN_DATA.md). 기획용이고 게임은 읽지 않는다 |
 
@@ -15,18 +15,18 @@
 
 | 서클 | 기본 | 조합 | 아이템 | 직업과 갈래 | 날씨 | 원소의 길 | 합 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 12 | — | — | — | — | — | 12 |
-| 2 | 10 | 13 | — | — | — | — | 23 |
-| 3 | 1 | 5 | — | 15 | — | — | 21 |
-| 4 | — | 4 | 12 | 5 | — | — | 21 |
-| 5 | 1 | 13 | — | 5 | — | — | 19 |
-| 6 | — | 2 | — | 20 | — | 2 | 24 |
+| 1 | 10 | — | — | — | — | — | 10 |
+| 2 | 7 | 6 | — | — | — | — | 13 |
+| 3 | — | 3 | — | 15 | — | — | 18 |
+| 4 | 3 | 8 | 12 | 5 | — | — | 28 |
+| 5 | 3 | 18 | — | 5 | — | — | 26 |
+| 6 | 1 | 2 | — | 20 | — | 2 | 25 |
 | 7 | — | — | — | 10 | 5 | 1 | 16 |
 | 8 | — | — | — | 10 | — | 1 | 11 |
 | 9 | — | — | — | 10 | — | 1 | 11 |
 | **합** | **24** | **37** | **12** | **75** | **5** | **5** | **158** |
 
-- 한 캐릭터가 갈래 하나를 끝까지 키우면 **78가지**를 쓸 수 있다: 기본 24, 조합 37, 날씨 5, 자기 직업 5, 자기 갈래 5, 낀 장비의 속성 2(계산).
+- **장비 주문 12개는 보류**한다. 플레이 대상 146종 중 일반 갈래는 공통 61종, 날씨 5종, 직업과 갈래 각 5종으로 최대 76종을 쓴다. 원소의 길은 최대 71종이다.
 - 158가지 중 **86가지는 직접 피해가 없다.** 땅을 바꾸거나, 무너뜨리거나, 적을 옮기는 마법이다. 직접 쏘는 것보다 지형을 쓰는 쪽이 중심이라는 뜻이다.
 - 속성 41가지와 이미 있던 섞임 셋이 모두 나온다. 갈래 열 개와 원소의 길은 저마다 6서클 둘, 7·8·9서클 하나씩을 갖는다. 데이터를 검사해 확인했다.
 
@@ -84,24 +84,24 @@
 | --- | --- |
 | 불 | [불꽃탄](PLAN_SPELLBOOK_1-3.md#불꽃탄) 1, [불씨 심기](PLAN_SPELLBOOK_1-3.md#불씨-심기) 1, [대폭발](PLAN_SPELLBOOK_1-3.md#대폭발) 2, [가뭄 부르기](PLAN_SPELLBOOK_7-9.md#가뭄-부르기) 7 |
 | 물 | [물보라](PLAN_SPELLBOOK_1-3.md#물보라) 1, [물길 내기](PLAN_SPELLBOOK_1-3.md#물길-내기) 1, [해일](PLAN_SPELLBOOK_1-3.md#해일) 2, [진흙 늪](PLAN_SPELLBOOK_1-3.md#진흙-늪) 2, [비 부르기](PLAN_SPELLBOOK_7-9.md#비-부르기) 7 |
-| 바람 | [바람칼](PLAN_SPELLBOOK_1-3.md#바람칼) 1, [등 떠밀기](PLAN_SPELLBOOK_1-3.md#등-떠밀기) 1, [태풍눈](PLAN_SPELLBOOK_1-3.md#태풍눈) 2, [눈보라](PLAN_SPELLBOOK_1-3.md#눈보라) 2, [가르기](PLAN_SPELLBOOK_1-3.md#가르기) 3, [강풍 부르기](PLAN_SPELLBOOK_7-9.md#강풍-부르기) 7 |
+| 바람 | [바람칼](PLAN_SPELLBOOK_1-3.md#바람칼) 1, [등 떠밀기](PLAN_SPELLBOOK_1-3.md#등-떠밀기) 1, [태풍눈](PLAN_SPELLBOOK_1-3.md#태풍눈) 2, [눈보라](PLAN_SPELLBOOK_4-6.md#눈보라) 5, [가르기](PLAN_SPELLBOOK_4-6.md#가르기) 6, [강풍 부르기](PLAN_SPELLBOOK_7-9.md#강풍-부르기) 7 |
 | 흙 | [바위 던지기](PLAN_SPELLBOOK_1-3.md#바위-던지기) 1, [돌기둥 세우기](PLAN_SPELLBOOK_1-3.md#돌기둥-세우기) 1, [대지 장벽](PLAN_SPELLBOOK_1-3.md#대지-장벽) 2, [산사태](PLAN_SPELLBOOK_4-6.md#산사태) 5 |
-| 번개 | [번개 화살](PLAN_SPELLBOOK_1-3.md#번개-화살) 1, [정전기 붙이기](PLAN_SPELLBOOK_1-3.md#정전기-붙이기) 1, [낙뢰](PLAN_SPELLBOOK_1-3.md#낙뢰) 2, [언 벼락](PLAN_SPELLBOOK_1-3.md#언-벼락) 2 |
+| 번개 | [번개 화살](PLAN_SPELLBOOK_4-6.md#번개-화살) 4, [정전기 붙이기](PLAN_SPELLBOOK_4-6.md#정전기-붙이기) 4, [낙뢰](PLAN_SPELLBOOK_4-6.md#낙뢰) 5, [언 벼락](PLAN_SPELLBOOK_4-6.md#언-벼락) 4 |
 | 얼음 | [얼음 송곳](PLAN_SPELLBOOK_1-3.md#얼음-송곳) 1, [살얼음 깔기](PLAN_SPELLBOOK_1-3.md#살얼음-깔기) 1, [얼음벽](PLAN_SPELLBOOK_1-3.md#얼음벽) 2, [서리 균열](PLAN_SPELLBOOK_1-3.md#서리-균열) 2, [한파 부르기](PLAN_SPELLBOOK_7-9.md#한파-부르기) 7 |
 | 식물 | [덩굴 묶기](PLAN_SPELLBOOK_1-3.md#덩굴-묶기) 2, [덩굴 다리](PLAN_SPELLBOOK_1-3.md#덩굴-다리) 3 |
-| 모래 | [모래폭풍](PLAN_SPELLBOOK_1-3.md#모래폭풍) 2, [발밑 모래굴](PLAN_SPELLBOOK_1-3.md#발밑-모래굴) 3, [모래시계](PLAN_SPELLBOOK_4-6.md#모래시계) 5 |
+| 모래 | [모래폭풍](PLAN_SPELLBOOK_4-6.md#모래폭풍) 5, [발밑 모래굴](PLAN_SPELLBOOK_1-3.md#발밑-모래굴) 3, [모래시계](PLAN_SPELLBOOK_4-6.md#모래시계) 5 |
 | 금속 | [쇳물 붓기](PLAN_SPELLBOOK_4-6.md#쇳물-붓기) 5, [녹슨 못비](PLAN_SPELLBOOK_4-6.md#녹슨-못비) 5, [맷집 갑옷](PLAN_SPELLBOOK_4-6.md#맷집-갑옷) 6 |
 | 독 | [독안개](PLAN_SPELLBOOK_4-6.md#독안개) 5, [독가시](PLAN_SPELLBOOK_4-6.md#독가시) 5 |
 | 유리 | [유리 빚기](PLAN_SPELLBOOK_4-6.md#유리-빚기) 5, [파편 비](PLAN_SPELLBOOK_4-6.md#파편-비) 5 |
 | 수정 | [수정 꽃](PLAN_SPELLBOOK_1-3.md#수정-꽃) 2, [무지개 가르개](PLAN_SPELLBOOK_1-3.md#무지개-가르개) 3 |
-| 거품 | [거품 띄우기](PLAN_SPELLBOOK_1-3.md#거품-띄우기) 2, [거품 다리](PLAN_SPELLBOOK_4-6.md#거품-다리) 4 |
+| 거품 | [거품 띄우기](PLAN_SPELLBOOK_4-6.md#거품-띄우기) 4, [거품 다리](PLAN_SPELLBOOK_4-6.md#거품-다리) 4 |
 | 점액 | [끈끈이](PLAN_SPELLBOOK_4-6.md#끈끈이) 5, [되튀는 덩이](PLAN_SPELLBOOK_4-6.md#되튀는-덩이) 5 |
 | 소금 | [소금 원](PLAN_SPELLBOOK_4-6.md#소금-원) 5, [말려 부수기](PLAN_SPELLBOOK_4-6.md#말려-부수기) 5 |
-| 소리 | [울림](PLAN_SPELLBOOK_1-3.md#울림) 2, [메아리 더듬기](PLAN_SPELLBOOK_1-3.md#메아리-더듬기) 3 |
-| 자력 | [자석 돌](PLAN_SPELLBOOK_1-3.md#자석-돌) 2, [밀고 당기기](PLAN_SPELLBOOK_4-6.md#밀고-당기기) 4 |
+| 소리 | [울림](PLAN_SPELLBOOK_4-6.md#울림) 4, [메아리 더듬기](PLAN_SPELLBOOK_4-6.md#메아리-더듬기) 4 |
+| 자력 | [자석 돌](PLAN_SPELLBOOK_4-6.md#자석-돌) 4, [밀고 당기기](PLAN_SPELLBOOK_4-6.md#밀고-당기기) 4 |
 | 압력 | [눌러 터뜨리기](PLAN_SPELLBOOK_1-3.md#눌러-터뜨리기) 2, [공기 대포](PLAN_SPELLBOOK_4-6.md#공기-대포) 4 |
-| 빛 | [눈부신 창](PLAN_SPELLBOOK_1-3.md#눈부신-창) 2, [고리 불꽃](PLAN_SPELLBOOK_4-6.md#고리-불꽃) 6, [하늘 잠재우기](PLAN_SPELLBOOK_7-9.md#하늘-잠재우기) 7 |
-| 구름 | [먹구름 띄우기](PLAN_SPELLBOOK_1-3.md#먹구름-띄우기) 2, [소나기](PLAN_SPELLBOOK_1-3.md#소나기) 2, [안개 옷](PLAN_SPELLBOOK_1-3.md#안개-옷) 3, [안개 바다](PLAN_SPELLBOOK_4-6.md#안개-바다) 4, [뇌운](PLAN_SPELLBOOK_4-6.md#뇌운) 5 |
+| 빛 | [눈부신 창](PLAN_SPELLBOOK_4-6.md#눈부신-창) 4, [고리 불꽃](PLAN_SPELLBOOK_4-6.md#고리-불꽃) 6, [하늘 잠재우기](PLAN_SPELLBOOK_7-9.md#하늘-잠재우기) 7 |
+| 구름 | [먹구름 띄우기](PLAN_SPELLBOOK_4-6.md#먹구름-띄우기) 5, [소나기](PLAN_SPELLBOOK_4-6.md#소나기) 5, [안개 옷](PLAN_SPELLBOOK_4-6.md#안개-옷) 5, [안개 바다](PLAN_SPELLBOOK_4-6.md#안개-바다) 5, [뇌운](PLAN_SPELLBOOK_4-6.md#뇌운) 5 |
 | 증기 | [증기 폭발](PLAN_SPELLBOOK_1-3.md#증기-폭발) 2 |
 | 불바람 | [불폭풍](PLAN_SPELLBOOK_1-3.md#불폭풍) 2 |
 | 용암 | [용암 분출](PLAN_SPELLBOOK_1-3.md#용암-분출) 2, [끓는 땅](PLAN_SPELLBOOK_4-6.md#끓는-땅) 5 |
