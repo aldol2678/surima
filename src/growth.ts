@@ -4,6 +4,7 @@ import table from './equipment.json';
 import Rules from './growth-rules.ts';
 import magic from './growth-magic.ts';
 import hud from './growth-hud.ts';
+import J from './journey-rules.ts';
 
 const rules = Rules.create(data,table,FieldRules.forestEnabled);
 type Panel = 'growth' | 'book' | 'gear' | 'merchant' | 'smith';
@@ -15,7 +16,7 @@ const mats = () => shopSave().mats;
 const sandbox = () => !!demo;
 const editable = () => FieldView.atHome() && !FieldView.field.practice;
 let cached: Character | undefined, bonuses: ReturnType<typeof rules.stats>;
-const claimed = new WeakSet<object>();
+const claimed = new WeakSet<object>(), rewarded = new WeakSet<object>();
 const active:Record<string,number>={};
 let frozen:Character|undefined, owner:Character|undefined, retry=0, needsSync=false;
 const eq = rules.eq;
@@ -38,6 +39,28 @@ function dirty() {
       retry=5;
     } else retry=0;
   });
+}
+// 처치 기록, XP, 골드, 추첨 결과를 한 복구 기록으로 확정한다.
+function killReward(foe: object, fn: () => void) {
+  if (demo || FieldView.field?.practice) { fn(); return; }
+  if (rewarded.has(foe)) return;
+  rewarded.add(foe);
+  let storage;
+  try { storage = J.rewardStorage(); } catch {
+    // 저장소 접근 자체가 막힌 경우에도 게임은 계속되지만 저장 성공으로 표시하지 않는다.
+    fn(); shopStoreOk=false; dirty(); return;
+  }
+  const ok = storage.batch(() => {
+    fn();
+    Journey.keep(); // 의뢰가 없어도 모든 처치 수를 남긴다.
+    saveShop(false);
+  });
+  shopStoreOk=ok;
+  if (!ok) {
+    FieldView.tell('보상을 아직 저장하지 못했어요 · 창을 닫기 전에 저장을 확인해 주세요',5,true);
+    retry=5;
+    dirty();
+  }
 }
 function loot(foe:object,kind:string,zone:string) {
   if (!rule.field || !foe || claimed.has(foe) || FieldView.field?.practice || pending || demo) return;
@@ -216,7 +239,7 @@ function exit() {
 }
 
 const api = {
-  data, state, stats, event, loot, proc, eq, previewStats: rules.stats, mats, editable, act, open, navigate, close, exit, hydrate, sandbox,
+  data, state, stats, event, loot, killReward, proc, eq, previewStats: rules.stats, mats, editable, act, open, navigate, close, exit, hydrate, sandbox,
   get busy() { return busy; }, get demo() { return demo; },
   valid: (raw: any) => !!rules.clean(raw),
   level: () => rules.level(state()), available: () => rules.available(state()),

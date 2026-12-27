@@ -14,6 +14,96 @@ export type Phase = 'open' | 'on' | 'ready' | 'done';
 export type News = { type: 'count' | 'ready' | 'step' | 'end'; id: string };
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
+/* 처치 한 건의 저장은 공방·여정·실험일지를 통째로 묶는다.
+   먼저 복구용 한 값을 원자적으로 쓴 뒤 기존 키에 복사한다. 중간에 꺼져도 덧셈 없이
+   확정된 사본만 다시 복사한다. 기존 코드/저장 키를 바꾸지 않는다. */
+type RewardStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+const REWARD_KEY = 'wizard-sandbox:reward-recovery:v1';
+const REWARD_KEYS = ['wizard-sandbox:workshop:v1', 'wizard-sandbox:journey:v1', 'wizard-sandbox:exp:v1'];
+type RewardValues = Record<string, string | null>;
+function createRewardStore(backing: RewardStorage) {
+  let staged: RewardValues | null = null, volatile: RewardValues | null = null;
+  const owns = (v: RewardValues, k: string) => Object.prototype.hasOwnProperty.call(v, k);
+  function pending(): RewardValues {
+    const raw = backing.getItem(REWARD_KEY);
+    if (raw === null) return {};
+    const p: unknown = JSON.parse(raw);
+    if (!p || typeof p !== 'object' || Array.isArray(p)) throw Error('손상된 보상 복구 기록');
+    const obj = p as {v?: unknown; values?: unknown};
+    const v = obj.values as RewardValues;
+    if (obj.v !== 1 || !v || typeof v !== 'object' || Array.isArray(v) ||
+        !Object.keys(v).length || Object.entries(v).some(([k, x]) => !REWARD_KEYS.includes(k) || (x !== null && typeof x !== 'string')))
+      throw Error('손상된 보상 복구 기록');
+    return v;
+  }
+  function mirror(k: string, v: string | null) {
+    if (backing.getItem(k) === v) return;
+    if (v === null) backing.removeItem(k); else backing.setItem(k, v);
+  }
+  function flush() {
+    try {
+      const raw = backing.getItem(REWARD_KEY);
+      if (raw === null) return;
+      const v = pending();
+      for (const [k, x] of Object.entries(v)) {
+        if (backing.getItem(REWARD_KEY) !== raw) return;
+        try { mirror(k, x); } catch { /* 다른 키는 복구할 수 있다 */ }
+      }
+      if (backing.getItem(REWARD_KEY) === raw && Object.entries(v).every(([k, x]) => backing.getItem(k) === x)) backing.removeItem(REWARD_KEY);
+    } catch { /* 다음 읽기/쓰기에 다시 시도. 복구 기록을 먼저 지우지 않는다. */ }
+  }
+  function persist(v: RewardValues) {
+    const raw = JSON.stringify({v:1, values:v});
+    try { backing.setItem(REWARD_KEY, raw); }
+    catch (e) { if (backing.getItem(REWARD_KEY) !== raw) throw e; }
+    // 응답이 유실돼도 같은 값이 이미 남아 있으면 확정이다.
+    volatile = null;
+    flush();
+  }
+  function write(k: string, v: string | null) {
+    if (!REWARD_KEYS.includes(k)) { mirror(k, v); return; }
+    if (staged) { staged[k] = v; return; }
+    const p = {...pending(), ...volatile};
+    if (Object.keys(p).length) persist({...p, [k]:v});
+    else mirror(k, v);
+  }
+  const store = {
+    getItem(k: string) {
+      if (!REWARD_KEYS.includes(k)) return backing.getItem(k);
+      if (staged && owns(staged,k)) return staged[k];
+      if (volatile && owns(volatile,k)) return volatile[k];
+      flush();
+      const p = pending();
+      return owns(p,k) ? p[k] : backing.getItem(k);
+    },
+    setItem(k: string, v: string) { write(k,v); },
+    removeItem(k: string) { write(k,null); },
+    batch(fn: () => void) {
+      if (staged) { fn(); return true; }
+      staged = {};
+      try { fn(); }
+      catch (e) { staged = null; throw e; }
+      const changes = staged; staged = null;
+      const v = {...volatile, ...changes};
+      if (!Object.keys(v).length) return true;
+      try { persist({...pending(), ...v}); return true; }
+      catch { volatile = v; return false; } // 디스크에는 둘 다 이전 상태, 메모리에서만 재시도
+    },
+    get uncommitted() { return volatile !== null; },
+    retry() {
+      if (!volatile) { flush(); return true; }
+      try { persist({...pending(), ...volatile}); return true; }
+      catch { return false; }
+    }
+  };
+  flush();
+  return store;
+}
+let rewardStore: ReturnType<typeof createRewardStore> | undefined;
+function rewardStorage() {
+  return rewardStore ||= createRewardStore(window.localStorage);
+}
+
 const JourneyRules = (() => {
   const KEY = 'wizard-sandbox:journey:v1', FOREST_QUEST = 'q.forest.seasons', FOREST_RECEIPT = 'forest.108.first-clear', WORKSHOP_KEY = 'wizard-sandbox:workshop:v1', MOST = 64, MAX_FOES = 256, KIND = /^[a-z][a-z0-9-]{0,23}$/, ID = /^[a-z]+(\.[a-z0-9-]+)+$/;
   const isObj = (d: unknown): d is Record<string, unknown> => !!d && typeof d === 'object' && !Array.isArray(d);
@@ -170,6 +260,6 @@ const JourneyRules = (() => {
     if (!touch) return { card: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, low: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, bag: null };
     const S = 44, card = { x: L.boss.x, y: L.boss.y, w: L.boss.w, h: S }; return { card, low: L.wide ? null : { ...card, y: card.y + S + 8 }, bag: { ...L.top.menu } };
   }
-  return { KEY, WORKSHOP_KEY, FOREST_QUEST, FOREST_RECEIPT, forestOpen, forestBossReady, firstForestReceipt, recoverForestClaim, claimForest, fresh, clean, parse, open, keep, phase, gotOf, goalOf, accept, claim, follow, tell, stepOf, begin, skip, meet, known, pack, unpack, unlink, seats };
+  return { KEY, WORKSHOP_KEY, REWARD_KEY, createRewardStore, rewardStorage, FOREST_QUEST, FOREST_RECEIPT, forestOpen, forestBossReady, firstForestReceipt, recoverForestClaim, claimForest, fresh, clean, parse, open, keep, phase, gotOf, goalOf, accept, claim, follow, tell, stepOf, begin, skip, meet, known, pack, unpack, unlink, seats };
 })();
 export default JourneyRules;
