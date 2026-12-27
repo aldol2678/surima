@@ -86,7 +86,7 @@ try{
    assert.equal(after.disk,'done');assert.equal(after.receipt,true);assert.equal(after.claim,false);
    await p.goto(root+'/');await p.waitForFunction(()=>typeof physReady!=='undefined'&&physReady,null,{polling:50});
    const ordinary=await p.evaluate(()=>({forest:FieldRules.forestEnabled,record:!!localStorage.getItem(JourneyRules.KEY),receipt:JourneyRules.firstForestReceipt(shopSave())}));
-   assert.deepEqual(ordinary,{forest:false,record:false,receipt:false});
+   assert.deepEqual(ordinary,{forest:true,record:false,receipt:false});
    assert.deepEqual(p.logs,[]);
    console.log(touch?'mobile 320x568':'desktop 1280x720',JSON.stringify({result,after,ordinary}));
   }finally{await p.context().close()}

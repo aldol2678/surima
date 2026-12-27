@@ -11,6 +11,8 @@ function buildPreview(html = fs.readFileSync(source, 'utf8')) {
       throw Error('본편의 구간 확인 필요: ' + name);
     html = html.slice(0,a) + content + html.slice(b + end.length);
   }
+  // 숲이 포함된 본편에서 만들어도 별도 시험판은 기존 지역과 지도 범위를 쓴다.
+  html = html.replace('<meta name="surima-region" content="forest-f06">', '');
   section('guide-button', '    <button type="button" id="sr-pick" aria-haspopup="dialog" aria-controls="sr-dialog" aria-label="모드 선택"></button>');
   section('field-guide', fs.readFileSync(path.join(__dirname,'modes.html'),'utf8').trimEnd());
   html = html.replace('<head>', '<head>\n    <meta name="robots" content="noindex,nofollow">\n    <meta name="surima-preview" content="modes">')

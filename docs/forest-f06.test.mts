@@ -16,7 +16,7 @@ const lab=await import('./lab/forest-f06/rules.mts');
 console.log(JSON.stringify({forest:B.forestMode,practice:B.practiceMode,list:B.list.map(b=>b.id),rule:lab.SPECIES.length,
  count:F.PACKS.length,region:F.regionAt(-96,247).id,valley:F.regionAt(-96,297).id,slots:B.slots(F.PACKS)['isle-025']}));
 `;
-test('ordinary field, F06 field and practice registries stay distinct',()=>{
+test('legacy field, forest field and practice registries stay distinct',()=>{
  const a=mode('field',inspect),b=mode('forest',inspect),c=mode('modes',inspect);
  assert.deepEqual(a,{forest:false,practice:false,list:['002','001','013','003','014','015','101'],rule:5,count:13,region:'meadow',valley:'valley'});
  assert.equal(b.practice,false);assert.equal(b.forest,true);assert.equal(b.list.length,13);assert.equal(b.count,18);
@@ -52,8 +52,11 @@ test('120 records survive JSON and WS1 journey packing',()=>{
  const packed=[...(J.pack(s,[]) as unknown[]),null,s.research,s.findings]; // slot 5 reserved for evidence
  const out=J.unpack(packed,[]);assert.deepEqual(out,s);
 });
-test('separate preview opts in and isolates storage; base unchanged',()=>{
+test('본편과 체험판은 같은 숲을 열고 저장과 바로 가기는 분리한다',()=>{
  const h=readFileSync(new URL('../index.html',import.meta.url),'utf8'),p=forest(h);
- assert.ok(!h.includes('<meta name="surima-region"'));assert.ok(p.includes('<meta name="surima-region" content="forest-f06">'));
+ const tag='<meta name="surima-region" content="forest-f06">';
+ for(const html of [h,p])assert.equal(html.split(tag).length,2);
+ assert.ok(!h.includes('id="trail-start"') && !h.includes('surima:forest-trip:'));
+ assert.ok(p.includes('id="trail-start"'));
  assert.ok(p.includes('Object.defineProperty(window,name'));assert.ok(p.includes('noindex,nofollow,noarchive'));
 });

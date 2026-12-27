@@ -1,4 +1,4 @@
-// Isolated F06 field candidate. Reserved key namespace, including across reloads,
+// Forest preview of the main field. Reserved key namespace, including across reloads,
 // with no access to ordinary/modes save keys even on the same origin.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -32,10 +32,12 @@ function isolated(){
 export function forest(html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8')){
   assert.equal(html.split('<head>').length,2);
   assert.ok(!html.includes('name="surima-preview" content="modes"'));
-  assert.ok(!html.includes('name="surima-region"'));
+  assert.ok(!html.includes('id="trail-start"'), '숲 체험은 본편 HTML에서 한 번만 만든다');
+  const region = '<meta name="surima-region" content="forest-f06">';
+  const marker = html.includes(region) ? '' : region;
   const menu=fs.readFileSync(new URL('./forest-title.html',import.meta.url),'utf8')
     .replace('<!-- forest-silhouettes -->',forestArt);
-  return html.replace('<head>',()=>'<head><meta name="surima-region" content="forest-f06"><meta name="robots" content="noindex,nofollow,noarchive"><script>('+isolated+')();</script>')
+  return html.replace('<head>',()=>'<head>'+marker+'<meta name="robots" content="noindex,nofollow,noarchive"><script>('+isolated+')();</script>')
     .replace('<title>수리마 Surima</title>','<title>금빛 숲의 두 계절 · 수리마</title>')
     .replace('<div id="sr-art">',()=>menu+'<div id="sr-art">')
     .replace('</body>',()=>'<script>('+expedition+')();</script></body>');

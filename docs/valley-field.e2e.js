@@ -14,7 +14,10 @@ async function main() {
         JourneyRules.skip(Journey.save()); __T.frames(6);
         const g=FieldView.field;
         Journey.show('foes');
-        const safe = Bestiary.list.length===7 && !Bestiary.practiceMode && !FieldRules.world.open &&
+        const safe = Bestiary.forestMode && !Bestiary.practiceMode &&
+          Bestiary.list.length===13 && Bestiary.list.filter(b=>b.region==='valley').length===7 &&
+          Bestiary.list.filter(b=>b.region==='forest').length===6 &&
+          !FieldRules.world.open && !FieldRules.world.forestOpen && !run.foes.some(f=>f.kind.startsWith('isle-')) &&
           !document.querySelector('#sr-pick,#jn-win [data-do=shelf],#jn-win [data-do=loan],#jn-win [data-do=mill-go]') &&
           !FieldView.practice('isle-002') && !g.encounter('isle-002', true);
         Journey.close(); return safe;
@@ -46,7 +49,7 @@ async function valley(p) {
     });
     save[5]=[1,notes,1]; Journey.load(save); __T.frames(4);
     const g=V.field;
-    const live=run.foes.filter(f=>f.kind.startsWith('isle-'));
+    const live=run.foes.filter(f=>Bestiary.byKind[f.kind]?.region==='valley');
     const beetle=live.find(f=>f.kind==='isle-002');
     if (!beetle) throw Error('실험일지 완료 뒤 축대갑충이 없다');
     const at=(x,z,tx,tz)=>{

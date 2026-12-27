@@ -80,7 +80,8 @@ try {
   }finally{await p.context().close()}
  }
  const p=await B.open(browser,root+'/',{fieldOnly:true});try{
-  assert.equal(await p.evaluate(()=>FieldRules.forestEnabled),false);
-  assert.equal(await p.evaluate(()=>(globalThis as any).Bestiary.list.length),7);
+  assert.equal(await p.evaluate(()=>FieldRules.forestEnabled),true);
+  assert.equal(await p.evaluate(()=>Journey.forestOpen()),false);
+  assert.equal(await p.evaluate(()=>(globalThis as any).Bestiary.list.length),13);
  }finally{await p.context().close()}
 }finally{await browser.close();server.close()}

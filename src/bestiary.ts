@@ -39,7 +39,7 @@ const catalogue = [
 ];
 // 25종 전체는 별도 모드 프리뷰와 규칙 시험에서만 사용한다.
 const practiceMode = typeof document === 'undefined' || !!document.querySelector('meta[name="surima-preview"][content="modes"]');
-// Opt-in only in the isolated F06 field build, not the modes build or ordinary production.
+// 필드 본편과 숲 체험은 같은 도감을 쓴다. 숲길 개방은 캐릭터의 실험일지로 판정한다.
 const forestMode = typeof document !== 'undefined' && !practiceMode && !!document.querySelector('meta[name="surima-region"][content="forest-f06"]');
 // F06 additions never alter the legacy 25-species mode preview roster.
 const forestBat = beast('027', '열매왕관박쥐', 'forest', 'forest.h03', 'bat', 'fall', 24, .9, 112, 3.8, .62, 1.92, 14, 1.15, 1.85, '#493154', '#e8ad4e', 'A');

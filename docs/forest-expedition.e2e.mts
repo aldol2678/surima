@@ -11,7 +11,7 @@ const preview=forest(base);
 const server=createServer((req,res)=>{
   if(!req.url?.startsWith('/game')){res.statusCode=204;res.end();return}
   res.setHeader('Content-Type','text/html; charset=utf-8');
-  res.end(req.url==='/game/main'?base:preview);
+  res.end(req.url.startsWith('/game/main')?base:preview);
 });
 server.listen(0,'127.0.0.1');
 await once(server,'listening');
@@ -45,8 +45,9 @@ try {
         const link=document.getElementById('trail-link')!, rect=link.getBoundingClientRect();
         return rect.height>=44 && link.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
       }), '일반 모험의 체험 단추가 타이틀 그림에 가려졌다');
-      await visit('/main');
-      assert.deepEqual(await p.evaluate(()=>[FieldRules.forestEnabled,Growth.level().level,document.getElementById('trail-start')]),[false,1,null]);
+      await visit('/main?trail=1');
+      assert.deepEqual(await p.evaluate(()=>[FieldRules.forestEnabled,Journey.forestOpen(),Growth.level().level,
+        Growth.state().circle,document.getElementById('trail-start'),document.getElementById('trail-link')]),[true,false,1,1,null,null]);
       await visit('?trail=1');
       assert.deepEqual(await go(),expected);
       assert.equal(await p.evaluate(()=>FieldView.map.goal.name.includes('다람쥐')),true);

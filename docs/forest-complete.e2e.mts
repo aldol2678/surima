@@ -1,13 +1,12 @@
-/* F06 candidate integration run. Existing journal solved in a verified fixture; all new quest actions,
+/* Main field integration run. Existing journal solved in a verified fixture; all new quest actions,
  * movement, attack, terrain, reward and save checks use runtime. In-browser virtual clock, not hardware QA. */
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
 import B from './invasion.bot.js';
-import {forest} from '../tools/preview-forest.mjs';
 declare const SaveTravel: any;
-const html=forest(readFileSync(new URL('../index.html',import.meta.url),'utf8'));
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const server=createServer((req,res)=>{if(req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)}else{res.statusCode=204;res.end()}});
 server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+(server.address() as any).port;
 const browser=await B.launch(process.env.F06_CHROMIUM||undefined);

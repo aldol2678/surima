@@ -29,7 +29,7 @@ type IO = {
   gearBlock?(shot: any, x: number, z: number): boolean;
   wetGround?(x: number, z: number): boolean;
   finishPractice?(): void;
-  forestOpen?(): boolean; forestBossReady?(): boolean; // 전용 후보에서만 실험일지·숲 의뢰와 연결
+  forestOpen?(): boolean; forestBossReady?(): boolean; // 금빛 숲의 실험일지·의뢰 진행과 연결
   walk?(x: number, y: number, z: number, dx: number, dz: number, r: number, h: number): { x: number; z: number; floor: number; bump: boolean; land?: boolean } | null; // land: 파인 땅을 딛는다
   low?(x: number, z: number): number; // 본디 지면에 파임·쌓임을 더한 높이
   smash?(x: number, y: number, z: number, r: number, damage: number, power: number): void;

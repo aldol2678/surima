@@ -7,6 +7,8 @@ function buildValley(html, stop) {
     if (html.split(anchor).length !== 2) throw Error('시험판 경계 확인 필요 ' + anchor);
     html = html.replace(anchor, () => content);
   }
+  // 숲이 포함된 본편에서 만들어도 별도 시험판은 기존 지역과 지도 범위를 쓴다.
+  html = html.replace('<meta name="surima-region" content="forest-f06">', '');
   // 로컬 저장을 읽기 전에 이 문서 안에서만 쓰는 저장소로 바꾼다. 실패하면 시험 진행을 심지 않는다.
   replace('<head>', `<head>
     <meta name="robots" content="noindex,nofollow">
