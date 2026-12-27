@@ -14,7 +14,23 @@ async function main() {
       b.click();
     },[name,id]);
     const state=()=>p.evaluate(()=>[Growth.state(),Growth.mats()]);
-    const mats=()=>p.evaluate(()=>Object.values(Growth.mats()).reduce((a,b)=>a+b,0));
+    const resume=()=>p.evaluate(()=>{
+      if(Growth.busy) Growth.close();
+      locked=playing=true; document.body.classList.add('playing');
+      pauseOverlay.classList.add('hidden'); __frame();
+    });
+    const place=()=>p.locator('#growth-win').getAttribute('data-place',{timeout:1200});
+    const visit=async id=>{
+      await resume();
+      assert.equal(await p.evaluate(id=>{
+        const t=FieldRules.TRADERS.find(t=>t.id===id);
+        player.pos.set(t.x,FieldView.low(t.x,t.z)+1.7,t.z);
+        __frame(); __frame();
+        return FieldView.trader();
+      },id),id);
+      await p.keyboard.press('e');
+      assert.equal(await place(),id);
+    };
     const enter=()=>p.evaluate(()=>{
       canvas.requestPointerLock=()=>{};
       __seed(11); enterField(); locked=playing=started=true;
@@ -23,14 +39,28 @@ async function main() {
       for(let n=0;n<5;n++) __frame();
     });
     await enter();
+    assert.equal((await state())[0].gold,120);
+    await p.evaluate(()=>{ Growth.open('merchant'); Growth.open('smith'); });
+    assert.equal(await p.locator('#growth-win').count(),0);
+    await p.keyboard.press('u');
+    assert.equal(await place(),null);
+    assert.equal(await p.locator('#growth-win [data-do=tab][data-val=gear]').count(),0);
+    await resume();
     await p.evaluate(()=>{
       for(const f of run.foes.filter(f=>f.hz<300)) {
         run.wound(f,9999,'craft',0,0,0);
+        const gold=Growth.state().gold;
         run.wound(f,9999,'craft',0,0,0);
+        if (gold!==Growth.state().gold) throw Error('한 적에게서 골드를 두 번 받음');
       }
-      __frame();__frame(); Growth.open('gear');
+      __frame();__frame();
     });
-    const [hunted]=await state();
+    await p.keyboard.press('i');
+    assert.equal(await place(),'gear');
+    const [hunted,materials]=await state();
+    assert.ok(hunted.gold>=460 && hunted.gold<600);
+    assert.equal(await p.locator('[data-do=eq-buy],[data-do=eq-forge]').count(),0);
+    assert.ok(await p.evaluate(()=>Growth.act('buy',{id:'stone-robe',grade:'common'})));
     assert.equal(hunted.xp10,2655);
     assert.ok(Object.keys(hunted.gear).length>=1);
     assert.deepEqual(hunted.pending,[{boss:'giant',win:1}]);
@@ -45,34 +75,58 @@ async function main() {
     assert.equal(await p.evaluate(()=>Growth.stats().armor),2.5);
     await click('eq-option','B');
     assert.equal(await p.evaluate(()=>Growth.stats().hp),104);
-    const before=await mats();
-    await click('eq-forge'); await click('eq-fill'); await click('eq-review'); await click('eq-cancel');
-    assert.equal(await mats(),before);
-    for(const step of ['eq-forge','eq-fill','eq-review','eq-confirm']) await click(step);
-    assert.equal(await mats(),before-6);
+    assert.ok(await p.evaluate(()=>Growth.act('forge',{id:'giant-robe',rank:0})));
+    await click('eq-nav','smith');
+    assert.equal(await p.evaluate(()=>FieldView.map.goal?.id),'smith');
+    await visit('smith');
+    assert.equal(await p.locator('[data-do=eq-buy]').count(),0);
+    await click('eq-item','giant-robe');
+    const before=await state();
+    await click('eq-forge'); await click('eq-cancel');
+    assert.deepEqual(await state(),before);
+    await click('eq-forge'); await click('eq-confirm');
+    assert.equal((await state())[0].gold,hunted.gold-30);
     assert.equal(await p.evaluate(()=>Growth.stats().armor),3.125);
-    await click('eq-mode','shop');
+    await visit('merchant');
+    assert.equal(await p.locator('[data-do=eq-forge]').count(),0);
     const free=await p.evaluate(()=>Growth.eq.data.items.find(i=>i.family==='standard' && !(i.id in Growth.state().gear)).id);
     await click('eq-item',free); await click('eq-buy','common');
-    for(const step of ['eq-fill','eq-review','eq-confirm']) await click(step);
-    assert.equal(await mats(),before-18);
-    const saved=await state();
-    assert.equal(saved[0].grade[free],'common');
-    assert.ok(await p.evaluate(()=>Growth.valid(CR.fromCode(CR.toCode(shopSave())).growth)));
-    // 저장 실패한 거래의 소유·착용 기록은 롤백한다.
+    const purchase=await state();
     assert.ok(await p.evaluate(id=>{
+      const at=player.pos.clone();
+      player.pos.set(0,at.y,0);
+      try{return Growth.act('buy',{id,grade:'common'});}finally{player.pos.copy(at);}
+    },free));
+    assert.deepEqual(await state(),purchase);
+    // 저장 실패 시 결제와 장비 소유를 함께 되돌린다.
+    await p.evaluate(()=>{
       const original=Storage.prototype.setItem;
       Storage.prototype.setItem=()=>{throw Error('storage full');};
-      try{return Growth.act('equip',{id});}finally{Storage.prototype.setItem=original;}
-    },free));
-    assert.deepEqual(await state(),saved);
-    await click('tab','growth'); await click('preview');
-    await click('tab','gear'); await click('eq-item','needle-staff');
+      try{document.querySelector('[data-do=eq-confirm]').click();}finally{Storage.prototype.setItem=original;}
+    });
+    assert.deepEqual(await state(),purchase);
+    await click('eq-confirm');
+    const saved=await state();
+    assert.equal(saved[0].gold,hunted.gold-90);
+    assert.deepEqual(saved[1],materials);
+    assert.equal(saved[0].grade[free],'common');
+    assert.ok(await p.evaluate(()=>Growth.valid(CR.fromCode(CR.toCode(shopSave())).growth)));
+    await click('eq-gear',free);
+    assert.equal(await place(),'gear');
+    assert.equal(await p.locator('[data-do=eq-equip]').getAttribute('data-val'),free);
+    await resume(); await p.keyboard.press('u'); await click('preview');
+    assert.equal((await state())[0].gold,5000);
+    await resume(); await p.keyboard.press('i');
+    await click('eq-item','needle-staff');
     await click('eq-equip'); await click('eq-awake');
     assert.ok(await p.evaluate(()=>Growth.available().some(s=>s.id==='s057')));
     await p.evaluate(()=>Growth.proc('needle-staff',3));
     assert.ok(!await p.evaluate(()=>Growth.available().some(s=>s.id==='s058')));
-    await click('tab','growth'); await click('restore');
+    await click('eq-spell','s058');
+    assert.equal(await place(),null);
+    await click('gear-jump','needle-staff');
+    assert.equal(await place(),'gear');
+    await resume(); await p.keyboard.press('u'); await click('restore');
     assert.deepEqual(await state(),saved);
     await p.reload(); await p.waitForFunction(()=>typeof physReady!=='undefined' && physReady,null,{polling:50});
     await enter();

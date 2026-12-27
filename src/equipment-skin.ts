@@ -1,10 +1,52 @@
-/* 장비 그림과 등급 색을 강조하고 상세·목록 전환은 마탑의 공통 규칙을 따른다. */
+/* 독립 장비 창과 마을의 두 가게. 공통 프레임 위에 장소별 색과 인물을 올린다. */
 export default `
-.eq-row,.eq-row>span,.eq-flex,.eq-material>span { display:flex; align-items:center; gap:6px }
+#growth-win[data-place] { --shop-color:#94f3df; --store:#14354a; --trim:#5ac7b4; --light:#225663 }
+#growth-win[data-place=merchant] { --shop-color:#ffde88; --store:#263b42; --trim:#daa15a; --light:#385d59 }
+#growth-win[data-place=smith] { --shop-color:#ffba88; --store:#452836; --trim:#d58863; --light:#723d32 }
+#growth-win[data-place] header {
+  background:linear-gradient(110deg,var(--light),var(--store) 77%,#152238); border-color:var(--trim);
+  padding:8px 12px; gap:14px; min-height:fit-content
+}
+#growth-win[data-place] header h2 { display:block; margin:0; font-size:23px; color:var(--shop-color); white-space:nowrap }
+#growth-win[data-place] header small { color:#ffeed9; font-size:15px; white-space:nowrap }
+#growth-win[data-place] header button { background:#0b162e73; border-color:var(--trim) }
+.eq-welcome,.eq-routes,.eq-money,.eq-read,.eq-hint { display:flex; align-items:center; gap:9px }
+.eq-welcome { flex:none; gap:13px }
+.eq-portrait { border-radius:50%; background:radial-gradient(#ffe095,#dc8e50 70%); box-shadow:0 0 0 2px #241c28,0 0 0 3px #ffcc86 }
+[data-place=smith] .eq-portrait { background:radial-gradient(#ffcd69,#c75932 70%) }
+.eq-money {
+  margin-left:auto; padding:7px 11px; flex:none; color:#ffdf85; background:#221e28c9; border:1px solid #b98853;
+  border-radius:4px; font:700 18px JnTitle,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap
+}
+.eq-voice { color:#fff0d4; font-size:16px; padding-left:16px; border-left:1px solid #efe1b35c }
+#growth-win .eq-hello { display:none }
+.eq-routes { margin-left:12px }
+#growth-win header .eq-routes button { flex:none; padding-inline:12px; gap:5px }
+.eq-hint { padding:9px; border-radius:4px; background:#112339; border:1px solid var(--line) }
+.eq-empty { display:grid; max-width:560px; margin:4vh auto; justify-items:center; gap:10px }
+#growth-win .eq-empty p { margin:0 0 10px }
+.eq-layout .gr-detail { border-color:var(--trim) }
+.eq-read { background:#14253d; color:#dfecfa; border:1px solid var(--line); border-radius:4px; padding:7px 4px; justify-content:center; text-align:center }
+.eq-balance { padding:12px; border:1px solid var(--line); border-radius:4px; background:#101e33 }
+.eq-balance .eq-row { padding-block:5px; font-variant-numeric:tabular-nums }
+.eq-balance .eq-row:last-child { margin-top:7px; padding-top:11px; border-top:1px solid var(--line) }
+#growth-win .eq-balance strong { font-size:21px }
+.eq-anvil { display:grid; grid-template-columns:repeat(3,1fr); gap:5px }
+.eq-anvil>span { text-align:center; background:#152439; color:#e4effa; border:1px solid var(--line); border-radius:4px; padding-block:6px; font:16px JnTitle,sans-serif }
+.eq-anvil .next { border-color:var(--trim); color:var(--shop-color); background:var(--store) }
+.eq-anvil .done { border-color:#58b5a4; color:var(--jade) }
+#growth-win .eq-anvil small { font-size:14px }
+#growth-win [data-do=eq-buy]:enabled { border-color:var(--trim); background:linear-gradient(var(--light),var(--store)); color:#fff5de }
+#growth-win [data-do=eq-buy].gr-gold:enabled { color:#3b2113; background:linear-gradient(#ffecb4,#e8ac50); border-color:#ffebad }
+#growth-win [data-do=eq-buy].gr-gold:enabled :is(.eq-grade,.eq-price,small) { color:#3b2113!important; text-shadow:none }
+.eq-price { display:block; color:#ffde84; font-family:JnTitle,sans-serif }
+[data-do=eq-buy]:disabled .eq-price { color:var(--dim) }
+#growth-win:not([data-place=gear]) .eq-modes { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.eq-row,.eq-row>span,.eq-flex { display:flex; align-items:center; gap:6px }
 .eq-row { justify-content:space-between }
 .eq-row>span:last-child { flex-shrink:0 }
 .eq-flex>* { flex:1 }
-.eq-slots,.eq-modes,.eq-items,.eq-pair,.eq-deal,.eq-material,.eq-track { display:grid; gap:7px }
+.eq-slots,.eq-modes,.eq-items,.eq-pair,.eq-deal,.eq-track { display:grid; gap:7px }
 .eq-modes { grid-template-columns:repeat(4,1fr) }
 .eq-slots { grid-template-columns:repeat(6,1fr) }
 .eq-slots button { flex-direction:column }
@@ -69,18 +111,7 @@ export default `
 .eq-track .gr-meter,.eq-awake .gr-meter { margin-block:4px; width:100%; height:9px }
 .eq-deal { grid-template-columns:1fr 1.12fr; align-items:start; gap:22px }
 .eq-deal>div>*+* { margin-top:10px }
-.eq-material { grid-template-columns:1fr 44px 54px 44px 54px; margin-top:6px; align-items:center; padding-top:6px; border-top:1px solid var(--line) }
-#growth-win .eq-material button,#growth-win .eq-material input { padding-inline:0; text-align:center }
-#growth-win .eq-material input {
-  appearance:textfield; background:#0f1d34; cursor:text; font:16px JnBody,sans-serif;
-  color:var(--jade); user-select:text; -webkit-user-select:text
-}
-#growth-win .eq-material input:disabled { color:var(--dim); border-color:#384f71 }
-.eq-material input::-webkit-inner-spin-button,.eq-material input::-webkit-outer-spin-button { appearance:none; margin:0 }
-#growth-win .eq-material button[data-do=eq-add],#growth-win .eq-material button[data-do=eq-minus] { font:22px/1 sans-serif }
-#growth-win .eq-material button[data-do=eq-keep][aria-pressed=true] { color:#302414; background:var(--gold) }
-.eq-checkout .eq-pair { margin-block:6px }
-.eq-submit { position:sticky; bottom:-6px; padding-block:8px; background:#192a44; box-shadow:0 -5px 10px #192a44 }
+.eq-submit { padding-block:6px }
 @media(max-width:950px) {
   .eq-layout .gr-panel,.eq-deal { padding:10px }
   #growth-win .eq-hero { padding:12px; margin:-6px -6px 0; gap:10px }
@@ -90,19 +121,16 @@ export default `
   #growth-win .eq-items button { padding:5px; gap:5px; font-size:15px }
   .eq-items .eq-grade i { font-size:8px }
   .eq-catalog,.eq-body { gap:8px }
-  .eq-modes,.eq-slots,.eq-items,.eq-pair,.eq-material { gap:4px }
+  .eq-modes,.eq-slots,.eq-items,.eq-pair { gap:4px }
   #growth-win .eq-slots button { font-size:14px; white-space:nowrap }
   .eq-deal { gap:14px }
   #growth-win .eq-pair button { padding-inline:4px }
-  .eq-material { grid-template-columns:1fr 44px 48px 44px 48px }
 }
 @media(max-width:700px),(max-height:570px) {
   #growth-win .gr-detail .eq-hero { margin-top:0 }
   .eq-deal { grid-template-columns:1fr }
-  .eq-submit { bottom:0 }
 }
 @media(max-width:420px),(min-width:701px) and (max-width:790px) {
-  .eq-material>span>:first-child:not(span) { display:none }
   #growth-win .eq-items button { padding:4px; gap:3px; font-size:14px }
   #growth-win .eq-items small { font-size:13px }
   .eq-items svg { width:38px; height:38px }
@@ -125,7 +153,6 @@ export default `
   .eq-deal>div:first-child { position:sticky; top:0; align-self:start }
   .eq-deal .eq-row { font-size:14px }
   .eq-deal .eq-row>span { flex-shrink:1 }
-  .eq-material>span>:first-child { display:none }
   #growth-win .eq-hero { padding:8px; gap:9px }
   .eq-hero>div:first-child,.eq-hero svg { width:54px; height:54px }
   .eq-deal .eq-hero>div:first-child,.eq-deal .eq-hero svg { width:48px; height:48px }
@@ -138,7 +165,47 @@ export default `
   #growth-win .eq-layout .gr-detail .eq-hero { padding-right:130px }
   .eq-body { gap:5px }
 }
-@media(min-width:701px) and (min-height:571px) {
-  .eq-checkout { max-height:calc(100cqh - 120px); overflow:auto; padding-right:6px; scrollbar-color:#b2915a #111b2e }
+@media(max-width:950px) {
+  #growth-win[data-place] header { gap:8px; padding:8px }
+  #growth-win[data-place] header h2 { font-size:20px }
+  .eq-portrait { width:56px; height:56px }
+  .eq-welcome { gap:9px }
+  .eq-money { font-size:16px; gap:5px }
+  .eq-voice { font-size:15px; padding-left:9px }
+  #growth-win header .eq-routes button { font-size:15px; padding-inline:7px }
+  .eq-routes { gap:5px; margin:0 }
+}
+@media(max-width:700px) {
+  #growth-win[data-place] header { padding:6px 8px }
+  .eq-voice { display:none }
+  #growth-win .eq-hello { display:block; font-size:14px; color:#ffe2b3 }
+  #growth-win[data-place] header h2 { font-size:18px }
+  #growth-win[data-place] header small { font-size:13px }
+  .eq-welcome svg { width:46px; height:46px }
+  .eq-money { font-size:15px; padding:6px }
+  .eq-money svg { width:22px; height:22px }
+  #growth-win header .eq-routes button { font-size:14px; padding-inline:5px }
+}
+@media(max-width:599px) {
+  #growth-win[data-place=gear] header { flex-wrap:wrap }
+  .eq-routes { order:5; flex:1 0 100% }
+  #growth-win header .eq-routes button { flex:1; min-height:44px }
+  #growth-win .eq-anvil small { font-size:13px }
+}
+@media(max-width:380px) {
+  #growth-win[data-place] header { gap:5px; padding:6px }
+  .eq-money { font-size:14px; padding:6px 4px; gap:3px }
+  .eq-welcome { gap:7px }
+  .eq-welcome svg { width:42px; height:42px }
+}
+@media(max-height:570px) {
+  #growth-win[data-place] header { padding:4px 8px }
+  .eq-welcome svg { width:42px; height:42px }
+  #growth-win[data-place] header h2 { font-size:17px }
+  .eq-balance { padding:6px }
+  .eq-balance .eq-row { padding-block:2px }
+  .eq-balance .eq-row:last-child { padding-top:4px; margin-top:4px }
+  .eq-submit { padding:0 }
+  #growth-win .eq-anvil>span { padding-block:2px }
 }
 `;

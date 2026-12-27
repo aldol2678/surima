@@ -229,10 +229,18 @@ const FieldLand = (() => {
     const { trees, rocks } = F.scenery();
     for (const t of trees) if (F.edge(t.x, t.z) < 16 && !covered(t)) long(t.x, t.z, (t.kind === 'pine' ? 10.5 : 7.5) * t.s, 0.3 * t.s, (t.kind === 'pine' ? 1.7 : 2.5) * t.s, 1);
     for (const r of rocks) { shade(r.x, r.z, r.s * 1.7, 0.6); shade(r.x + CAST[0] * r.s * 1.3, r.z + CAST[1] * r.s * 1.3, r.s * 1.2, 0.75); }
+    for (const t of F.TRADERS) {
+      shade(t.cx, t.cz, 3.4, .57);
+      for (let d = 1; d < 6; d++) shade(t.cx + CAST[0]*d, t.cz + CAST[1]*d, 2.65, .33);
+    }
     long(F.TREE.x, F.TREE.z, 24, 2.4, 9.5, 0.9); long(F.TOWER.x, F.TOWER.z, 17, 2.6, 2.8, 1);
     for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) {
       const x = B.x0 + i + 0.5, z = B.z0 + j + 0.5, k = j * MW + i, d = F.edge(x, z), y = d > 40 ? 12 : F.groundY(x, z), home = Math.hypot(x, z), stream = F.streamD(x, z), lake = F.lakeAt(x, z);
       let path = d > 6 ? 0 : S01(2.6, 0.9, F.pathD(x, z)); if (home < 34) path = Math.max(path, S01(9, 5, Math.abs(home - 6)) * 0.62, S01(13, 6, Math.hypot(x - 8, z - 10)) * 0.8);
+      if (z > 29 && z < 47) for (const t of F.TRADERS) {
+        path = Math.max(path, S01(4.5, 2.6, Math.hypot(x - t.cx, z - t.cz)),
+          S01(3.7, 1.9, Math.hypot(x - t.x, z - t.z)), S01(2.4, 1.1, F.toLine([[2,36],[t.x,t.z]], x, z)));
+      }
       for (const s of F.SPOTS) path = Math.max(path, S01(s.r * 0.75, s.r * 0.2, Math.hypot(x - s.x, z - s.z)) * (s.id === 'ring' ? 0.75 : 0.55));
       let g = (1 - path * 1.25) * S01(11, 5, d) * S01(1.6, 3.2, stream) * (lake > 0.1 ? S01(1, -1.5, d) : 1) * mix(0.55, 1, S01(26, 44, home)); if (y < -0.1) g = 0;
       px[k * 4] = 255 * path; px[k * 4 + 1] = 255 * lit[k]; px[k * 4 + 2] = 255 * clamp((y + LOW) / TALL, 0, 1); px[k * 4 + 3] = 255 * clamp(g, 0, 1);

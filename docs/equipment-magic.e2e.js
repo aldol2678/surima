@@ -16,7 +16,7 @@ async function main() {
       const g = Growth.state(), eq = Growth.eq, log = [], f = run.foes.find(f=>f.kind==='horn');
       const check = (ok,why)=>{ if (!ok) throw Error((log.at(-1)||'준비')+' · '+why); };
       const trade = (id,action)=>{
-        const error = eq.trade(g,Growth.mats(),Growth.level().level,action,{id});
+        const error = eq.trade(g,Growth.level().level,action,{id});
         check(!error,error); rules.refresh(g); syncLoadout();
       };
       eq.sample(g);

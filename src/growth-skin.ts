@@ -144,6 +144,7 @@ export default `
 @media(min-width:701px) {
   .gr-quick { display:none }
   .gr-try { gap:8px; padding-block:12px }
+  #growth-win .gr-try > small { font-size:14px }
   #growth-win .gr-try .gr-head h3 { font-size:17px }
   #growth-win .gr-try .gr-head small { font-size:14px }
 }

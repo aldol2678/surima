@@ -1,5 +1,5 @@
-/* 마탑의 성장 창. 선택한 항목과 탭만 화면에 보관한다.
-   성장·재료 변경은 본편과 체험에서 모두 같은 act를 거친다. */
+/* 마탑과 장비·거래 창이 대화상자와 키보드 이동을 공유한다.
+   화면을 여는 시점에 역할이 정해진다. 마탑 안에서만 탭을 전환한다. */
 import type { Growth as Character } from './growth-rules.ts';
 import Icons from './growth-icons.ts';
 import css from './growth-skin.ts';
@@ -28,13 +28,16 @@ function hide() {
   win = null;
 }
 
-function show(api: any, message = '', isError = false, first = 'growth') {
+function show(api: any, message = '', isError = false, first = 'growth', focusId = '') {
   hide();
   Journey.skinOn();
   const dlg = document.createElement('dialog');
   win = dlg;
   dlg.id = 'growth-win';
-  dlg.setAttribute('aria-label', '마탑');
+  const place = first === 'gear' || first === 'merchant' || first === 'smith' ? first : null;
+  const name = place ? Equipment.titles[place] : '마탑';
+  dlg.setAttribute('aria-label', name);
+  if (place) dlg.dataset.place = place;
   const data: Data = api.data;
   const groups = [...new Set(data.attributes.map(a => a.group))];
   let group = groups[0];
@@ -51,7 +54,10 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   const activePath = (g: Character) => g.branch || g.job || '';
   let tab = first, filter = 'ready', spell = '', technique = '';
   let job = '', branch = '', targetPath = '', preview = 6;
-  const gear = Equipment.create(api, { btn, split, inspect, draw, tell, list: () => changePage('gear') });
+  const gear = Equipment.create(api, { btn, split, inspect, draw, tell, list: () => {
+    detail = false;
+    draw(true);
+  } }, place);
   function follow() {
     gear.reset();
     const g = api.state();
@@ -62,6 +68,15 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     group = groups[0];
   }
   follow();
+  if (place === 'gear' && focusId && api.eq.data.items.some((i: {id:string}) => i.id === focusId)) {
+    gear.reset(focusId);
+    detail = true;
+  }
+  if (first === 'book' && spells.has(focusId)) {
+    filter = spells.get(focusId)!.access === 'item' ? 'item' : 'all';
+    spell = focusId;
+    detail = true;
+  }
 
   function action(type: string, val: string, label: string, disabled = false, extra = '') {
     return btn(type, val, label, !api.editable() || disabled, `class="gr-gold" ${extra}`);
@@ -140,7 +155,9 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   function growth(g: Character) {
     const circles = data.circles.map(c => `<option value="${c.id}"${preview === c.id ? ' selected' : ''}>${c.id}서클</option>`).join('');
     const demo = api.sandbox();
-    const trial = panel(heading(icon('preview',32),demo ? '서클 체험 중' : '서클 체험','종료 시 성장·공방은 복원되고 탐험·의뢰는 남습니다.') +
+    const trial = panel(heading(icon('preview',32),demo ? '서클 체험 중' : '서클 체험',
+      '9서클 체험에서는 깃든 장비를 장착하고 각성하면 두 주문을 모두 쓸 수 있습니다.') +
+      '<small>체험을 마치면 성장·장비·골드·공방이 복원되고 탐험·의뢰는 남습니다.</small>' +
       `<div class="gr-options"><select id="growth-preview" aria-label="체험 서클">${circles}</select>
       ${action('preview','',demo ? '다시 체험' : '체험 시작')}</div>`, 'gr-try');
     return `<div class="gr-home"><div class="gr-rank">${promotion(g)}${trial}</div>${stats(g)}</div>`;
@@ -262,11 +279,11 @@ function show(api: any, message = '', isError = false, first = 'growth') {
       <select id="growth-circle" aria-label="마법 서클"><option value="0">모든 서클</option>${options}</select></div></div>
       <div id="growth-results">${spellList(g)}</div>`;
   }
-  const tabs: Record<string,string> = { growth:'성장', job:'직업', tech:'특기', book:'마법책', gear:'장비' };
-  const pages: Record<string,(g: Character) => string> = { growth, job:spellBook, tech:techniqueTree, book:spellBook, gear:gear.page };
-  dlg.innerHTML = `<style>${css}${Equipment.css}</style>${Equipment.sprite}<div class="gr-frame">
-    <header><h2>마탑</h2><nav aria-label="마탑 메뉴"></nav>
-      ${btn('close','',icon('close',24),false,'aria-label="마탑 닫기" title="닫기 (Esc)"')}</header>
+  const tabs: Record<string,string> = { growth:'성장', job:'직업', tech:'특기', book:'마법책' };
+  const pages: Record<string,(g: Character) => string> = { growth, job:spellBook, tech:techniqueTree, book:spellBook };
+  dlg.innerHTML = `<style>${css}${place ? Equipment.css : ''}</style>${place ? Equipment.sprite : ''}<div class="gr-frame">
+    <header>${place ? gear.header() : '<h2>마탑</h2><nav aria-label="마탑 메뉴"></nav>'}
+      ${btn('close','',icon('close',24),false,`aria-label="${name} 닫기" title="닫기 (Esc)"`)}</header>
     <div id="growth-bar"></div><div id="growth-pages"></div>
     <div id="growth-note" role="status"></div></div>`;
   const pagesNode = dlg.querySelector<HTMLElement>('#growth-pages')!;
@@ -277,16 +294,15 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   function draw(top = false) {
     const active = focused(), pos = pagesNode.scrollTop;
     const offset = pagesNode.querySelector('.gr-detail')?.scrollTop || 0;
-    const checkout = pagesNode.querySelector('.eq-checkout')?.scrollTop || 0;
     const g: Character = api.state();
-    dlg.querySelector('nav')!.innerHTML = Object.entries(tabs).map(([key,name]) =>
+    if (place) dlg.querySelector('#eq-wallet')!.textContent = g.gold.toLocaleString('ko-KR')+' 골드';
+    else dlg.querySelector('nav')!.innerHTML = Object.entries(tabs).map(([key,name]) =>
       pick('tab',key,icon(key,29)+`<span>${name}</span>`,tab === key)).join('');
-    bar.innerHTML = api.sandbox() ? `<b>${icon('preview',21)}${g.circle}서클 체험 중</b><span>성장과 공방은 임시 저장</span>` + btn('restore','','체험 종료') : '';
+    bar.innerHTML = api.sandbox() ? `<b>${icon('preview',21)}${g.circle}서클 체험 중</b><span>성장·장비·골드·공방은 임시 저장</span>` + btn('restore','','체험 종료') : '';
     pagesNode.classList.toggle('gr-inspect',detail);
-    pagesNode.innerHTML = pages[tab](g);
+    pagesNode.innerHTML = place ? gear.page(g) : pages[tab](g);
     pagesNode.scrollTop = top ? 0 : pos;
     if (!top && offset) pagesNode.querySelector('.gr-detail')?.scrollTo(0,offset);
-    if (!top && checkout) pagesNode.querySelector('.eq-checkout')?.scrollTo(0,checkout);
     if (active?.do) {
       const same = [...dlg.querySelectorAll('button')].find(b => !b.disabled && b.dataset.do === active.do && b.dataset.val === active.val && b.dataset.delta === active.delta && b.dataset.slot === active.slot);
       same?.focus({preventScroll:true});
@@ -297,7 +313,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     note.textContent = api.editable() ? message : '마을에서만 변경할 수 있습니다.';
   }
   function changePage(name: string) {
-    gear.cancel();
+    if (place || !Object.hasOwn(tabs,name)) return;
     tab = name;
     detail = false;
     draw(true);
@@ -318,7 +334,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     detail = false;
     pagesNode.classList.remove('gr-inspect');
     pagesNode.scrollTop = listTop;
-    const chosen = pagesNode.querySelector<HTMLButtonElement>(tab === 'gear' ?
+    const chosen = pagesNode.querySelector<HTMLButtonElement>(place ?
       '[data-do=eq-item][aria-pressed=true]' : '.gr-list button[aria-pressed=true]');
     chosen?.focus({preventScroll:true});
     chosen?.scrollIntoView({block:'nearest'});
@@ -335,7 +351,8 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   function press(button: HTMLButtonElement) {
     const type = button.dataset.do!, val = button.dataset.val!;
     tell('');
-    if (type.startsWith('eq-')) { gear.press(type,val); return; }
+    if (type.startsWith('eq-')) { if (place) gear.press(type,val); return; }
+    if (place && !['back','close','restore'].includes(type)) return;
     switch (type) {
       case 'close': api.close(); return;
       case 'back': back(); return;
@@ -356,7 +373,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
         pagesNode.querySelector<HTMLButtonElement>('.gr-groups button[aria-pressed=true]')?.focus({preventScroll:true});
         pagesNode.querySelector('.gr-stats')?.scrollIntoView({block:'start'}); return;
       case 'group': group = val; draw(); return;
-      case 'gear-jump': gear.reset(val); changePage('gear'); inspect(); return;
+      case 'gear-jump': api.open('gear',val); return;
       case 'gate':
         resetSearch(); filter = spells.get(val)!.access === 'item' ? 'item' : 'all'; circle = spells.get(val)!.circle; spell = val;
         changePage('book'); inspect(); return;
@@ -366,6 +383,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
         spell = val; changePage('job'); return;
       }
     }
+    if (!['stat','slot','preview','promote','restore','job','master','tech','reset'].includes(type)) return;
     const args = type === 'stat' ? { key:val, delta:Number(button.dataset.delta) } :
       type === 'slot' ? { id:val || null, slot:Number(button.dataset.slot) } :
       type === 'preview' ? preview : type === 'promote' ? dlg.querySelector<HTMLSelectElement>('#growth-target')?.value : val || undefined;
@@ -389,12 +407,11 @@ function show(api: any, message = '', isError = false, first = 'growth') {
     if (target && !target.disabled) press(target);
   });
   dlg.addEventListener('input', e => {
-    if (tab === 'gear') gear.input(e.target as HTMLInputElement,dlg);
     if (e.target === search()) { query = search()!.value; updateSearch(); }
   });
   dlg.addEventListener('change', e => {
     const target = e.target as HTMLSelectElement;
-    if (tab === 'gear') gear.select(target);
+    if (place) { gear.select(target); return; }
     if (target.id === 'growth-target') targetPath = target.value;
     if (target.id === 'growth-preview') preview = Number(target.value);
     if (target.id === 'growth-circle') { circle = Number(target.value); updateSearch(); }
@@ -420,7 +437,7 @@ function show(api: any, message = '', isError = false, first = 'growth') {
   });
   dlg.addEventListener('cancel', e => {
     e.preventDefault();
-    if (tab === 'gear' && gear.cancel()) { draw(true); return; }
+    if (place && gear.cancel()) { draw(true); return; }
     if (detail && compact.matches) back(); else api.close();
   });
   draw(true);

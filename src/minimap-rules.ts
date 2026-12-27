@@ -4,6 +4,7 @@
 export type Line = readonly (readonly number[])[];
 export type Land = {
   BOUNDS: { x0: number; z0: number; x1: number; z1: number }; STREAM: Line; STREAM_HALF: number; RIVER: Line; RIVER_HALF: number; ZONES: readonly Zone[]; zoneOf(z: number): Zone; world: { open: boolean }; PASS: { x: number; z: number }; PATHS: readonly Line[]; GRASS: Line; VILLAGE: { r: number };
+  TRADERS: readonly { id: 'merchant' | 'smith'; x: number; z: number; name: string; title: string; r: number }[];
   MARKS: Record<string, { name: string; x: number; z: number }>; STALL: { x: number; z: number };
   edge(x: number, z: number): number; lakeAt(x: number, z: number): number; scenery(): { rocks: readonly { x: number; z: number; s: number }[]; trees: readonly { x: number; z: number; s: number }[] };
   GATE: { x: number; z: number; half: number }; solids(): { near(x: number, z: number): readonly (readonly number[])[] };
@@ -78,6 +79,8 @@ function sheet(w: number, h: number, safe?: { t?: number; r?: number; b?: number
 // 도트 그림. 점 하나가 한 칸이고, 글자는 INK의 색이다
 const INK: Record<string, string> = { k: '#160c07', w: '#fff3da', g: '#ffd15c', o: '#d98a2b', s: '#cfc6b6', d: '#8d8577', b: '#7fd4ff', r: '#d4553a', n: '#7c5230' };
 const GLYPH: Record<string, readonly string[]> = {
+  merchant: ['..kkkkk..', '..kgogk..', '..kknkk..', '.kgggggk.', 'kgogwgogk', 'kggwwwggk', 'kgogwgook', '.koooook.', '..kkkkk..'],
+  smith: ['.kkk.....', 'kwwsk....', 'ksssdk...', '.ksdknk..', '..kkknnk.', '....kgnnk', '.....kgok', '......kk.', '.........'],
   tree: ['..kkkkk..', '.kggggok.', 'kggwggook', 'kggggoook', 'kgggooook', '.kkoookk.', '...knk...', '..kknkk..', '..knnnk..'],
   ruin: ['.kk.kkk..', '.ksksdk..', '.kssddk..', '..ksdk...', '..kbdk...', '..ksdk...', '..ksdk...', '.kssddk..', '.kkkkkk..'],
   ring: ['....kkk..', 'kkk.ksk..', 'ksk.ksdkk', 'ksk.ksdsk', 'kskkkkksk', 'ksk.ksksk', 'kkk.kskkk', '....ksk..', '....kkk..'],

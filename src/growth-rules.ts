@@ -2,7 +2,7 @@
  * 시험이 끝난 뒤에만 promote / job / master를 호출한다. 다음 목표와 전투 수치는 저장하지 않는다. */
 import Equipment, { type Inventory } from './equipment-rules.ts';
 export type Growth = Inventory & {
-  v: number; xp10: number; circle: number; legacyParts: boolean; stats: Record<string, number>;
+  v: number; gold: number; xp10: number; circle: number; legacyParts: boolean; stats: Record<string, number>;
   job: string | null; branch: string | null; passed: string[]; lastBranch: Record<string, string>;
   masters: string[]; usedClass: boolean; originOpen: boolean; learned: string[];
   bookSlots: (string | null)[]; weatherSlot: string | null; returnSlots: Record<string, number>;
@@ -43,7 +43,7 @@ function create(data: Data, table: typeof import('./equipment.json')) {
   const itemFor = new Map(data.gear.map(row => [row.element, row.id]));
 
   function fresh(legacyParts = false): Growth {
-    return { ...eq.empty(), v: 3, xp10: 0, circle: 1, legacyParts, stats: blankStats(),
+    return { ...eq.empty(), v: 4, gold: table.economy.initialGold, xp10: 0, circle: 1, legacyParts, stats: blankStats(),
       job: null, branch: null, passed: [], lastBranch: {}, masters: [], usedClass: false, originOpen: false,
       learned: [...basic], bookSlots: [null, null, null, null], weatherSlot: null, returnSlots: {},
       techniques: [], active: null, progress: {}, gear: {}, equipped: {}, awake: null, spent: [] };
@@ -226,11 +226,12 @@ function create(data: Data, table: typeof import('./equipment.json')) {
 
   // 숫자를 잘라 맞추지 않고 원본을 거절한다. 저장과 WS1 불러오기가 같은 검사를 거친다.
   function clean(raw: any): Growth | null {
-    if (!record(raw) || ![1,2,3].includes(raw.v) || !integer(raw.circle, 1, cap)) return null;
+    if (!record(raw) || ![1,2,3,4].includes(raw.v) || !integer(raw.circle, 1, cap)) return null;
     const template = fresh();
     if (Object.keys(raw).some(key => !Object.hasOwn(template, key))) return null;
     const g: Growth = { ...raw, spent: raw.spent === undefined ? [] : raw.spent };
     if (![g.legacyParts, g.originOpen, g.usedClass].every(x => typeof x === 'boolean')) return null;
+    if (g.v === 4 && !integer(g.gold,0,Number.MAX_SAFE_INTEGER)) return null;
     const legacy = g.v === 1;
     const max = legacy ? data.levels[data.circles[cap-1].minLevel-1]*10 : maxXp10;
     if (!integer(g.xp10, data.levels[data.circles[g.circle-1].minLevel-1]*10, max)) return null;
@@ -259,7 +260,7 @@ function create(data: Data, table: typeof import('./equipment.json')) {
     if (!unique(g.masters, id => g.circle === 9 && g.passed.includes(id) && (branches.has(id) || id === 'origin'))) return null;
     if (g.circle === 9 && !g.masters.length) return null;
 
-    if (g.v === 3) {
+    if (g.v >= 3) {
       if (!eq.valid(g,level(g).level)) return null;
     } else {
       for (const [id, rank] of Object.entries(g.gear)) {
@@ -304,7 +305,6 @@ function create(data: Data, table: typeof import('./equipment.json')) {
     const copy: Growth = structuredClone(g);
     if (legacy) {
       // 과거의 장비 소유·강화 기록과 주문 이력은 보존한다. 잠긴 칸은 공방 마법으로 돌아간다.
-      copy.v = 3;
       copy.stats = { ...blankStats(), ...copy.stats };
       copy.equipped = {}; copy.awake = null; copy.spent = [];
       for (const key of Object.keys(copy.progress)) if (!Object.hasOwn(targets,key)) delete copy.progress[key];
@@ -312,13 +312,17 @@ function create(data: Data, table: typeof import('./equipment.json')) {
     }
     if (g.v < 3) {
       eq.migrate(copy);
-      copy.v = 3;
     } else {
       if (copy.spent.length || (copy.awake && !copy.learned.includes(eq.goals[copy.awake].first))) return null;
       for (const [id, n] of Object.entries(copy.awakeProgress)) {
         const goal = eq.goals[id];
         if (!copy.learned.includes(goal.first) || (n === goal.target) !== copy.learned.includes(goal.second)) return null;
       }
+    }
+    // 1~3판에는 지갑이 없었다. 이전 뒤 잔액이 0이어도 보충하지 않는다.
+    if (g.v < 4) {
+      copy.v = 4;
+      copy.gold = table.economy.initialGold;
     }
     return copy;
   }

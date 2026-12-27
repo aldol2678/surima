@@ -1,19 +1,19 @@
 {
-  "dataVersion": 1,
-  "note": "장비 기획 #64. Q는 스탯 1점의 1/4, BP는 1/10000.",
+  "dataVersion": 2,
+  "note": "거래와 처치 보상은 골드 단위. Q는 스탯 1점의 1/4, BP는 1/10000.",
   "slots": {"staff": "지팡이", "offhand": "보조 손", "robe": "로브", "gloves": "장갑", "boots": "장화", "charm": "부적"},
   "grades": [
-    {"id": "common", "name": "일반", "level": 1, "mainQ": 2, "optionQ": 0, "duplicate": 1},
-    {"id": "fine", "name": "고급", "level": 3, "mainQ": 3, "optionQ": 1, "duplicate": 2},
-    {"id": "rare", "name": "희귀", "level": 5, "mainQ": 4, "optionQ": 2, "duplicate": 4},
-    {"id": "hero", "name": "영웅", "level": 15, "mainQ": 5, "optionQ": 2, "duplicate": 6},
-    {"id": "legend", "name": "전설", "level": 25, "mainQ": 6, "optionQ": 3, "duplicate": 8}
+    {"id": "common", "name": "일반", "level": 1, "mainQ": 2, "optionQ": 0, "duplicate": 5},
+    {"id": "fine", "name": "고급", "level": 3, "mainQ": 3, "optionQ": 1, "duplicate": 10},
+    {"id": "rare", "name": "희귀", "level": 5, "mainQ": 4, "optionQ": 2, "duplicate": 20},
+    {"id": "hero", "name": "영웅", "level": 15, "mainQ": 5, "optionQ": 2, "duplicate": 30},
+    {"id": "legend", "name": "전설", "level": 25, "mainQ": 6, "optionQ": 3, "duplicate": 40}
   ],
-  "economy": {"materials": ["stone", "wood", "tile", "tooth", "horn", "spore", "moss", "char"], "shopLevel": 2, "standardPrice": [12, 36, 96], "magicPrice": 120, "magicCircle": 4},
+  "economy": {"initialGold": 120, "previewGold": 5000, "shopLevel": 1, "standardPrice": [60, 180, 480], "magicPrice": 600, "magicCircle": 4},
   "forge": [
-    {"to": 1, "level": 2, "materials": 6, "addMainQ": 1, "successBP": 10000},
-    {"to": 2, "level": 7, "materials": 12, "addMainQ": 1, "successBP": 10000},
-    {"to": 3, "level": 15, "materials": 24, "addMainQ": 1, "successBP": 10000}
+    {"to": 1, "level": 2, "gold": 30, "addMainQ": 1, "successBP": 10000},
+    {"to": 2, "level": 7, "gold": 60, "addMainQ": 1, "successBP": 10000},
+    {"to": 3, "level": 15, "gold": 120, "addMainQ": 1, "successBP": 10000}
   ],
   "gearCapQ": 16,
   "ordinary": {
@@ -23,15 +23,15 @@
       {"id": "valley", "name": "비 젖은 골짜기", "kills": 15, "gradeBP": [600, 500, 270, 30, 0]}
     ],
     "monsters": [
-      {"id": "fox", "name": "덤불여우", "items": ["bolt-staff", "blade-staff", "ledger", "dust-robe", "scribe-gloves", "reed-boots", "ash-boots", "clear-charm"]},
-      {"id": "horn", "name": "뿔멧", "items": ["erupt-staff", "wall-staff", "plumb", "stone-robe", "quarry-gloves", "rock-boots", "brace-charm", "fall-charm"]},
-      {"id": "spore", "name": "떠돌이 홀씨", "items": ["whirl-staff", "shower-staff", "wet-robe", "lamp-robe", "bank-boots", "copper-boots", "frost-boots", "spare-charm"]},
-      {"id": "isle-001", "name": "물꼬리 도롱뇽", "items": ["shower-staff", "ledger", "wet-robe", "bank-boots"]},
-      {"id": "isle-002", "name": "축대갑충", "items": ["wall-staff", "stone-robe", "quarry-gloves", "brace-charm"]},
-      {"id": "isle-003", "name": "갈대망령", "items": ["blade-staff", "dust-robe", "reed-boots", "clear-charm"]},
-      {"id": "isle-013", "name": "진흙달팽이", "items": ["erupt-staff", "plumb", "rock-boots", "fall-charm"]},
-      {"id": "isle-014", "name": "여울왜가리", "items": ["bolt-staff", "lamp-robe", "scribe-gloves", "ash-boots"]},
-      {"id": "isle-015", "name": "빗등해파리", "items": ["whirl-staff", "copper-boots", "frost-boots", "spare-charm"]}
+      {"id": "fox", "name": "덤불여우", "gold": 10, "items": ["bolt-staff", "blade-staff", "ledger", "dust-robe", "scribe-gloves", "reed-boots", "ash-boots", "clear-charm"]},
+      {"id": "horn", "name": "뿔멧", "gold": 15, "items": ["erupt-staff", "wall-staff", "plumb", "stone-robe", "quarry-gloves", "rock-boots", "brace-charm", "fall-charm"]},
+      {"id": "spore", "name": "떠돌이 홀씨", "gold": 15, "items": ["whirl-staff", "shower-staff", "wet-robe", "lamp-robe", "bank-boots", "copper-boots", "frost-boots", "spare-charm"]},
+      {"id": "isle-001", "name": "물꼬리 도롱뇽", "gold": 15, "items": ["shower-staff", "ledger", "wet-robe", "bank-boots"]},
+      {"id": "isle-002", "name": "축대갑충", "gold": 20, "items": ["wall-staff", "stone-robe", "quarry-gloves", "brace-charm"]},
+      {"id": "isle-003", "name": "갈대망령", "gold": 15, "items": ["blade-staff", "dust-robe", "reed-boots", "clear-charm"]},
+      {"id": "isle-013", "name": "진흙달팽이", "gold": 20, "items": ["erupt-staff", "plumb", "rock-boots", "fall-charm"]},
+      {"id": "isle-014", "name": "여울왜가리", "gold": 15, "items": ["bolt-staff", "lamp-robe", "scribe-gloves", "ash-boots"]},
+      {"id": "isle-015", "name": "빗등해파리", "gold": 20, "items": ["whirl-staff", "copper-boots", "frost-boots", "spare-charm"]}
     ]
   },
   "boss": {
@@ -40,9 +40,9 @@
     "choice": "legend",
     "groupBP": {"relic": 6000, "magic": 1600, "standard": 2400},
     "monsters": [
-      {"id": "giant", "name": "이끼거인", "gradeBP": [0, 0, 7800, 2000, 200], "items": ["giant-staff", "giant-robe", "giant-charm"]},
-      {"id": "isle-101", "name": "제방의 늪왕", "gradeBP": [0, 0, 7000, 2700, 300], "items": ["marsh-orb", "marsh-gloves", "marsh-boots"]},
-      {"id": "isle-106", "name": "물레방앗간의 망령", "gradeBP": [0, 0, 6500, 3000, 500], "items": ["mill-book", "mill-gloves", "mill-boots"]}
+      {"id": "giant", "name": "이끼거인", "gold": 120, "gradeBP": [0, 0, 7800, 2000, 200], "items": ["giant-staff", "giant-robe", "giant-charm"]},
+      {"id": "isle-101", "name": "제방의 늪왕", "gold": 150, "gradeBP": [0, 0, 7000, 2700, 300], "items": ["marsh-orb", "marsh-gloves", "marsh-boots"]},
+      {"id": "isle-106", "name": "물레방앗간의 망령", "gold": 180, "gradeBP": [0, 0, 6500, 3000, 500], "items": ["mill-book", "mill-gloves", "mill-boots"]}
     ]
   },
   "passive": {
