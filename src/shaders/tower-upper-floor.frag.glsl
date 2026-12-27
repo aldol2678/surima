@@ -86,6 +86,11 @@ void main() {
     c+=uTint*(glyph*(1.2+.12*sin(uTime*2.))+.28*exp(-7.*seal)+lineAt(gem,.14));
     c+=gold*(lineAt(r-3.85,.029)+lineAt(r-2.9,.03)+lineAt(gem-.28,.036)+lineAt(ticks,.05)*lineAt(r-3.29,.13));
   }
+  if(f>=3. && f<=8.) {
+    float m=distance(p,uMentor);
+    c*=.21+.79*smoothstep(.38,.95,m);
+    c+=uTint*(lineAt(m-.79,.022)*.82+.14*exp(-5.*abs(m-.78)));
+  }
   float wave=abs(dist-(1.-uPulse)*19.);
   c+=uTint*uPulse*(.22+exp(-wave*2.)+1.2*lineAt(wave,.09));
   c*=.36+.64*smoothstep(.13,.78,distance(p,uHero));

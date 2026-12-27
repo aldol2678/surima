@@ -2,12 +2,14 @@
 import data from './growth.json';
 import table from './equipment.json';
 import Rules from './growth-rules.ts';
+import MentorTalk from './mentor-talk.ts';
+import Tower from './mage-tower-rules.ts';
 import magic from './growth-magic.ts';
 import hud from './growth-hud.ts';
 import J from './journey-rules.ts';
 
 const rules = Rules.create(data,table,FieldRules.forestEnabled);
-type Panel = 'growth' | 'book' | 'gear' | 'merchant' | 'smith';
+type Panel = 'growth' | 'mentor' | 'book' | 'gear' | 'merchant' | 'smith';
 let panel: Panel = 'growth';
 type Character = ReturnType<typeof rules.fresh>;
 let demo: any = null, busy = false, pending = false, queued = false;
@@ -150,6 +152,19 @@ function refresh() {
 }
 function act(action: string, arg?: any): string {
   if (!busy || !editable() || pending) return '마을에서 바꿀 수 있어요';
+  // 대화 상대와 현재 위치를 다시 검사한다. 일반 성장 창에서는 전용 주문을 전수할 수 없다.
+  if (panel === 'mentor') {
+    if (!MentorTalk.level || FieldView.mentorLevel() !== MentorTalk.level) return '스승에게 다시 말을 걸어 주세요.';
+    const job=Tower.floors[MentorTalk.level-1].job;
+    if (action==='job') {
+      if (arg!==job && !data.branches.some(b=>b.class===job && b.id===arg)) return '해당 직업의 스승을 찾아가세요.';
+    } else if (action==='master') {
+      if (state().job!==job) return '현재 직업의 스승과 겨룰 수 있어요.';
+    } else if (action==='learn' || action==='slot') {
+      const id=action==='learn' ? arg : arg?.id;
+      if (!data.spells.some(s=>s.access==='mentor' && s.class===job && s.id===id)) return '이 스승의 주문을 선택해 주세요.';
+    } else return '대화를 마친 뒤 성장 창을 열어 주세요.';
+  } else if (action==='learn') return '마탑에서 해당 직업의 스승과 대화해 주세요.';
   if (action === 'restore') {
     demo = null; magic.reset(); refresh(); return '';
   }
@@ -160,7 +175,7 @@ function act(action: string, arg?: any): string {
   const gearAction = !!vendor || ['equip','option','awake','claim'].includes(action);
   if (!vendor && gearAction && panel !== 'gear' && !(panel === 'smith' && action === 'awake'))
     return '장비창에서 바꿀 수 있어요';
-  if (!gearAction && panel !== 'growth' && panel !== 'book') return '마탑에서 바꿀 수 있어요';
+  if (!gearAction && panel !== 'growth' && panel !== 'book' && panel !== 'mentor') return '마탑에서 바꿀 수 있어요';
   const s = shopSave(), old = s.growth;
   const g = structuredClone(old);
   const error = gearAction ? eq.trade(g,rules.level(g).level,action,arg) : rules.apply(g, action, arg);
@@ -190,7 +205,12 @@ function act(action: string, arg?: any): string {
     GrowthTrials.show(old, action, arg, (pass: boolean) => {
       pending = false;
       if (!pass || !busy) return;
+      if (panel==='mentor' && FieldView.mentorLevel()!==MentorTalk.level) {
+        MentorTalk.result('스승에게 다시 말을 걸어 주세요.');
+        return;
+      }
       const err = commit();
+      if (panel==='mentor') { MentorTalk.result(err,action==='master'); return; }
       GrowthView.show(api, err || (action === 'promote' ? g.circle + '서클에 올랐어요!' :
         action === 'job' ? '새 길을 선택했어요.' : '대마법을 익혔어요.'), !!err);
     });
@@ -201,14 +221,16 @@ function act(action: string, arg?: any): string {
 
 function open(page?: string, focusId = '') {
   if (pending || !FieldView.on) return;
-  const next: Panel = page === 'gear' || page === 'book' || page === 'merchant' || page === 'smith' ? page : 'growth';
+  const next: Panel = page === 'mentor' || page === 'gear' || page === 'book' || page === 'merchant' || page === 'smith' ? page : 'growth';
   if (busy) {
-    if (next !== 'gear' && next !== 'book') return;
+    if (next !== 'gear' && next !== 'book' && !(panel==='mentor' && next==='growth')) return;
+    MentorTalk.hide();
     panel = next;
-    GrowthView.show(api, '', false, panel, focusId);
+    GrowthView.show(api, '', false, page === 'job' ? 'job' : panel, focusId);
     return;
   }
   if (shop.open || Journey.busy || FieldView.map?.open || FieldView.busy()) return;
+  if (next === 'mentor' && (!editable() || !FieldView.mentorLevel())) return;
   if ((next === 'merchant' || next === 'smith') && (!editable() || FieldView.trader() !== next)) return;
   panel = next;
   busy = true;
@@ -219,6 +241,7 @@ function open(page?: string, focusId = '') {
   document.body.classList.remove('playing');
   pauseOverlay.classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
+  if (panel==='mentor') { MentorTalk.show(api,FieldView.mentorLevel()); return; }
   GrowthView.show(api, '', false, page === 'job' ? 'job' : panel, focusId);
 }
 function navigate(target: 'merchant' | 'smith') {
@@ -228,13 +251,13 @@ function navigate(target: 'merchant' | 'smith') {
 }
 function close() {
   if (pending) { GrowthTrials.cancel(); return; }
-  GrowthView.hide(); busy = false;
+  MentorTalk.hide(); GrowthView.hide(); busy = false;
   beginPlay(); pickCraft(craftSel);
 }
 function exit() {
   busy = false;
   if (pending) GrowthTrials.cancel();
-  GrowthView.hide(); hud.exit(); magic.reset(); clearBuffs();
+  MentorTalk.hide(); GrowthView.hide(); hud.exit(); magic.reset(); clearBuffs();
   demo = null;
 }
 

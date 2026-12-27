@@ -222,6 +222,133 @@ test('층계 문 · 층 이동 · 직업 벽감 다섯 곳과 스승, U와 Backs
   assert.deepEqual([result.shortcut, result.teacher, result.frozen, result.outside], ['growth', 'growth', true, true]);
 });
 
+test('층계 문 · 직업 스승 여섯 명과 대화하고 1서클의 전직과 전수는 막는다', TALL, async p => {
+  await towerControls(p);
+  const visits = await p.evaluate(() => {
+    const {at, press} = window.towerTest;
+    const before = JSON.stringify(Growth.state()), names = [];
+    const dialog = '#mentor-talk[open]';
+    const choose = (action: string) => {
+      const button = document.querySelector<HTMLButtonElement>(dialog+' [data-talk="'+action+'"]:enabled');
+      if (!button) throw Error(V.towerLevel()+'층 대화 선택지가 없다 · '+action);
+      button.click();
+    };
+    press('KeyE');
+    for (let level=3;level<=8;level++) {
+      press('KeyM'); press('Digit'+level);
+      at(R.mentor.x,R.mentor.z+1.5);
+      const {name} = R.mentors[level];
+      if (R.hallSpot(player.pos.x,player.pos.z,level)!=='mentor' || !document.querySelector('#field-act.on'))
+        throw Error(name+' 앞에 대화 안내가 없다');
+      press('KeyE');
+      if (playing || !document.querySelector(dialog)?.textContent?.includes(name))
+        throw Error(name+' 대화 시작 실패');
+      choose('path');
+      if (document.querySelector(dialog+' [data-talk="job"]:enabled')) throw Error(name+'의 전직이 너무 일찍 열렸다');
+      choose('back'); choose('magic');
+      if (document.querySelector(dialog+' [data-talk="learn"]:enabled')) throw Error(name+'의 전수가 너무 일찍 열렸다');
+      choose('back'); choose('close');
+      __T.frames(3);
+      if (!playing || Growth.busy || document.querySelector(dialog) || V.towerLevel()!==level)
+        throw Error(name+' 대화 종료 후 조작 복귀 실패');
+      names.push(name);
+    }
+    if (before!==JSON.stringify(Growth.state())) throw Error('대화만으로 성장 기록이 바뀌었다');
+    return names;
+  });
+  assert.equal(new Set(visits).size,6);
+});
+
+test('층계 문 · 시간술사 스승에게 전직 시험을 보고 전수받은 주문을 장착해 다시 불러온다', {vp:{width:1280,height:720}}, async p => {
+  await towerControls(p);
+  const before = await p.evaluate(() => {
+    const {at, press} = window.towerTest;
+    const rules = GrowthRules.create(Growth.data,Growth.eq.data,F.forestEnabled);
+    const g = Growth.state(), lesson = Growth.data.spells.find(s=>s.id==='s160');
+    // 체험판을 켜지 않고 필요 경험치와 승급만 준비한다. 전직과 전수는 실제 대화에서 진행한다.
+    const circle = Math.max(3,lesson.circle);
+    const level = Growth.data.circles[circle-1].minLevel;
+    rules.apply(g,'event',{type:'kill',id:'fox',n:10*Growth.data.levels[level-1]});
+    for (let i=1;i<circle;i++) {
+      const error = rules.apply(g,'promote');
+      if (error) throw Error(error);
+    }
+    if (!rules.clean(g) || Growth.sandbox() || g.learned.includes(lesson.id)) throw Error('전직 준비 실패');
+    saveShop();
+    press('KeyE'); press('KeyM'); press('Digit4');
+    at(R.mentor.x,R.mentor.z+1.5); press('KeyE');
+    return g;
+  });
+  const click = (selector: string) => p.evaluate((s:string) => {
+    const b = document.querySelector<HTMLButtonElement>(s);
+    if (!b || b.disabled) throw Error('누를 수 없는 단추 · '+s);
+    b.click();
+  },selector);
+  const talk = (action:string, id='') => click('#mentor-talk[open] [data-talk="'+action+'"]'+(id ? '[data-id="'+id+'"]' : ''));
+  await talk('path'); await talk('job','time-mage');
+  await click('#growth-trial[open] [data-gt=leave]');
+  assert.deepEqual(await p.evaluate(()=>Growth.state()),before,'취소한 시험이 성장 기록을 바꿨다');
+  await talk('job','time-mage');
+  // 대여 마법 두 번을 금빛 구간에 맞혀 시전한다. 쓰러지는 연출은 실제 시간으로 500 ms다.
+  for (const ms of [760,1166]) {
+    await p.evaluate((elapsed: number)=>__frame(elapsed),ms);
+    await click('#growth-trial.gt-in-range #gt-actions button');
+    await p.waitForFunction(()=>!!document.querySelector('#gt-actions button'),null,{polling:30,timeout:3000});
+  }
+  assert.equal(await p.textContent('#gt-goal'),'시험 통과');
+  await click('#gt-actions button');
+  assert.deepEqual(await p.evaluate(()=>[Growth.state().job,Growth.state().learned.includes('s160')]),['time-mage',false]);
+  assert.ok(await p.locator('#mentor-talk[open] [data-talk=learn]:enabled').count(), '전직 후 전수 화면이 열리지 않았다');
+  // 같은 자리에서 일반 성장 창만 열었을 때는 전수할 수 없다.
+  await talk('back'); await talk('close');
+  const blocked = await p.evaluate(()=>{
+    const {press,at} = window.towerTest;
+    const reject = () => !!Growth.act('learn','s160') && !Growth.state().learned.includes('s160');
+    const outside = reject();
+    press('KeyU');
+    const ordinary = !!document.querySelector('#growth-win[open]') && reject();
+    Growth.close();
+    at(0,0);
+    Growth.open('mentor');
+    const far = !Growth.busy && !document.querySelector('#mentor-talk[open]');
+    at(R.mentor.x,R.mentor.z+1.5); press('KeyE');
+    return outside && ordinary && far;
+  });
+  assert.ok(blocked,'대화하지 않고 스승의 주문을 배웠다');
+  await talk('magic');
+  // 공방 저장 중 오류가 나면 습득하지 않은 상태로 돌아가 같은 대화에서 다시 시도할 수 있다.
+  const rolledBack=await p.evaluate(()=>{
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if (k==='wizard-sandbox:workshop:v1') throw new DOMException('QA','QuotaExceededError');
+      write.call(this,k,v);
+    };
+    try {
+      const other=Growth.act('learn','s159');
+      document.querySelector<HTMLButtonElement>('#mentor-talk [data-talk=learn]')!.click();
+      return !!other && !Growth.state().learned.includes('s160') &&
+        !!document.querySelector('#mt-note.mt-error') && !document.querySelector('#mentor-talk [data-talk=slot]');
+    } finally { Storage.prototype.setItem=write; }
+  });
+  assert.equal(rolledBack,true);
+  await talk('learn');
+  assert.equal(await p.locator('#mentor-talk[open] [data-talk=slot]').count(),4);
+  await talk('slot','0');
+  const saved = await p.evaluate(()=>{
+    const state = Growth.state();
+    const transfer = CR.fromCode(CR.toCode(shopSave())).growth;
+    return { state, transfer, compiled:loadout[0]?.skill?.id, ok:shopStoreOk && Growth.valid(transfer) };
+  });
+  assert.ok(saved.ok);
+  assert.deepEqual(saved.transfer,saved.state);
+  assert.equal(saved.state.learned.filter(id=>id==='s160').length,1);
+  assert.equal(saved.state.usedClass,false,'배우기만 했는데 직업 마법을 시전한 것으로 기록됐다');
+  assert.deepEqual([saved.state.bookSlots[0],saved.compiled],['s160','s160']);
+  await p.reload();
+  await B.wait(p,()=>typeof physReady!=='undefined' && physReady);
+  assert.deepEqual(await p.evaluate(()=>Growth.state()),saved.state,'재접속 후 전직이나 전수 기록이 다르다');
+});
+
 test('층계 문 · 층 이동 · M과 숫자로 아홉 층을 두 바퀴 돌아도 장면과 자원을 재사용한다', {}, async p => {
   await towerControls(p);
   const result = await p.evaluate(() => {

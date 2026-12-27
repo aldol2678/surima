@@ -112,6 +112,34 @@ test('층별 출발점은 비어 있고 원형 벽을 따라 걸을 때 남쪽 �
     }
   }
 });
+test('3~8층의 스승은 이름과 대사가 있고 가까이서 말을 걸 수 있지만 몸은 통과하지 못한다', () => {
+  const {x,z,reach} = R.mentor, {r} = F.BODY;
+  assert.deepEqual(Object.keys(R.mentors).map(Number), [3,4,5,6,7,8]);
+  assert.equal(new Set(Object.values(R.mentors).map(m => m.name)).size, 6);
+  for (let level=3; level<=8; level++) {
+    const {name,greeting,advice,lesson} = R.mentors[level];
+    for (const text of [name,greeting,advice,lesson]) assert.ok(text.trim());
+    assert.equal(R.hallSpot(x,z+reach-.01,level), 'mentor');
+    assert.equal(R.hallSpot(x,z+reach+.01,level), '');
+    const stop = R.hallMove(x,z,r,level);
+    assert.ok(Math.hypot(stop.x-x,stop.z-z) >= r+.54-1e-6);
+    assert.equal(R.hallSpot(stop.x,stop.z,level), 'mentor');
+  }
+  for (const level of [2,9]) {
+    assert.equal(R.hallSpot(x,z,level), '');
+    assert.deepEqual(R.hallMove(x,z,r,level), {x,z,door:false});
+  }
+});
+test('스승 옆을 지나 중앙 마법진과 전시물까지 곧장 걸을 수 있다', () => {
+  for (let level=3; level<=8; level++) {
+    const spots = new Set<string>();
+    for (let z=R.upstairs.z; z>=-4; z-=.25) {
+      assert.deepEqual(R.hallMove(0,z,F.BODY.r,level), {x:0,z,door:false});
+      spots.add(R.hallSpot(0,z,level));
+    }
+    assert.deepEqual([...spots], ['', 'center', 'relic']);
+  }
+});
 test('위층 중앙 마법진과 전시물, 갈래 제단을 구분하고 받침과 화로는 뚫지 않는다', () => {
   const { r } = F.BODY;
   for (const {level,spell} of R.floors.slice(1)) {

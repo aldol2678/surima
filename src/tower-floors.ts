@@ -1,6 +1,7 @@
 /* 위층마다 고유한 전시물과 벽, 바닥 문양을 쓴다. 방 밖으로 물러난 카메라를 위해
    배경과 벽 안쪽만 보이고, 가까운 난간이나 부조는 주인공을 가리지 않는다. */
 import R from './mage-tower-rules.ts';
+import Mentors from './tower-mentors.ts';
 import A from './tower-relics-a.ts';
 import B from './tower-relics-b.ts';
 import C from './tower-relics-c.ts';
@@ -113,13 +114,14 @@ function make(level:number) {
   const tint = new THREE.Color(R.floors[level-1].accent);
   const uniforms = {
     uTime:{value:0}, uPulse:{value:0}, uLevel:{value:level}, uRadius:{value:radius},
+    uMentor:{value:new THREE.Vector2(R.mentor.x,R.mentor.z)},
     uTint:{value:tint}, uHero:{value:new THREE.Vector2()}
   };
   const common = `
     varying vec3 vWorld;
     varying vec2 vUv;
     uniform float uTime,uPulse,uRadius,uLevel;
-    uniform vec2 uHero;
+    uniform vec2 uHero,uMentor;
     uniform vec3 uTint;
     const float TAU=6.28318530718;
     float hash(vec2 p) {return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
@@ -202,6 +204,13 @@ function make(level:number) {
         gl_FragColor=vec4(.3+uTint,vGlow*max(0.,1.-p.x-p.y));
       }`
   })));
+  const mentor = R.mentors[level] ? Mentors.make(level) : null;
+  if (mentor) {
+    mentor.name = 'tower-mentor';
+    mentor.position.set(R.mentor.x,0,R.mentor.z);
+    mentor.rotation.y = -.4;
+    room.add(mentor);
+  }
   const animate=(level===2 || level===9 ? C : level<=5 ? A : B).make(level,room);
   return {room,
     activate(){ uniforms.uPulse.value=1; },
@@ -210,6 +219,16 @@ function make(level:number) {
       uniforms.uPulse.value=Math.max(0,uniforms.uPulse.value-dt/3);
       uniforms.uHero.value.set(player.pos.x,player.pos.z);
       animate(uniforms.uTime.value,uniforms.uPulse.value);
+      if (!mentor) return;
+      const dx=player.pos.x-R.mentor.x, dz=player.pos.z-R.mentor.z;
+      const near=Math.hypot(dx,dz) < R.mentor.reach;
+      // 가까이 오면 몸을 돌려 인사한다. 카메라와 주인공 사이에 끼면 가린다.
+      const turn=(near ? Math.atan2(dx,dz) : -.4)-mentor.rotation.y;
+      mentor.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-8*dt));
+      const ax=camera.position.x-player.pos.x, az=camera.position.z-player.pos.z;
+      const t=Math.min(1,Math.max(0,-(dx*ax+dz*az)/Math.max(.001,ax*ax+az*az)));
+      mentor.visible=Math.hypot(dx+t*ax,dz+t*az)>.83;
+      mentor.userData.step(uniforms.uTime.value,near);
     }
   };
 }

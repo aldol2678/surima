@@ -39,6 +39,28 @@ const floors = [
 const upstairs = { x:0, z:8.5, yaw:0, pitch:-.08 };
 const radius = (level:number) => level===2 ? 16 : level===9 ? 15 : level===1 ? HALL.radius : 13;
 const forks = (level:number) => level>=3 && level<=7;
+// 입구에서 오른쪽. 중앙 마법진으로 곧장 걸어가는 길은 비워 둔다.
+const mentor = { x:2.8, z:2.3, reach:2.55 };
+const mentors: Record<number,{name:string; greeting:string; advice:string; lesson:string}> = {
+  3:{name:'바루', greeting:'저 돌들이 떨어지지 않는 게 신기한가? 실은 모두 한 점을 향해 끊임없이 떨어지고 있지.',
+    advice:'무게의 중심을 찾는 눈부터 기르게. 낙성술사는 별을 떨어뜨리고, 조수술사는 밀물처럼 적을 끌어오지.',
+    lesson:'흩어진 적들 사이에 닻을 던져 보게. 다들 한 점으로 모인 순간, 땅에서 발이 떨어질 걸세.'},
+  4:{name:'세온', greeting:'종이 울리기 직전에 도착했네요. 어제의 당신도 그랬어요. 오늘은 어떤 시간을 찾으러 왔나요?',
+    advice:'흘러간 한순간을 다시 붙잡는 회귀술사와 다가올 한순간을 바꾸는 운명술사. 어느 쪽이 마음에 드나요?',
+    lesson:'적이 손을 드는 순간에 모래시계를 눕혀요. 공격을 끊고, 다음 발걸음까지 늦출 수 있어요.'},
+  5:{name:'라엘', greeting:'문을 몇 개나 지나왔어? 여긴 첫 번째 문과 마지막 문을 맞대 놓은 곳이야.',
+    advice:'공간을 나누면 내가 둘이 되고, 늘리면 내 몸이 산만 해지지. 분신술사와 거인술사의 출발점은 같아.',
+    lesson:'포위됐을 땐 발밑의 틈을 벌려 봐. 적이 밀려난 사이에 블링크로 빠져나오는 거야.'},
+  6:{name:'월하', greeting:'쉿. 네 그림자가 먼저 와서 꽃을 구경하고 있더구나. 달빛을 가리지 않게 이리 앉으렴.',
+    advice:'꿈속으로 들어가면 몽환술사, 그늘 깊은 곳으로 내려가면 심연술사란다. 둘 다 두려움을 다루는 법을 배우지.',
+    lesson:'저 달을 손으로 가려 보렴. 적의 눈앞이 어두워지는 그 순간에 그림자를 밟아 발까지 묶는 거야.'},
+  7:{name:'이솔', greeting:'책이 저절로 넘어가죠? 누군가 제 이름을 불러 주길 기다리는 말들이에요. 당신은 어떤 말을 찾나요?',
+    advice:'말에 숨을 불어넣는 창생술사와 먹으로 그 형상을 붙드는 서화술사. 어느 쪽이든 첫 획이 중요해요.',
+    lesson:'한 호흡에 외치세요. “드러나라!” 상대가 움찔할 때 드러난 약점을 겨누면 됩니다.'},
+  8:{name:'아루', greeting:'불꽃 옆의 물방울이 보이나? 둘은 만나자마자 새로운 모습이 되지. 자네도 처음 배운 마법을 기억하나?',
+    advice:'여섯 번째 고리를 열 때까지 직업 마법을 시전하지 않은 이에게 원소의 길이 열리지. 배우거나 장착만 했다면 괜찮네.',
+    lesson:'물로 적을 적시고 얼음으로 그 자리에 붙들게. 두 원소를 잇는 순서가 힘을 만드는 법이지.'},
+};
 const shrine = { x:6.8,z:-3 };
 const relic = { x:0,z:-7.5 };
 const destination = (job:string) => job ? floors.find(f=>f.job===job)?.level : undefined;
@@ -56,6 +78,7 @@ function crossesGate(x: number, z: number, toX: number, toZ: number, body: numbe
 function hallSpot(x: number, z: number, level = 1) {
   if (level !== 1) {
     if (Math.abs(x) <= HALL.door && z >= radius(level)-3.5) return 'exit';
+    if (mentors[level] && Math.hypot(x-mentor.x,z-mentor.z) <= mentor.reach) return 'mentor';
     if (forks(level) && Math.hypot(Math.abs(x)-shrine.x,z-shrine.z) < 2.75) return x<0 ? 'left' : 'right';
     if (Math.hypot(x-relic.x,z-relic.z) < 4.6) return 'relic';
     if (Math.hypot(x,z) <= 3.3) return 'center';
@@ -79,6 +102,7 @@ function hallMove(x: number, z: number, body: number, level = 1) {
   if (level === 1) avoid(HALL.master.x,HALL.master.z,.54);
   else {
     avoid(relic.x,relic.z,2.25);
+    if (mentors[level]) avoid(mentor.x,mentor.z,.54);
     const sign = x<0 ? -1 : 1;
     if (forks(level)) avoid(shrine.x*sign,shrine.z,.76);
     if (level === 2) {
@@ -114,4 +138,4 @@ function depth(d: number, near: number, far: number): number {
 }
 const hazeCap = (y: number) => HAZE.low + (HAZE.top - HAZE.low) * Math.max(0, Math.min(1, y / HIGH));
 
-export default { floors, upstairs, radius, forks, shrine, relic, destination, HALL, alcoves, crossesGate, hallMove, hallSpot, AT, HIGH, PLINTH, TIERS, EAVE, NECK, CROWN, ORB, CLOUD, GATE, STAIRS, HAZE, DEPTH, LOD, state, covers, hides, posts, stairY, foot, depth, hazeCap };
+export default { mentor, mentors, floors, upstairs, radius, forks, shrine, relic, destination, HALL, alcoves, crossesGate, hallMove, hallSpot, AT, HIGH, PLINTH, TIERS, EAVE, NECK, CROWN, ORB, CLOUD, GATE, STAIRS, HAZE, DEPTH, LOD, state, covers, hides, posts, stairY, foot, depth, hazeCap };

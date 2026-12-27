@@ -2,6 +2,7 @@
    화면을 여는 시점에 역할이 정해진다. 마탑 안에서만 탭을 전환한다. */
 import type { Growth as Character } from './growth-rules.ts';
 import Icons from './growth-icons.ts';
+import Tower from './mage-tower-rules.ts';
 import css from './growth-skin.ts';
 import Equipment from './equipment-view.ts';
 
@@ -213,7 +214,9 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
   // 상세 정보와 시전이 같은 비용·시전 시간·재사용 규칙을 쓴다.
   function spellPanel(g: Character, s: Spell, ready: boolean) {
     const item = s.access === 'item' && data.gear.find(i => i.element === s.elements[0]);
+    const teacher = s.access === 'mentor' && !g.learned.includes(s.id) && Tower.destination(s.class || '');
     const locked = [
+      teacher && ('마탑 '+teacher+'층 스승 '+Tower.mentors[teacher].name+'에게 배우기'),
       item && gear.spellLock(g,item.id,s),
       g.circle < s.circle && `${s.circle}서클 승급`,
       s.class && s.class !== g.job && `${jobName(s.class)} 전직`,

@@ -63,7 +63,9 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
   function refresh(g: Growth) {
     const open = new Set<string>(), known = new Set(g.learned);
     for (const s of data.spells) {
-      if (!allowed(g, s) || (s.access==='item' && !known.has(s.id)) || (g.circle === 1 && !basic.includes(s.id))) continue;
+      if (!allowed(g, s) || (g.circle === 1 && !basic.includes(s.id))) continue;
+      // 각성 주문은 장비 과제, 스승의 주문은 직접 전수할 때만 이력에 추가한다.
+      if ((s.access==='item' || s.access==='mentor') && !known.has(s.id)) continue;
       open.add(s.id);
       if (!known.has(s.id)) g.learned.push(s.id);
     }
@@ -186,6 +188,14 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
         if (!g.techniques.includes(arg)) return '아직 배우지 않은 특기예요';
         g.active = g.active === arg ? null : arg;
         return '';
+      case 'learn': {
+        const s = spells.get(arg);
+        if (!s || s.access !== 'mentor' || !s.class) return '스승의 전용 주문을 선택해 주세요';
+        if (!allowed(g,s)) return '해당 직업과 서클을 먼저 갖춰 주세요';
+        if (g.learned.includes(s.id)) return '이미 배운 마법이에요';
+        g.learned.push(s.id);
+        return '';
+      }
       case 'slot': {
         const { slot, id } = arg || {};
         if (!integer(slot, 0, 3)) return '마법 칸을 골라 주세요';

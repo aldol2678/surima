@@ -1041,6 +1041,7 @@ const FieldView = (() => {
   let inside = false, floor = 0;
   view.inTower = () => inside;
   view.towerLevel = () => floor;
+  view.mentorLevel = () => inside && TowerRules.hallSpot(player.pos.x,player.pos.z,floor)==='mentor' ? floor : 0;
   view.liftOpen = () => !!set?.lift?.open;
   view.towerScene = null;
   function changeFloor(level:number, walking=false) {
@@ -1642,6 +1643,7 @@ const FieldView = (() => {
       const job = TowerRules.floors[floor-1].job;
       if (spot === 'exit') changeFloor(floor===1 ? 0 : 1);
       else if (dest) changeFloor(dest);
+      else if (spot === 'mentor') Growth.open('mentor');
       else if (spot === 'relic') set.hall.activate();
       else if (spot === 'left' || spot === 'right') {
         const branch = Growth.data.branches.filter(b=>b.class===job)[spot==='left' ? 0 : 1];

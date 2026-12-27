@@ -65,6 +65,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/tower-relics-a.ts', global: 'TowerRelicsA' },
   { file: 'src/tower-relics-b.ts', global: 'TowerRelicsB' },
   { file: 'src/tower-relics-c.ts', global: 'TowerRelicsC' },
+  { file: 'src/tower-mentors.ts', global: 'TowerMentors' },
   { file: 'src/tower-floors.ts', global: 'TowerFloors' },
   { file: 'src/tower-lift.ts', global: 'TowerLift' },
   { file: 'src/tower-hall.ts', global: 'TowerHall' },
@@ -83,6 +84,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/growth-hud.ts', global: 'GrowthHud' },
   { file: 'src/equipment-magic.ts', global: 'EquipmentMagic' },
   { file: 'src/growth-magic.ts', global: 'GrowthMagic' },
+  { file: 'src/mentor-talk.ts', global: 'MentorTalk' },
   { file: 'src/growth.ts', global: 'Growth' },
 ];
 

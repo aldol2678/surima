@@ -194,6 +194,8 @@ const skin = `
     padding:4px 19px; font-size:13px }
   #hall-ui .hall-label::after { content:""; position:absolute; bottom:-7px; left:50%; transform:translateX(-50%) rotate(45deg);
     width:6px; height:6px; border:1px solid #ffefbd; background:#ce8538; box-shadow:0 0 6px #160d1b }
+  #hall-ui .hall-label.teacher { color:#fff5ce; padding:4px 10px; border:1px solid #efc17b; border-radius:16px;
+    background:#0b152de8; box-shadow:0 2px 7px #0005 }
   #hall-ui aside { position:absolute; left:50%; top:22%; transform:translateX(-50%);
     width:max-content; max-width:90%; background:#0b172ef0; padding:12px 18px; border:1px solid #cea668;
     border-radius:8px; text-align:center; line-height:1.7; white-space:pre-line }
@@ -243,14 +245,15 @@ function hud(leave: () => void, choose: () => void) {
   mark.className = 'hall-label';
   ui.appendChild(mark);
   const point = new THREE.Vector3();
-  function label(x: number,y: number,z: number,text: string) {
+  function label(x: number,y: number,z: number,text: string,teacher=false) {
     if ((x-player.pos.x)*Math.sin(player.yaw)+(z-player.pos.z)*Math.cos(player.yaw)>0) return false;
     point.set(x,y,z).project(camera);
-    if (Math.abs(point.z)>1 || (1-Math.abs(point.x))*innerWidth<108 ||
+    if (Math.abs(point.z)>1 || (1-Math.abs(point.x))*innerWidth<(teacher ? 14 : 108) ||
         (1-point.y)*innerHeight<206 || point.y<-.65) return false;
     setText(mark,text);
     mark.hidden = false;
-    mark.style.left = (point.x+1)*50+'%';
+    mark.classList.toggle('teacher',teacher);
+    mark.style.left = 'clamp(54px,'+(point.x+1)*50+'%,calc(100% - 54px))';
     mark.style.top = (1-point.y)*50+'%';
     return true;
   }
@@ -264,8 +267,8 @@ function hud(leave: () => void, choose: () => void) {
       art.innerHTML=Icons.icon(f.icon,30);
       status.style.color=f.accent;
     }
-    setText(tip, R.forks(level) ? '중앙은 직업 마법 · 양쪽은 갈래 제단' :
-      f.job ? '중앙 마법진에서 직업 마법 확인' :
+    const teacher=R.mentors[level];
+    setText(tip, teacher ? '오른쪽 스승과 대화 · 전직과 마법 전수' :
       level===9 ? (circle===9 ? '중앙 마법진에서 스승과 겨루기' : '9서클부터 스승과 겨룰 수 있습니다') :
       '중앙 마법진에서 승급 시험 확인');
     if (key) setText(key,Settings.key('map'));
@@ -274,6 +277,7 @@ function hud(leave: () => void, choose: () => void) {
     tip.hidden = level===1 || !!spot || player.pos.z<5 || Math.abs(player.pos.x)>4 || Math.cos(player.yaw)<.65;
     if (level!==1) {
       records.hidden=true;
+      if (spot==='mentor') return '스승 '+teacher.name+' · 대화하기';
       if (spot==='exit') return '1층 고리의 홀로';
       if (spot==='relic') return f.spell;
       if (spot==='center') return f.job ? f.title+' · 마법 보기' :
@@ -282,6 +286,8 @@ function hud(leave: () => void, choose: () => void) {
       const {x,z} = player.pos;
       if (R.forks(level) && Math.hypot(Math.abs(x)-R.shrine.x,z-R.shrine.z)<7.5)
         label(Math.sign(x)*R.shrine.x,2.8,R.shrine.z,paths(f.job)[x<0?0:1].name);
+      if (teacher && mark.hidden && Math.hypot(x-R.mentor.x,z-R.mentor.z)<10)
+        label(R.mentor.x,3,R.mentor.z,'스승 '+teacher.name,true);
       if (mark.hidden && z<4 && !label(0,3,R.radius(level)-.8,'1층 고리의 홀로')) label(0,2.4,-4.8,f.spell);
       return '';
     }
