@@ -12,7 +12,8 @@ import { ROOT, SCRIPTS, buildScripts } from './scripts.mts';
 
 const CHECK = process.argv.includes('--check'), ONLY = process.argv.includes('--scripts');
 const at = (f: string) => path.join(ROOT, f), sha = (b: Buffer) => crypto.createHash('sha256').update(b).digest('hex');
-const target = process.env.CARGO_TARGET_DIR || path.join(os.tmpdir(), 'house-core-target'); // 저장소 안에 빌드 산출물을 남기지 않는다
+// 서로 다른 작업 트리에서 같은 이름의 코어(예: ABI 7과 8)를 빌드해도 이전 바이너리를 가져오지 않는다.
+const target = process.env.CARGO_TARGET_DIR || path.join(os.tmpdir(), 'house-core-target', sha(Buffer.from(ROOT)).slice(0, 16));
 const cargo = (...a: string[]) => execFileSync('cargo', [...a, '--target-dir', target], { cwd: import.meta.dirname, stdio: ['ignore', 'inherit', 'inherit'] });
 
 const scripts = buildScripts(); // 타입이 틀리면 여기서 멈춘다

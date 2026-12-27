@@ -1,3 +1,4 @@
+import Isle from './bestiary.ts';
 /* 필드 사냥의 화면: 들어가고 나오기, 걷기와 맞히기, 부서지는 물건 재우고 깨우기, 사냥감의 자세, 싸움 신호, 소리, 화면 표시.
  * 규칙은 field-rules.ts, 풍경과 모양은 field-land.ts, 마법의 파편·빛·소리 도구는 dungeon-view.js의 kit을 함께 쓴다. 본체(index.html)의 변수와 함수를 그대로 쓴다.
  * 본체는 rule.field일 때 DungeonView 대신 이 화면에 묻는다 (index.html의 Stage). 이름과 뜻이 같은 함수는 던전과 같은 때에 불린다.
@@ -14,6 +15,7 @@ import WeatherView from './weather-view.ts';
 import BoltRules, { type Bolt, type Aim as BoltAim } from './bolt-rules.ts'; // 번개 화살과 낙뢰
 import BoltView from './bolt-view.ts';
 import Evidence from './evidence-view.ts';
+import MillView from './mill-view.ts';
 import DigRules from './dig-rules.ts'; // 땅 파임
 import DigView from './dig-view.ts';
 import Journey from './journey-view.ts'; // 의뢰와 첫 안내: 일어난 일을 tell로 알린다
@@ -126,11 +128,12 @@ const FieldView = (() => {
      언제 어느 쪽으로 넘어갈지는 rain-rules.ts가, 넘어가는 움직임은 물리 코어가 정한다. 여기서는 깨어난 무리의 조각을 기둥으로 묶어 넘기고, 돌기둥의 조각을 대 준다 */
   /* ---------------- 파인 땅 ----------------
      무엇이 얼마나 파이는지는 dig-rules.ts, 높이는 물리 코어, 그림은 dig-view.ts. 여기서는 맞은 자리를 넘기고, 걷기·겨누기·바닥 표시에 그 높이를 쓴다 */
-  let earth: any = null; const low = (x, z) => earth ? earth.at(x, z) : 0;
+  let earth: any = null; const relief = () => !!L.relief?.length, varied = () => relief() || earth?.any;
+  const low = (x, z) => relief() ? physEngine.groundHeight(x, z) : earth ? earth.at(x, z) : 0;
   const ZONE = { closed: (x, z) => Math.hypot(x - F.VILLAGE.x, z - F.VILLAGE.z) < F.VILLAGE.r + 1 || F.edge(x, z) > -1.2 || F.streamD(x, z) < F.STREAM_HALF + 1.2 || F.grassIn(x, z) > -0.8, solids: () => F.world.open ? F.solids() : { list: F.solids().list.concat(F.PASS.rocks) } }; // 목을 막은 돌무더기는 solids().list에 없으므로 닫힌 동안에만 더한다
   // 서 있는 물건의 밑은 파이지 않는다. 이미 떨어져 나온 조각은 구덩이로 굴러든다
   function standingOn(heap?) { const top = heap ? DigRules.T.heap.arch : 0.4, out = []; for (const l of [...Object.keys(cells).filter(id => id !== 'village').map(id => id === awake ? [] : cells[id].list), pieces]) for (const p of l) if (!p.disturbed && !p.chunk && p.pos.y > -10 && p.pos.y - p.half.y < top) out.push([p.pos.x, p.pos.z, Math.hypot(p.half.x, p.half.z) + 0.1]); return out; }
-  function scar(cast, at, r, size, dir) { const list = DigRules.scars(cast, at, r, size, dir, low(at.x, at.z)); if (!list.length) return; const heap = list[0].deep < 0; earth.dig(list, standingOn(heap)); refloor(); if (heap) unbury((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < r * 2 + 5); }
+  function scar(cast, at, r, size, dir) { const list = DigRules.scars(cast, at, r, size, dir, low(at.x, at.z), earth.at(at.x, at.z)); if (!list.length) return; const heap = list[0].deep < 0; earth.dig(list, standingOn(heap)); refloor(); if (heap) unbury((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < r * 2 + 5); }
   // 바람칼과 회오리가 땅을 스치면 지나간 줄을 따라 풀이 눕는다 (1.2 m마다 한 번)
   view.skim = (cast, at, r) => { if (!field) return; const was = cast.skim, l = was ? Math.hypot(at.x - was.x, at.z - was.z) : 0; if (was && l < 1.2) return; cast.skim = { x: at.x, z: at.z }; const d = was && l < 4 ? DigRules.skim(cast, was, at, r) : null; if (d) earth.dig([d], []); };
   // 땅이 바뀌면 가만히 서 있던 적도 새 높이를 딛는다
@@ -145,7 +148,7 @@ const FieldView = (() => {
     for (const id in cells) if (id !== 'village') { for (const p of id === awake ? pieces : cells[id].list) if (near(p)) up(p, id === awake); cells[id].stamp++; }
   }
   // 바닥 표시의 높이: 그림자는 땅에 붙고, 위험을 알리는 표시는 구덩이 위로 떠서 둔덕에도 묻히지 않는다
-  function over(x, z, len, w, rot, kind) { if (!earth || !earth.any) return 0; const y = low(x, z); if (kind < 1) return y; let top = Math.max(0, y); const s = Math.sin(rot), c = Math.cos(rot); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, u = kind < 2 || kind > 2 && kind !== 5 ? [s * len * i / 11, c * len * i / 11] : [Math.sin(a) * len, Math.cos(a) * len]; top = Math.max(top, low(x + u[0], z + u[1])); } return top; }
+  function over(x, z, len, w, rot, kind) { if (!varied()) return 0; const y = low(x, z); if (kind < 1) return y; let top = Math.max(0, y); const s = Math.sin(rot), c = Math.cos(rot); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, u = kind < 2 || kind > 2 && kind !== 5 ? [s * len * i / 11, c * len * i / 11] : [Math.sin(a) * len, Math.cos(a) * len]; top = Math.max(top, low(x + u[0], z + u[1])); } return top; }
   view.low = low;
   const RAISED = 3000, SLOTS = 5, TALL = 6; let rain: Rain | null = null; // RAISED: 세운 돌기둥의 구조물 번호. 셋까지 서고, 넷째를 세우면 가장 오래된 것이 넘어가니 자리는 다섯
   const raised: { parts: any[]; on: boolean; gone: number }[] = [];
@@ -192,10 +195,10 @@ const FieldView = (() => {
   const makeAir = () => WeatherRules.createWeather({ zone: zoneAt(F.START.x, F.START.z), day: WeatherView.load(), random: F.rng(WeatherView.load() * 977 + 5), dry: grassy, pools: (x, z) => Math.hypot(x, z) > F.VILLAGE.r + 4 && F.edge(x, z) < -1 });
   const inStream = (x, z) => F.streamD(x, z) < F.STREAM_HALF, muddy = (x, z) => earth.look(x, z) >> 16 === DigRules.KIND.mud;
   // 물보라가 남긴 진흙도 한파에는 언다: 무르지 않고 미끄럽다 (땅의 그림도 언 것으로 그린다)
-  const iceAt = (x, z) => inStream(x, z) ? air.frost() : muddy(x, z) ? air.frost() : rain.iceAt(x, z), mudSlow = (x, z) => air.frost() > 0.5 && muddy(x, z) ? DigRules.slow(low(x, z), 0) : earth.slow(x, z);
+  const iceAt = (x, z) => inStream(x, z) ? air.frost() : muddy(x, z) ? air.frost() : rain.iceAt(x, z), mudSlow = (x, z) => air.frost() > 0.5 && muddy(x, z) ? DigRules.slow(earth.at(x, z), 0) : earth.slow(x, z);
   const skyName = () => air.sky === 'clear' ? '' : ` (${WeatherRules.NAME[air.sky]})`;
   function stepAir(dt) {
-    air.enter(zoneAt(player.pos.x, player.pos.z)); air.step(dt, !field.inVillage); if (!air.flames.length) return;
+    air.enter(zoneAt(player.pos.x, player.pos.z)); air.step(dt, !field.inVillage && !field.practice); if (!air.flames.length) return;
     for (const r of rain.rains) if (rain.shower(r.x, r.z)) air.douse(r.x, r.z, RainRules.T.rain.r); // 소나기가 들불을 끈다
   }
   // 문 가까이 가면 바깥의 날씨를 한 번 말해 준다: 나서기 전에 마법을 바꿀 수 있다
@@ -219,8 +222,8 @@ const FieldView = (() => {
   view.boltAim = boltAim;
   const makeBolt = () => BoltRules.createBolt({
     foes: () => run.foes.map(f => { f.r = KIND[f.kind].radius; f.h = KIND[f.kind].height; return f; }), wet: wetFoe, wetAt: (x, z) => rain.wetAt(x, z) >= SOAK, raining: (x, z) => rain.raining(x, z), chain: (x, z) => iceAt(x, z) > 0.5 ? 0 : air.now === 'clear' && rain.raining(x, z) ? BoltRules.T.chain.rain : rain.shower(x, z) && rain.raining(x, z) ? BoltRules.T.chain.rain : air.chain(),
-    blocked: (a, b) => wallOn(a.x, a.y, a.z, b.x, b.y, b.z, 0.05) >= 0, aim: boltAim,
-    hurt: (f: any, damage, from) => { const x = f.x - from.x, z = f.z - from.z, l = Math.hypot(x, z) || 1; run.wound(f, damage * (f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1), 'craft', x / l * 1.5, 0.6, z / l * 1.5); }, daze: (f, s) => { field.dazed(f, s); },
+    blocked: (a, b) => coverOn(a.x, a.y, a.z, b.x, b.y, b.z, 0.05) >= 0, aim: boltAim,
+    hurt: (f: any, damage, from) => { const x = f.x - from.x, z = f.z - from.z, l = Math.hypot(x, z) || 1; run.wound(f, damage * (f.mill ? set.mill.weak(f) : f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1), 'craft', x / l * 1.5, 0.6, z / l * 1.5); field.react(f,{prop:'lightning'},{}); }, daze: (f, s) => { field.dazed(f, s); },
   });
   function stepPillars(dt) {
     rain.step(dt, player.pos); stepRaised(dt); if (!awake || awake === 'village') return;
@@ -239,7 +242,15 @@ const FieldView = (() => {
     if (!rain || !field || field.inVillage) return false; const P = player.pos, e = camera.position, G = RainRules.T.gap; let best: number[][] = [], now2: number[][] = [];
     for (let i = 0; i <= 24; i++) {
       const t = i / 24, d = screenRay(mix(cleave.ax, cleave.bx, t), mix(cleave.ay, cleave.by, t)); let p: number[] | null = null;
-      if (d[1] < -0.01) { const k = -e.y / d[1], x = e.x + d[0] * k, z = e.z + d[2] * k; if (Math.hypot(x - P.x, z - P.z) < G.far && F.edge(x, z) < -0.5) { const w = wallOn(e.x, e.y, e.z, x, 0.06, z, 0.02); if (w < 0 || (1 - w) * k < 0.6) p = [x, z]; } }
+      // 오르막은 수평선 위에서도 만난다. 지면을 만나지 않은 광선의 끝은 틈으로 쓰지 않는다.
+      if (relief() || d[1] < -0.01) {
+        const k = DigRules.meet(varied() ? low : null, e, { x: d[0], y: d[1], z: d[2] }, 0, FAR, relief());
+        const x = e.x + d[0] * k, z = e.z + d[2] * k;
+        if (k < FAR && Math.hypot(x - P.x, z - P.z) < G.far && F.edge(x, z) < -0.5) {
+          const w = wallOn(e.x, e.y, e.z, x, low(x, z) + 0.06, z, 0.02);
+          if (w < 0 || (1 - w) * k < 0.6) p = [x, z];
+        }
+      }
       if (p) { now2.push(p); if (now2.length > best.length) best = now2; } else now2 = [];
     }
     if (best.length < 3) return false; const a = best[0], b = best[best.length - 1]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5) return false; return open ? rain.openGap(a[0], a[1], b[0], b[1]) : true;
@@ -270,19 +281,44 @@ const FieldView = (() => {
     spore: [['sporeCore', 0, 1.2, 0], ['sporeCap', 0, 1.42, 0], ['sporeRoot', 0, 1.2, 0]],
     giant: [['giantBody', 0, 2.95, 0], ['giantHead', 0, 4.5, 0.55], ['giantArm', -1.75, 3.85, 0], ['giantFist', 1.75, 3.85, 0], ['giantLeg', -0.68, 1.62, 0], ['giantLeg', 0.68, 1.62, 0]],
   }, BIG = { fox: 1.12, horn: 1.12, spore: 1.32, giant: 1 };
+  for (const b of Isle.list) {
+    const {key,rig,radius:w,height:h} = b, y = Isle.center(b);
+    const neck = rig === 'wader' ? .76 : rig === 'siphon' ? .43 : h*.09;
+    RIG[key] = [[key,0,y,0],[key+'Head',0,y+neck,w*.72],
+      [key+'-1',-w*.58,y,.12],[key+'1',w*.58,y,.12]];
+    BIG[key] = 1;
+  }
   const views = new Map(), _parts = Array.from({ length: 6 }, () => new THREE.Matrix4());
-  function viewOf(f) { let v = views.get(f.id); if (!v) { const slot = set.free[f.kind].pop(); if (!slot) return null; views.set(f.id, v = { f, slot, run: RND() * 6, land: 0, hurt: 0, seen: 0, alert: 0, dead: false }); } return v; }
-  function dropFoe(id) { const v = views.get(id); if (!v) return; views.delete(id); for (const i of v.slot) set.beasts.setVisibleAt(i, false); set.free[v.f.kind].push(v.slot); if (v.plate) freePlate(v); }
+  function viewOf(f) { if (f.mill) return null; let v = views.get(f.id); if (!v) { const slot = set.free[f.kind].pop(); if (!slot) return null; views.set(f.id, v = { f, slot, run: RND() * 6, land: 0, hurt: 0, seen: 0, alert: 0, dead: false }); } return v; }
+  function dropFoe(id) { const v = views.get(id); if (!v) return; views.delete(id); for (const i of v.slot) set.beasts.setVisibleAt(i, false); set.free[v.f.kind].push(v.slot); if (v.copy) { for (const i of v.copy) set.beasts.setVisibleAt(i,false); set.free[v.f.kind].push(v.copy); } if (v.plate) freePlate(v); }
   function drawFoes(dt) {
     const T = clock;
+    for (const t of field.trails) {
+      const color = t.type==='water'?[.14,.65,1]:t.type==='mud'?[.46,.26,.086]:t.type==='fire'?[1,.27,.04]:[.92,.72,.26];
+      put(0,t.x,low(t.x,t.z)+.06,t.z,t.r,color,Math.min(.83,t.life));
+      if (t.type==='fire') now(t.x,.24+low(t.x,t.z),t.z,.19,color,.2);
+    }
     for (const [id, v] of views) if (v.f !== field.rested && (v.f.dead || !run.foes.includes(v.f))) dropFoe(id);
     for (const f of field.rested ? [...run.foes, field.rested] : run.foes) { // 앉아 쉬는 거인은 적의 명단에 없고 그림에만 있다
-      const v = viewOf(f); if (!v) continue; const k = KIND[f.kind], dist = Math.hypot(f.x - player.pos.x, f.z - player.pos.z), near = dist < (IS_TOUCH ? 95 : 130); if (near !== v.near) { v.near = near; for (const i of v.slot) set.beasts.setVisibleAt(i, near); if (!near && f.kind === 'giant') stage.hide(); } if (!near) continue;
+      const v = viewOf(f); if (!v) continue; const k = KIND[f.kind], dist = Math.hypot(f.x - player.pos.x, f.z - player.pos.z), near = dist < (IS_TOUCH ? 95 : 130); if (near !== v.near) { v.near = near; for (const i of v.slot) set.beasts.setVisibleAt(i, near); if (!near && f.kind === 'giant') stage.hide(); } if (!near) { if (v.copy) for (const i of v.copy) set.beasts.setVisibleAt(i,false); continue; }
       const g = f.floor || 0, sp = Math.hypot(f.vx || 0, f.vz || 0), act = f.act, wind = act === 'windup' ? clamp(f.t / (f.kind === 'giant' ? GiantRules.fullOf(f) : k.windup), 0, 1) : 0, stun = act === 'stun' || f.daze > 0, air = f.y > g + 0.06; v.y = v.y === undefined || air || f.y < v.y ? f.y : Math.min(f.y, v.y + dt * 6);
       v.run += dt * sp * (f.kind === 'fox' ? 2.7 : f.kind === 'horn' ? 2.0 : 0.85); v.hurt *= Math.max(0, 1 - dt * 8); if (f.flash > 0.1 && v.hurt < 0.3) v.hurt = 0.85; v.pace = mix(v.pace || 0, clamp(sp / 2.5, 0, 1), Math.min(1, dt * 9)); v.alert = Math.max(0, v.alert - dt);
       const s1 = Math.sin(v.run), w = v.pace, noticing = act === 'notice' && f.t >= 0 ? Math.min(1, f.t * 6) : 0; v.sink = mix(v.sink || 0, f.sunk > 0.3 ? 1 : 0, Math.min(1, dt * 9)); let dy = -v.sink * k.height * 0.42, rx = 0, rz = 0, sy = 1, lean = 0, R, pose = null;
       if (stun) rz = Math.sin(T * 7) * 0.12; const breath = Math.sin(T * 2.2 + f.id) * 0.012;
-      if (f.kind === 'fox') {
+      const b = Isle.byKind[f.kind];
+      if (b) {
+        const {rig,skill} = b, beat = Math.sin(v.run*3.4)*w;
+        const fly = ['moth','bat','bee','pecker','bell','halo'].includes(rig);
+        const fold = ['moth','bat','bee','pecker'].includes(rig);
+        const blade = rig==='mantis'||rig==='shrimp';
+        const flap = fold ? .22 + Math.sin(T*(rig==='bee'?32:10))*.48 + wind*.5 : 0;
+        dy += fly ? .14*Math.sin(T*3+f.id) - (act==='rest'?.29:0) : Math.abs(beat)*.075;
+        if (skill==='bound' && act==='chase') dy+=Math.sin(Math.min(1,f.t/.45)*Math.PI)*.6;
+        sy = f.shell>0 ? .55 : skill==='ambush' && act==='idle' && !(f.exposed>0) ? .42 : 1+breath*2-wind*.11;
+        rx = act==='dash'?.19:wind*.13;
+        const jab = rig==='pecker' ? Math.sin(wind*Math.PI*(skill==='volley'?6:4))*.46 : .34*wind;
+        R = [[0,0,0],[jab,stun?.25:0,0], ...[-1,1].map(s=>[blade?-wind*1.3:fold?0:s*beat*.64, blade?s*wind*.75:0,fold?s*flap:0])];
+      } else if (f.kind === 'fox') {
         const leap = act === 'leap', rest = act === 'rest' ? Math.max(0, 1 - f.t * 3) : 0; dy = Math.abs(s1) * 0.07 * w - 0.17 * wind - 0.08 * rest + (noticing ? Math.sin(Math.min(1, f.t * 3.4) * Math.PI) * 0.18 : 0); rx = leap ? mix(-0.5, 0.55, clamp(f.t / k.air, 0, 1)) : 0.16 * wind + Math.cos(v.run) * 0.06 * w; lean = wind ? -0.16 * wind : 0;
         const a = leap ? 1.05 : 0; R = [[0, 0, 0], [-0.1 - 0.25 * noticing + 0.42 * wind - rx * 0.6 + (act === 'idle' ? Math.sin(T * 0.7 + f.id * 3) * 0.3 + 0.25 : 0), act === 'idle' ? Math.sin(T * 0.5 + f.id) * 0.7 : 0, stun ? Math.sin(T * 9) * 0.4 : 0], [s1 * 0.85 * w - a - 0.55 * wind, 0, 0], [-s1 * 0.85 * w - a - 0.55 * wind, 0, 0], [-s1 * 0.85 * w + a + 0.45 * wind, 0, 0], [s1 * 0.85 * w + a + 0.45 * wind, 0, 0], [0.35 * wind - 0.4 * noticing + 0.15, Math.sin(T * (wind ? 22 : 4) + f.id) * (wind ? 0.25 : 0.4), 0]];
       } else if (f.kind === 'horn') {
@@ -300,6 +336,17 @@ const FieldView = (() => {
       if (pose) RIG.giant.forEach((_, i) => { const q = R[i]; _e.set(q[3], q[4], q[5], 'XYZ'); _r.makeRotationFromEuler(_e).setPosition(q[0], q[1], q[2]); _parts[i].multiplyMatrices(_m, _r); set.beasts.setMatrixAt(v.slot[i], _parts[i]); set.beasts.setColorAt(v.slot[i], _c); if (i === 3) v.hand = _b.set(0, -1.6, 0.3).applyMatrix4(_parts[i]).toArray(); });
       else RIG[f.kind].forEach(([, x, y, z], i) => { _e.set(...R[i], 'XYZ'); _r.makeRotationFromEuler(_e).setPosition(x, y, z); _m2.multiplyMatrices(_m, _r); set.beasts.setMatrixAt(v.slot[i], _m2); set.beasts.setColorAt(v.slot[i], _c); });
       if (pose) stage.dress(f, _parts, true);
+      // 허상은 그림자와 충돌이 없는 같은 부품 한 벌이다. 매번 따로 만들지 않는다.
+      if (b && (b.skill==='mirage' || b.skill==='mirror')) {
+        const show = act==='windup' && !(f.exposed>0);
+        v.copy ||= set.free[f.kind].pop();
+        if (v.copy) RIG[f.kind].forEach(([,x,y,z],i) => {
+          const slot = v.copy[i]; set.beasts.setVisibleAt(slot,show);
+          if (show) { _e.set(...R[i],'XYZ'); _r.makeRotationFromEuler(_e).setPosition(x,y,z);
+            _m2.multiplyMatrices(_m,_r); _m2.elements[12]+=Math.cos(f.face)*2.45; _m2.elements[14]-=Math.sin(f.face)*2.45;
+            set.beasts.setMatrixAt(slot,_m2); set.beasts.setColorAt(slot,_c); }
+        });
+      }
       quad(f.x, f.z, (k.height + 0.2) * 1.75, k.radius * 0.95, SUNROT, 0, 0, 0, SHADE, 0.55 / (1 + f.y * 0.5)); put(0, f.x, 0.04 + low(f.x, f.z), f.z, k.radius * 1.5, [0, 0, 0], 0.42);
       if (f !== field.rested) foeFx(f, v, k, dt, wind, stun);
     }
@@ -314,12 +361,40 @@ const FieldView = (() => {
     if (ice) sick('frozen'); else { if (f.wet > 0) sick('wet'); if (f.chill > 0) sick('slow'); }
     if (f.blind > 0) sick(bind === 'dazzle' ? bind : 'fog');
     if (stun && !ice) { sick('stun'); if (bind === 'shock' || bind === 'vine') sick(bind); }
+    if (f.spark > 0 || f.crack > 0) {
+      const c = f.crack > 0 ? [.45,.83,1] : [.5,1,.74];
+      for (let i=0; i<8; i++) {
+        const a=T*3+i*TAU/8, reach=r+.15+(f.spark>0 ? .8-f.spark : 0);
+        now(f.x+Math.cos(a)*reach,f.y+h*.54,f.z+Math.sin(a)*reach,.085,c,a);
+      }
+    }
+    if (f.kind==='isle-025' && wind>0) {
+      for(const angle of [-.46,0,.46]) now(f.x+Math.sin(f.face+angle)*.85,f.y+.78+wind*.35,f.z+Math.cos(f.face+angle)*.85,.105,[1,.71,.31],.16);
+    }
+    if (f.covered) boulder(f.x + .66*Math.sin(f.face),f.y+.65,f.z+.66*Math.cos(f.face),.51,0);
     if (f.kind === 'spore') { const q = 0.35 + 0.6 * wind; glow(f.x, f.y + 1.45, f.z, 0.9 + wind * 0.7, [0.85, 1, 0.4], q); if (RND() < dt * 7) shard(f.x + fr(-0.6, 0.6), f.y + fr(1, 2.1), f.z + fr(-0.6, 0.6), 0.3, -0.15, 0.2, 1.6, 0.035, [1, 0.98, 0.7], [0.8, 0.9, 0.4], { g: -0.05, d: 0.3 }); }
     if (f.kind === 'giant' && act !== 'idle' && !field.scene) glow(f.x + Math.sin(f.face) * 1.2, f.y + 3.05, f.z + Math.cos(f.face) * 1.2, 1.5, f.rage ? [1, 0.35, 0.15] : [0.25, 0.65, 1], 0.45 + 0.2 * Math.sin(T * 4));
     if (act === 'stun' && f.kind === 'giant') glow(f.x + Math.sin(f.face) * 1.3, f.y + 2.4, f.z + Math.cos(f.face) * 1.3, 2.6, [0.4, 0.8, 1], 0.7 + 0.3 * Math.sin(T * 12));
     if (act === 'dash') { if (RND() < dt * 40) dust(f.x, 0, f.z, 1, r, 1.6); }
     /* 공격 예고: 어디가 위험한지 땅에 먼저 보인다 */
     const RED = [1, 0.27, 0.08]; if (field.scene) return; if (f.kind === 'giant') { stage.warn(f, v); return; } if (!wind) return; const p = wind;
+    const b = Isle.byKind[f.kind];
+    if (b) {
+      if (b.skill === 'fall' || b.skill === 'hop') circle(f.ax,f.az,b.skill==='fall'?2.1:1.55,p,.85);
+      else {
+        const color = b.skill==='skid'?[.2,.7,1]:b.skill==='echo'?[1,.72,.08]:RED;
+        const fan = b.skill==='fan', jet = b.skill==='jet';
+        const offsets = fan ? [-.46,0,.46] : jet ? [-.4,0,.4] : [0];
+        offsets.forEach((offset,i) => {
+          if (jet && i<f.burst) return;
+          quad(f.x,f.z,f.len||4,fan||jet?.4:b.radius+.38,f.face+offset,1,p,.04,color,jet && i>f.burst?.29:.83);
+        });
+      }
+      if (['ash','veil','comet'].includes(b.skill) && !(f.exposed>0)) {
+        for(let i=-3;i<=3;i++) now(f.x+i*.34*Math.cos(f.face),f.y+1.25+.23*Math.sin(T*5+i),f.z-i*.34*Math.sin(f.face),b.skill==='comet'?.08:.26,rgbOf(b.trim),.1);
+      }
+      return;
+    }
     if (f.kind === 'fox') circle(f.ax || f.x, f.az || f.z, 1.15, p, 0.4 + 0.5 * p);
     else if (f.kind === 'horn') lane(f.x, f.z, f.len || 14, r + 0.45, f.face, p, RED, 0.9);
     else if (f.kind === 'spore') { for (let i = 0; i < 4; i++) { const a = T * 9 + i * 1.57, q = (1 - p) * 1.1 + 0.3; now(f.x + Math.sin(a) * q, f.y + 1.3 + Math.cos(a * 1.3) * 0.25, f.z + Math.cos(a) * q, 0.09, [0.95, 1, 0.5], i * 0.2); } }
@@ -331,7 +406,7 @@ const FieldView = (() => {
   function boulder(x, y, z, s, spin) { if (rockN >= set.rocks.length) return; const id = set.rocks[rockN++]; _e.set(spin * 2.2, spin, 0); set.beasts.setMatrixAt(id, _m.compose(_a.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(Math.max(0.01, s)))); set.beasts.setVisibleAt(id, true); }
   const FUR = { fox: ['#8a4a22', '#c07a34', '#3a2018'], horn: ['#5c4a3c', '#8a7a58', '#2e2622'], spore: ['#fff4c8', '#c8d86a', '#7c6a34'], giant: ['#7b7268', '#5a5450', '#6c7a34'] };
   function killFx(f, cause) {
-    const c = FUR[f.kind].map(rgbOf), k = KIND[f.kind], big = f.kind === 'giant', kx = clamp(f.kx || 0, -7, 7), kz = clamp(f.kz || 0, -7, 7), h = k.height, r = k.radius;
+    const b = Isle.byKind[f.kind], c = (b ? [b.coat,b.trim,'#534234'] : FUR[f.kind]).map(rgbOf), k = KIND[f.kind], big = f.kind === 'giant', kx = clamp(f.kx || 0, -7, 7), kz = clamp(f.kz || 0, -7, 7), h = k.height, r = k.radius;
     if (big) { for (let i = some(46); i > 0; i--) { const a = RND() * TAU; shard(f.x + Math.sin(a) * r * RND(), f.y + fr(1, h), f.z + Math.cos(a) * r * RND(), Math.sin(a) * fr(0.4, 2), fr(0, 2), Math.cos(a) * fr(0.4, 2), fr(0.9, 1.8), fr(0.06, 0.16), c[2], c[i % 2], { g: -5, d: 0.6 }); } dust(f.x, 0.2, f.z, 20, 1.8, 2.4); tone(120, 40, 0.5, 0.45, { at: f }); hiss(900, 120, 0.4, 0.25, { at: f }); return; } // 거인은 부서지지 않는다. 이끼와 흙먼지만 떨어진다
     for (let i = some(26 + h * 14); i > 0; i--) { const a = RND() * TAU, v = fr(0.6, 3.8); shard(f.x + Math.sin(a) * r * RND(), f.y + fr(0.1, h), f.z + Math.cos(a) * r * RND(), Math.sin(a) * v + kx * 0.5, fr(1.5, 6), Math.cos(a) * v + kz * 0.5, fr(0.6, 1.2), fr(0.07, 0.22), c[i % 3], c[(i + 1) % 3], { g: f.kind === 'spore' ? -1.4 : -14, d: f.kind === 'spore' ? 1.6 : 0 }); }
     for (let i = some(18); i > 0; i--) shard(f.x + fr(-r, r), f.y + fr(0.2, h), f.z + fr(-r, r), fr(-0.5, 0.5), fr(1, 3.4), fr(-0.5, 0.5), fr(0.9, 2), fr(0.03, 0.08), [1, 0.92, 0.6], [1, 0.7, 0.2], { g: 1, d: 0.9 });
@@ -351,13 +426,18 @@ const FieldView = (() => {
     const list = [...views.values()].filter(v => { const f = v.f, d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); v.d = d; v.mind = field.sense.of(f); if (f.kind === 'giant' || f.dead || d >= 34) return false; if (f.act !== 'idle' || f === aimed || f.hp < f.max || v.mind.mark) return true; return d < CALM && clearTo(v); }).sort((a, b) => first(b) - first(a) || a.d - b.d).slice(0, set.plates.length), W = innerWidth, H = innerHeight;
     for (const p of set.plates) if (p.v && !list.includes(p.v)) freePlate(p.v);
     const put = []; for (const v of list) {
-      if (!v.plate) { const p = set.plates.find(o => !o.v); p.v = v; v.plate = p; setText(p.name, KIND[v.f.kind].name); } const f = v.f, p = v.plate; _a.set(f.x, f.y + KIND[f.kind].height * BIG[f.kind] + 0.45, f.z).project(camera);
+      if (!v.plate) { const p = set.plates.find(o => !o.v); p.v = v; v.plate = p; const b = KIND[v.f.kind]; setText(p.name, b.level ? 'Lv.'+b.level+' '+b.name : b.name); } const f = v.f, p = v.plate; _a.set(f.x, f.y + KIND[f.kind].height * BIG[f.kind] + 0.45, f.z).project(camera);
       const sx = (_a.x + 1) / 2 * W, sy = (1 - _a.y) / 2 * H, plain = f.act === 'idle' && f !== aimed && f.hp >= f.max && !v.mind.mark, near = plain && put.some(q => Math.abs(q[0] - sx) < 58 && Math.abs(q[1] - sy) < 30); // 감은 눈은 다른 표시와 겹치면 양보한다
-      const off = _a.z > 1 || Math.abs(_a.x) > 1.05 || near, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : '') + knows(v, bang, f === aimed); if (off) continue; put.push([sx, sy]); ring(p, v.mind);
-      width(p.bar, clamp(f.hp / f.max, 0, 1) * 100); p.el.style.transform = 'translate(' + ((_a.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - _a.y) / 2 * H).toFixed(1) + 'px) translate(-50%,-100%) scale(' + k.toFixed(2) + ')';
+      const off = _a.z > 1 || Math.abs(_a.x) > 1.05 || near, bang = f.act === 'notice', k = clamp(1.15 - v.d * 0.013, 0.72, 1.1); p.el.className = 'fp' + (off ? '' : ' on') + (bang ? ' bang' : '') + (f.act === 'back' ? ' away' : '') + knows(v, bang, f === aimed) + (f.openUntil > field.time ? ' opening' : f.flankUntil > field.time ? ' flank' : ''); if (off) continue; put.push([sx, sy]); ring(p, v.mind);
+      // 틈 표식을 붙인 이름이 화면 끝에 잘리지 않게 한다. 매 프레임 DOM 너비를 재지 않는다.
+      const marked = f.openUntil > field.time || f.flankUntil > field.time;
+      const inset = marked ? Math.min(W/2, (KIND[f.kind].level ? 88 : 57)*k) : 0;
+      const labelX = marked ? clamp(sx,inset,W-inset) : sx;
+      width(p.bar, clamp(f.hp / f.max, 0, 1) * 100); p.el.style.transform = 'translate(' + labelX.toFixed(1) + 'px,' + ((1 - _a.y) / 2 * H).toFixed(1) + 'px) translate(-50%,-100%) scale(' + k.toFixed(2) + ')';
     }
     // 이름이 크게 뜨는 동안에는 체력 띠를 미뤄 둔다. 낮은 가로 화면에서 겹친다
-    const b = field.boss, on = !!b && !b.dead && !field.scene && b.act !== 'idle' && b.act !== 'back'; document.body.classList.toggle('field-fight', on); ui.boss.classList.toggle('on', on && !(big && titleT > 0)); if (on) { width(ui.bossBar, b.hp / b.max * 100); width(ui.bossLag, b.hp / b.max * 100); ui.boss.classList.toggle('weak', b.act === 'stun'); setText(ui.bossNote, b.act === 'stun' ? '비틀거린다! 피해 ×' + F.WEAK : stage.note(b) || (b.rage ? '성났다' : '')); }
+    const lord = run.foes.find(f => f.kind === 'isle-101' && !f.dead && f.act !== 'idle' && f.act !== 'back');
+    const mill = set.mill.boss, b = mill || lord || field.boss, on = !!b && !b.dead && !field.scene && b.act !== 'idle' && b.act !== 'back'; document.body.classList.toggle('field-fight', on); ui.boss.classList.toggle('on', on && !(big && titleT > 0)); if (on) { setText(ui.boss.querySelector('b'), mill && IS_TOUCH ? '물레 망령' : KIND[b.kind].name); width(ui.bossBar, b.hp / b.max * 100); width(ui.bossLag, b.hp / b.max * 100); ui.boss.classList.toggle('weak', b.act === 'stun'); setText(ui.bossNote, mill ? set.mill.tip() : b.act === 'stun' ? '비틀거린다! 피해 ×' + (lord ? 1.55 : F.WEAK) : (!lord && stage.note(b)) || (b.rage ? '성났다' : '')); }
     const way = set.map && set.map.goal; for (const m of set.signs) { const d = Math.hypot(m.x - player.pos.x, m.z - player.pos.z), show = d > 42 && !(way && way.name === m.name) && playing && field.calm > 1 && titleT <= 0; _a.set(m.x, m.y, m.z).project(camera); const y = Journey.signAt((_a.x + 1) / 2 * W, Math.max(HUD.under + 44, (1 - _a.y) / 2 * H)), see = show && y >= 0 && _a.z < 1 && Math.abs(_a.x) < 0.94 && Math.abs(_a.y) < 0.9; if (see !== m.see) { m.see = see; m.el.classList.toggle('on', see); } if (see) { setText(m.far, Math.round(d) + 'm'); m.el.style.transform = 'translate(' + ((_a.x + 1) / 2 * W).toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-100%)'; } }
   }
 
@@ -368,10 +448,20 @@ const FieldView = (() => {
   // 본체의 맞히기를 감싸 누가 얼마나 다쳤는지 본다
   view.watch = (cast, go) => {
     if (!run) return; const list = run.foes.slice(), was = list.map(f => f.hp); go(); let sum = 0;
-    list.forEach((f, i) => { const d = was[i] - f.hp; if (d <= 0) return; sum += d; if (!f.dead) { field.struck(f, cast.plan.prop); view.struckBy(f, cast.plan.prop); } if (d > 4) reactFx(f, cast.plan.prop); });
+    list.forEach((f, i) => {
+      const d = was[i] - f.hp;
+      if (d <= 0) return;
+      sum += d;
+      if (!f.dead) {
+        const wet = f.wet > 0;
+        field.struck(f, cast.plan.prop); view.struckBy(f, cast.plan.prop);
+        field.react(f, cast.plan, cast, wet);
+      }
+      if (d > 4) reactFx(f, cast.plan.prop);
+    });
     if (sum > 0) { if (!cast.hit) Journey.tell('hit', cast.plan.id); cast.hit = (cast.hit || 0) + sum; if (clock - lastTick > 0.09) { lastTick = clock; if (crossKind !== 'kill' || cross <= 0) flick('hit'); tone(2100, 1500, 0.045, 0.13, { type: 'triangle' }); hiss(5200, 2600, 0.03, 0.12, { type: 'bandpass', q: 2 }); if (sum > 30) tone(150, 70, 0.1, 0.24); } }
   };
-  view.weak = (f, prop?: string) => (f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1) * (rain && prop ? rain.power(WorkshopRules.PROPS[prop].els, f.x, f.z) : 1); // 어질어질한 우두머리는 더, 비 맞는 적은 불에 덜 다친다
+  view.weak = (f, prop?: string) => Isle.power(f,player.pos.x,player.pos.z,prop,field.time) * (f.mill ? set.mill.weak(f) : f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1) * (rain && prop ? rain.power(WorkshopRules.PROPS[prop].els, f.x, f.z) : 1); // 어질어질한 우두머리는 더, 비 맞는 적은 불에 덜 다친다
   let doused = false; // 비 속에서는 불이 약하다는 말을 했는가
   // 맞은 자리에서 튀는 것은 속성의 대표 조각이다 (vfx-rules.ts의 sign)
   function reactFx(f, prop) {
@@ -396,19 +486,37 @@ const FieldView = (() => {
   function aimRay() { const d = aimDir(), e = camera.position, t0 = Math.max(0, (player.pos.x - e.x) * d.x + (HV.cam.foot + H.PIVOT - e.y) * d.y + (player.pos.z - e.z) * d.z + 0.5); return { d, x: e.x + d.x * t0, y: e.y + d.y * t0, z: e.z + d.z * t0 }; }
   function foeOn(o, far, slack) { let best = null, bt = far; for (const f of run.foes) { if (f.dead) continue; const k = KIND[f.kind], x = f.x - o.x, y = f.y + k.height / 2 - o.y, z = f.z - o.z, t = x * o.d.x + y * o.d.y + z * o.d.z; if (t < 0 || t > bt) continue; const q = Math.hypot(x - o.d.x * t, y - o.d.y * t, z - o.d.z * t); if (q < Math.max(k.radius, k.height / 2) + slack) { best = f; bt = t; } } return best && { f: best, t: bt }; }
   function wallOn(ax, ay, az, bx, by, bz, r) { let t = pieces.length ? physEngine.ray(ax, ay, az, bx, by, bz, r)[0] : -1; const q = F.trace(ax, ay, az, bx, by, bz, r); return q >= 0 && (t < 0 || q < t) ? q : t; }
+  // 지면 접점을 이미 구한 조준선과 달리, 대상까지 직접 잇는 선은 능선도 검사한다.
+  function coverOn(ax, ay, az, bx, by, bz, r) {
+    const w = wallOn(ax, ay, az, bx, by, bz, r);
+    if (!relief()) return w;
+    const t = DigRules.land(low, ax, ay, az, bx, by, bz, r);
+    return t >= 0 && (w < 0 || t < w) ? t : w;
+  }
+  function visibleFoe(o, f) {
+    if (F.trace(o.x, o.y, o.z, f.x, f.y + 1, f.z, 0.05) >= 0) return false;
+    return !relief() || DigRules.land(low, o.x, o.y, o.z, f.x, f.y + KIND[f.kind].height / 2, f.z, 0.05) < 0;
+  }
   const aimAt = view.aimAt = () => {
-    const o = aimRay(), { d } = o; let t = FAR, hit = false; if (d.y < -1e-4) { const g = DigRules.meet(earth.any ? low : null, o, d, 0.05, FAR); if (g < t) { t = Math.max(0.5, g); hit = true; } } const foe = foeOn(o, t, 0), far = foe ? foe.t : t, w = wallOn(o.x, o.y, o.z, o.x + d.x * far, o.y + d.y * far, o.z + d.z * far, 0.05);
+    const o = aimRay(), { d } = o; let t = FAR, hit = false; if (relief() || d.y < -1e-4) { const g = DigRules.meet(varied() ? low : null, o, d, 0.05, FAR, relief()); if (g < t) { t = Math.max(0.5, g); hit = true; } } const foe = foeOn(o, t, 0), far = foe ? foe.t : t, w = wallOn(o.x, o.y, o.z, o.x + d.x * far, o.y + d.y * far, o.z + d.z * far, 0.05);
     aimed.foe = foe && w < 0 ? foe.f : null; t = w >= 0 ? w * far : far; aimed.ground = hit && w < 0 && !aimed.foe; aimed.hit = hit || w >= 0 || !!aimed.foe; aimed.t = t; aimed.x = o.x + d.x * t; aimed.y = o.y + d.y * t; aimed.z = o.z + d.z * t; return aimed;
   };
-  function aimedFoe() { const o = aimRay(), a = foeOn(o, 60, 0.12); return a && F.trace(o.x, o.y, o.z, a.f.x, a.f.y + 1, a.f.z, 0.05) < 0 ? a.f : null; }
+  function aimedFoe() { const o = aimRay(), a = foeOn(o, 60, 0.12); return a && visibleFoe(o, a.f) ? a.f : null; }
   view.tip = (v) => { const t = HV.tip(); return v.set(t[0], t[1], t[2]); };
   // 땅에 놓는 마법의 자리: 겨눈 땅. 주인공에게서 REACH보다 멀리는 놓지 못한다
   view.spot = (plan) => {
-    const o = aimRay(), a = foeOn(o, FAR, 0.15), P = player.pos, s = new THREE.Vector3(); if (a) s.set(a.f.x, 0, a.f.z); else { const l = Math.hypot(o.d.x, o.d.z) || 1e-6, t = o.d.y < -0.001 ? Math.min(FAR, Math.max(0, earth.any ? DigRules.meet(low, o, o.d, 0, FAR) : o.y / -o.d.y)) : FAR; s.set(o.x + o.d.x * t, 0, o.z + o.d.z * t); if (o.d.y >= -0.001) s.set(P.x + o.d.x / l * FAR, 0, P.z + o.d.z / l * FAR); }
+    const o = aimRay(), P = player.pos, s = new THREE.Vector3();
+    const t = relief() || o.d.y < -0.001 ? clamp(DigRules.meet(varied() ? low : null, o, o.d, 0, FAR, relief()), 0, FAR) : FAR;
+    const a = foeOn(o, relief() ? t : FAR, 0.15);
+    if (a) s.set(a.f.x, 0, a.f.z);
+    else if (!relief() && o.d.y >= -0.001) {
+      const l = Math.hypot(o.d.x, o.d.z) || 1e-6;
+      s.set(P.x + o.d.x / l * FAR, 0, P.z + o.d.z / l * FAR);
+    } else s.set(o.x + o.d.x * t, 0, o.z + o.d.z * t);
     const dx = s.x - P.x, dz = s.z - P.z, l = Math.hypot(dx, dz), R = WorkshopRules.REACH; if (l > R) s.set(P.x + dx / l * R, 0, P.z + dz / l * R); view.clampSpot(P, s); return plan.form === 'whirl' ? wallAim(P, s) : s;
   };
   // 겨눈 곳 바로 뒤가 꺼지면 조금 낮게 겨눈다: 굵기만큼 위를 겨눈 탄이 몇 cm 차이로 가장자리를 넘어간다
-  const brink = (a) => { if (!earth.any) return 0; const x = a.x - player.pos.x, z = a.z - player.pos.z, l = Math.hypot(x, z) || 1; return low(a.x, a.z) - low(a.x + x / l * 0.4, a.z + z / l * 0.4) > 0.03 ? 0.09 : 0; };
+  const brink = (a) => { if (!varied()) return 0; const x = a.x - player.pos.x, z = a.z - player.pos.z, l = Math.hypot(x, z) || 1; return low(a.x, a.z) - low(a.x + x / l * 0.4, a.z + z / l * 0.4) > 0.03 ? 0.09 : 0; };
   // 쏘는 순간: 몸을 겨눈 쪽으로 돌려 내지르고, 지팡이 끝에서 겨눈 곳까지 닿는 각도를 셈한다. 지팡이 끝이 벽 속이면 벽 앞에서 나간다
   // 땅을 겨눈 탄은 탄의 굵기만큼 위를 겨눈다: 스치듯 내려가는 탄은 굵기 때문에 몇 m 앞에서 먼저 닿는다
   view.shot = (plan, c) => {
@@ -427,7 +535,7 @@ const FieldView = (() => {
   function drawShots() {
     const T = clock;
     for (const s of field.shots) {
-      if (s.kind === 'spore') { now(s.x, s.y, s.z, 0.34, [0.98, 1, 0.6], 0.1); for (let i = 0; i < 6; i++) { const a = T * 6 + i * 1.05; now(s.x + Math.sin(a) * 0.4, s.y + Math.sin(a * 1.7) * 0.3, s.z + Math.cos(a) * 0.4, 0.12, i % 2 ? [0.7, 0.9, 0.25] : [1, 1, 0.8], i * 0.15); } glow(s.x, s.y, s.z, 1.5, [0.8, 1, 0.3], 0.8); put(0, s.x, 0.05, s.z, 0.6, [0, 0, 0], 0.4); }
+      if (s.kind === 'spore') { now(s.x, s.y, s.z, 0.34, s.tint ? rgbOf(s.tint) : [0.98, 1, 0.6], 0.1); for (let i = 0; i < 6; i++) { const a = T * 6 + i * 1.05; now(s.x + Math.sin(a) * 0.4, s.y + Math.sin(a * 1.7) * 0.3, s.z + Math.cos(a) * 0.4, 0.12, i % 2 ? [0.7, 0.9, 0.25] : [1, 1, 0.8], i * 0.15); } glow(s.x, s.y, s.z, 1.5, [0.8, 1, 0.3], 0.8); put(0, s.x, 0.05, s.z, 0.6, [0, 0, 0], 0.4); }
       else if (s.kind === 'ring') {
         // 피해 반경을 따라가는 붉은 점선. 맞은 뒤에는 다시 다치지 않으므로 지운다.
         put(3, s.x, 0.06, s.z, s.r / 0.92, [1, 0.12, 0.04], s.hit ? 0.12 : 0.48, 1);
@@ -480,12 +588,27 @@ const FieldView = (() => {
     (globalThis as any).SurimaSheets?.field(K.fx, e);
     const f = e.foe, P = player.pos;
     if (f && f.kind === 'giant' && stage.on(e)) return; // 거인의 장면과 예고는 giant-view.ts가 맡는다
-    if (e.type === 'notice') { const v = viewOf(f); if (v) v.alert = 1; CRY[f.kind](f); if (f.kind === 'giant') { tell('땅이 울린다. 이끼 덮인 바위가 일어선다', 3); K.quake = 0.3; dust(f.x, 0.2, f.z, 40, 2.4, 4); buzz(80); } else { bell(1568, 0.05, 0, f); } }
+    if (e.type === 'reaction') {
+      if (e.bit) {
+        if (f.trial) view.practiceFindings[f.kind] = (view.practiceFindings[f.kind] || 0) | e.bit;
+        else Journey.discover(f.kind, e.bit);
+      }
+      tell(KIND[f.kind].name+' · '+e.text,2);
+    }
+    else if (e.type === 'opening') {
+      if (f.trial && field.practice !== f) return;
+      const gain = Math.min(e.mana, WorkshopRules.MANA.max - mana);
+      mana += gain;
+      const message = e.allies ? '무리 빈틈 · '+Isle.link.duration+'초간 충전 ×'+Isle.link.charge :
+        '빈틈 · '+Isle.link.duration+'초간 피해 ×'+Isle.link.power;
+      tell(message+(gain >= 1 ? ' · 마력 +'+Math.floor(gain) : ''), 2);
+    }
+    else if (e.type === 'notice') { const v = viewOf(f); if (v) v.alert = 1; (CRY[f.kind] || (KIND[f.kind].hp > 100 ? CRY.horn : CRY.spore))(f); if (f.kind === 'giant') { tell('땅이 울린다. 이끼 덮인 바위가 일어선다', 3); K.quake = 0.3; dust(f.x, 0.2, f.z, 40, 2.4, 4); buzz(80); } else { bell(1568, 0.05, 0, f); } }
     else if (e.type === 'engage') {}
-    else if (e.type === 'suspect') { tone(520, 700, 0.14, 0.05, { at: f, type: 'triangle' }); if (!set.toldSee && !field.scene) { set.toldSee = true; tell('? 가 차오르면 들킨다. 바위 뒤나 풀숲으로 숨자', 3.2); } }
+    else if (e.type === 'suspect') { tone(520, 700, 0.14, 0.05, { at: f, type: 'triangle' }); if (!set.toldSee && !field.scene && !f.trial) { set.toldSee = true; tell('? 가 차오르면 들킨다. 바위 뒤나 풀숲으로 숨자', 3.2); } }
     else if (e.type === 'look') tone(430, 520, 0.1, 0.035, { at: f, type: 'triangle' });
     else if (e.type === 'scout') { if (!set.toldScout) { set.toldScout = true; tell('한 마리가 소리 난 곳을 살피러 온다', 2.6); } }
-    else if (e.type === 'refind') { const v = viewOf(f); if (v) v.alert = 1; CRY[f.kind](f); }
+    else if (e.type === 'refind') { const v = viewOf(f); if (v) v.alert = 1; (CRY[f.kind] || (KIND[f.kind].hp > 100 ? CRY.horn : CRY.spore))(f); }
     else if (e.type === 'miss') { tone(480, 300, 0.24, 0.06, { at: f, type: 'triangle' }); if (!set.toldMiss) { set.toldMiss = true; tell('적이 나를 놓쳤다. 마지막으로 본 자리를 찾는다', 2.8); } }
     else if (e.type === 'warn') { hiss(1500, 500, 0.16, 0.16, { at: f || e, type: 'bandpass', q: 3 }); tone(340, 250, 0.16, 0.12, { type: 'square', at: f || e }); }
     else if (e.type === 'lose') { const v = viewOf(f); if (v) v.alert = 0; tone(420, 260, 0.2, 0.06, { at: f, type: 'triangle' }); }
@@ -502,6 +625,7 @@ const FieldView = (() => {
     else if (e.type === 'rage') { CRY.giant(f); tell('이끼거인이 성났다', 2); K.quake = 0.34; puff(f.x, 3, f.z, 5, [1, 0.35, 0.12], 0.8, 0.8, 0.6); }
     else if (e.type === 'hurt') { HV.hit(); hurtT = 0.85; if (feel().shake) shake = Math.max(shake, 0.24); buzz(35); tone(150, 60, 0.18, 0.45); hiss(900, 200, 0.14, 0.32); }
     else if (e.type === 'down') { HV.fell(); hurtT = 1; charging = false; charge = 0; cleaveCancel(); praise = 0; held = null; say(e.who + '에게 쓰러졌다 · 주운 것은 남는다', 2.2); tone(110, 36, 1.3, 0.55); }
+    else if (e.type === 'practiceEnd') { clearSpells(); tell('연습 구역을 벗어나 모의전을 마쳤다',2); }
     else if (e.type === 'wake') { HV.rise(); toStart(); fade(ui.dark, 0.6); tell('마을에서 다시 일어났다', 2.6); bell(523, 0.09, 0); bell(784, 0.09, 0.14); }
     else if (e.type === 'freeze') { set.air.freeze(f, KIND[f.kind].radius, KIND[f.kind].height, e.whole); once('freeze', air.sky === 'cold' ? '한파에는 젖은 적이 얼어붙는다' : '젖었거나 느려진 적은 얼음에 얼어붙는다'); }
     else if (e.type === 'slip') { set.air.slip(f); once('slip', '내달리던 적이 얼음에 미끄러졌다'); }
@@ -531,8 +655,11 @@ const FieldView = (() => {
   view.event = (e) => {
     (globalThis as any).SurimaSheets?.field(K.fx, e);
     const f = e.foe;
+    if (f?.mill) { if (e.type === 'hurt' || e.type === 'die') popDamage(f, e.damage); set.mill.event(e); return true; }
     if (e.type === 'hurt') { popDamage(f, e.damage); field.struck(f, null); }
-    else if (e.type === 'die') { popDamage(f, e.damage); dying = f; mana = Math.min(WorkshopRules.MANA.max, mana + field.killed(f, e.cause)); dying = null; Journey.tell('kill', f.kind); flick('kill'); killFx(f, e.cause); set.manaGlow = 1; if (field.rested !== f) dropFoe(f.id); if (feel().freeze) K.hold = Math.max(K.hold, 0.05); buzz(25); }
+    else if (e.type === 'die') { popDamage(f, e.damage); dying = f; mana = Math.min(WorkshopRules.MANA.max, mana + field.killed(f, e.cause)); dying = null; if (!f.trial) Journey.tell('kill', f.kind);
+      else { view.practiceResults[f.kind]='격파'; tell('모의전 완료 · 도감에서 다시 고를 수 있다',3); }
+      flick('kill'); killFx(f, e.cause); set.manaGlow = 1; if (field.rested !== f) dropFoe(f.id); if (feel().freeze) K.hold = Math.max(K.hold, 0.05); buzz(25); }
     else if (e.type === 'gauge') { tell('가르기가 준비됐다', 1.6); bell(1046, 0.08, 0); }
     return true;
   };
@@ -540,10 +667,24 @@ const FieldView = (() => {
   const nearPieces = (x, z) => !!awake && Math.hypot(x - set.mid[awake][0], z - set.mid[awake][1]) < set.mid[awake][2] + 4 || raised.some(g => g.on && Math.hypot(x - g.parts[0].home.x, z - g.parts[0].home.z) < 8);
   const IO = {
     rise: () => !stage.seen(), bow: () => !F.world.open, // 처음이면 온 판, 다시 도전할 때는 짧은 판
-    walk(x, y, z, dx, dz, r, h) { const dug = earth.near(x + dx, z + dz); if (!dug && (!pieces.length || !nearPieces(x, z))) return null; const o = physEngine.walk(x, y, z, dx, 0, dz, r, h, 0.45); return { x: o[0], z: o[2], floor: o[3], bump: !!o[4], land: dug && o[3] === low(o[0], o[2]) }; }, low,
+    wetGround: (x,z) => !!rain && rain.wetAt(x,z) >= SOAK,
+    finishPractice() {
+      casts.length = 0;
+      if (!loan) return;
+      const keep = loan;
+      loan = null;
+      clearSpells();
+      loadout.splice(0,4,...keep.plans);
+      craftRest = keep.rest;
+      mana = keep.mana;
+      craftSel = keep.slot;
+      pickCraft(keep.cut ? 4 : keep.slot);
+    },
+    rubble: (x,z) => pieces.some(p => p.disturbed && !p.chunk && !p.burst && p.pos.y > -1 && p.pos.y < 2 && Math.hypot(p.pos.x-x,p.pos.z-z)<2.4),
+    walk(x, y, z, dx, dz, r, h) { const dug = relief() || earth.near(x + dx, z + dz); if (!dug && (!pieces.length || !nearPieces(x, z))) return null; const o = physEngine.walk(x, y, z, dx, 0, dz, r, h, 0.45); return { x: o[0], z: o[2], floor: o[3], bump: !!o[4], land: dug && o[3] === low(o[0], o[2]) }; }, low,
     smash(x, y, z, r, damage, power) { if (pieces.length) physEngine.damageSphere(x, y, z, r, damage, power, false); }, topple, stone, ram: (x, z, dx, dz, r) => rain.ram(x, z, dx, dz, r), rain: (x, z) => rain.raining(x, z), air: () => air, ice: iceAt, mud: (x, z) => Math.min(mudSlow(x, z), mix(1, RainRules.T.soft.foe, rain.softAt(x, z))),
     wall: (ax, ay, az, bx, by, bz) => pieces.length > 0 && physEngine.ray(ax, ay, az, bx, by, bz, 0.1)[0] >= 0,
-    hide: (ax, ay, az, bx, by, bz) => { if (earth.any && DigRules.land(low, ax, ay, az, bx, by, bz, 0) >= 0) return true; if (!pieces.length) return false; const h = physEngine.ray(ax, ay, az, bx, by, bz, 0.02); return h[0] >= 0 && h[0] < 0.98; }, // 적의 눈을 가리는 조각과 쌓은 흙
+    hide: (ax, ay, az, bx, by, bz) => { if (varied() && DigRules.land(low, ax, ay, az, bx, by, bz, 0) >= 0) return true; if (!pieces.length) return false; const h = physEngine.ray(ax, ay, az, bx, by, bz, 0.02); return h[0] >= 0 && h[0] < 0.98; }, // 적의 눈을 가리는 조각과 쌓은 흙
     drop: (kind, cause) => WorkshopRules.drop(kind, cause === 'crush' && dying ? crusherOf(dying) : dying && dying.burn > 0 ? 'burn' : null), /* 불에 타는 채로 쓰러지면 하나가 숯으로 바뀐다 */
   };
 
@@ -557,7 +698,7 @@ const FieldView = (() => {
     if (slick > 0.01) { const t = Math.min(1, dt * 14 * mix(1, WeatherRules.T.cold.grip, slick)); vx = slide.x + (vx - slide.x) * t; vz = slide.z + (vz - slide.z) * t; } slide.x = vx; slide.z = vz; return [vx, vz];
   }
   view.move = (dt) => {
-    const push = field.pushOf(dt), slick = feet() - low(player.pos.x, player.pos.z) < 0.1 && !push ? iceAt(player.pos.x, player.pos.z) : 0, wade = inStream(player.pos.x, player.pos.z) && feet() < 0.1 ? mix(0.62, 1, air.frost()) : feet() - low(player.pos.x, player.pos.z) < 0.1 && !push ? mix(1, RainRules.T.soft.hero, rain.softAt(player.pos.x, player.pos.z)) : 1, [vx, vz] = skid(push ? push[0] : player.vel.x, push ? push[1] : player.vel.z, wade, slick, push, dt), was = feet();
+    const push = field.pushOf(dt), slick = feet() - low(player.pos.x, player.pos.z) < 0.1 && !push ? iceAt(player.pos.x, player.pos.z) : 0, wade = inStream(player.pos.x, player.pos.z) && feet() < 0.1 ? mix(0.62, 1, air.frost()) : feet() - low(player.pos.x, player.pos.z) < 0.1 && !push ? mix(1, RainRules.T.soft.hero, rain.softAt(player.pos.x, player.pos.z)) : 1, [vx, vz] = skid(push ? push[0] : player.vel.x, push ? push[1] : player.vel.z, wade * (push ? 1 : field.drag), slick, push, dt), was = feet();
     const o = physEngine.walk(player.pos.x, was, player.pos.z, vx * dt, player.vel.y * dt, vz * dt, BODY.r, BODY.h, BODY.step);
     if (player.onGround && Math.abs(o[1] - was) > 0.02 && Math.abs(o[1] - was) < 0.5) eyeY += o[1] - was;
     if (player.onGround && player.vel.y <= 0 && o[1] - o[3] < 0.36) { if (o[1] > o[3]) eyeY -= o[1] - o[3]; o[1] = o[3]; }
@@ -566,7 +707,7 @@ const FieldView = (() => {
   };
   view.hit = (p, radius, vel, dt) => {
     const k = vel ? dt : 0, ax = p.x - (vel ? vel.x * k : 0), ay = p.y - (vel ? vel.y * k : 0), az = p.z - (vel ? vel.z * k : 0); let t = pieces.length ? physEngine.ray(ax, ay, az, p.x, p.y, p.z, radius)[0] : -1; const q = F.trace(ax, ay, az, p.x, p.y, p.z, radius * 0.5); if (q >= 0 && (t < 0 || q < t)) t = q; const g = low(p.x, p.z);
-    if (earth.any && vel) { const s = DigRules.land(low, ax, ay, az, p.x, p.y, p.z, radius + 0.02); if (s >= 0 && (t < 0 || s < t)) { const x = mix(ax, p.x, s), z = mix(az, p.z, s); return new THREE.Vector3(x, 0.05 + low(x, z), z); } } // 한 프레임에 1 m 넘게 나는 탄이 좁은 둔덕을 건너뛰지 않는다
+    if (varied() && vel) { const s = DigRules.land(low, ax, ay, az, p.x, p.y, p.z, radius + 0.02); if (s >= 0 && (t < 0 || s < t)) { const x = mix(ax, p.x, s), z = mix(az, p.z, s); return new THREE.Vector3(x, 0.05 + low(x, z), z); } } // 한 프레임에 1 m 넘게 나는 탄이 좁은 둔덕을 건너뛰지 않는다
     if (t >= 0) return new THREE.Vector3(mix(ax, p.x, t), Math.max(0.05 + Math.min(0, g), mix(ay, p.y, t)), mix(az, p.z, t)); if (p.y <= radius + 0.02 + g) { const s = ay > p.y ? clamp((ay - radius - 0.02 - g) / (ay - p.y), 0, 1) : 1; return new THREE.Vector3(mix(ax, p.x, s), 0.05 + g, mix(az, p.z, s)); } return null; // 한 프레임 안에서 땅에 닿은 바로 그 자리
   };
   view.clampSpot = (eye, s) => { const dx = s.x - eye.x, dz = s.z - eye.z, l = Math.hypot(dx, dz); if (l < 0.01) return s; let d = 0; while (d < l) { const n = Math.min(l, d + 1.2); if (F.edge(eye.x + dx / l * n, eye.z + dz / l * n) > -0.4) break; d = n; } return s.set(eye.x + dx / l * d, 0, eye.z + dz / l * d); };
@@ -575,7 +716,7 @@ const FieldView = (() => {
     pass(x, y, z, dx, dz, lift) { if (!pieces.length) return true; const o = physEngine.walk(x, y, z, dx, 0, dz, BODY.r - 0.03, BODY.h, lift); return Math.abs(o[0] - x - dx) < 0.004 && Math.abs(o[2] - z - dz) < 0.004; },
     stand(x, y, z, lift) {
       for (const f of run.foes) if (!f.dead && Math.hypot(f.x - x, f.z - z) < KIND[f.kind].radius + BODY.r && y < f.y + KIND[f.kind].height) return null; if (field.aside(x, z)) return null; // 적은 지나가지만, 적 속에 서지는 않는다
-      if (!pieces.length && !earth.any) return player.onGround ? 0 : y; let o = physEngine.walk(x, y, z, 0, 0, 0, BODY.r, BODY.h, lift); if (o[4]) return null; const h = player.onGround ? o[3] : Math.max(y, o[3]); o = physEngine.walk(x, h, z, 0, 0, 0, BODY.r, BODY.h, 0.02); return o[4] ? null : h;
+      if (!pieces.length && !varied()) return player.onGround ? 0 : y; let o = physEngine.walk(x, y, z, 0, 0, 0, BODY.r, BODY.h, lift); if (o[4]) return null; const h = player.onGround ? o[3] : Math.max(y, o[3]); o = physEngine.walk(x, h, z, 0, 0, 0, BODY.r, BODY.h, 0.02); return o[4] ? null : h;
     },
   };
   let soon = 0; // 다시 쓸 수 있기 직전에 누른 회피는 잊지 않고 내보낸다
@@ -588,10 +729,14 @@ const FieldView = (() => {
     return o;
   };
   view.runs = () => (!joyVec.mag || joyVec.mag > 0.92) && !keys.KeyC; // 폰은 끝까지 밀면 달린다. PC는 늘 달리고, C를 누르는 동안 살금살금 걷는다 (Shift는 블링크)
-  view.chargeRate = () => field && field.slow > 0 ? F.SLOW.charge : 1;
+  view.chargeRate = () => field && field.slow > 0 ? F.SLOW.charge :
+    field && field.quickUntil > field.time ? Isle.link.charge : 1;
   view.time = (wdt, dt) => { if (K.hold > 0) { K.hold -= dt; if (K.hold <= 0 || dt > 0.03) K.hold = 0; return 0; } return field && field.slow > 0 && ctl.slow ? wdt * F.SLOW.rate : wdt; };
   view.dress = (u, kind, cast, o) => { DV.dress(u, kind, cast, o); u.den.cast = cast; return u; };
-  view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; if (field) scar(cast, at, r, size, dir); DV.splash(cast, at, r, size, dir); if (field && size > 0) field.noiseAt(at.x, at.z, SPLASH); if (!air || !(size > 0) || at.y - low(at.x, at.z) > 1.4) return; const p = WorkshopRules.PROPS[cast.plan.prop]; if (p.ignite) air.ignite(at.x, at.z); else if (p.extinguish) air.douse(at.x, at.z, r); };
+  view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; if (field) scar(cast, at, r, size, dir); DV.splash(cast, at, r, size, dir); if (field && size > 0) {
+      field.noiseAt(at.x, at.z, SPLASH);
+      if (at.y - low(at.x,at.z) <= 1.4) field.sweep(cast.plan.prop,at.x,at.z,r);
+    } if (!air || !(size > 0) || at.y - low(at.x, at.z) > 1.4) return; const p = WorkshopRules.PROPS[cast.plan.prop]; if (p.ignite) air.ignite(at.x, at.z); else if (p.extinguish) air.douse(at.x, at.z, r); };
   view.cast = (cast) => { let broke = 0; for (const p of pieces) if (p.disturbed) broke++; const a = aimedFoe(); casts.push({ cast, t: 0, broke, aimed: !!a }); Journey.tell('cast'); };
   for (const k of ['bolt', 'pool', 'trail', 'castFlash', 'particle', 'mark', 'landed', 'drawn']) view[k] = (...a) => DV[k](...a);
   let justSkipped = false; view.skip = () => { if (!field || !field.skip()) return; justSkipped = true; stage.sync(); }; Object.defineProperty(view, 'intro', { get: () => !!field && !!field.scene }); view.bus = () => (view.on && K.bus() ? K.bus().dry : null); view.dropFoe = dropFoe;
@@ -617,27 +762,33 @@ const FieldView = (() => {
     if (lock) { const d = Math.hypot(lock.x - player.pos.x, lock.z - player.pos.z); if (lock.dead || field.phase !== 'play' || d > 48 || Math.hypot(pullX, pullY) > HELP.loose) lock = null; else { e = errTo(eye, { ...bodyOf(lock), y0: lock.y + KIND[lock.kind].height * 0.5, y1: lock.y + KIND[lock.kind].height * 0.66 }); k = 8; most = 5; helped = lock; } }
     else if (IS_TOUCH && ctl.help && (charging || lookId !== null || bolting()) && !cleaveMode() && field.phase === 'play') {
       if ((postT -= dt) <= 0) { postT = 0.4; posts = standing(); } const pull = Math.hypot(pullX, pullY), list = []; for (const g of [...run.foes.filter(f => !f.dead).map(bodyOf), ...posts]) { const q = errTo(eye, g), far = Math.hypot(g.x - player.pos.x, g.z - player.pos.z); if (q.a > HELP.angle || far < HELP.near || far > HELP.far) continue; let s = q.a + (g.f ? 0 : 0.03); if (pull > 0.004 && q.a > 0.002) { const c = (pullX * q.dy + pullY * q.dp) / (pull * Math.hypot(q.dy, q.dp) || 1); if (c < -0.2) continue; s *= 1 - 0.45 * c; } list.push([s, g, q]); }
-      list.sort((a, b) => a[0] - b[0]); for (const [, g, q] of list.slice(0, 3)) { const y = clamp(eye.y + Math.tan(player.pitch) * q.l, g.y0, g.y1), l = Math.hypot(g.x - o.x, y - o.y, g.z - o.z), w = wallOn(o.x, o.y, o.z, g.x, y, g.z, 0.05); if (w >= 0 && w * l < l - g.r - 0.7) continue; e = q; helped = g.f || g; break; } k = charging || bolting() ? HELP.hold : HELP.look; if (!charging && !bolting()) most *= 0.4;
+      list.sort((a, b) => a[0] - b[0]); for (const [, g, q] of list.slice(0, 3)) { const y = clamp(eye.y + Math.tan(player.pitch) * q.l, g.y0, g.y1), l = Math.hypot(g.x - o.x, y - o.y, g.z - o.z), w = coverOn(o.x, o.y, o.z, g.x, y, g.z, 0.05); if (w >= 0 && w * l < l - g.r - 0.7) continue; e = q; helped = g.f || g; break; } k = charging || bolting() ? HELP.hold : HELP.look; if (!charging && !bolting()) most *= 0.4;
     }
     if (e) { const s = 1 - Math.exp(-k * dt), l = Math.hypot(e.dy, e.dp), m = l * s > most * dt ? most * dt / l : s; player.yaw += e.dy * m; player.pitch = clamp(player.pitch + e.dp * m, -1.45, 1.45); } lastYaw = player.yaw; lastPitch = player.pitch;
   }
   // 붙들기를 걸거나 푼다. 자리를 주면(폰의 톡) 그 둘레의 적, 없으면 화면 가운데에 가장 가까운 적
   view.hold = (x, y) => {
     if (!field || !playing || field.phase !== 'play') return null; const tap = x !== undefined; if (lock && !tap) { lock = null; return null; } let best = null, bs = 1e9; const o = aimRay();
-    for (const f of run.foes) { if (f.dead || Math.hypot(f.x - player.pos.x, f.z - player.pos.z) > 45) continue; const g = bodyOf(f); let s; if (tap) { const h = KIND[f.kind].height; _sp.set(f.x, f.y + h * 0.5, f.z).project(camera); if (_sp.z > 1) continue; const px = (_sp.x + 1) / 2 * innerWidth, py = (1 - _sp.y) / 2 * innerHeight; _sp.set(f.x, f.y + h, f.z).project(camera); const half = Math.abs((1 - _sp.y) / 2 * innerHeight - py); s = Math.max(0, Math.hypot(px - x, (py - y) * 0.8) - half) ; if (s > 34) continue; } else { s = errTo(camera.position, g).a; if (s > 0.6) continue; } if (s < bs && F.trace(o.x, o.y, o.z, f.x, f.y + 1, f.z, 0.05) < 0) { bs = s; best = f; } }
+    for (const f of run.foes) { if (f.dead || Math.hypot(f.x - player.pos.x, f.z - player.pos.z) > 45) continue; const g = bodyOf(f); let s; if (tap) { const h = KIND[f.kind].height; _sp.set(f.x, f.y + h * 0.5, f.z).project(camera); if (_sp.z > 1) continue; const px = (_sp.x + 1) / 2 * innerWidth, py = (1 - _sp.y) / 2 * innerHeight; _sp.set(f.x, f.y + h, f.z).project(camera); const half = Math.abs((1 - _sp.y) / 2 * innerHeight - py); s = Math.max(0, Math.hypot(px - x, (py - y) * 0.8) - half) ; if (s > 34) continue; } else { s = errTo(camera.position, g).a; if (s > 0.6) continue; } if (s < bs && visibleFoe(o, f)) { bs = s; best = f; } }
     if (!best) return null; if (best === lock) { lock = null; return null; } lock = best; pullX = pullY = 0; K.tone(880, 0.05, 0.05); return best;
   };
   function lockMark() { const on = !!lock && !lock.dead; let v = false; if (on) { const k = KIND[lock.kind], s = BIG[lock.kind] || 1; _sp.set(lock.x, lock.y + k.height * 0.55, lock.z).project(camera); if (_sp.z < 1) { const x = (_sp.x + 1) / 2 * innerWidth, y = (1 - _sp.y) / 2 * innerHeight; _sp.set(lock.x, lock.y + k.height * 1.1 * s, lock.z).project(camera); const r = clamp(Math.abs((1 - _sp.y) / 2 * innerHeight - y) * 1.15, 18, 120); ui.lock.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; ui.lock.style.setProperty('--r', r.toFixed(0) + 'px'); v = true; } } if (ui.lock.on !== v) { ui.lock.on = v; ui.lock.classList.toggle('on', v); } }
   let tapAt = null; canvasTap();
   function canvasTap() { const c = document.querySelector('canvas'); if (!c) return; c.addEventListener('pointerdown', (e) => { tapAt = view.on && playing && e.pointerType !== 'mouse' && !cleaveMode() ? [e.pointerId, e.clientX, e.clientY, performance.now()] : null; }); c.addEventListener('pointerup', (e) => { const t = tapAt; if (!t || t[0] !== e.pointerId) return; tapAt = null; if (view.on && performance.now() - t[3] < 260 && Math.hypot(e.clientX - t[1], e.clientY - t[2]) < 12) view.hold(e.clientX, e.clientY); }); document.addEventListener('mousedown', (e) => { if (view.on && playing && e.button === 1) { e.preventDefault(); view.hold(); } }); }
   const heroY = () => feet() - eyeY + (set.dip || 0), ground = (x, z) => F.edge(x, z) > 0 ? F.groundY(x, z) : low(x, z);
-  const heroAt = () => { const V = field.pushOf(1 / 60), still = V ? V : [player.vel.x, player.vel.z]; return { x: player.pos.x, y: heroY(), z: player.pos.z, vx: still[0], vz: still[1], vy: player.onGround ? 0 : player.vel.y, ground: player.onGround, yaw: player.yaw + Math.PI, pitch: player.pitch, high: Math.max(0, feet()), charging: charging && charge > 0, charge }; };
+  const heroAt = () => { const V = field.pushOf(1 / 60), still = V ? V : [player.vel.x, player.vel.z]; return { x: player.pos.x, y: heroY(), z: player.pos.z, vx: still[0], vz: still[1], vy: player.onGround ? 0 : player.vel.y, ground: player.onGround, yaw: player.yaw + Math.PI, pitch: player.pitch, high: Math.max(0, feet() - low(player.pos.x, player.pos.z)), charging: charging && charge > 0, charge }; };
   // 카메라와 주인공 사이: 0~1. 조각과 굵은 나무·바위·비탈에 막힌다. 날아다니는 작은 조각과 가는 선돌은 지나친다
   // 선돌에도 막히면, 선돌을 등질 때 카메라가 주인공 몸속까지 당겨져 주인공이 사라지고 다가온 적만 화면을 채운다. 대신 선돌을 비치게 한다
   const isStone = (p) => !!p.den && p.den.kind === 'slab', thinOne = (p) => isStone(p) || p.state === 'active' && p.half.length() < 1.1;
-  const wide = (ax, ay, az, bx, by, bz, r) => F.sight(ax, ay, az, bx, by, bz, r, 1.2);
+  function groundSight(ax, ay, az, bx, by, bz, r, thin) {
+    const t = F.sight(ax, ay, az, bx, by, bz, r, thin);
+    if (!relief()) return t;
+    const ground = DigRules.land(low, ax, ay, az, bx, by, bz, r);
+    return ground < 0 ? t : Math.min(t, ground);
+  }
+  const wide = (ax, ay, az, bx, by, bz, r) => groundSight(ax, ay, az, bx, by, bz, r, 1.2);
   function sight(ax, ay, az, bx, by, bz, r) {
-    let t = F.sight(ax, ay, az, bx, by, bz, r, 0.75), f = 0; const l = Math.hypot(bx - ax, by - ay, bz - az); if (!pieces.length || l < 1e-3) return t;
+    let t = groundSight(ax, ay, az, bx, by, bz, r, 0.75), f = 0; const l = Math.hypot(bx - ax, by - ay, bz - az); if (!pieces.length || l < 1e-3) return t;
     for (let i = 0; i < 12 && f < t; i++) { const [h, n] = physEngine.ray(mix(ax, bx, f), mix(ay, by, f), mix(az, bz, f), bx, by, bz, r); if (h < 0) break; const at = f + (1 - f) * h, p = pieces[n]; if (p && thinOne(p)) { f = Math.min(1, at + 0.5 / l); continue; } t = Math.min(t, at); break; }
     return t;
   }
@@ -679,7 +830,7 @@ const FieldView = (() => {
   function toStart() { field.leave(); stage.sync(); placeAt(F.START); wasAt = null; mana = WorkshopRules.MANA.max; eyeY = 0; stepCells(9); }
   // 일시정지 화면의 '마을로 돌아가기'
   view.tell = tell;
-  view.goHome = () => { clearSpells(); field.shots.length = 0; toStart(); tell('마을로 돌아왔다', 2); };
+  view.goHome = () => { field.clearPractice(); clearSpells(); field.shots.length = 0; toStart(); tell('마을로 돌아왔다', 2); };
 
   /* ---------------- 매 프레임 ---------------- */
   // 적의 눈과 귀에 넘기는 주인공: 자리, 걸음, 카메라가 보는 쪽과 가로로 보이는 각도의 절반
@@ -719,7 +870,10 @@ const FieldView = (() => {
     if (!view.on || !run) return; clock += dt; K.U.uTime.value += dt; wandFlash = Math.max(0, wandFlash - dt * 3.2); rockN = 0;
     if (titleT > 0.3 && field.calm < 1 && !big) titleT = 0.3; // 싸움이 시작되면 큰 글자는 비켜난다
     if (titleT > -FADE) { const on = titleT > 0; titleT -= dt; if (on && titleT <= 0) ui.title.classList.remove('on'); if (titleT <= -FADE && later) { say(later[0], later[1]); later = null; } } if (K.quake > 0 && K.hold <= 0) { if (feel().shake) shake = Math.max(shake, K.quake); K.quake = 0; }
-    if (wdt > 0) { stepAir(wdt); field.step(wdt, run, meNow()); if (!physSuspended) { stepPillars(wdt); if (!cleave.on) stepCells(wdt); } bolt.step(wdt); stepCasts(wdt); }
+    if (wdt > 0) { stepAir(wdt); field.step(wdt, run, meNow());
+      if (!field.expanded && field.inVillage && Evidence.book.save.solved && beaten()) field.expand();
+      if (!physSuspended) { stepPillars(wdt); if (!cleave.on) stepCells(wdt); } bolt.step(wdt); stepCasts(wdt); }
+    set.mill.frame(field, wdt);
     justSkipped = false; set.saidWas = ui.say.textContent; stage.sync(); for (const e of field.events.splice(0)) onField(e); stage.frame(wdt > 0 ? dt : 0); if (field.scene) { const k = innerWidth + 'x' + innerHeight; if (set.foot !== k) { set.foot = k; ui.say.style.setProperty('--foot', innerHeight - ui.say.offsetTop + 'px'); } } else set.foot = ''; for (const e of air.events.splice(0)) onAir(e); warnAir(); set.air.frame(dt, air, camera.position, stage);
     const aimNow = view.wild.shown(); set.sky.frame(dt, rain, player.pos, camera.position, aimNow && !isBolt(aimNow.spell as Wild) ? aimNow : null, air, stage.quiet, !!field.scene); for (const e of rain.events.splice(0)) { if (e.type === 'stuck') mana += RainRules.T.spells.stone.mana; if (e.type === 'rain') field.washed(e.x, e.z, RainRules.T.rain.r); if (e.type === 'crack') cracked(e.x, e.y, e.z); if (e.type === 'fall') field.noiseAt(e.x, e.z, 'crash'); set.sky.event(e, player.pos); }
     if (earth.frame(wdt, player.pos)) refloor(); set.bolt.frame(dt, bolt, boltShown()); for (const e of bolt.events.splice(0)) onBolt(e); if (titleT <= -FADE) for (let i = hints.length - 1; i >= 0; i--) if ((hints[i].t -= dt) <= 0) { say(hints[i].text, 3); hints.splice(i, 1); }
@@ -758,7 +912,7 @@ const FieldView = (() => {
   function clearOf(x, y) { const b = heroBox(), over = (u, v) => u > b.l && u < b.r && v > b.t && v < b.b; if (!over(x, y)) return [x, y]; for (let i = 1; i <= 32; i++) { const k = 1 - i / 32; if (!over(x * k, y * k)) return [x * k, y * k]; } return [b.r < -b.l ? b.r : b.l, y]; }
   function stopMark() {
     if (stopN++ % 4) return; const p = curPlan(), P = player.pos, el = ui.stop; let on = false;
-    if (playing && p && !cleaveMode() && !cleave.on && (p.form === 'bolt' || p.form === 'blade') && field.phase === 'play') { const a = aimAt(), cy = heroY() + H.PIVOT, far = Math.hypot(a.x - P.x, a.y - cy, a.z - P.z), w = far > 1.5 ? wallOn(P.x, cy, P.z, a.x, a.y, a.z, 0.1) : -1;
+    if (playing && p && !cleaveMode() && !cleave.on && (p.form === 'bolt' || p.form === 'blade') && field.phase === 'play') { const a = aimAt(), cy = heroY() + H.PIVOT, far = Math.hypot(a.x - P.x, a.y - cy, a.z - P.z), w = far > 1.5 ? coverOn(P.x, cy, P.z, a.x, a.y, a.z, 0.1) : -1;
       if (w >= 0 && (1 - w) * far > 0.9) { _sp.set(mix(P.x, a.x, w), mix(cy, a.y, w), mix(P.z, a.z, w)).project(camera); on = _sp.z < 1; if (on) { const [x, y] = clearOf(_sp.x * 0.5 * innerWidth, -_sp.y * 0.5 * innerHeight); el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; } } }
     if (on !== el.on) { el.on = on; el.classList.toggle('on', on); }
   }
@@ -766,12 +920,12 @@ const FieldView = (() => {
     const p = curPlan(), max = WorkshopRules.MANA.max, hp = field.hp; width(ui.hpBar, hp); width(ui.hpLag, hp); setText(ui.hpText, Math.ceil(hp) + ' / ' + F.HERO.hp); ui.hp.classList.toggle('low', hp <= 30); width(ui.mpBar, mana / max * 100); setText(ui.mpText, Math.floor(mana) + ' / ' + max); ui.mp.classList.toggle('low', !!p && mana < p.mana);
     set.manaGlow = Math.max(0, (set.manaGlow || 0) - dt * 1.6); ui.mp.classList.toggle('gain', set.manaGlow > 0); { const at = where(); if (at !== set.place) { set.place = at; set.placeSee = SEE; } } setText(ui.room, set.place + skyName()); if (playing) { set.placeSee = Math.max(0, set.placeSee - dt); set.lootSee = Math.max(0, (set.lootSee || 0) - dt); } ui.room.classList.toggle('see', set.placeSee > 0); ui.goodsBox.classList.toggle('see', set.lootSee > 0); { const m = shopSave().mats, four = lately(m); for (const c in ui.goods) { setText(ui.goods[c], String(m[c] || 0)); ui.goods[c].classList.toggle('off', !four.includes(c)); } } set.lootGlow = Math.max(0, (set.lootGlow || 0) - dt * 2); ui.goodsBox.classList.toggle('gain', set.lootGlow > 0);
     { const v = clamp((player.pos.z - 298) / 34, 0, 1), k = v * v * (3 - 2 * v); L.U.mood = 0.46 * k; L.U.uHaze.value += 0.0032 * k; } /* 골짜기는 늘 흐리고 안개가 짙다. 오늘의 날씨가 넣은 안개(weather-view.ts)에 더한다. 목을 지나는 동안 천천히 바뀐다 */
-    if (field.phase === 'play') { const P = player.pos, z = F.zoneOf(P.z + (zoneNow === 'meadow' ? -6 : 6)); if (zoneNow === 'valley' && (showerT -= dt) <= 0) { const at = F.showerAt(showerR, P.x, P.z); rain.pour(at.x, at.z); showerT = F.SHOWER.every + showerR() * F.SHOWER.more; } if (WorldRules.visit(worldSeen, P.x, P.z)) WorldRules.keep(worldSeen, worldStore);
+    if (field.phase === 'play') { const P = player.pos, z = F.zoneOf(P.z + (zoneNow === 'meadow' ? -6 : 6)); if (zoneNow === 'valley' && (showerT -= dt) <= 0) { const at = F.showerAt(showerR, P.x, P.z); rain.pour(at.x, at.z); showerT = F.SHOWER.every + showerR() * F.SHOWER.more; } if (!field.practice && WorldRules.visit(worldSeen, P.x, P.z)) WorldRules.keep(worldSeen, worldStore);
       if (z.id !== zoneNow) { zoneNow = z.id; if (playing && titleT <= 0) { banner(z.small, z.name, 3); bell(392, 0.06, 0); bell(587, 0.06, 0.18); } } } /* 경계에서 서성여도 거듭 뜨지 않게 6 m 더 들어가야 바뀐다 */
     for (const [id, m] of Object.entries(F.MARKS)) if (!found.has(id) && Math.hypot(player.pos.x - m.x, player.pos.z - m.z) < 24 && titleT <= 0 && field.phase === 'play' && playing) { found.add(id); if (id === 'ring') continue; banner('찾아냈다', m.name, 2); bell(523, 0.07, 0); bell(784, 0.07, 0.15); bell(1046, 0.06, 0.32); }
     if (IS_TOUCH && cleaveMode() && playing) once('cut', '가르기 단추를 누른 채 끌면 둘러보고, 한 번 더 누르면 그만둔다', 0.2);
     ui.key.classList.toggle('off', field.time > 14); K.stepSay(dt); if (praise > 0 && (praise -= dt) <= 0 && held) { speak(held[0], held[1]); held = null; } hurtT = Math.max(0, hurtT - dt * 2.2); fade(ui.slow, ctl.slow && field.slow > 0 ? Math.min(1, field.slow / 0.1) : 0); fade(ui.hurt, Math.min(1, hurtT + (hp <= 30 && field.phase === 'play' ? 0.24 + 0.1 * Math.sin(clock * 5) : 0)));
-    const near = playing && Math.hypot(player.pos.x - F.STALL.x, player.pos.z - F.STALL.z) < F.STALL.r; const what = playing && !near && field.phase === 'play' ? Evidence.offer(here) : ''; if (near !== set.near || what !== doing) { set.near = near; doing = what; setText(ui.act, actName()); ui.act.classList.toggle('on', near || !!what); }
+    const near = playing && Math.hypot(player.pos.x - F.STALL.x, player.pos.z - F.STALL.z) < F.STALL.r; const what = playing && !near && field.phase === 'play' ? (!field.practice && (set.mill.offer(field) || Evidence.offer(here))) || (sample() ? '생물 관찰' : challenge() ? '늪왕에 도전' : '') : ''; if (near !== set.near || what !== doing) { set.near = near; doing = what; setText(ui.act, actName()); ui.act.classList.toggle('on', near || !!what); }
     const a = playing ? aimedFoe() : null; crossEl.classList.toggle('foe', !!a); stopMark(); lockMark(); HUD.update(dt, F); mapFrame(dt); Journey.frame(dt); if (cross > 0 && (cross -= dt) <= 0) ui.crossMark.className = ''; plates(a);
   }
   /* ---------------- 옷 색: 메뉴의 캐릭터 쪽에서 고른다. 조작과 연출은 설정 창의 값을 읽는다 ---------------- */
@@ -791,6 +945,13 @@ const FieldView = (() => {
   @keyframes fhit { 0% { opacity: 1; transform: scale(1.35); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } } @keyframes fkill { 0% { opacity: 1; transform: scale(1.9) rotate(20deg); } 45% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.2); } } @keyframes fmiss { 0% { opacity: .9; } 100% { opacity: 0; transform: scale(1.35); } }
   body.field #pops .miss { font-size: 18px; color: #eef2f8; font-weight: 800; -webkit-text-stroke: 0; text-shadow: 0 1px 2px #10141c, 0 0 5px #10141c, 0 0 9px rgba(16,20,28,.8); }
   .fp { position: absolute; left: 0; top: 0; width: 92px; text-align: center; opacity: 0; transition: opacity .15s; } .fp.on { opacity: 1; } .fp b { display: block; font-size: 12.5px; font-weight: 800; color: #fff3da; text-shadow: 0 1px 2px #000, 0 0 5px #000; } .fp span { display: block; height: 7px; margin: 2px 8px 0; border-radius: 4px; background: rgba(18,9,6,.85); border: 1px solid #000; overflow: hidden; } .fp span i { display: block; height: 100%; background: linear-gradient(180deg, #ff8a5c, #cf3424); } .fp u { display: none; font-size: 44px; line-height: .9; font-weight: 900; text-decoration: none; color: #ffd23c; text-shadow: 0 0 0 #000, 2px 2px 0 #5a1c08, -2px 2px 0 #5a1c08, 2px -2px 0 #5a1c08, -2px -2px 0 #5a1c08; } .fp.bang u { display: block; animation: fbang .3s ease-out; } .fp.away { opacity: .45; }
+  .fp b { white-space:nowrap; width:max-content; position:relative; left:50%; transform:translateX(-50%); }
+  .fp.flank b { color:#b8f1ed; }
+  .fp.flank b::after { content:'틈'; margin-left:4px; color:#dcfffe; background:#17555e; padding:1px 3px; }
+  .fp.flank span i { background:#73dedb; }
+  .fp.opening b { color:#ffea7c; }
+  .fp.opening b::after { content:'빈틈'; margin-left:4px; color:#fff9cf; background:#88411e; border-radius:3px; padding:1px 3px; }
+  .fp.opening span i { background:#ffcd59; }
   .fp s, .fp em { display: none; } .fp.ask s { display: block; position: relative; font-size: 38px; line-height: .95; font-weight: 900; text-decoration: none; color: #fff6dc; text-shadow: 2px 2px 0 #3d1c05, -2px 2px 0 #3d1c05, 2px -2px 0 #3d1c05, -2px -2px 0 #3d1c05, 0 3px 0 #3d1c05, 0 0 8px rgba(0,0,0,.8); } .fp.ask s i { position: absolute; inset: 0; font-style: normal; color: #ffae12; text-shadow: none; clip-path: inset(var(--k) 0 0 0); }
   .fp.ask b, .fp.ask span, .fp.bare b, .fp.bare span { display: none; } .fp.seek s { animation: fseek 1.1s ease-in-out infinite; } @keyframes fseek { 0%, 100% { transform: translateX(-5px) rotate(-8deg); } 50% { transform: translateX(5px) rotate(8deg); } }
   .fp.calm em { display: block; height: 18px; line-height: 0; opacity: .9; } .fp.known b::before { content: '! '; color: #ff6a3d; font-weight: 900; } @keyframes fbang { 0% { transform: scale(.2) translateY(14px); } 60% { transform: scale(1.35); } 100% { transform: none; } }
@@ -825,16 +986,67 @@ const FieldView = (() => {
   const noHome = () => field.phase !== 'play' ? '지금은 돌아갈 수 없다' : field.inVillage ? '지금 마을에 있다' : field.calm < 2.5 || field.sense.minds.some(m => m.mark === '!' && !m.foe.dead) ? '싸우는 중에는 바로 돌아갈 수 없다' : '';
   /* 메뉴의 그림: 도감의 적과 캐릭터 창의 주인공 */
   const LOOK = { fox: [0.62, 2.1, 0.1], horn: [0.95, 3.1, 0.15], spore: [1.25, 2.7, 0], giant: [2.75, 6.6, 0] }; let beasts = null; const pics = new Map();
-  view.beastArt = (kind, known) => { const id = kind + known; if (!pics.has(id)) { beasts = beasts || L.foeShapes(); const made = new Map(), parts = RIG[kind].map(([n, x, y, z]) => { if (!made.has(n)) made.set(n, beasts[n].build()); return { geo: made.get(n), x, y, z }; }), [y, size, z] = LOOK[kind]; pics.set(id, Portrait.take({ parts, at: [0, y, z], size, yaw: kind === 'giant' || kind === 'spore' ? 0.35 : 0.8, shade: !known }, kind === 'giant' ? 64 : 48)); for (const g of made.values()) g.dispose(); } return pics.get(id); };
+  for (const b of Isle.list) LOOK[b.key] = [b.height*.5,Math.max(b.height*1.35,b.radius*4.25),0];
+  view.beastArt = (kind, known) => { const id = kind + known; if (!pics.has(id)) { beasts = beasts || L.foeShapes(); const made = new Map(), parts = RIG[kind].map(([n, x, y, z]) => { if (!made.has(n)) made.set(n, beasts[n].build()); return { geo: made.get(n), x, y, z }; }), [y, size, z] = LOOK[kind]; pics.set(id, Portrait.take({ parts, at: [0, y, z], size, yaw: kind === 'giant' || kind === 'spore' ? 0.35 : 0.8, shade: !known }, kind === 'giant' || kind === 'isle-101' ? 64 : 48)); for (const g of made.values()) g.dispose(); } return pics.get(id); };
   view.heroArt = () => { const P = player.pos; return Portrait.take({ hero: { geo: set.hero.mesh.geometry, own: set.hero.own, bones: set.hero.mesh.material.defines.SKIN }, at: [P.x, feet() + 1.0, P.z], size: 2.45, yaw: player.yaw + Math.PI + 0.45, tilt: 0.12 }, 64); };
   function openStall() { if (view.on && set.near && !shop.open) openShop('field', true); }
   /* 실험일지에 넘기는 지금 여기. 적은 화면 안에 있고, 주인공의 눈에서 가슴까지 조각과 지형에 막히지 않아야 보인 것이다 */
-  function here() { const P = player.pos; return { me: { x: P.x, z: P.z }, open: F.world.open, zoneOf: F.zoneOf, foes: run.foes, clear(f) { const y = f.y + KIND[f.kind].height * 0.6; _a.set(f.x, y, f.z).project(camera); return _a.z < 1 && Math.abs(_a.x) < 0.95 && Math.abs(_a.y) < 0.95 && wallOn(P.x, P.y, P.z, f.x, y, f.z, 0.02) < 0; } }; }
+  function here() { const P = player.pos; return { me: { x: P.x, z: P.z }, open: F.world.open, zoneOf: F.zoneOf, foes: run.foes, clear(f) { const y = f.y + KIND[f.kind].height * 0.6; _a.set(f.x, y, f.z).project(camera); return _a.z < 1 && Math.abs(_a.x) < 0.95 && Math.abs(_a.y) < 0.95 && coverOn(P.x, P.y, P.z, f.x, y, f.z, 0.02) < 0; } }; }
   /* 손가락은 누르는 순간에 적는다: 조이스틱을 쥔 채 둘째 손가락으로 누르면 click이 오지 않는 브라우저가 있고, 관찰할 적은 움직인다. 공방은 전처럼 뗄 때(click) 연다
      낮은 가로 화면에서는 조이스틱 자리(#joy-zone)가 이 단추를 덮는다. 그 자리가 받은 손가락을 hud-view.ts가 여기에 먼저 묻는다. 참이면 단추를 누른 것이다 */
   let pressed = -1e9; function pressAct(e) { const r = ui.act.getBoundingClientRect(); if (!r.width || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return false; if (!set.near) { e.preventDefault(); pressed = performance.now(); useNear(); } return true; }
   view.pressAct = pressAct;
-  function useNear() { if (field && (field.scene || justSkipped)) return; if (set.near) openStall(); else if (view.on && playing && field.phase === 'play') Evidence.use(here()); }
+  view.practiceResults = {};
+  view.practiceFindings = {};
+  let loan = null;
+  view.practice = (key, borrow = false) => {
+    if (!Isle.practiceMode || !view.on || !field.inVillage || !field.encounter(key,true)) return false;
+    if (borrow) {
+      // 대여는 시전 칸만 교체한다. 공방과 저장 코드에는 대여 주문을 넣지 않는다.
+      field.practice.loan = true;
+      loan = {plans:loadout.slice(), slot:craftSel, cut:cleaveMode(), rest:craftRest, mana};
+      const recipes = Isle.counters[Isle.byKind[key].skill].map(({ spell:q }) =>
+        WorkshopRules.recipe(q.prop,q.form,q.path,q.end));
+      const b = Isle.byKind[key], q = Isle.combined(b);
+      recipes.push(Isle.canLink(b) ? WorkshopRules.recipe(q.prop,q.form,q.path,q.end) :
+        WorkshopRules.recipe('water','bolt'),WorkshopRules.recipe('earth','bolt'));
+      loadout.splice(0,4,...recipes.map((q,i) => ({...WorkshopRules.compile(q),id:-1-i})));
+      craftRest=0;
+      pickCraft(0);
+    }
+    clearSpells(); field.shots.length = 0; mana = WorkshopRules.MANA.max;
+    titleT=0; later=null; big=false; ui.title.classList.remove('on');
+    placeAt({x:Isle.arena.x,z:Isle.arena.z-Isle.arena.distance,yaw:Math.PI,pitch:-.24}); wasAt=null; eyeY=0; stepCells(9);
+    field.inVillage=false; set.near=false; field.calm=0;
+    view.camera(0);
+    tell(borrow?'대여 중 · 1 융합 / 2 공방 / 3 '+(Isle.canLink(Isle.byKind[key])?'연계':'물')+' / 4 흙':'시작 지점 근처에서 싸우자 · 멀어지면 종료',2.6);
+    return true;
+  };
+  function sample() {
+    if (!field.expanded && !field.practice) return;
+    const h = here(), f = run.foes.find(f => !f.dead && Isle.byKind[f.kind] &&
+      (f.trial ? !f.studied : !Journey.save().research?.[f.kind] && Isle.byKind[f.kind].region===F.zoneOf(f.z).id) &&
+      Math.hypot(f.x-h.me.x,f.z-h.me.z)<=12 && h.clear(f));
+    return f;
+  }
+  function challenge() {
+    return field.expanded && F.world.open && field.calm>=2.5 && Math.hypot(player.pos.x+37,player.pos.z-398)<=18 &&
+      Math.hypot(player.pos.x+29,player.pos.z-386)>=4 &&
+      !field.packs.some(p => (p.single==='lord'||p.x===-29 && p.z===386) && p.foes.some(f=>!f.dead));
+  }
+  function useNear() {
+    if (field && (field.scene || justSkipped)) return;
+    if (set.near) { openStall(); return; }
+    if (!view.on || !playing || field.phase!=='play') return;
+    if (!field.practice && set.mill.use(field)) return;
+    if (!field.practice && Evidence.offer(here)) { Evidence.use(here()); return; }
+    const f=sample();
+    if (f) {
+      if (f.trial) { f.studied=true; view.practiceResults[f.kind]='관찰'; }
+      else Journey.study(f.kind);
+      tell((f.trial?'모의 관찰 · ':'생태 기록 · ')+KIND[f.kind].name,2.4);
+    } else if (challenge() && field.encounter('isle-101',false)) tell('돌 축대 · 제방의 늪왕이 나타났다',3);
+  }
   window.addEventListener('keydown', (e) => { if (view.on && e.code === 'KeyE' && playing && !e.repeat) useNear(); });
   /* 비 Q, 돌기둥 T, 떠밀기 V: 누르는 동안 자리를 보이고 떼면 쓴다. 오른쪽 단추로 그만둔다 */
   const WILD: Record<string, any> = { KeyQ: 'rain', KeyT: 'stone', KeyV: 'push', KeyX: 'bolt', KeyZ: 'thunder' };
@@ -846,6 +1058,7 @@ const FieldView = (() => {
   /* ============================================================ 들어가고 나오기 ============================================================ */
   function build() {
     K.fxReady(); const phone = IS_TOUCH, world = L.build(K, phone), group = world.group; set = { land: world, group, tick: 0, mid: {}, free: {}, skins: { wood: MAT.wood, stone: MAT.stoneDark } };
+    set.mill = MillView.create(group, low, K, tell);
     set.quads = L.makeQuads(K); set.alarm = L.makeQuads(K, 24, 6); group.add(set.quads.m, set.alarm.m); const all = (shapes) => { const flat = [], at = {}; for (const k in shapes) { const l = Array.isArray(shapes[k]) ? shapes[k] : [shapes[k]]; at[k] = [flat.length, l.length]; flat.push(...l); } return [flat, at]; };
     /* 필드의 물건 */
     const [pf, pat] = all(L.pieceShapes()), defs = F.SPOTS.map(s => F.pieces(s.id)), props = L.batch(K, pf, defs.reduce((n, d) => n + d.length, SLOTS * TALL)); set.props = props.b; set.col = props.b.material.uniforms.uCol = { value: 0 }; group.add(props.b);
@@ -857,7 +1070,8 @@ const FieldView = (() => {
     const shapes = [], key = new Map(), town = pieces.filter(p => !p.mesh.userData.flag); L.seed(7); for (const p of town) { const k = p.mesh.geometry.uuid + p.baseMat.uuid; if (!key.has(k)) { key.set(k, shapes.length); shapes.push(L.fromMesh(p.mesh.geometry, p.baseMat.color)); } } const tb = L.batch(K, shapes, town.length); set.town = tb.b; group.add(tb.b);
     for (const p of town) { p.bid = tb.b.addInstance(tb.ids[key.get(p.mesh.geometry.uuid + p.baseMat.uuid)]); tb.b.setColorAt(p.bid, _c.setRGB(0, 0, 0)); } for (const p of pieces) p.cell = 'village'; cells.village = { list: pieces.slice(), cuts: [], all: town, chimney: pieces.filter(p => p.struct === 1 && p.baseMat === MAT.stoneDark).sort((a, b) => b.home.y - a.home.y)[0] }; cells.village.shades = shadesOf(cells.village.list); set.mid.village = [0, -6, 34];
     /* 사냥감 */
-    const S = L.foeShapes(), names = Object.keys(S), many = {}; for (const p of F.PACKS) for (const k of p.kinds) many[k] = (many[k] || 0) + 1; let total = 4 + 14 + GiantView.STONES.length + GiantView.PERCH.length * 2 + GiantView.BLOOMS.length; for (const k in many) total += many[k] * RIG[k].length;
+    const S = L.foeShapes(), names = Object.keys(S), many = {}; for (const p of F.PACKS) for (const k of p.kinds) many[k] = (many[k] || 0) + 1; for (const b of Isle.list) many[b.key] = 1 + (b.region === 'valley' || b.skill==='mirage' || b.skill==='mirror' ? 1 : 0);
+    let total = 4 + 14 + GiantView.STONES.length + GiantView.PERCH.length * 2 + GiantView.BLOOMS.length; for (const k in many) total += many[k] * RIG[k].length;
     const bb = L.batch(K, names.map(n => S[n]), total), add = (n) => { const id = bb.b.addInstance(bb.ids[names.indexOf(n)]); bb.b.setColorAt(id, _c.setRGB(0, 0, 0)); return id; }; set.beasts = bb.b; group.add(bb.b); for (const k in many) set.free[k] = Array.from({ length: many[k] }, () => RIG[k].map(([n]) => { const id = add(n); bb.b.setVisibleAt(id, false); return id; })); set.rocks = Array.from({ length: 4 }, () => { const id = add('boulder'); bb.b.setVisibleAt(id, false); return id; }); set.birds = Array.from({ length: 14 }, () => add('bird'));
     { const own = (n, k) => Array.from({ length: k }, () => { const id = add(n); bb.b.setVisibleAt(id, false); return id; }); stage = GiantView.make({ K, ids: { stones: own('boulder', GiantView.STONES.length), perch: own('perch', GiantView.PERCH.length), fly: own('bird', GiantView.PERCH.length), bloom: own('bloom', GiantView.BLOOMS.length) }, vis: (id, on) => bb.b.setVisibleAt(id, on), at: (id, m) => bb.b.setMatrixAt(id, m), field: () => field, pillars: () => rain ? rain.pillars : [], open: () => F.world.open, beaten, unlock: (stay) => openPass(true, stay), pass: slidePass, PASS: F.PASS, name: KIND.giant.name, low, sight, circle, lane, boulder, ring: (x, z, r, c, a) => quad(x, z, r, r, 0, 2, 0.35, 0.04, c, a, set.alarm),
       tell, banner: (small, name, t) => banner(small, name, t, true), untitle: () => { titleT = 0; ui.title.classList.remove('on'); },
@@ -871,15 +1085,15 @@ const FieldView = (() => {
     out = { children: scene.children.slice(), rest: new Set(rest), bg: scene.background.clone(), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], hemi: hemi.intensity, sun: sun.intensity, sunAt: sun.position.clone(), sunC: sun.color.clone(), shaft: wand.children.filter(o => o !== crystal && !o.isLight) };
     scene.children = scene.children.filter(o => !out.rest.has(o)); scene.add(set.group); scene.background.setRGB(0.5, 0.42, 0.4); scene.fog.color.setRGB(0.55, 0.45, 0.4); scene.fog.near = 60; scene.fog.far = 330; hemi.intensity = 0.8; sun.intensity = 2.6; sun.position.set(L.SUN[0] * 60, L.SUN[1] * 60, L.SUN[2] * 60); sun.color.setRGB(1, 0.72, 0.42);
     for (const o of out.shaft) o.visible = false; wand.visible = false; crystalMat.visible = false; scene.onBeforeRender = (r, s, c) => { if (c === camera || view.film) set.hero.draw(r); }; craftKit.mark.visible = false; ringOn();
-    view.on = true; setRule('field'); document.body.classList.add('den', 'field'); awake = 'village'; air = makeAir(); warned = -1; slide.x = slide.z = 0; rain = makeRain(); bolt = makeBolt(); makeRaised(); loadPieces(); physEngine.setWalls([]);
+    view.on = true; setRule('field'); document.body.classList.add('den', 'field'); awake = 'village'; air = makeAir(); warned = -1; slide.x = slide.z = 0; rain = makeRain(); bolt = makeBolt(); makeRaised(); loadPieces(); physEngine.setWalls([]); physEngine.setGround(L.relief);
     for (const s of F.SPOTS) { layCell(s.id, cells[s.id].k); cells[s.id].all = cells[s.id].list.slice(); } for (const id in cells) { cells[id].stamp = (cells[id].stamp || 0) + 1; for (const p of cells[id].all) { p.shown = undefined; p.last = null; p.tint = undefined; p.worn = 0; } }
-    for (const id of [...views.keys()]) dropFoe(id); clearFoes(); run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); field = F.createField(); field.io = IO; field.fill(run); run.events.length = 0; runEnd = 0; hideResult();
+    for (const id of [...views.keys()]) dropFoe(id); clearFoes(); run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); view.practiceResults={}; view.practiceFindings={}; field = F.createField(); field.io = IO; field.fill(run); run.events.length = 0; runEnd = 0; hideResult();
     casts = []; found = new Set<string>(); zoneNow = 'meadow'; worldSeen = WorldRules.open(worldStore); showerT = F.SHOWER.first; showerR = F.rng(4646); openPass(beaten()); hurtT = titleT = eyeY = cross = praise = 0; held = null; clock = 0; lastTick = 0; mana = WorkshopRules.MANA.max; towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); wasAt = null; HV.rise(); K.updateCap(); K.resetFov(); set.near = false; doing = ''; Evidence.rest(); ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(Boolean))); Journey.enter(); set.keyHint = ui.key.innerHTML; ui.key.innerHTML = keyLine(); HUD.enter(); breaks = []; breakT = 0; set.place = ''; set.placeSee = set.lootSee = 0; set.toldSee = set.toldScout = set.toldMiss = false; aimReset();
     ambience(true); stage.hide(); banner(PLACE.small, PLACE.name, 3); fade(ui.dark, 1); if (!Journey.guiding()) tell('문을 나서면 들판이다. 멀리 보이는 곳부터 골라 가 보자', 5); view.camera(0); drawPieces(true); try { renderer.compile(scene, camera); } catch (e) {} preStartDirty = true; return true;
   }
   // leaveInvasion이 부른다: 마을을 되돌리고 본체의 장면을 다시 놓는다
   view.exit = () => {
-    if (!view.on) return; document.body.classList.remove('field-fight'); stage.off(); Journey.leave(); view.wild.cancel(); HUD.exit(); ui.key.innerHTML = set.keyHint; aimReset(); delete scene.onBeforeRender; craftKit.mark.remove(set.ring); swap('village'); rain.clear(); bolt.clear(); set.sky.off(); set.bolt.off(); earth.off(); set.air.off(); set.air.hush(); ambience(false); K.hushHum(); document.body.classList.remove('den', 'field'); ui.title.classList.remove('on'); ui.boss.classList.remove('on'); crossEl.classList.remove('foe'); ui.crossMark.className = ''; for (const m of set.signs) { m.see = false; m.el.classList.remove('on'); } fade(ui.dark, 0); fade(ui.hurt, 0); fade(ui.slow, 0); ui.lives.parentNode.style.display = '';
+    if (!view.on) return; document.body.classList.remove('field-fight'); stage.off(); set.mill.off(); field.clearPractice(); Journey.leave(); view.wild.cancel(); HUD.exit(); ui.key.innerHTML = set.keyHint; aimReset(); delete scene.onBeforeRender; craftKit.mark.remove(set.ring); swap('village'); rain.clear(); bolt.clear(); set.sky.off(); set.bolt.off(); earth.off(); physEngine.setGround([]); set.air.off(); set.air.hush(); ambience(false); K.hushHum(); document.body.classList.remove('den', 'field'); ui.title.classList.remove('on'); ui.boss.classList.remove('on'); crossEl.classList.remove('foe'); ui.crossMark.className = ''; for (const m of set.signs) { m.see = false; m.el.classList.remove('on'); } fade(ui.dark, 0); fade(ui.hurt, 0); fade(ui.slow, 0); ui.lives.parentNode.style.display = '';
     cleaveCancel(); cleave.fire = false; cleave.slow = 0; cleave.plan = null; cleaveFade = 0; cleavePreview.visible = false; cleaveHud.className = ''; clearSpells(); chunks.length = 0; for (const id of [...views.keys()]) dropFoe(id);
     for (const id in cells) if (id !== 'village') { for (const p of cells[id].list) if (p.frag) { scene.remove(p.mesh); p.mesh.geometry.dispose(); } cells[id].list = []; cells[id].cuts = []; }
     scene.remove(set.group); const lamps = scene.children.filter(o => o.isLight), frags = pieces.filter(p => p.frag).map(p => p.mesh), was = new Set(out.children); scene.children = out.children.filter(o => !o.isLight || lamps.includes(o)).concat(lamps.filter(o => !was.has(o)), frags);
