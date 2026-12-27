@@ -14,11 +14,18 @@ const tools = (p) => p.evaluate(() => {
 });
 const again = async (p) => { await p.reload(); await loaded(p); };
 const loaded = async (p) => { await B.wait(p, () => typeof physReady !== 'undefined' && physReady); await p.evaluate(() => { window.__T = { frames(n) { while (n--) __frame(); } }; }); await enter(p); await tools(p); };
-/* 지도까지 든 코드를 들판에서 불러오면 게임이 스스로 페이지를 다시 읽는다(#51). 누르는 일(f)은 다시 읽기 전에 끝까지 돈 다음, 그 답을 sessionStorage로 건네받는다 */
+// 지도를 복원하면 페이지가 다시 열린다. 첫 화면에서 사용자가 실제로 보는 안내를 확인한다.
 const reloads = async (p, f, arg = undefined as any) => {
-  const nav = p.waitForNavigation({ waitUntil: 'domcontentloaded' }); try { await p.evaluate(`sessionStorage.setItem('said', JSON.stringify((${f})(${JSON.stringify(arg)}))); 0`); } catch (e) { if (!String(e).includes('Execution context was destroyed')) throw e; }
-  await nav; await B.wait(p, () => typeof physReady !== 'undefined' && physReady);
-  return p.evaluate(() => { const said = JSON.parse(sessionStorage.getItem('said')!); sessionStorage.removeItem('said'); const hint = document.getElementById('sr-hint')!; return { said, home: !startOverlay.classList.contains('hidden'), hint: hint.hidden ? '' : hint.textContent }; });
+  await Promise.all([
+    p.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    p.evaluate(f, arg).catch(e => { if (!String(e).includes('Execution context was destroyed')) throw e; }),
+  ]);
+  await B.wait(p, () => typeof physReady !== 'undefined' && physReady);
+  assert.ok(await p.locator('#start-overlay').isVisible());
+  const hint = p.locator('#sr-hint');
+  assert.ok(await hint.isVisible(), '다시 읽은 뒤에도 복원 결과가 보여야 한다');
+  assert.match(await hint.innerText(), /^불러왔어\. 지도 \d+칸도 복원했어\.$/);
+  assert.equal(await p.evaluate(() => sessionStorage.getItem('wizard-sandbox:import-message:v1')), null);
 };
 const hands = async (p) => { const c = await p.context().newCDPSession(p), send = (type, l) => c.send('Input.dispatchTouchEvent', { type, touchPoints: l }); return { down: (x, y) => send('touchStart', [{ id: 1, x, y }]), move: (x, y) => send('touchMove', [{ id: 1, x, y }]), up: () => send('touchEnd', []) }; };
 
@@ -81,7 +88,7 @@ test('PC 글쇠: 바꾼 글쇠로 움직이고, 옛 글쇠는 듣지 않으며, 
 test('저장: 코드에 재료, 진행, 설정이 함께 담기고, 새 주소에서 두 번 눌러 불러온다', TALL, async (p) => {
   await enter(p); await tools(p); const code = await p.evaluate(() => { shopSave().mats.stone = 61; saveShop(); Journey.tell('kill', 'fox', 3); Settings.set('sound.all', 30); Settings.set('hand.left', true); page('save'); return document.querySelector<any>('#st-out').value; }); await p.evaluate(() => localStorage.clear()); await again(p); const note = () => p.evaluate(() => document.querySelector<any>('#jn-note').textContent), put = (code: string) => p.evaluate((code) => { page('save'); document.querySelector<any>('#st-in').value = code; pick('load'); }, code), have = () => p.evaluate(() => [shopSave().mats.stone, Journey.save().foes.fox || 0, Settings.get('sound.all'), Settings.get('hand.left')]);
   const was = await have(); assert.notDeepEqual(was, [61, 3, 30, true]); await put(code); const ask = await note(); assert.ok(ask.includes('꾸미기도 바뀌어') && ask.includes('한 번 더 눌러'), ask); assert.deepEqual(await have(), was, '한 번 눌러서는 바뀌지 않는다');
-  const r = await reloads(p, () => { pick('load'); return document.querySelector<any>('#jn-note').textContent; }); assert.ok(/^불러왔어\. 지도 \d+칸도 복원했어\.$/.test(r.said), r.said); assert.deepEqual([r.home, r.hint], [true, ''], '첫 화면으로 돌아오고, 되돌렸다는 말이 없다'); await loaded(p); assert.deepEqual(await have(), [61, 3, 30, true]);
+  await reloads(p, () => pick('load')); await loaded(p); assert.deepEqual(await have(), [61, 3, 30, true]);
   for (let i = 0; i < 2; i++) { await put('WS1.xx.yy'); assert.ok((await note()).includes('읽을 수 없는')); } assert.deepEqual(await have(), [61, 3, 30, true]);
   await p.evaluate(() => { back(); at(1.2, 90); __T.frames(3); page('save'); }); assert.ok(await p.evaluate(() => document.querySelector<any>('[data-set=load]').disabled), '들판에서 노는 중에는 마법이 바뀌지 않는다');
 });
@@ -98,7 +105,7 @@ test('예전에 고른 조작과 연출을 이어받는다', TALL, async (p) => 
 });
 test('공방의 코드 칸: 설정까지 담기고, 다른 주소의 공방에서 불러오면 설정도 바뀐다. 설정이 없는 코드면 그대로 둔다', TALL, async (p) => {
   await enter(p); const go = (code = '') => p.evaluate(shop, code), shop = (code: string) => { player.pos.set(10.5, FieldRules.groundY(10.5, 15) + 1.7, 15); __T.frames(3); openShop('field'); document.querySelector<any>('#shop [data-act=tab][data-val=code]').click(); if (!code) { const v = document.querySelector<any>('#shop-out').value; closeShop(); return v; } const i = document.querySelector<any>('#shop-in'); i.value = code; i.dispatchEvent(new Event('input', { bubbles: true })); for (let k = 0; k < 2; k++) document.querySelector<any>('#shop [data-act=paste]').click(); const n = document.querySelector<any>('#shop-note').textContent; closeShop(); return n; };
-  await p.evaluate(() => { Settings.set('sound.music', 30); Settings.set('hud.size', 'big'); }); const code = await go(), now = () => p.evaluate(() => [Settings.get('sound.music'), Settings.get('hud.size')]); await p.evaluate(() => localStorage.clear()); await again(p); assert.deepEqual(await now(), [100, 'mid']); const r = await reloads(p, shop, code); assert.ok(/^불러왔어\. 지도 \d+칸도 복원했어\.$/.test(r.said), r.said); assert.deepEqual([r.home, r.hint], [true, '']); await loaded(p); assert.deepEqual(await now(), [30, 'big'], '다시 읽은 뒤에도 남는다');
+  await p.evaluate(() => { Settings.set('sound.music', 30); Settings.set('hud.size', 'big'); }); const code = await go(), now = () => p.evaluate(() => [Settings.get('sound.music'), Settings.get('hud.size')]); await p.evaluate(() => localStorage.clear()); await again(p); assert.deepEqual(await now(), [100, 'mid']); await reloads(p, shop, code); await loaded(p); assert.deepEqual(await now(), [30, 'big'], '다시 읽은 뒤에도 남는다');
   const n = await go(await p.evaluate(() => CR.toCode(shopSave()))); assert.equal(n, '불러왔어. 기존 의뢰 · 설정 · 지도·꾸미기 유지.'); assert.deepEqual(await now(), [30, 'big']);
 });
 test('깨진 저장이 거듭 생겨도 먼저 남긴 것을 지우지 않고 모두 남긴다: 공방과 그래픽', TALL, async (p) => {
