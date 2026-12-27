@@ -47,7 +47,7 @@ const HudRules = (() => {
   };
   /* ---------------- 테두리 단추 하나를 도트로 찍는다 ---------------- */
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
-  const GOLD = ['#fff0c4', '#e3ac4e', '#83541f'].map(hex), DIM = ['#e2bd7c', '#a77c42', '#5a3b1f'].map(hex), INK = hex('#150a05'), LINE = hex('#1d0f08'), WHITE = [255, 255, 255];
+  const GOLD = ['#ffe1a4', '#ba9858', '#735735'].map(hex), DIM = ['#9baebf', '#66798e', '#405163'].map(hex), INK = hex('#081322'), LINE = hex('#0e1729'), WHITE = [255, 255, 255];
   const dots = (px) => Math.round(px / DOT);
   // n: 단추의 지름(도트). 돌려주는 것: 한 변 W의 색(rgba), 안쪽(face)과 테(rim)의 자리
   function plate(form, n, o) {

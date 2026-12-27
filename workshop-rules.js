@@ -212,10 +212,12 @@
   const MAT_KINDS = 64, TOP = ['v', 'mats', 'spells', 'slots', 'next', 'locked', 'known', 'book', 'shelf', 'hints'], SPELL = ['id', 'prop', 'form', 'path', 'end', 'forge', 'name', 'paid', 'slot', 'heat'];
   const EXTRA = /^[a-z][A-Za-z0-9_-]{0,23}$/;
   // from에서 known에 없는 칸을 to로 옮긴다. 망가진 저장이 부풀지 않게 칸은 most개, 하나는 JSON으로 size 글자까지
+  // 장비와 미수령 선택권은 성장 저장에 속한다. 다른 확장 칸의 한도와 분리해 통째로 옮긴다.
   function carry(to, from, known, most, size) {
+    if (known === TOP && Object.hasOwn(from,'growth')) to.growth = structuredClone(from.growth);
     let n = 0;
     for (const k of Object.keys(from)) {
-      if (n >= most) break; if (known.includes(k) || !EXTRA.test(k)) continue;
+      if (n >= most) break; if ((known === TOP && k === 'growth') || known.includes(k) || !EXTRA.test(k)) continue;
       let t; try { t = JSON.stringify(from[k]); } catch (e) { continue; }
       if (t === undefined || t.length > size) continue;
       to[k] = JSON.parse(t); n++;

@@ -2,7 +2,7 @@
    - 물리 조각은 없다. 돌은 한 덩어리(그리기 한 번)이고 거리에 따라 세 모양 가운데 하나만 그린다.
    - 카메라가 그리는 거리(400 m) 밖에서도 잘리지 않게 깊이를 눌러 담는다 (shaders/mage-tower-depth.glsl). 탑만 흐림을 멈춘다.
    - 투명한 판은 넷이다: 구름 띠 셋과 수정의 빛 하나.
-   - 고리와 창은 서클만큼 켜진다. 서클은 아직 없어(F6) 지금은 모두 꺼져 있다. */
+   - 고리와 창은 서클만큼 켜진다. 마을에서 승급하거나 체험 캐릭터를 바꾸면 바로 반영한다. */
 import R from './mage-tower-rules.ts';
 import DEPTH from './shaders/mage-tower-depth.glsl';
 import vert from './shaders/mage-tower.vert.glsl';
@@ -127,11 +127,11 @@ function make(group: { add(o: unknown): void }, phone: boolean, kit: TowerKit) {
         U.uFar.value.set(camera.near, camera.far, camera.far * R.DEPTH.from);
         const d = Math.hypot(eye.x - R.AT.x, eye.z - R.AT.z), cut = phone ? R.LOD.phone : 1; level = forced >= 0 ? forced : d < R.LOD.near * cut ? 0 : d < R.LOD.mid ? 1 : 2; lods.forEach((m, i) => { m.visible = i === level; });
         cu.uCloud.value.w = C.least + (1 - C.least) * (1 - Math.min(1, Math.max(0, (d - C.dense) / (C.thin - C.dense))));
-        const near = Math.hypot(hero.x - R.GATE.x, hero.z - R.GATE.z) < R.GATE.near, say = near && !nearGate ? '아직 문이 열리지 않았다' : ''; nearGate = near; return say;
+        const near = Math.hypot(hero.x - R.GATE.x, hero.z - R.GATE.z) < R.GATE.near, say = near && !nearGate ? '마탑 층계 문 · 승급과 전직 시험을 볼 수 있다' : ''; nearGate = near; return say;
       },
       show(on: boolean) { box.visible = R.state.on = on; },       // 켜고 끄기: 같은 자리에서 프레임을 견줄 때 쓴다. 기둥의 부딪힘은 들판에 들어갈 때 정해진다
       force(n: number) { forced = n; },                           // 거리와 상관없이 한 모양만 그린다 (-1이면 거리대로). 모양이 바뀌는 곳을 견주는 시험이 쓴다
-      lit(circle: number) { U.uLit.value = circle; },             // 서클만큼 고리와 창을 켠다 (F6부터 쓴다)
+      lit(circle: number) { U.uLit.value = circle; },             // 서클만큼 고리와 창을 켠다
     };
   } finally { Math.random = real; }
 }

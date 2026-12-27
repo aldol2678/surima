@@ -5,6 +5,7 @@
    - 속성이 몇 가지인지, 재료가 무엇인지 여기에 적지 않는다. 모두 표에서 읽으므로 표에 줄을 더하면 화면에 저절로 나온다
    - 누르면 규칙이 그 자리에서 끝난다(재료를 내고 저장한다). 모션은 그 뒤를 따라 보여 줄 뿐이라 조작을 막지 않고, 미리 보기를 누르면 건너뛴다
    - 본편(index.html)의 shop 상태를 그대로 쓴다. shop.open이 켜져 있는 동안 본편은 예전 공방과 똑같이 굴러간다 */
+import Icons from './growth-icons.ts';
 import Brew from './workshop-brew.ts';
 import type { Shape, Toss } from './workshop-brew.ts';
 import M from './workshop-motion.ts';
@@ -44,6 +45,19 @@ const SEATS: [Seat, string][] = [['path', '먼저'], ['end', '나중']];
 const elCss = (id: string) => (CR.ELEMENTS[id] || { css: '#8a8f98' }).css;
 // 속성의 색 점: 섞은 속성은 두 색이 반씩
 const dot = (prop: string) => { const els: string[] = has(CR.PROPS, prop) ? CR.PROPS[prop].els : []; const c = els.map(elCss), pic = HUD.iconOf(prop); /* 색 바탕 위에 속성의 그림을 얹는다 (메달의 그 그림). 모르는 속성은 색만 */ return `background:${c.length > 1 ? `linear-gradient(135deg,${c[0]} 50%,${c[c.length - 1]} 50%)` : c[0] || (has(CR.PROPS, prop) ? CR.PROPS[prop].css : '#8a8f98')}${pic ? `;background-image:url(${pic});background-size:cover;background-position:center` : ''}`; };
+// 공방과 마법책에서 같은 원소는 같은 문양을 쓴다. 조합은 작은 문양으로 두 번째 원소를 표시한다.
+const elementsArt: Record<string, string> = {
+  cloud:'rain-sign', ice:'rime', 'wind-earth':'sand', 'earth-wind':'earth',
+  'water-ice':'water', 'ice-water':'rime', 'wind-ice':'wind', 'ice-wind':'rime',
+  'lightning-ice':'lightning', 'ice-lightning':'rime'
+};
+function elementIcon(id: string) {
+  const dense = id.startsWith('dense-'), k = dense ? id.slice(6) : id;
+  const name = elementsArt[k] || k;
+  const second = k.split('-')[1];
+  const overlay = dense ? Icons.icon('star',14) : second ? Icons.icon(elementsArt[second] || second,15) : '';
+  return `<i class="ws-rune" aria-hidden="true">${Icons.icon(name,28)}${overlay}</i>`;
+}
 const matIcon = (k: string, z = 1.5) => Journey.art && Journey.art(k) ? Journey.px(k, z) : `<i class="ws-chip" style="background:${has(CR.CATS, k) ? CR.CATS[k].css : '#8a8f98'}"></i>`;
 const medal = (q: unknown, px: number, on?: boolean) => { medals.push([q, px, !!on]); return `<span class="ws-medal" style="width:${px}px;height:${px}px" data-medal="${medals.length - 1}"></span>`; };
 const propRow = (id: string) => ({ id, els: CR.PROPS[id].els as string[], css: CR.PROPS[id].css as string });
@@ -71,6 +85,8 @@ function shown(): Recipe | null {
   if (alch()) return withCat(baseOf(s), seen(s, catNow()));
   return st.tab === 'mine' ? CR.find(s, st.sel) : mixOf();
 }
+// 이미 보유한 마법과 설계는 남기고, 잠긴 서클에는 재료를 쓰거나 시험 사격을 하지 않는다.
+const lockCircle = (r: Recipe | null): number => shop.field && r ? Growth.lockCircle(r) : 0;
 const shapeOf = (r: Recipe): Shape => ({ form: r.form, forge: r.forge, chips: [r.path, r.end].filter((k): k is string => !!k && has(CR.CATS, k)).map(k => CR.CATS[k].css) });
 function syncLook() {
   Brew.room(alch() ? 'alchemy' : 'magic');
@@ -104,7 +120,8 @@ const diffText = (r: Recipe, o: Recipe) => { const a = CR.compile(r), b = CR.com
 /* ---------------- 그리기: 누를 때마다 통째로 다시 쓴다 ---------------- */
 function drawHead(s: Save) {
   const a = alch(), name = a ? '연금술 공방' : '마법 공방', cur = a ? st.atab : st.tab;
-  $('title').textContent = name; win!.setAttribute('aria-label', name);
+  $('title').innerHTML = Icons.icon(a ? 'steam' : 'cast',28) + name;
+  win!.setAttribute('aria-label', name);
   // 재료는 연금술 공방에서 쓴다. 마법 공방의 윗줄에는 두지 않는다
   $('mats').innerHTML = a ? CR.MATS.map((k: string) => `<span title="${esc(CR.CATS[k].name)}" aria-label="${esc(CR.CATS[k].name)} ${s.mats[k] || 0}개">${matIcon(k, 1.25)}<b>${s.mats[k] || 0}</b></span>`).join('') : cur === 'make' && !st.pick
     ? `<button type="button" class="jn-btn" data-do="expand" aria-controls="ws-card" aria-expanded="${st.expanded}">${st.expanded ? '접기' : '상세 보기'}</button>` : '';
@@ -145,7 +162,7 @@ function paneMake(s: Save) {
   const r = mixOf(), part = st.part;
   const parts = PARTS.map(([k, label]) => {
     const c = CR.catOf(r) as Cat | null, name = k === 'prop' ? CR.PROPS[r.prop].name : k === 'form' ? CR.FORMS[r.form].name : c ? CR.catName(c) : '없음';
-    const icon = k === 'prop' ? `<i class="ws-dot" style="${dot(r.prop)}"></i>` : k === 'form' ? medal({ prop: r.prop, form: r.form, path: null, end: null }, 28) : catIcon(c, 1.25);
+    const icon = k === 'prop' ? elementIcon(r.prop) : k === 'form' ? medal({ prop: r.prop, form: r.form, path: null, end: null }, 28) : catIcon(c, 1.25);
     return `<button type="button" class="jn-btn ws-part${part === k ? ' on' : ''}" data-do="part" data-val="${k}" aria-pressed="${part === k}" aria-label="${label}: ${esc(name)}">${icon}<b>${esc(name)}</b><small>${label}</small></button>`;
   }).join('');
   let head = '', tip = '', list = '', filter = '';
@@ -155,8 +172,8 @@ function paneMake(s: Save) {
     filter = '<div class="ws-filter" role="group" aria-label="속성 거르기">' + [['all', '모두 ' + Object.keys(CR.PROPS).length], ...groups.map(k => [k, GROUPS[k] || k]), ['sample', '본보기']].map(([k, t]) => `<button type="button" class="jn-btn${g === k ? ' on' : ''}" data-do="group" data-val="${k}" aria-pressed="${g === k}">${t}</button>`).join('') + '</div>';
     list = g === 'sample' ? CR.PRESETS.map((p: Recipe, i: number) => opt('preset', String(i), !r.path && !r.end && p.prop === r.prop && p.form === r.form, medal(p, 36), p.name, CR.mixName(p))).join('')
       : Object.keys(CR.PROPS).filter(k => g === 'all' || CR.PROPS[k].group === g).map(k => {
-        const P = CR.PROPS[k];
-        return opt('prop', k, r.prop === k, `<i class="ws-dot" style="${dot(k)}"></i>`, P.name, P.short, P.unlock || '', propElements(k) + ' · ' + P.does);
+        const P = CR.PROPS[k], locked = lockCircle({ ...r, prop:k });
+        return opt('prop', k, r.prop === k, elementIcon(k), P.name, locked ? locked + '서클부터' : P.short, P.unlock || '', propElements(k) + ' · ' + P.does);
       }).join('');
     const wall = plantPlan();
     if (wall && (g === 'all' || g === 'sample' || g === CR.PROPS.plant.group)) {
@@ -209,6 +226,8 @@ function footMake(s: Save) {
   const r = mixOf(), q = CR.makeQuote(s, r), full = CR.held(s) >= CR.KEEP, pay = q.way === 'shelf' ? '촉매 1' : q.pay ? CR.listMats(q.pay) : '';
   const left = st.where === 'field' ? '<button type="button" class="jn-btn" data-do="close">들판으로</button>'
     : st.ask === 'go' ? '<button type="button" class="jn-btn" data-do="walk">직접 쏴 보기</button><button type="button" class="jn-btn" data-do="invade">⚔ 침략</button>' : '<button type="button" class="jn-btn" data-do="go">나가서 쓰기</button>';
+  const locked = lockCircle(r);
+  if (locked) return left + `<button type="button" class="jn-btn ws-main-btn" disabled>${locked}서클부터 제작 가능</button>`;
   if (st.where === 'field' && !full && !q.pay) {
     if (q.way === 'unknown') {
       const need = CR.makeNeed(r), cost = CR.quote(s.mats, need).pay || need;
@@ -341,6 +360,9 @@ function footMine(s: Save) {
   }
   if (!q) return close || '<button type="button" class="jn-btn" data-do="tab" data-val="make">만들러 가기</button>';
   if (st.ask === 'forge') return Object.keys(CR.FORGE).map(k => `<button type="button" class="jn-btn go" data-do="forge" data-val="${k}"><b>${esc(CR.FORGE[k].name)}</b><small>${esc(CR.FORGE[k].does)}</small></button>`).join('') + '<button type="button" class="jn-btn ws-slim" data-do="ask" data-val="">그만</button>';
+  const locked = lockCircle(q);
+  if (locked) return close + (s.slots.includes(q.id) ? '<button type="button" class="jn-btn" data-do="detach">칸에서 빼기</button>' : '')
+    + `<button type="button" class="jn-btn ws-main-btn" disabled>${locked}서클부터 사용 가능</button>`;
   const swap = '<button type="button" class="jn-btn" data-do="swap">칸 바꾸기</button>'; if (st.where === 'run') return close + swap;
   const pay = CR.forgeQuote(s.mats);
   return close + swap + (q.forge ? '<button type="button" class="jn-btn ws-main-btn" data-do="unforge">벼리기 되돌리기</button>' : `<button type="button" class="jn-btn go ws-main-btn" data-do="ask" data-val="forge"${pay ? '' : ' disabled'}>벼리기 · 재료 ${CR.FORGE_COST}</button>`);
@@ -368,7 +390,8 @@ function draw() {
   const hunt = $('foot').querySelector<HTMLElement>('[data-hint]')?.dataset.hint;
   $('note').textContent = (shopStoreOk || st.ask.startsWith('pay:') ? (hunt || st.note) : '이 브라우저에는 저장할 수 없다. 설정의 ‘저장’에서 코드를 복사해 두자.');
   $('note').classList.toggle('ws-success', shopStoreOk && !hunt && st.note.includes('완료'));
-  $('cap').textContent = mode === 'mine' && !shown() ? '' : st.cap || (st.where === 'run' ? '' : mode === 'pick' ? '칸을 고르면 그리로 날아간다' : alch() ? `${st.from ? '고르던' : st.base + 1 + '번'} ${CR.mixName(baseOf(s))}에 얹어 쏜다` : '고른 마법을 허수아비에게 되풀이해 쏜다');
+  const locked = lockCircle(shown());
+  $('cap').textContent = locked ? locked + '서클부터 시험 사격과 사용이 가능합니다.' : mode === 'mine' && !shown() ? '' : st.cap || (st.where === 'run' ? '' : mode === 'pick' ? '칸을 고르면 그리로 날아간다' : alch() ? `${st.from ? '고르던' : st.base + 1 + '번'} ${CR.mixName(baseOf(s))}에 얹어 쏜다` : '고른 마법을 허수아비에게 되풀이해 쏜다');
   win.querySelectorAll<HTMLElement>('[data-medal]').forEach(e => { const [q, px, on] = medals[+e.dataset.medal!] as [Recipe | null, number, boolean]; try { e.appendChild(HUD.medal(q && has(CR.FORMS, q.form) ? q : null, px, on)); } catch (err) { e.classList.add('ws-dot'); } });
   const roll = win.querySelector<HTMLElement>('[data-keep]');
   if (roll?.offsetHeight) {
@@ -414,8 +437,9 @@ function leavePick() { st.pick = null; st.cap = ''; if (Brew.held) Brew.later();
 const NONE: Toss = { what: 'none', css: '#888888', id: '' };
 const matToss = (id: string | null): Toss => id && has(CR.CATS, id) ? { what: 'mat', css: CR.CATS[id].css, id } : NONE;
 function finishMake() {
+  if (lockCircle(mixOf())) return;
   const s = save(), r = CR.make(s, mixOf(), st.name); if (r.error) { st.note = r.error; return; }
-  saveShop(); Journey.tell('make', r.spell.id); st.name = ''; st.naming = false; SFX.reset();
+  Growth.event('craft'); saveShop(); Journey.tell('make', r.spell.id); st.name = ''; st.naming = false; SFX.reset();
   const at = s.slots.indexOf(r.spell.id);
   const slot = at < 0 && CR.find(s, s.slots[st.compare]) ? st.compare : pickDefault(s, r.spell);
   st.pick = { id: r.spell.id, slot, fresh: true };
@@ -511,11 +535,12 @@ const ACT: Record<string, (val: string, el: HTMLElement) => unknown> = {
   },
   slot(val) { if (st.pick) st.pick.slot = Math.max(0, Math.min(CR.SLOTS - 1, +val)); },
   equip() {
-    const p = st.pick; if (!p) return; const s = save(), was = s.slots.indexOf(p.id);
-    if (was !== p.slot) { CR.equip(s, p.slot, p.id); saveShop(); SFX.select(); if (Brew.held || Brew.busy()) Brew.after(() => { flyTo(p.slot); }); }
+    const p = st.pick; if (!p || lockCircle(CR.find(save(),p.id))) return; const s = save(), was = s.slots.indexOf(p.id);
+    if (was !== p.slot || Growth.state().bookSlots[p.slot]) { CR.equip(s, p.slot, p.id); Growth.clearSlot(p.slot); saveShop(); SFX.select(); if (Brew.held || Brew.busy()) Brew.after(() => { flyTo(p.slot); }); }
     const fresh = p.fresh; st.pick = null; st.cap = ''; if (!Brew.busy() && Brew.held) flyTo(p.slot); st.tab = fresh ? 'make' : 'mine'; st.note = `${p.slot + 1}번 ${CR.nameOf(CR.find(s, p.id))} 장착 완료`; again(1.2);
   },
   later() { const fresh = st.pick && st.pick.fresh; leavePick(); st.tab = fresh ? 'make' : 'mine'; if (fresh) st.note = '내 마법에 넣어 두었다'; again(0.6); },
+  detach() { if (lockCircle(CR.find(save(),st.sel)) && CR.unequip(save(),st.sel)) saveShop(); },
   unslot() { const p = st.pick; if (!p) return; if (CR.unequip(save(), p.id)) saveShop(); const fresh = p.fresh; leavePick(); st.tab = fresh ? 'make' : 'mine'; st.note = '칸에서 뺐다. 마법은 내 마법에 남아 있다'; again(0.6); },
   swap() { const s = save(), q = CR.find(s, st.sel) as Spell | null; if (q) st.pick = { id: q.id, slot: pickDefault(s, q), fresh: false }; },
   sel(val) { st.sel = st.sel === +val ? st.sel : +val; st.naming = false; st.name = ''; again(); },
@@ -578,7 +603,7 @@ function wire() {
 
 /* 시험 사격: 구슬에서 허수아비로. 날아간 마법이 다 끝나면 잠시 쉬고 다시 쏜다 */
 function shoot() {
-  const r = shown(); if (!r || !CR.valid(r)) return; const p = plan(r), far = p.form === 'erupt', t = Brew.targets()[far ? 3 : 0], ground = Brew.root.position.y;
+  const r = shown(); if (!r || !CR.valid(r) || lockCircle(r)) return; const p = plan(r), far = p.form === 'erupt', t = Brew.targets()[far ? 3 : 0], ground = Brew.root.position.y;
   clearSpells(); if (!shop.field) standDummies();
   Brew.origin(v); to.set(t[0] + (far ? -1.3 : 0.35), ground + 0.75, t[1]); d.copy(to).sub(v).normalize();
   // 들판의 미리 보기는 마을을 부수지 않는다. 부수는 것은 훈련장의 일이다
@@ -600,48 +625,50 @@ function view() {
 
 const CSS = `
 #ws-win { position: fixed; inset: 0; z-index: 22; display: flex; align-items: center; justify-content: center; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); } #ws-win.hidden { display: none; }
-#ws-in { pointer-events: auto; width: 100%; height: 100%; max-width: 1080px; max-height: 760px; display: grid; grid-template-rows: auto minmax(0, 1fr); box-shadow: 0 0 0 200vmax rgba(10,6,4,.66); image-rendering: pixelated; }
-#ws-head { display: grid; grid-template: "title mats x" auto "tabs tabs tabs" auto / auto minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding: 0 0 6px; background: #774626; }
-#ws-head h2 { grid-area: title; margin: 0; padding-left: 4px; font: 700 22px/26px JnTitle, sans-serif; color: #ffe2a0; white-space: nowrap; }
+#ws-in { pointer-events: auto; width: 100%; height: 100%; max-width: 1080px; max-height: 760px; display: grid; grid-template-rows: auto minmax(0, 1fr); border:1px solid var(--rpg-brass); border-radius:14px; overflow:hidden;
+  box-shadow:var(--rpg-shadow),0 0 0 200vmax #050e1ba6;
+  --ws-edge:clamp(7px,1.2vw,14px); --ws-accent:#1a4c50; }
+#ws-head { display: grid; grid-template: "title mats x" auto "tabs tabs tabs" auto / auto minmax(0, 1fr) auto; align-items: center; gap:6px 10px; padding:8px var(--ws-edge); background:var(--rpg-bg); border-bottom:1px solid var(--rpg-line); }
+#ws-head h2 { grid-area: title; margin: 0; display:flex; align-items:center; gap:7px; font:700 20px/26px var(--rpg-display); color: var(--rpg-gold); white-space: nowrap; }
 #ws-mats { grid-area: mats; display: flex; justify-content: flex-end; gap: 2px 7px; min-width: 0; overflow: hidden; } #ws-mats span { display: flex; align-items: center; gap: 3px; } #ws-mats b { font-size: 15px; line-height: 18px; color: #fff; }
 #ws-x { grid-area: x; width: 46px; height: 44px; display: flex; align-items: center; justify-content: center; } #ws-x .px { width: 16px; height: 16px; }
-#ws-tabs { grid-area: tabs; display: flex; gap: 4px; min-width: 0; } #ws-tabs button { flex: 1 1 0; min-width: 0; min-height: 44px; font-size: 18px; line-height: 22px; white-space: nowrap; color: #ecd2a0; } #ws-tabs button[aria-selected=true] { color: #3b1d0a; }
-#ws-win #ws-tabs .ws-room { flex: 0 0 auto; padding: 0 9px; border: 0; font: 700 14px/44px JnTitle, sans-serif; color: #ffe2a0; background: rgba(20,10,6,.38); box-shadow: inset 0 0 0 1.5px #b97d47; }
+#ws-tabs { grid-area: tabs; display: flex; gap: 4px; min-width: 0; } #ws-tabs button { flex: 1 1 0; min-width: 0; min-height: 44px; font-size:15px; line-height:20px; white-space:nowrap; padding:3px 5px; }
+#ws-win #ws-tabs .ws-room { flex: 0 0 auto; padding: 0 9px; border:1px solid var(--rpg-brass); font:700 14px/1.4 var(--rpg-font); color:var(--rpg-gold); background:var(--rpg-inset); }
 .ws-pot { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); gap: 5px; padding-top: 2px; } #ws-win .ws-swap { min-height: 62px; padding: 0; font-size: 22px; }
 .ws-heats { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 6px; } #ws-win .ws-heat { min-height: 52px; padding: 3px 2px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; } .ws-heat b { font-size: 14px; line-height: 16px; white-space: nowrap; } .ws-heat small { font-size: 12px; line-height: 13px; opacity: .85; }
-.ws-fls { flex: none; display: inline-flex; gap: 1px; align-items: flex-end; height: 14px; } .ws-fl { display: block; width: 8px; height: 12px; background: linear-gradient(#ffd34d, #f0641e); border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; box-shadow: 0 0 0 1px #1c0f0a; }
+.ws-fls { flex: none; display: inline-flex; gap: 1px; align-items: flex-end; height: 14px; } .ws-fl { display: block; width: 8px; height: 12px; background: linear-gradient(#ffd34d, #f0641e); border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; box-shadow: 0 0 0 1px var(--rpg-inset); }
 #ws-win .ws-cat { flex: none; display: inline-flex; flex-direction: row; align-items: center; gap: 2px; } #ws-win .ws-fls { flex-direction: row; } .ws-who > .ws-cat, .ws-who > .ws-plus { min-width: 52px; justify-content: center; flex-wrap: wrap; }
-.ws-new { flex: none; padding: 0 6px; font: 12px/19px JnBody, sans-serif; font-style: normal; color: #fff3d6; background: #2f6b22; -webkit-text-stroke: 0; } .ws-new.dim { background: #7a5a36; }
-.ws-hint { margin: 4px 0 0; padding: 4px 8px; font-size: 13px; line-height: 17px; color: #3b1d0a; background: #fff3cd; box-shadow: inset 0 0 0 1.5px #c2571a; } .ws-hint b { margin-right: 6px; color: #a3401a; }
-#ws-win .ws-arrow { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; display: none; font: 700 26px/44px JnTitle, sans-serif; color: #fff3d6; background: rgba(20,10,6,.5); cursor: pointer; } .ws-arrow.l { left: 6px; } .ws-arrow.r { right: 6px; } #ws-win[data-arrows=on]:not([data-mode=pick]) .ws-arrow { display: block; }
+.ws-new { flex: none; padding: 0 6px; font: 12px/19px var(--rpg-font); font-style: normal; color: var(--rpg-text); background:#196052;border-radius:5px; -webkit-text-stroke: 0; } .ws-new.dim { background: var(--rpg-line); }
+.ws-hint { margin: 4px 0 0; padding: 4px 8px; font-size: 13px; line-height: 17px; color:var(--rpg-text); background:var(--rpg-inset);border-radius:6px; } .ws-hint b { margin-right: 6px; color: var(--rpg-gold); }
+#ws-win .ws-arrow { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; display: none; font: 700 26px/44px var(--rpg-display); color: var(--rpg-text); background: var(--rpg-hud); cursor: pointer; } .ws-arrow.l { left: 6px; } .ws-arrow.r { right: 6px; } #ws-win[data-arrows=on]:not([data-mode=pick]) .ws-arrow { display: block; }
 #ws-win .ws-filter .ws-add { margin-left: auto; }
 #ws-main { display: grid; min-height: 0; grid-template: "hole" minmax(84px, 22vh) "card" auto "pane" minmax(0, 1fr) "note" auto "foot" auto / minmax(0, 1fr); }
-#ws-hole { grid-area: hole; position: relative; min-height: 0; box-shadow: inset 0 0 0 3px #1c0f0a, inset 0 0 0 6px #b97d47, inset 0 0 0 7.5px #1c0f0a; }
-#ws-skip { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; } #ws-cap { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); margin: 0; padding: 2px 8px; font-size: 13px; line-height: 18px; color: #fff3d6; background: rgba(20,10,6,.72); pointer-events: none; } #ws-cap:empty { display: none; }
-#ws-card, #ws-pane, #ws-note { color: #3b2110; -webkit-text-stroke: .35px; }
-#ws-card { grid-area: card; min-width: 0; padding: 4px 8px 6px; } #ws-card-in { padding: 2px 6px 4px; }
-#ws-pane { grid-area: pane; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0 8px 6px; }
-#ws-note { grid-area: note; min-height: 0; } #ws-note:not(:empty) { padding: 2px 10px 6px; color: #8c2a1f; }
-#ws-foot { grid-area: foot; display: flex; gap: 6px; padding: 8px 0 0; background: #774626; } #ws-win #ws-foot .jn-btn { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 1px 6px; font-size: 17px; line-height: 19px; } #ws-win #ws-foot .ws-main-btn { flex: 2.2 1 0; } #ws-win #ws-foot .ws-slim { flex: .6 1 0; }
+#ws-hole { grid-area: hole; position: relative; min-height: 0; box-shadow:inset 0 0 0 1px #ffffff30; }
+#ws-skip { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; } #ws-cap { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); margin: 0; padding: 2px 8px; font-size: 13px; line-height: 18px; color: var(--rpg-text); background:var(--rpg-hud);border-radius:6px; pointer-events: none; } #ws-cap:empty { display: none; }
+#ws-card, #ws-pane, #ws-note { color:var(--rpg-text); background:var(--rpg-panel); }
+#ws-card { grid-area:card; min-width:0; padding:5px var(--ws-edge) 8px; background:var(--rpg-bg); } #ws-card-in { padding:2px; }
+#ws-pane { grid-area: pane; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding:0 var(--ws-edge) 6px; }
+#ws-note { grid-area: note; min-height: 0; } #ws-note:not(:empty) { padding: 2px 10px 6px; color: #ffafa1; }
+#ws-foot { grid-area: foot; display: flex; gap: 6px; padding:8px var(--ws-edge); background:var(--rpg-bg); } #ws-win #ws-foot .jn-btn { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 1px 6px; font-size: 16px; line-height: 19px; } #ws-win #ws-foot .ws-main-btn { flex: 2.2 1 0; } #ws-win #ws-foot .ws-slim { flex: .6 1 0; }
 #ws-foot small { display: block; font-size: 12px; line-height: 14px; }
 .ws-roll { flex: 1 1 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.ws-who { display: flex; align-items: center; gap: 10px; } .ws-who > div { flex: 1; min-width: 0; } .ws-who h4 { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 18px; line-height: 22px; color: #3b1d0a; } .ws-who h4 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-medal { position: relative; flex: none; display: inline-block; } #ws-win .hud-cv { position: absolute; left: 50%; top: 50%; image-rendering: pixelated; pointer-events: none; transform: none; } .ws-dot { flex: none; display: inline-block; width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 1.5px #1c0f0a, inset 0 0 0 2px rgba(255,255,255,.35); } .ws-chip { flex: none; display: inline-block; width: 22px; height: 22px; box-shadow: 0 0 0 1.5px #1c0f0a; }
-.ws-plus { flex: none; width: 24px; font: 700 22px/24px JnTitle, sans-serif; font-style: normal; text-align: center; }
-#ws-win :is(.ws-link, .ws-opt, .ws-slot, .ws-cell, #ws-skip) { border: 0; } #ws-win .ws-link { flex: none; min-width: 44px; min-height: 44px; margin: -7px 0; padding: 0 2px; font: 13px/44px JnBody, sans-serif; color: #7a3f17; text-decoration: underline; -webkit-text-stroke: 0; } #ws-name { flex: 1; min-width: 0; width: 100%; height: 30px; padding: 0 6px; border: 1.5px solid #8a5a2e; border-radius: 0; background: #fff6dc; color: #2a170b; font: 16px/26px JnBody, sans-serif; }
-.ws-tell { color: #5b3516; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } .ws-tell em { font-style: normal; color: #8c2a1f; }
-.ws-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: 2px 6px; padding-top: 4px; } .ws-nums span { display: flex; flex-direction: column; min-width: 0; } .ws-nums small { font-size: 12px; line-height: 15px; color: #5b3516; } .ws-nums b { font-size: 18px; line-height: 21px; color: #3b1d0a; white-space: nowrap; }
-.ws-nums i { margin-left: 3px; font-style: normal; font-size: 12px; } .ws-up { color: #2f6b22; } .ws-down { color: #a32018; } .ws-vs { padding-top: 2px; font-size: 13px; line-height: 17px; color: #5b3516; } .ws-vs b { color: #3b1d0a; } .ws-bare { padding: 10px 4px; color: #5b3516; }
-.ws-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 2px; } #ws-win .ws-part { min-height: 62px; padding: 3px 2px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; } .ws-part b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 17px; } .ws-part small { font-size: 12px; line-height: 13px; opacity: .85; } .ws-part .ws-dot, .ws-part .px, .ws-part .ws-medal { margin-bottom: 1px; } .ws-part .ws-dot { width: 22px; height: 22px; }
-.ws-line { display: flex; align-items: baseline; gap: 8px; padding: 6px 2px 4px; } .ws-line h3 { flex: none; font-size: 17px; line-height: 21px; color: #3b1d0a; } .ws-line p { flex: 1; min-width: 0; font-size: 13px; line-height: 17px; color: #5b3516; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-who { display: flex; align-items: center; gap: 10px; } .ws-who > div { flex: 1; min-width: 0; } .ws-who h4 { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 18px; line-height: 22px; color: var(--rpg-text); } .ws-who h4 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-medal { position: relative; flex: none; display: inline-block; } #ws-win .hud-cv { position: absolute; left: 50%; top: 50%; image-rendering: pixelated; pointer-events: none; transform: none; }  .ws-chip { flex: none; display: inline-block; width: 22px; height: 22px; box-shadow: 0 0 0 1.5px var(--rpg-inset); }
+.ws-plus { flex: none; width: 24px; font: 700 22px/24px var(--rpg-display); font-style: normal; text-align: center; }
+#ws-win :is(.ws-link, .ws-opt, .ws-slot, .ws-cell, #ws-skip) { border: 0; } #ws-win .ws-link { flex: none; min-width: 44px; min-height: 44px; margin: -7px 0; padding: 0 2px; font: 13px/44px var(--rpg-font); color: var(--rpg-jade); text-decoration:underline; text-underline-offset:3px; -webkit-text-stroke: 0; } #ws-name { flex: 1; min-width: 0; width: 100%; height: 30px; padding: 0 6px; border: 1.5px solid var(--rpg-line); border-radius:6px; background:var(--rpg-inset); color: var(--rpg-text); font: 16px/26px var(--rpg-font); }
+.ws-tell { color: var(--rpg-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } .ws-tell em { font-style: normal; color: #ffafa1; }
+.ws-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: 2px 6px; padding-top: 4px; } .ws-nums span { display: flex; flex-direction: column; min-width: 0; } .ws-nums small { font-size: 12px; line-height: 15px; color: var(--rpg-muted); } .ws-nums b { font-size: 18px; line-height: 21px; color: var(--rpg-text); white-space: nowrap; }
+.ws-nums i { margin-left: 3px; font-style: normal; font-size: 12px; } .ws-up { color: var(--rpg-jade); } .ws-down { color: #ffa99f; } .ws-vs { padding-top: 2px; font-size: 13px; line-height: 17px; color: var(--rpg-muted); } .ws-vs b { color: var(--rpg-text); } .ws-bare { padding: 10px 4px; color: var(--rpg-muted); }
+.ws-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 2px; } #ws-win .ws-part { min-height: 62px; padding: 3px 2px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; } .ws-part b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 17px; } .ws-part small { font-size: 12px; line-height: 13px; opacity: .85; } .ws-part .ws-rune, .ws-part .px, .ws-part .ws-medal { margin-bottom: 1px; } .ws-part .ws-rune { width: 22px; height: 22px; }
+.ws-line { display: flex; align-items: baseline; gap: 8px; padding: 6px 2px 4px; } .ws-line h3 { flex: none; font-size: 17px; line-height: 21px; color: var(--rpg-text); } .ws-line p { flex: 1; min-width: 0; font-size: 13px; line-height: 17px; color: var(--rpg-muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-filter { flex: none; display: flex; gap: 4px; padding: 2px 0 6px; overflow: auto hidden; scrollbar-width: none; } .ws-filter::-webkit-scrollbar { display: none; } #ws-win .ws-filter .jn-btn { flex: none; min-width: 58px; min-height: 44px; padding: 0 10px; font-size: 15px; white-space: nowrap; }
 .ws-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 5px; align-content: start; padding: 1px; } .ws-opts.wide { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
-#ws-win .ws-opt { min-height: 50px; display: flex; align-items: center; gap: 7px; padding: 3px 7px; text-align: left; background: rgba(255,246,220,.62); box-shadow: inset 0 0 0 1.5px #b98b4c; } #ws-win .ws-opt.on { background: #fff3cd; box-shadow: inset 0 0 0 3px #c2571a; } .ws-opt.off { opacity: .55; } .ws-opt span { min-width: 0; display: flex; flex-direction: column; } .ws-opt b { font-size: 15px; line-height: 18px; color: #3b1d0a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ws-opt small { font: 12px/14px JnBody, sans-serif !important; color: #5b3516; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.ws-slots { display: grid; gap: 5px; align-content: start; padding: 1px; } #ws-win .ws-slot { min-height: 56px; display: flex; align-items: center; gap: 8px; padding: 3px 8px; text-align: left; background: rgba(255,246,220,.62); box-shadow: inset 0 0 0 1.5px #b98b4c; } #ws-win .ws-slot.on { background: #fff3cd; box-shadow: inset 0 0 0 3px #c2571a; } .ws-slot em { flex: none; width: 18px; font: 700 22px/24px JnTitle, sans-serif; font-style: normal; color: #3b1d0a; } .ws-slot span { min-width: 0; display: flex; flex-direction: column; } .ws-slot b { font-size: 17px; line-height: 20px; color: #3b1d0a; } .ws-slot small { font: 13px/16px JnBody, sans-serif !important; color: #5b3516; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#ws-win .ws-opt { min-height: 50px; display: flex; align-items: center; gap: 7px; padding: 3px 7px; text-align: left; background: var(--rpg-raised); border-radius:8px; } #ws-win .ws-opt.on { background:var(--ws-accent); box-shadow:inset 0 0 0 1.5px var(--rpg-jade); } .ws-opt.off { opacity:.72; } .ws-opt span { min-width: 0; display: flex; flex-direction: column; } .ws-opt b { font-size: 15px; line-height: 18px; color: var(--rpg-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ws-opt small { font: 12px/14px var(--rpg-font) !important; color: var(--rpg-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ws-slots { display: grid; gap: 5px; align-content: start; padding: 1px; } #ws-win .ws-slot { min-height: 56px; display: flex; align-items: center; gap: 8px; padding: 3px 8px; text-align: left; background: var(--rpg-raised); border-radius:8px; } #ws-win .ws-slot.on { background:var(--ws-accent); box-shadow:inset 0 0 0 1.5px var(--rpg-jade); } .ws-slot em { flex: none; width: 18px; font: 700 22px/24px var(--rpg-display); font-style: normal; color: var(--rpg-text); } .ws-slot span { min-width: 0; display: flex; flex-direction: column; } .ws-slot b { font-size: 17px; line-height: 20px; color: var(--rpg-text); } .ws-slot small { font: 13px/16px var(--rpg-font) !important; color: var(--rpg-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .ws-hit { animation: ws-hit .45s; } @keyframes ws-hit { 30% { transform: scale(1.06); filter: brightness(1.5); } }
-.ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 4px; padding: 1px; } #ws-win .ws-cell { position: relative; height: 56px; display: flex; align-items: center; justify-content: center; background: rgba(255,246,220,.5); box-shadow: inset 0 0 0 1.5px #b98b4c; } #ws-win .ws-cell.on { background: #fff3cd; box-shadow: inset 0 0 0 3px #c2571a; } .ws-cell.hole { opacity: .5; } .ws-cell em { position: absolute; right: 2px; bottom: 2px; min-width: 17px; font: 700 12px/17px JnTitle, sans-serif; font-style: normal; text-align: center; color: #ffe9b8; background: #1c0f0a; } .ws-cell.locked { background: rgba(60,40,30,.25); }
-.ws-lock { flex: none; position: relative; width: 26px; height: 30px; display: inline-block; } .ws-lock::before { content: ''; position: absolute; left: 5px; top: 1px; width: 16px; height: 16px; border: 4px solid #5b3516; border-bottom: 0; border-radius: 8px 8px 0 0; box-sizing: border-box; } .ws-lock::after { content: ''; position: absolute; left: 1px; top: 13px; width: 24px; height: 16px; background: #5b3516; box-shadow: inset 0 0 0 1.5px #1c0f0a; }
-.ws-forge { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 8px; } .ws-forge > div { min-height: 62px; padding: 4px 6px; display: flex; flex-direction: column; box-shadow: inset 0 0 0 1.5px #8a5a2e; background: rgba(255,246,220,.6); } .ws-forge b { font-size: 15px; line-height: 18px; color: #3b1d0a; } .ws-forge small { font: 12px/15px JnBody, sans-serif !important; color: #5b3516; } .ws-forge .off { opacity: .5; } .ws-forge .done { background: #fff3cd; box-shadow: inset 0 0 0 3px #c2571a; }
+.ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 4px; padding: 1px; } #ws-win .ws-cell { position: relative; height: 56px; display: flex; align-items: center; justify-content: center; background: var(--rpg-raised); border-radius:8px; } #ws-win .ws-cell.on { background:var(--ws-accent); box-shadow:inset 0 0 0 1.5px var(--rpg-jade); } .ws-cell.hole { opacity: .5; } .ws-cell em { position: absolute; right: 2px; bottom: 2px; min-width: 17px; font: 700 12px/17px var(--rpg-display); font-style: normal; text-align: center; color: var(--rpg-gold); background: var(--rpg-inset); } .ws-cell.locked { background: var(--rpg-inset); }
+.ws-lock { flex: none; position: relative; width: 26px; height: 30px; display: inline-block; } .ws-lock::before { content: ''; position: absolute; left: 5px; top: 1px; width: 16px; height: 16px; border: 4px solid var(--rpg-muted); border-bottom: 0; border-radius: 8px 8px 0 0; box-sizing: border-box; } .ws-lock::after { content: ''; position: absolute; left: 1px; top: 13px; width: 24px; height: 16px; background: var(--rpg-muted); box-shadow: inset 0 0 0 1.5px var(--rpg-inset); }
+.ws-forge { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 8px; } .ws-forge > div { min-height: 62px; padding: 4px 6px; display: flex; flex-direction: column; box-shadow: inset 0 0 0 1.5px var(--rpg-line); background: var(--rpg-raised); } .ws-forge b { font-size: 15px; line-height: 18px; color: var(--rpg-text); } .ws-forge small { font: 12px/15px var(--rpg-font) !important; color: var(--rpg-muted); } .ws-forge .off { opacity: .5; } .ws-forge .done { background:var(--ws-accent); box-shadow:inset 0 0 0 1.5px var(--rpg-jade); }
 .ws-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: 8px; } #ws-win .ws-two .jn-btn { min-height: 44px; padding: 1px 4px; font-size: 15px; line-height: 17px; }
 #ws-fly { display: none; position: fixed; left: 0; top: 0; z-index: 24; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; box-shadow: 0 0 0 2px #fff6dc, 0 0 12px 4px rgba(255,220,140,.9); pointer-events: none; transform: translate(var(--x0), var(--y0)); } #ws-fly.go { animation: ws-fly .3s cubic-bezier(.5,0,.8,.6) forwards; } @keyframes ws-fly { to { transform: translate(var(--x1), var(--y1)) scale(.5); opacity: .6; } }
 #ws-win[data-where=run] #ws-hole { display: none; } #ws-win[data-where=run] #ws-main { grid-template-rows: 0 auto minmax(0, 1fr) auto auto; }
@@ -661,7 +688,7 @@ const CSS = `
 @media (orientation: landscape) {
   #ws-head { grid-template: "title tabs mats x" auto / auto minmax(200px, 380px) minmax(0, 1fr) auto; }
   #ws-main { grid-template: "hole pane" minmax(0, 1fr) "card pane" auto "card note" auto "card foot" auto / minmax(240px, 44%) minmax(0, 1fr); }
-  #ws-pane { padding-top: 6px; } #ws-foot { padding: 8px 0 0 8px; }
+  #ws-pane { padding-top: 6px; }
 }
 @media (orientation: landscape) and (max-height: 360px) { #ws-win[data-room=alchemy] .ws-tell { -webkit-line-clamp: 1; } #ws-win[data-room=alchemy] .has-hint .ws-tell { display: none; } .ws-hint { margin: 0; } }
 @media (orientation: landscape) and (max-height: 480px) { #ws-win[data-room=alchemy] .ws-line { display: none; } #ws-win .ws-heat { min-height: 44px; } #ws-win .ws-swap { min-height: 54px; } #ws-head h2 { font-size: 18px; } .ws-tell { -webkit-line-clamp: 2; } #ws-win .ws-part { min-height: 54px; } .ws-vs { display: none; } #ws-win .ws-opt { min-height: 46px; } #ws-win #ws-foot .jn-btn { min-height: 44px; } }
@@ -671,7 +698,7 @@ const CSS = `
 /* 만들기에서는 조합과 목록을 함께 보여 주고, 긴 설명과 비교 대상은 상세 보기에서 고른다. */
 #ws-win[data-mode=make] #ws-mats { display: flex; }
 #ws-win #ws-mats button { min-height: 44px; min-width: 76px; padding: 0 3px; font-size: 15px; white-space: nowrap; }
-#ws-win[data-mode=make] #ws-foot small { font: 14px/17px JnBody, sans-serif; }
+#ws-win[data-mode=make] #ws-foot small { font: 14px/17px var(--rpg-font); }
 #ws-win[data-mode=make] #ws-foot [data-do=make]:has(small) { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 #ws-win[data-mode=make] .ws-part {
   min-height: 48px; display: grid; grid-template-columns: auto minmax(0, auto);
@@ -680,21 +707,21 @@ const CSS = `
 #ws-win[data-mode=make] .ws-part > :first-child { grid-row: 1/3; }
 #ws-win[data-mode=make] .ws-part b { grid-area: 2/2; align-self: start; }
 #ws-win[data-mode=make] .ws-part small { grid-area: 1/2; align-self: end; }
-#ws-win[data-mode=make] .ws-opt { background: #fff4d6; box-shadow: inset 0 0 0 1.5px #c6a573; }
-#ws-win[data-mode=make] .ws-opt.on { background: #ffdb84; box-shadow: inset 0 0 0 3px #973805; }
+#ws-win[data-mode=make] .ws-opt { background:var(--rpg-raised); box-shadow:none; }
+#ws-win[data-mode=make] .ws-opt.on { background:var(--ws-accent); box-shadow:inset 0 0 0 1.5px var(--rpg-jade); }
 #ws-win .ws-opt[data-do=prop] { min-height: 48px; }
 #ws-win .ws-opt[data-do=prop] small { font-size: 13px !important; line-height: 16px !important; }
-#ws-win #ws-note.ws-success { color: #245c25; }
-#ws-win :focus-visible { outline: 3px solid #195889; outline-offset: -4px; }
+#ws-win #ws-note.ws-success { color: var(--rpg-jade); }
+#ws-win :focus-visible { outline:2px solid var(--rpg-jade); outline-offset:-3px; }
 #ws-win[data-mode=make] .ws-vs { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #ws-win[data-expanded=on] #ws-main { grid-template: "hole" minmax(70px, 1fr) "card" auto / minmax(0, 1fr); }
 #ws-win[data-expanded=on] :is(#ws-pane, #ws-note, #ws-foot) { display: none; }
 #ws-win[data-expanded=on] #ws-card { max-height: 60vh; overflow: auto; }
 #ws-win[data-expanded=on] #ws-card-in { padding: 8px 10px; }
 #ws-win[data-expanded=on] .ws-tell { display: block; overflow: visible; }
-.ws-details { border-top: 1px solid #b98b4c; margin-top: 6px; padding-top: 6px; }
+.ws-details { border-top: 1px solid var(--rpg-line); margin-top: 6px; padding-top: 6px; }
 .ws-details label { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
-#ws-compare { font: 16px JnBody, sans-serif; flex: 1; min-width: 0; height: 44px; padding: 0 4px; background: #fff6dc; color: #3b1d0a; border: 2px solid #8a5a2e; }
+#ws-compare { font: 16px var(--rpg-font); flex: 1; min-width: 0; height: 44px; padding: 0 4px; background:var(--rpg-inset);border-radius:6px; color: var(--rpg-text); border: 2px solid var(--rpg-line); }
 @media (orientation: landscape) {
   #ws-win[data-mode=make] #ws-head { grid-template-columns: auto minmax(0, 380px) minmax(80px, 1fr) auto; }
   #ws-win[data-expanded=on] #ws-main { grid-template: "hole card" minmax(0, 1fr) / 48% 52%; }
@@ -703,9 +730,9 @@ const CSS = `
 @media (orientation: landscape) and (min-width: 1000px) {
   #ws-win[data-mode=make] .ws-part { min-height: 56px; gap: 1px 12px; }
   #ws-win[data-mode=make] .ws-part small { font-size: 14px; line-height: 16px; }
-  #ws-win[data-mode=make] .ws-line { background: #ffefc3; box-shadow: inset 0 0 0 1px #c99b5d; margin: 5px 0 3px; padding: 5px 9px; }
+  #ws-win[data-mode=make] .ws-line { border-bottom:1px solid var(--rpg-line); margin: 5px 0 3px; padding: 5px 9px; }
   #ws-win[data-mode=make] .ws-line p { font-size: 15px; line-height: 19px; }
-  #ws-win[data-mode=make] .ws-line h3 { color: #81370d; }
+  #ws-win[data-mode=make] .ws-line h3 { color: var(--rpg-gold); }
 }
 @media (max-width: 999px) {
   #ws-win[data-mode=make] .ws-nums i { display: block; margin: 0; line-height: 14px; }
@@ -765,6 +792,48 @@ const CSS = `
 }
 .big-text #ws-win .ws-opt[data-do] small, .big-text #ws-win .ws-slot small, .big-text .ws-vs, .big-text #ws-cap { font-size: 15px !important; line-height: 18px !important; }
 @media (prefers-reduced-motion: reduce) { .ws-hit, #ws-fly.go { animation: none; } }
+/* 미리 보기(#ws-hole)에는 실제 들판을 비춘다. 배경색은 바깥틀과 각 칸에만 둔다. */
+#ws-in .ws-rune { position:relative; display:inline-grid; place-items:center; width:28px; height:28px; flex:none; }
+.ws-rune svg + svg { position:absolute; right:-3px; bottom:-1px; filter:drop-shadow(0 0 2px #07101e); }
+#ws-win .ws-opts button.on small { color:#c9f5ec }
+
+#ws-win .ws-opts button:hover, #ws-win .ws-slot:hover, #ws-win .ws-cell:hover { box-shadow:inset 0 0 0 1px var(--rpg-jade) }
+#ws-win .ws-filter .jn-btn:not(.on) { border-color:transparent; background:none; color:var(--rpg-muted) }
+#ws-win .ws-filter .jn-btn:not(.on):hover { color:var(--rpg-text); background:var(--rpg-raised) }
+#ws-win #ws-tabs button:not([aria-selected=true]):hover { border-color:var(--rpg-jade) }
+#ws-win .ws-roll { scrollbar-width:thin; scrollbar-color:var(--rpg-line) transparent }
+#ws-win .ws-nums b { font-variant-numeric:tabular-nums; color:var(--rpg-gold) }
+#ws-win .ws-nums span { padding-block:1px }
+#ws-win .ws-who h4 { color:var(--rpg-gold) }
+#ws-win .ws-forge > div { border-radius:7px }
+@media (min-width:1000px) and (min-height:670px) {
+  #ws-win #ws-pane { padding-top:12px; }
+  #ws-win .ws-opts { gap:6px; }
+  #ws-win .ws-nums { padding-top:8px; }
+  #ws-win .ws-nums span { padding:6px 2px; }
+  #ws-win .ws-part b { font-size:16px; line-height:20px; }
+  #ws-win .ws-parts, #ws-win .ws-pot { gap:8px; }
+  #ws-win .ws-part small { opacity:.9; }
+  #ws-in { width:calc(100% - 38px); height:calc(100% - 30px); }
+}
+/* 720p에서도 속성 29개가 여덟 줄 안에 보이도록 간격을 줄인다. */
+@media (min-width:1000px) and (max-height:765px) {
+  #ws-win .ws-opts[data-keep^="prop-"] { row-gap:4px; }
+  #ws-win .ws-opt[data-do=prop] { min-height:45px; }
+}
+@media (max-width:999px), (max-height:540px) {
+  #ws-in { border:0; border-radius:0; }
+  #ws-head h2 svg { display:none; }
+  #ws-head { padding:5px 7px; gap:4px 6px; }
+  #ws-head h2 { font-size:17px; }
+  #ws-foot { padding:6px 7px; }
+  #ws-in .ws-filter .jn-btn { font-size:14px; padding:0 7px; min-width:46px; }
+  #ws-in #ws-tabs button { padding-inline:5px; font-size:14px; }
+}
+@media (max-width:359px), (max-width:640px) and (orientation:landscape) {
+  #ws-head h2 { font:700 14px/20px var(--rpg-font) }
+  #ws-in #ws-tabs button { padding-inline:2px; font-size:13px; }
+}
 `;
 function makeWin() {
   if (win) return; Journey.skinOn(); const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);

@@ -38,7 +38,7 @@ async function valley(p) {
     const V=FieldView, F=FieldRules, E=EvidenceRules;
     const save=Journey.pack();
     save[4]=[['giant',1]];
-    Journey.load(save); enterField(); playing=started=true; locked=!IS_TOUCH; __T.frames(10);
+    Journey.load(save); __T.prepareCircle(4); enterField(); playing=started=true; locked=!IS_TOUCH; __T.frames(10);
     const closed=F.world.open && !V.field.expanded && !run.foes.some(f=>f.kind.startsWith('isle-'));
     const notes=E.IDS.map(id=>{
       const t=E.TABLE[id];

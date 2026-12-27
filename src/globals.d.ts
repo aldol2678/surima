@@ -33,3 +33,5 @@ declare const setRule: any, setText: any, stands: any, pops: any[], popBox: any,
 // 공방 새 화면이 쓰는 것
 declare const Workshop: any, WorkshopParts: any, burst: any, pFire: any, hexRGB: any, playThump: any, audio: any, castCraft: any, standDummies: any, RANGE: any, closeShop: any, walkRange: any, startCraftInvasion: any;
 declare let shopStoreOk: boolean;
+// 서클과 장비, 필드 전투
+declare const Growth: any, GrowthView: any, GrowthRules: any, GrowthTrials: any, syncLoadout: any, showToast: any, Stage: any;

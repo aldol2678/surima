@@ -1,6 +1,7 @@
 # 수리마 (Surima)
 
-[필드 사냥 본편](https://surima.aldol.app/) · [별도 모드 프리뷰](https://surima-modes-preview.aldol-lab.workers.dev/)
+[필드 사냥 본편](https://surima.aldol.app/) · [별도 모드 프리뷰](https://surima-modes-preview.aldol-lab.workers.dev/) ·
+[마탑 성장과 장비 이용법](docs/GROWTH.md) · [메뉴와 길찾기](docs/JOURNEY.md)
 
 ## 개발 기준
 
@@ -10,11 +11,14 @@
 - 던전 모험, 자유 모드, 침략 모드, 독립 연금술 공방은 별도 프리뷰에서만 제공한다. 프리뷰의 비교용 필드와 본편은 저장 공간이 분리된다.
 - 본편 변경은 `node docs/title-field.js`로 진입과 복귀를 확인한다. 저장 변경은 `node docs/title-transfer.js`, 모드 공용 기능 변경은 `node docs/title-modes.js`로 함께 확인한다. [검사와 저장 이전 안내](docs/TITLE_TRANSFER.md)
 
-[이전 Pages 주소](https://mabeobsa-saendeubagseu.pages.dev/)의 기록은 자동으로 옮겨지지 않는다. 이전 주소에서 저장 코드를 내보낸 뒤 본편의 저장 이전 메뉴로 불러올 수 있다.
+같은 브라우저에서 본편을 계속하면 기존 기록을 이어 쓴다. [이전 Pages 주소](https://mabeobsa-saendeubagseu.pages.dev/)나 [RPG 프리뷰](https://surima-rpg-ui-preview.aldol-lab.workers.dev/)의 기록을 옮기려면 원래 주소에서 **설정 → 저장 → 코드 복사**를 누른 뒤 본편의 **저장 이전 → 저장 화면 열기**로 불러온다. 가져온 기록은 현재 저장을 대체하므로 둘 다 보관하려면 먼저 본편의 코드도 따로 복사한다.
 
 ## 필드 사냥
 
-마을 공방에서 마법을 만들고 장착한다. PC는 WASD 이동, Shift 블링크, 1~4 마법 선택, F 가르기, 마우스 왼쪽 버튼으로 시전한다. 휴대폰에서는 왼쪽 조이스틱으로 이동하고 오른쪽 마법 버튼을 끌어 조준한 뒤 놓는다.
+마을 공방에서 마법을 만들고 장착한다. PC는 WASD로 이동하고 Shift로 블링크를 쓴다. 숫자 1~4로 마법을 선택하고 마우스 왼쪽 버튼으로 시전한다. 휴대폰에서는 왼쪽 조이스틱으로 이동하고 오른쪽 마법 버튼을 끌어 조준한 뒤 놓는다.
+
+- 마탑(`U`)에서 스탯을 배분하고 서클 승급 시험에 도전한다. 번개 화살은 4서클, 국지 날씨는 5서클, 가르기(`F`)는 6서클부터 쓴다.
+- 장비창(`I`)에서 장비를 비교하고 마을 상점과 대장간으로 길을 찾는다. 상인 루미와 대장장이 단우에게 다가가 `E`를 누르거나 화면 안내를 누른다. 구매와 강화에는 사냥으로 모은 골드를 쓴다.
 
 ## 별도 모드 프리뷰
 
