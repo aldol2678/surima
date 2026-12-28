@@ -482,7 +482,15 @@ test('층계 문 · 검수 · 휴대폰에서 다른 층으로 직행해 하위 
       press('KeyE'); preview(6); press('KeyM'); press('Digit6'); __T.frames(80);
     });
     const tap=async (selector:string)=>{
-      await p.locator(selector).tap({timeout:3500});
+      // 본편의 프레임을 수동으로 진행하므로 실제 터치할 중심점의 노출과 크기를 직접 확인한다.
+      const [x,y]=await p.evaluate((s:string)=>{
+        const button=document.querySelector<HTMLButtonElement>(s)!;
+        const b=button.getBoundingClientRect(), x=b.left+b.width/2, y=b.top+b.height/2;
+        if (button.disabled || b.height<44 || b.left<0 || b.right>innerWidth || b.top<0 || b.bottom>innerHeight ||
+            !button.contains(document.elementFromPoint(x,y))) throw Error('누를 수 없는 단추 '+s+' '+JSON.stringify(b));
+        return [x,y];
+      },selector);
+      await p.touchscreen.tap(x,y);
       await p.evaluate(()=>__T.frames(5));
     };
     await tap('#hall-lift');
