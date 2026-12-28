@@ -29,7 +29,7 @@ const skin = `
     padding:9px 16px; background:#091530f2; border:1px solid var(--accent); border-radius:8px; }
   #tower-passage.quiet strong { font-size:16px; letter-spacing:0 }
   body.tower-travel #hall-ui :is(.hall-label,.hall-tip,aside) { visibility:hidden }
-  body.tower-travel #hall-ui button { opacity:var(--hall-opacity,1) }
+  body.tower-travel #hall-ui button,body.tower-travel #field-act { opacity:var(--hall-opacity,0) }
 `;
 
 // 모든 층이 한 장의 출발 장면과 화면을 덮는 삼각형을 공유한다.
@@ -37,7 +37,7 @@ function makeLayer() {
   const target = new THREE.WebGLRenderTarget(1,1,{generateMipmaps:false});
   const u = {
     uFrom:{value:target.texture},uT:{value:0},uDir:{value:0},uSpin:{value:1},uAspect:{value:1},
-    uTint:{value:new THREE.Color()},uGlow:{value:1}
+    uTint:{value:new THREE.Color()},uGlow:{value:1},uCover:{value:0}
   };
   const material = new THREE.ShaderMaterial({
     uniforms:u,transparent:true,depthTest:false,depthWrite:false,
@@ -50,7 +50,7 @@ function makeLayer() {
     fragmentShader:`
       varying vec2 vUv;
       uniform sampler2D uFrom;
-      uniform float uT,uDir,uSpin,uAspect,uGlow;
+      uniform float uT,uDir,uSpin,uAspect,uGlow,uCover;
       uniform vec3 uTint;
       const float TAU=6.28318530718;
       float hash(vec2 p) { return fract(52.982*fract(dot(p,vec2(.06711,.005837)))); }
@@ -119,12 +119,12 @@ function create() {
     document.body.classList.remove('tower-travel');
     document.body.style.removeProperty('--hall-opacity');
   }
-  function start(a:Room,b:Room,source:any,destination:any) {
+  function start(a:Room,b:Room,source:any,destination:any,fast=false) {
     stop();
     from=a.level; to=b.level;
     const dir=Math.sign(to-from);
     const back=b.id==='hall';
-    quiet=media.matches;
+    quiet=fast || media.matches;
     elapsed=0;
     duration=quiet ? .65 : dir ? 1.05 : .8;
     badge.dataset.kind=dir>0?'up':dir<0?'down':back?'return':'room';
@@ -150,6 +150,8 @@ function create() {
     u.uDir.value=dir;
     u.uSpin.value=back?-1:1;
     u.uT.value=0;
+    u.uCover.value=0;
+    u.uAspect.value=camera.aspect;
     u.uTint.value.set(b.accent);
     u.uGlow.value=Settings.get('eyes.flash') ? .45 : 1;
     destination.add(mesh);
@@ -168,12 +170,16 @@ function create() {
     const {u}=layer;
     u.uAspect.value=camera.aspect;
     u.uT.value=t;
-    const appear=ease((t-.08)/.21), depart=ease((t-.66)/.21);
+    // 출발 장면이 완전히 가려진 동안만 목적지 문장을 띄운다.
+    const closed=.20, reveal=.72;
+    u.uCover.value=ease(t/closed)*(1-ease((t-reveal)/(1-reveal)));
+    const appear=ease((t-closed)/.12), depart=ease((t-reveal+.12)/.12);
     const visible=appear*(1-depart);
     const dir=u.uDir.value;
     badge.style.opacity=String(visible);
     badge.style.transform=`translate(-50%,-50%) translateY(${dir*(1-appear-depart)*34}px) scale(${.91+.09*visible})`;
-    document.body.style.setProperty('--hall-opacity',String(1-visible));
+    // 장소 정보는 이동 즉시 갱신되므로 도착한 곳이 보일 때까지 감춘다.
+    document.body.style.setProperty('--hall-opacity',String(ease((t-.78)/.2)));
     if (dir) {
       const level=Math.round(from+(to-from)*ease((t-.18)/.48));
       diamonds.forEach((dot,i)=>dot.classList.toggle('passed',i<level));

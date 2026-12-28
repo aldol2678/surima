@@ -4,13 +4,14 @@ vec4 portal(vec2 p,float t,float spin) {
   p/=shortSide;
   float r=length(p), a=atan(p.y,p.x+.00001);
   float turn=spin*(t-.5);
-  float alpha=smoothstep(0.,.33,t)*(1.-smoothstep(.61,1.,t));
+  // 출발 방이 어둠에 잠긴 다음에 문양을 들여온다. 도착 장면은 고리 안에서만 열린다.
+  float iris=smoothstep(.20,.38,t)*(1.-smoothstep(.64,1.,t));
   float scale=.338+.023*cos(t*TAU);
   float extent=.5*length(vec2(1.,uAspect))/shortSide;
-  float radius=mix(scale,extent+.12,pow(1.-alpha,2.));
+  float radius=mix(scale,extent+.12,pow(1.-iris,2.));
   float d=r-radius;
   float open=smoothstep(-.06,.07,d);
-  float ink=mix(alpha,1.,open);
+  float ink=max(uCover,smoothstep(-.108,-.078,d));
   vec3 gold=vec3(1.38,.73,.24);
   vec3 light=.13+1.7*uTint;
   vec3 sky=vec3(.006,.012,.037)+uTint*.015;

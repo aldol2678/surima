@@ -218,8 +218,10 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     return `<div class="gr-choices">${choices.join('')}</div>
       <div class="gr-branches">${forks.join('')}</div><div class="gr-path">${status}</div>`;
   }
+  const trainingBadge = '<span class="gr-training-badge">강화 가능</span>';
+  const manaChange = (now: number, next: number) => `마력 ${fmt(now)} → ${fmt(next)}`;
   // 상세 정보와 시전이 같은 비용·시전 시간·재사용 규칙을 쓴다.
-  function spellPanel(g: Character, s: Spell, ready: boolean) {
+  function spellPanel(g: Character, s: Spell, ready: boolean, nextMana?: number) {
     const item = s.access === 'item' && data.gear.find(i => i.element === s.elements[0]);
     const teacher = s.access === 'mentor' && !g.learned.includes(s.id) && Tower.firstRoom(s.class || '');
     const locked = [
@@ -239,6 +241,11 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     if (!ready) return titleBar + effect + `<h4>필요한 조건</h4><p>${locked || '2서클 승급'}</p>` +
       (item ? btn('gear-jump',item.id,icon('gear') + item.name + ' 보기') : '') +
       (s.class && tab !== 'job' ? btn('to-job',s.id,icon('job') + '직업 보기') : '');
+    const training = nextMana === undefined ? '' : `<div class="gr-training">
+      <div>${trainingBadge} <strong>${manaChange(info.mana,nextMana)}</strong></div>
+      <small>공통 스탯 · 모든 주문과 블링크에 적용</small>
+      ${action('stat','cost',`마력 절약 1점 배분 · 남은 ${api.level().left}점`,false,'data-delta="1" data-training')}
+    </div>`;
     const craft = api.craftNames();
     const belt = g.bookSlots.map((id,i) => {
       const other = id && spells.get(id);
@@ -246,7 +253,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
       const text = `<b>${i+1}</b><span>${esc(name)}<small>${index === i ? '장착 중' : other ? '마법서' : craft[i] ? '공방' : '장착 가능'}</small></span>`;
       return btn('slot',s.id,text,!api.editable(),`data-slot="${i}" aria-pressed="${index === i}" aria-label="${i+1}번 칸 · ${esc(name)} · ${index === i ? '장착 중' : s.name+' 장착'}"`);
     }).join('');
-    return titleBar + effect + `<h4>장착할 칸 선택</h4><div class="gr-belt">${belt}</div>` +
+    return titleBar + effect + training + `<h4>장착할 칸 선택</h4><div class="gr-belt">${belt}</div>` +
       (index >= 0 ? action('slot','',`${index+1}번 칸 해제`,false,`data-slot="${index}"`) + `<small>해제 후 · ${esc(craft[index] || '빈 칸')}</small>` :
         '<small>선택한 칸의 공방 마법은 해제하면 돌아옵니다.</small>');
   }
@@ -264,7 +271,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     const list = data.spells.filter(s => {
       if (tab === 'job') return s.class === job && (!s.branch || s.branch === branch);
       // 겹고리·대마법은 공통 주문이 없어 수업실에서 모든 직업의 같은 서클 주문을 비교한다.
-      if (lesson) return s.circle===lesson.level && (lesson.job ? s.class===lesson.job : !s.class || lesson.level>=8);
+      if (lesson) return Tower.inLesson(lesson,s);
       if ((circle && s.circle !== circle) || !searchKeys.get(s.id)!.includes(word)) return false;
       if (filter === 'ready') return ready.has(s.id);
       if (filter === 'locked') return !ready.has(s.id);
@@ -275,17 +282,22 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     if (!list.length) return panel(`<div class="gr-empty">${icon('book',48)}<h3>${filter === 'worn' && !word && !circle ? '장착한 마법서 주문이 없습니다.' : '조건에 맞는 마법이 없습니다.'}</h3>
       ${btn('clear-filter','','모든 마법 보기')}</div>`);
     const selected = list.find(s => s.id === spell) || list[0];
+    const training: Map<string,number> | undefined = lesson ? api.training() : undefined;
     const levels = data.circles.map(c => {
       const choices = list.filter(s => s.circle === c.id).map(s => {
         const index = g.bookSlots.indexOf(s.id);
         const mark = index >= 0 ? `<em>${index + 1}번</em>` :
           !ready.has(s.id) ? `<em class="gr-lock">${icon('lock',16)}<span>잠김</span></em>` : '';
-        return pick('spell',s.id,tile(Icons.spell(s,29),s.name)+mark,selected.id === s.id);
+        const next = training?.get(s.id);
+        const label = next === undefined ? s.name : s.name+' '+trainingBadge;
+        const cost = next === undefined ? '' : manaChange(api.spellInfo(s).mana,next);
+        return pick('spell',s.id,tile(Icons.spell(s,29),label,cost)+mark,selected.id === s.id);
       });
       return choices.length ? `<div class="gr-tier"><h4>${c.id}서클</h4><div>${choices.join('')}</div></div>` : '';
     }).join('');
     const head = lesson ? lesson.level+'서클 수업' : tab === 'job' ? '직업 마법' : filters.find(([id]) => id === filter)![1];
-    return split(row(`<h3>${head} · ${list.length}</h3>`,'<small>주문 선택</small>') + levels, spellPanel(g,selected,ready.has(selected.id)));
+    return split(row(`<h3>${head} · ${list.length}</h3>`,'<small>주문 선택</small>') + levels,
+      spellPanel(g,selected,ready.has(selected.id),training?.get(selected.id)));
   }
   function spellBook(g: Character) {
     if (tab === 'job') return `<div class="gr-tools">${professions(g)}</div>`+spellList(g);
@@ -419,6 +431,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     draw(type === 'preview' || type === 'restore');
     const here = api.state();
     const messages: Record<string,string> = {
+      stat:button.hasAttribute('data-training') ? `마력 절약에 1점을 배분했어요. 현재 절약률 ${fmt(api.stats().cost)}%` : '',
       reset:'스탯을 모두 회수했습니다.', slot:val ? `${spells.get(val)?.name} · ${Number(button.dataset.slot)+1}번 칸에 장착했습니다.` : '마법을 뺐습니다.',
       restore:'원래 캐릭터로 돌아왔습니다.', preview:`${here.circle}서클 체험을 시작했습니다.`,
       tech:here.active ? '특기를 적용했습니다.' : '특기를 해제했습니다.',

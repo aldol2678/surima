@@ -412,6 +412,106 @@ test('층계 문 · 시간술사 스승에게 전직 시험을 보고 전수받�
   assert.deepEqual(await p.evaluate(()=>Growth.state()),saved.state,'재접속 후 전직이나 전수 기록이 다르다');
 });
 
+test('층계 문 · 검수 · 출발 화면에 목적지 이름이 먼저 보이지 않고 도착 후에만 상단 정보가 돌아온다', {}, async p=>{
+  await towerControls(p);
+  await p.evaluate(()=>{
+    const {press,preview}=window.towerTest;
+    const read=(selector:string)=>Number(getComputedStyle(document.querySelector(selector)!).opacity);
+    const check=(id:string,frames:number)=>{
+      __draw(); // 6프레임, 하강의 0.095 지점
+      const passage=V.towerScene.getObjectByName('tower-passage');
+      const u=passage.material.uniforms;
+      if (V.towerLevel()!==3 || V.towerRoom()!==id ||
+          Math.abs(u.uT.value-6/frames)>.001 || read('#hall-ui button')!==0 || read('#tower-passage')!==0)
+        throw Error(id+' 출발 장면에 도착 정보 노출');
+      __T.frames(Math.floor(frames/2)-7); __draw();
+      if (u.uCover.value!==1 || read('#tower-passage')<.99 || read('#hall-ui button')!==0)
+        throw Error(id+' 중간 문장과 배경 겹침');
+      __T.frames(frames); __draw();
+      if (read('#hall-ui button')!==1 || !document.querySelector('#hall-ui b')?.textContent?.includes(R.roomAt(3,id).name))
+        throw Error('도착 후 장소 표시 오류');
+    };
+    press('KeyE'); preview(6); press('KeyM'); press('Digit6'); __T.frames(75);
+    press('KeyM'); press('Digit3'); check('hall',63);
+    press('KeyR'); press('Digit7'); check('shadow-mage',48);
+  });
+});
+
+test('층계 문 · 검수 · 방 직행은 홀을 거치지 않고 최근 방문은 연출을 생략한다. 체험 중 출입 제한과 수업도 유지한다', {}, async p=>{
+  await towerControls(p);
+  await p.evaluate(()=>{
+    const {press,preview,room,at,lesson}=window.towerTest;
+    const choice=(id:string)=>document.querySelector<HTMLButtonElement>('#lift-choices [data-room="'+id+'"]');
+    const visible=()=>V.towerScene.getObjectByName('tower-passage');
+    press('KeyE'); room('study'); preview(6);
+    press('KeyR'); press('KeyT');
+    if (choice('study')) throw Error('본 캐릭터의 방문 목록이 체험에 노출됐다');
+    press('KeyR');
+    for (let i=0;i<6;i++) press('PageUp');
+    if (V.towerLevel()!==1 || V.towerRoom()!=='study' || choice('origin')?.dataset.level!=='6' ||
+        document.querySelectorAll('#lift-level option').length!==6) throw Error('층 탐색 중 실제 이동 또는 잠금 우회');
+    // 층 선택기에 포커스가 남아도 숫자 키는 방을 고른다.
+    const picker=document.querySelector<HTMLSelectElement>('#lift-level')!;
+    picker.focus();
+    const digit=new KeyboardEvent('keydown',{code:'Digit5',bubbles:true,cancelable:true});
+    picker.dispatchEvent(digit);
+    __T.frames(5);
+    if (!digit.defaultPrevented || V.towerLevel()!==6 || V.towerRoom()!=='time-mage' || !visible()) throw Error('6층 시간의 종루 직행 실패');
+    __T.frames(70);
+    press('KeyR'); press('PageDown'); press('Digit5');
+    if (V.towerLevel()!==5 || V.towerRoom()!=='time-mage') throw Error('같은 직업의 다른 층으로 직행 실패');
+    at(0,0); press('KeyE'); lesson(5,'time-mage');
+    press('KeyM'); press('KeyT');
+    if (choice('time-mage')?.dataset.level!=='6') throw Error('같은 이름의 방을 층별로 구분하지 못했다');
+    press('Digit1');
+    if (V.towerLevel()!==6 || V.towerRoom()!=='time-mage' || visible() || !document.querySelector('#tower-passage.quiet:not([hidden])'))
+      throw Error('최근 방문한 방 즉시 이동 실패');
+    at(0,0); press('KeyE'); lesson(6,'time-mage');
+    preview(2); press('KeyM'); press('KeyT');
+    if (choice('time-mage')) throw Error('잠긴 층의 방문 기록으로 이동할 수 있다');
+    press('Escape'); preview(0); press('KeyM'); press('KeyT');
+    if (choice('study')?.dataset.level!=='1' || choice('time-mage')) throw Error('원본 방문 목록이 바뀌었다');
+  });
+});
+
+test('층계 문 · 검수 · 휴대폰에서 다른 층으로 직행해 하위 주문의 마력 소모를 확인하고 공통 스탯을 배분한다',
+  {...TALL,vp:{width:320,height:568}}, async p=>{
+    await towerControls(p);
+    await p.evaluate(()=>{
+      const {press,preview}=window.towerTest;
+      press('KeyE'); preview(6); press('KeyM'); press('Digit6'); __T.frames(80);
+    });
+    const tap=async (selector:string)=>{
+      await p.locator(selector).tap({timeout:3500});
+      await p.evaluate(()=>__T.frames(5));
+    };
+    await tap('#hall-lift');
+    assert.equal(await p.locator('[data-floor="1"] .training').textContent(),'강화 10');
+    assert.equal(await p.locator('[data-floor="6"] .training, [aria-disabled] .training').count(),0);
+    await tap('#lift-room');
+    await p.locator('#lift-level').selectOption('3');
+    assert.equal(await p.locator('[data-room="gravity-mage"] .training').textContent(),'강화 3');
+    assert.equal(await p.locator('[data-room="time-mage"] .training').count(),0);
+    await p.locator('#lift-level').selectOption('1');
+    assert.equal(await p.evaluate(()=>V.towerLevel()),6);
+    await tap('#lift-choices [data-room="study"]');
+    await p.evaluate(()=>{__T.frames(74); window.towerTest.at(0,0);});
+    assert.deepEqual(await p.evaluate(()=>[V.towerLevel(),V.towerRoom()]),[1,'study']);
+    await tap('#field-act.on');
+    await tap('#growth-win [data-do="spell"][data-val="s001"]');
+    assert.match(await p.locator('.gr-training').innerText(),/마력 10 → 9\.7/);
+    const left=await p.evaluate(()=>Growth.level().left);
+    await tap('#growth-win [data-training]');
+    const result=await p.evaluate(()=>{
+      const spell=Growth.data.spells.find(s=>s.id==='s001');
+      const error=Growth.act('slot',{id:spell.id,slot:0});
+      return [error,Growth.level().left,Growth.stats().cost,Growth.spellInfo(spell).mana,Growth.compile(0,null).mana];
+    });
+    assert.deepEqual(result,['',left-1,3,9.7,9.7]);
+    await p.evaluate(()=>{Growth.close();window.towerTest.preview(0);});
+    assert.equal(await p.evaluate(()=>Growth.stats().cost),0);
+  });
+
 test('층계 문 · 이동 연출 · 오르내리기와 방 출입 중에도 걸을 수 있고 연속 이동, 퇴장, 일시정지 때 잔상이 남지 않는다', {}, async p => {
   await towerControls(p);
   await p.evaluate(() => {
@@ -659,6 +759,33 @@ test('?tower=0: 탑 없이 연다. 층계 문의 기둥도 없고 나무도 예�
     const crossed = player.pos.z < R.GATE.z && !V.inTower() && !Growth.busy;
     w.stand(0, 0, 2, 120, -92); const on = R.state.on, posts = R.posts().length, q = w.px(2, 120, -92 + 14); FieldLand.U.uTime.value = 100; __draw(); const a = w.read(q[0], q[1]); MageTower.live.show(true); FieldLand.U.uTime.value = 100; __draw(); const b = w.read(q[0], q[1]); return { on, posts, solid: F.solids().list.filter((c: number[]) => Math.abs(c[1] - R.GATE.z) < 5 && Math.abs(c[0] - R.GATE.x) < 8).length, drawn: a.join() !== b.join() ? '켜면 그려진다' : '켜도 같다', crossed }; });
   say(r); assert.deepEqual([r.on, r.posts, r.crossed], [false, 0, true]); assert.equal(r.solid, 3, '문 자리의 나무 셋이 그대로 부딪힌다');
+});
+
+test('층계 문 · 시간의 종루 도움말이 작은 폰의 가로·세로 화면과 조작 단추 사이에 들어간다',
+  { ...TALL, vp:{ width:320,height:568 } }, async p => {
+  await towerControls(p);
+  await p.evaluate(() => {
+    const { press, preview, room } = window.towerTest;
+    press('KeyE'); preview(6); press('KeyM'); press('Digit6'); room('time-mage');
+    __T.frames(80);
+  });
+  for (const [width,height] of [[320,568],[390,844],[568,320]]) {
+    await p.setViewportSize({width,height});
+    await p.evaluate(async () => {
+      await document.fonts.ready;
+      HUD.place(); __T.frames(5); __draw();
+      const tip=document.querySelector<HTMLElement>('#hall-ui .hall-tip')!;
+      const box=tip.getBoundingClientRect();
+      if (!tip.innerText.includes('전수') || !tip.innerText.includes('6서클 수업') || !box.height ||
+          box.left<8 || box.right>innerWidth-8 || box.bottom>innerHeight || tip.scrollWidth>tip.clientWidth)
+        throw Error(innerWidth+'px 도움말 넘침 또는 누락 '+JSON.stringify(box));
+      for (const button of document.querySelectorAll('#joystick,#btn-jump')) {
+        const b=button.getBoundingClientRect();
+        if (box.left<b.right && box.right>b.left && box.bottom>b.top && box.top<b.bottom)
+          throw Error(innerWidth+'px 도움말과 '+button.id+' 겹침');
+      }
+    });
+  }
 });
 
 (async () => {

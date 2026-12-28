@@ -96,6 +96,13 @@ test('층마다 홀, 수업, 시험이 따로 있고 직업의 방은 해당 서
     assert.deepEqual(jobs.map(j => j.title), classes.map(c => c.name));
   }
 });
+test('모든 주문은 해당 층 수업실 또는 직업 방에서만 강화 후보가 된다', () => {
+  for (const s of growth.spells) {
+    const actual=places.filter(r=>R.inLesson(r,s)).map(r=>[r.level,r.id]);
+    const ids=s.class ? (s.circle>=8 ? ['study',s.class] : [s.class]) : ['study'];
+    assert.deepEqual(actual,ids.map(id=>[s.circle,id]),s.name);
+  }
+});
 test('스승의 첫 수업과 직업 방의 첫 층이 같고, 두 갈래는 6서클부터 생긴다', () => {
   const paths = [['meteor','tide'], ['recall','fate'], ['double','giant'], ['dreamer','abyss'], ['genesis','inkwork'], []];
   assert.equal(R.firstRoom(''), undefined);

@@ -21,6 +21,7 @@ const unique = (list: string[], ok: (id: string) => boolean) =>
   Array.isArray(list) && list.length === new Set(list).size && list.every(id => typeof id === 'string' && ok(id));
 const add = (list: string[], id: string) => { if (!list.includes(id)) list.push(id); };
 const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map(row => [row.id, row]));
+const manaCost = (mana:number, saving:number) => +(mana * (1 - Math.min(30,saving)/100)).toFixed(2);
 
 function create(data: Data, table: typeof import('./equipment.json'), forestEnabled=false) {
   const eq = Equipment.create(table, data.attributes, forestEnabled);
@@ -58,6 +59,18 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
   function available(g: Growth) {
     const known = new Set(g.learned);
     return data.spells.filter(s => known.has(s.id) && allowed(g, s));
+  }
+  // 수업의 강화 표시는 이미 쓸 수 있는 하위 서클 주문 중 실제 소모량이 줄어드는 것만 센다.
+  function training(g:Growth, saving=stats(g).cost) {
+    const next = new Map<string,number>();
+    const {step,cap}=points.get('cost')!;
+    if (level(g).left<=0 || g.stats.cost>=cap || saving>=step*cap) return next;
+    for (const s of available(g)) {
+      if (s.circle>=g.circle) continue;
+      const after=manaCost(s.mana, saving+step);
+      if (after<manaCost(s.mana,saving)) next.set(s.id,after);
+    }
+    return next;
   }
   // 마법을 잊지 않는다. 잠겼던 주문이 돌아올 때 플레이어가 새로 채운 칸은 건드리지 않는다.
   function refresh(g: Growth) {
@@ -337,7 +350,7 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
     return copy;
   }
 
-  return { eq, fresh, clean, apply, stats, refresh, available, level, required, castCircle };
+  return { eq, fresh, clean, apply, stats, refresh, available, training, level, required, castCircle };
 }
-const GrowthRules = { create };
+const GrowthRules = { create, manaCost };
 export default GrowthRules;

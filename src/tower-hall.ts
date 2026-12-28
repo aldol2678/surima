@@ -241,9 +241,18 @@ const skin = `
   #hall-ui aside::first-line { color:#ffd583 }
   body.tower-hall:not(.touch) #field-act { translate:0 110px }
   #hall-ui .hall-tip { position:absolute; left:50%; bottom:2.4%; transform:translateX(-50%);
-    background:linear-gradient(90deg,transparent,#08162ee8 12% 88%,transparent); white-space:nowrap;
-    color:#ffebbd; font-size:14px; padding:7px 40px; text-align:center; }
-  body.touch #hall-ui .hall-tip { bottom:19%; font-size:12px; padding:7px 28px }
+    --side:max(env(safe-area-inset-left),env(safe-area-inset-right));
+    box-sizing:border-box; width:max-content; max-width:calc(100% - 16px - 2 * var(--side));
+    background:linear-gradient(90deg,transparent,#08162ee8 10% 90%,transparent);
+    color:#ffebbd; font-size:14px; padding:7px 40px; text-align:center;
+    line-height:1.4; word-break:keep-all; overflow-wrap:anywhere; text-wrap:balance }
+  #hall-ui .hall-tip:not([hidden]) { display:flex; flex-wrap:wrap; justify-content:center; gap:2px 2em }
+  #hall-ui .hall-tip span:empty { display:none }
+  #hall-ui .hall-tip span + span { color:#b6e6ff }
+  body.touch #hall-ui .hall-tip { bottom:max(19%,calc(154px + env(safe-area-inset-bottom))); font-size:12px; padding:7px 28px }
+  @media(max-width:339px) {
+    body.touch #hall-ui .hall-tip { bottom:max(19%,calc(112px + env(safe-area-inset-bottom))) }
+  }
   @media(max-width:540px) {
     #hall-ui #hall-lift { left:calc(50% - 3px); gap:4px; padding:6px 8px }
     #hall-ui #hall-lift svg, #hall-ui kbd {display:none}
@@ -256,8 +265,9 @@ const skin = `
     #hall-ui button:first-of-type small {font-size:11px}
     #hall-ui button:last-of-type {min-width:52px;justify-content:center}
   }
-  @media(max-height:480px) {
-    body.touch #hall-ui .hall-tip {bottom:1%; padding:4px 18px}
+  @media(max-height:480px) and (min-width:480px) {
+    body.touch #hall-ui .hall-tip { bottom:calc(1% + env(safe-area-inset-bottom)); padding:4px 18px;
+      max-width:calc(100% - 256px - 2 * var(--side)) }
   }
   @media(max-width:430px) {
     #hall-ui #hall-lift {left:calc(50% - 4px)}
@@ -271,12 +281,13 @@ function hud(leave: () => void, choose: (chooseRoom:boolean) => void) {
   ui.innerHTML = `<style>${skin}</style>
     <button type="button" aria-label="마탑 성장 열기"><i></i><span><b></b><small></small></span></button>
     <button type="button" id="hall-lift"><svg width="19" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m1 6 9-4 9 4-9 4zM1 11l9 4 9-4M1 16l9 4 9-4"/></svg><span class="full">층 이동</span><span class="compact">층·방 이동</span>${IS_TOUCH ? '' : '<kbd></kbd>'}</button>
-    <button type="button" id="hall-rooms">${Icons.icon('book',22)}방 선택${IS_TOUCH ? '' : '<kbd></kbd>'}</button>
-    <div class="hall-tip" hidden></div>
+    <button type="button" id="hall-rooms">${Icons.icon('book',22)}방 직행${IS_TOUCH ? '' : '<kbd></kbd>'}</button>
+    <div class="hall-tip" hidden><span></span> <span></span></div>
     <button type="button" aria-keyshortcuts="Backspace">마을로${IS_TOUCH ? Icons.icon('arrow',19) : '<kbd>Backspace</kbd>'}</button><aside hidden></aside>`;
   document.body.appendChild(ui);
   const [open, lift, rooms, exit] = ui.querySelectorAll('button');
   const name = ui.querySelector('b')!, art = ui.querySelector('i')!, tip = ui.querySelector<HTMLElement>('.hall-tip')!;
+  const [hint,lesson] = tip.querySelectorAll('span');
   const key = lift.querySelector('kbd');
   const roomKey = rooms.querySelector('kbd');
   type Room = ReturnType<typeof R.rooms>[number];
@@ -345,7 +356,8 @@ function hud(leave: () => void, choose: (chooseRoom:boolean) => void) {
     const teacher=R.mentors[theme];
     const trial=circle<9 ? (circle+1)+'서클 승급 시험' : '스승과 겨루기';
     const back=level===1 ? '마을로 나가기' : '1층 고리의 홀로';
-    setText(tip, teacher ? '스승 '+teacher.name+' · 전직과 마법 전수　|　중앙에서 '+level+'서클 수업' :
+    setText(lesson,teacher ? '중앙에서 '+level+'서클 수업' : '');
+    setText(hint, teacher ? '스승 '+teacher.name+' · 전직과 마법 전수' :
       f.id==='hall' ? '빛나는 문으로 들어가거나 방을 선택하세요' :
       f.id==='study' ? '중앙 마법진 · '+level+'서클 '+R.floors[level-1].title+' 수업' :
       '중앙 마법진 · '+trial);

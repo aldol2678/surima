@@ -1,4 +1,5 @@
 import gear from './equipment-magic.ts';
+import Rules from './growth-rules.ts';
 /* 마법서는 공방의 탄도·벽·충돌 처리를 그대로 쓴다. 적 대상의 피해와 보조 효과만 따로 싣는다. */
 type Spell = (typeof import('./growth.json'))['spells'][number];
 const looks: Record<string, string> = {
@@ -34,8 +35,8 @@ function reset() {
 }
 
 function adjust(p: any) {
-  const a = Growth.stats(), cost = Math.min(30, a.cost);
-  p.mana = +(p.mana * (1 - cost / 100)).toFixed(2);
+  const a = Growth.stats();
+  p.mana = Rules.manaCost(p.mana,a.cost);
   p.cast *= 1 - a.cast / 100;
   return p;
 }

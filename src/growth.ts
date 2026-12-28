@@ -269,6 +269,7 @@ const api = {
   get busy() { return busy; }, get demo() { return demo; },
   valid: (raw: any) => !!rules.clean(raw),
   level: () => rules.level(state()), available: () => rules.available(state()),
+  training: () => editable() ? rules.training(state(),stats().cost) : new Map<string,number>(),
   required: rules.required,
   castCircle: (plan: any) => rules.castCircle(plan, WorkshopRules.PROPS[plan?.prop]?.els),
   craftNames() {

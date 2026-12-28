@@ -10,7 +10,6 @@ float ascentSparks(vec2 cell, float speed) {
 }
 
 vec4 ascent(vec2 p,float t,float dir) {
-  float alpha=smoothstep(.0,.32,t)*(1.-smoothstep(.64,1.,t));
   float travel=2.9*t*t*(3.-2.*t);
   float speed=4.*t*(1.-t);
   vec3 gold=vec3(.91,.49,.145), pale=vec3(1.19,.94,.56);
@@ -79,5 +78,5 @@ vec4 ascent(vec2 p,float t,float dir) {
   float dots=abs(fract(a*24.+.5)-.5)*.31+abs(f);
   float thread=(.62*lineAt(f,.0045)+.27*lineAt(f-.044,.003))*(1.-arc);
   c+=frame*(gold*(thread+.47*lineAt(dots,.021))+uGlow*hue*.079*exp(-14.*abs(f)));
-  return vec4(c,alpha);
+  return vec4(c,uCover);
 }

@@ -1048,7 +1048,7 @@ const FieldView = (() => {
   view.liftOpen = () => !!set?.lift?.open;
   view.towerScene = null;
   const chooseDestination = (chooseRoom=false) => set.lift.show(floor,room.id,chooseRoom);
-  function changeFloor(level:number, id='hall', walking=false) {
+  function changeFloor(level:number, id='hall', via:'menu'|'recent'|'walk'='menu') {
     const enter = level!==0;
     if (floor===level && (!enter || room.id===id)) return;
     if (enter && !TowerRules.canEnter(Growth.state().circle,level,id)) return;
@@ -1068,7 +1068,8 @@ const FieldView = (() => {
       const key = id==='hall' || id==='study' ? level+id : room.theme+'-'+TowerRules.forks(room.theme,level);
       if (!set.rooms.has(key)) set.rooms.set(key,Hall.make(level,id));
       const next = set.rooms.get(key);
-      if (animate) set.passage.start(previous,room,set.hall.room,next.room);
+      if (animate) set.passage.start(previous,room,set.hall.room,next.room,via==='recent');
+      set.lift.remember(room);
       set.hall = next;
       set.hall.enter?.(level);
     } else set.lift.close(0,false);
@@ -1084,7 +1085,7 @@ const FieldView = (() => {
     const yaw = player.yaw;
     placeAt(!enter ? HALL.back : id==='hall' ? HALL.start : TowerRules.upstairs);
     // 뒷걸음으로 마을로 나가도 키를 놓기 전에 다시 문으로 향하지 않는다.
-    if (walking && !enter) player.yaw = yaw;
+    if (via==='walk' && !enter) player.yaw = yaw;
     wasAt = null;
     set.near = false; doing = ''; ui.act.classList.remove('on');
     titleT = -FADE; later = null; ui.title.classList.remove('on'); ui.say.classList.remove('on');
@@ -1100,7 +1101,7 @@ const FieldView = (() => {
     if (inside && floor>circle) changeFloor(circle);
   };
   function southDoor(walking=false) {
-    changeFloor(room.id!=='hall' ? floor : floor===1 ? 0 : 1,'hall',walking);
+    changeFloor(room.id!=='hall' ? floor : floor===1 ? 0 : 1,'hall',walking?'walk':'menu');
   }
   function walkHall(dt: number) {
     const { pos, vel } = player;

@@ -235,4 +235,30 @@ for (const [i,job] of teachers.entries()) {
   assert.equal(g.bookSlots[2],'s003');
   assert.ok(has(id));
 }
+// 수업의 마력 절약 미리보기는 남은 점수와 장비를 반영하고, 실제 배분 전에는 저장을 건드리지 않는다.
+g=R.fresh();
+act('preview',2);
+const oldLesson=structuredClone(g);
+assert.equal(R.training(g).size,10);
+assert.equal(R.training(g).get('s001'),9.7);
+assert.equal(R.training(g,29).get('s001'),7);
+assert.equal(R.training(g,30).size,0);
+assert.deepEqual(g,oldLesson);
+for (const a of data.attributes.slice(0,2))
+  for (let i=0;i<a.cap && R.level(g).left;i++) act('stat',{key:a.key,delta:1});
+assert.equal(R.training(g).size,0);
+act('preview',9);
+assert.ok(!R.training(g).has('s036')); // 가르기는 마력을 쓰지 않는다.
+assert.ok(!R.training(g).has('s159')); // 스승에게 배우기 전
+act('learn','s159');
+assert.ok(R.training(g).has('s159'));
+act('job','time-mage');
+assert.ok(!R.training(g).has('s159'));
+for (let i=0;i<10;i++) {
+  const expected=R.training(g).get('s001');
+  act('stat',{key:'cost',delta:1});
+  assert.equal(Rules.manaCost(10,R.stats(g).cost),expected);
+}
+assert.equal(R.training(g).size,0);
+assert.deepEqual(R.clean(W.fromCode(W.toCode({...W.fresh(),growth:g})).growth),g);
 console.log('성장 검사 통과 · 45레벨, 9서클, 24스탯, 상위 마법 잠금, 특기 9개, 자동 습득 마법 146종, 스승의 주문 6종, 전직과 WS1 이전');

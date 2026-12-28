@@ -100,6 +100,11 @@ const firstRoom = (job:string) => {
   }
 };
 type Room = (typeof layouts)[number]['rooms'][number];
+// 8·9층은 공통 주문이 없어 수업실에서 같은 서클의 직업별 주문을 함께 비교한다.
+function inLesson(room:Room, spell:{circle:number; class?:string|null}) {
+  return spell.circle===room.level && (room.job ? spell.class===room.job :
+    room.id==='study' && (!spell.class || room.level>=8));
+}
 const entrance = layouts[0].rooms[0];
 // 문 바깥에서 안쪽으로 가로질러야 한다. 옆 기둥을 스치거나 마을로 나올 때는 발동하지 않는다.
 function crossesGate(x: number, z: number, toX: number, toZ: number, body: number) {
@@ -170,4 +175,4 @@ function depth(d: number, near: number, far: number): number {
 }
 const hazeCap = (y: number) => HAZE.low + (HAZE.top - HAZE.low) * Math.max(0, Math.min(1, y / HIGH));
 
-export default { mentor, mentors, floors, themes, rooms, roomAt, firstRoom, portals, canEnter, upstairs, radius, forks, shrine, relic, HALL, crossesGate, hallMove, hallSpot, AT, HIGH, PLINTH, TIERS, EAVE, NECK, CROWN, ORB, CLOUD, GATE, STAIRS, HAZE, DEPTH, LOD, state, covers, hides, posts, stairY, foot, depth, hazeCap };
+export default { mentor, mentors, floors, themes, rooms, roomAt, inLesson, firstRoom, portals, canEnter, upstairs, radius, forks, shrine, relic, HALL, crossesGate, hallMove, hallSpot, AT, HIGH, PLINTH, TIERS, EAVE, NECK, CROWN, ORB, CLOUD, GATE, STAIRS, HAZE, DEPTH, LOD, state, covers, hides, posts, stairY, foot, depth, hazeCap };
