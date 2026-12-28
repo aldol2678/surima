@@ -21,6 +21,28 @@ test('폰: 미니맵을 누르면 지도 창이 따로 뜨고, 곳을 누르면 
   await tap(...await seat(p, 'tree')); let n = await now(p); assert.equal(n.goal, '가 보지 않은 곳', '아직 모르는 곳의 이름은 알려 주지 않는다'); assert.match(await p.evaluate(() => info()), /걸어서 \d+m/); await tap(...await mid(p, '[data-map=walk]')); n = await now(p); assert.deepEqual([n.map, n.playing, n.goal], [false, true, '가 보지 않은 곳']);
   const r = await p.evaluate(() => { __T.frames(4); const m = document.querySelector<any>('#jn-mark'), a = V.map.goal.far; return { on: m.className, far: m.querySelector('u').textContent, a }; }); assert.ok(r.on.includes('way') && r.on.includes('on'), r.on); assert.equal(r.far, Math.round(r.a) + 'm');
 });
+test('마을 공방과 마탑 층계 문을 따로 찍고 마탑 문까지 길을 찾는다', TALL, async (p) => {
+  await enter(p);
+  const tap = await hands(p);
+  await p.evaluate(() => { clear(); __T.frames(5); V.map.toggle(true); });
+  await tap(...await seat(p, 'stall'));
+  assert.equal((await now(p)).goal, '마을 공방');
+  const gate: [number,number] = await p.evaluate(() => {
+    const { x, z } = MageTowerRules.GATE;
+    return spot(x,z);
+  });
+  await tap(...gate);
+  assert.equal((await now(p)).goal, '마탑 층계 문');
+  assert.match(await p.evaluate(() => info()), /걸어서 [1-9]\d*m/);
+  await tap(...await mid(p, '[data-map=walk]'));
+  const reached = await p.evaluate(() => {
+    const { x, z } = MageTowerRules.GATE;
+    at(x,z+4,0); __T.frames(5);
+    return !V.map.goal && document.querySelector('#field-act.on')?.textContent?.includes('마탑 들어가기');
+  });
+  assert.ok(reached);
+});
+
 test('길찾기: 표시를 따라 걸으면 거리가 줄고, 막힌 곳에 걸리지 않고 닿으며, 닿으면 깃발이 사라진다', TALL, async (p) => {
   await enter(p); const r = await p.evaluate(() => { clear(); at(1.2, 40, Math.PI); __T.frames(3); const out: any[] = []; for (const id of ['ruin', 'tree', 'ring']) { const m = F.MARKS[id], ok = V.map.go({ id, name: m.name, x: m.x, z: m.z }), from = V.map.goal.far; let i = 0, most = from, back = 0; for (; i < 60 * 90 && V.map.goal; i++) { const g = V.map.goal; back = Math.max(back, g.far - most); most = Math.min(most, g.far); __T.walk(g.next.x - player.pos.x, g.next.z - player.pos.z); V.field.hp = 100; for (const f of run.foes.slice()) V.dropFoe(f.id); run.foes.length = 0; __frame(); } __T.walk(0, 0); out.push({ id, ok, from: Math.round(from), sec: Math.round(i / 60), back: Math.round(back), gap: Math.round(Math.hypot(player.pos.x - m.x, player.pos.z - m.z)) }); } return out; });
   for (const o of r) { assert.ok(o.ok && o.sec < 88 && o.gap <= 9, JSON.stringify(r)); assert.ok(o.back < 12, '길이 도로 길어짐 ' + JSON.stringify(o)); } console.log('      ' + JSON.stringify(r));
@@ -82,7 +104,9 @@ test('멈춤 화면의 마을로 돌아가기도 싸우는 중에는 막힌다',
   assert.deepEqual(r, [false, '마을로 돌아가기', true, '싸우는 중에는 돌아갈 수 없어요', 60, true]);
 });
 test('PC: 진짜로 마우스를 붙잡은 채 M으로 열고 닫으면, 멈춤 화면 없이 놓았다가 다시 붙잡는다', PC, async (p) => {
-  await p.click('#field-btn').catch(() => {}); assert.ok(await p.evaluate(() => FieldView.on)); await B.wait(p, () => locked && playing); await p.evaluate(() => __T.frames(10)); const s = () => p.evaluate(() => [FieldView.map.open, locked, playing, pauseOverlay.classList.contains('hidden')]);
+  await p.click('#field-btn');
+  await p.evaluate(() => __T.frames(2)); // 타이틀의 준비 화면을 그린 뒤 필드를 연다.
+  assert.ok(await p.evaluate(() => FieldView.on)); await B.wait(p, () => locked && playing); await p.evaluate(() => __T.frames(10)); const s = () => p.evaluate(() => [FieldView.map.open, locked, playing, pauseOverlay.classList.contains('hidden')]);
   await p.keyboard.press('KeyM'); await B.wait(p, () => !locked); assert.deepEqual(await s(), [true, false, false, true]); await p.keyboard.press('KeyM'); await B.wait(p, () => locked); assert.deepEqual(await s(), [false, true, true, true]); await p.evaluate(() => document.exitPointerLock());
 });
 for (const [name, w, h] of [['320×568', 320, 568], ['390×844', 390, 844], ['568×320', 568, 320], ['844×390', 844, 390], ['1280×720', 1280, 720]] as [string, number, number][]) test('지도 창 ' + name + ': 단추 44px 이상, 쪽지가 넘치거나 지도를 덮지 않는다', { vp: { width: w, height: h }, touch: w !== 1280, gfx: PHONE }, async (p) => {

@@ -29,7 +29,7 @@ const hash=crypto.createHash('sha256').update(fs.readFileSync(__dirname+'/../ind
       if(!touch){await B.wait(p,()=>playing);await p.unhook();}
       await frames(200);
       assert((await snap()).play);
-      if(touch)await tap('#sky-open');else await p.keyboard.press('n');
+      if(touch)await tap('#sky-open');else await p.keyboard.press('o');
       await shot('editor');
       assert(await p.evaluate(()=>document.querySelector('#sky-dialog').open));
       assert.equal(await p.locator('#sky-name').innerText(),'바람 날개');
@@ -73,9 +73,26 @@ const hash=crypto.createHash('sha256').update(fs.readFileSync(__dirname+'/../ind
       assert.equal(home.progress.anchor,-1);
       const errors=p.logs.filter(l=>l.startsWith('pageerror'));assert.deepEqual(errors,[]);
       console.log(JSON.stringify({width,height,touch,selected,climb:high.y,landed:landed.y,mp:landed.mana,return:home.z,control:home.progress.control,hash}));
+      if(width===1280){
+        await p.evaluate(()=>{
+          FieldView.goHome();__T.frames(10);
+          const g=MageTowerRules.GATE;
+          player.pos.set(g.x,FieldRules.BODY.eye,g.z+4);player.vel.set(0,0,0);__T.frames(5);
+        });
+        await p.keyboard.press('e');await frames(40);
+        assert(await p.evaluate(()=>FieldView.inTower()&&document.getElementById('sky-hud').hidden));
+        await p.keyboard.press('o');await p.keyboard.press('l');await frames(8);
+        assert(await p.evaluate(()=>FieldView.inTower()&&!document.getElementById('sky-dialog').open&&!Flight.mode));
+        await p.evaluate(()=>FieldView.goHome());await frames(150);
+        assert(await p.evaluate(()=>!FieldView.inTower()&&!document.getElementById('sky-hud').hidden));
+        await p.keyboard.press('n');await frames(4);
+        assert(await p.evaluate(()=>Journey.busy&&!document.getElementById('sky-dialog').open));
+        console.log('tower input isolation, return and bestiary shortcut OK');
+      }
       if(width===390)await extra(p);
       if(width===360)await lotus(p);
       if(width===844)await workshop(p);
+      assert.deepEqual(p.logs.filter(l=>l.startsWith('pageerror')),[]);
       await p.context().close();
     }
   } finally{await b.close();srv.close();}

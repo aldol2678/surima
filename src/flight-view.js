@@ -69,7 +69,7 @@ const Flight = (() => {
     save();
   }
   function canAct(){
-    return enabled && playing && !shop.open && !Journey.busy && !Growth.busy && !FieldView.busy() &&
+    return enabled && !FieldView.inTower() && playing && !shop.open && !Journey.busy && !Growth.busy && !FieldView.busy() &&
       !FieldView.field.practice && !cleave.on && !$('dialog').open;
   }
   function toggle(){
@@ -133,7 +133,7 @@ const Flight = (() => {
     cast={y:pos().y,t:clock};castBurst(1);report('공중 연습 시전 · 2초 동안 높이 유지');save();return true;
   }
   function move(dt,mx,mz,up,down){
-    if(!enabled || !dt || !playing)return false;
+    if(!enabled || FieldView.inTower() || !dt || !playing)return false;
     clock+=dt;
     const p=pos(),start=at(p);
     if(!mode && start<0)return false;
@@ -207,7 +207,7 @@ const Flight = (() => {
     FieldView.field.tick(dt);
     return true;
   }
-  function sky(){return enabled && (!!mode||at(pos())>=0);}
+  function sky(){return enabled && !FieldView.inTower() && (!!mode||at(pos())>=0);}
   function noRegen(){return enabled && (!!mode||stabilize>0);}
   function heading(){
     const p=pos(),q=goal<0?R.origin:R.islands[goal];
@@ -216,7 +216,7 @@ const Flight = (() => {
     if(!mode)spin=player.yaw;autoPitch=player.pitch;
   }
   function open(workshop=false){
-    if(!enabled || $('dialog').open || !workshop&&!canAct())return;
+    if(!enabled || FieldView.inTower() || $('dialog').open || !workshop&&!canAct())return;
     fromShop=workshop;resume=playing;
     editable=!sky() && (FieldView.field.inVillage || workshop || state.id<0);
     if(!workshop){
@@ -288,7 +288,7 @@ const Flight = (() => {
       <label><select aria-label="비행 목적지" id="sky-route"><option value="0">바람의 정원　12m ↑　42m</option><option value="1">떠도는 광산　30m ↑　90m</option><option value="2">무너진 천문대　54m ↑　120m</option><option value="-1">들녘으로 귀환</option></select></label>
       <div id="sky-estimate"></div></section>
       <label id="sky-windline"><input id="sky-wind" type="checkbox"> 마을에서 출발할 때 기류 아래로 이동</label>
-      <p>${IS_TOUCH?'깃털을 짧게 눌러 비행과 활공을 바꿔요. 깃털을 위아래로 끌어 높이를 조절해요.':'L 비행·활공　Space 상승　C 하강　N 비행 공방　Y 목표 바라보기'}<br>섬보다 조금 높게 오른 뒤 전진하세요. 섬 위에서 하강하면 착지해요. 기류에서는 활공으로 올라요.</p>
+      <p>${IS_TOUCH?'깃털을 짧게 눌러 비행과 활공을 바꿔요. 깃털을 위아래로 끌어 높이를 조절해요.':'L 비행·활공　Space 상승　C 하강　O 비행 공방　Y 목표 바라보기'}<br>섬보다 조금 높게 오른 뒤 전진하세요. 섬 위에서 하강하면 착지해요. 기류에서는 활공으로 올라요.</p>
       <details><summary>제어 기술 · 한 번씩 익히면 각각 +10</summary><div id="sky-learn"></div></details>
       <div id="sky-note" role="status"></div></div>
       <footer><button id="sky-equip">내게 걸기</button><button id="sky-go"></button><button id="sky-target">목표 바라보기</button></footer></dialog>`;
@@ -321,10 +321,10 @@ const Flight = (() => {
     fly.onclick=e=>{if(!e.detail&&!e.pointerType)toggle();};
     document.addEventListener('keydown',e=>{
       if($('dialog').open){e.stopImmediatePropagation();return;}
-      if(!canAct()||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+      if(!canAct()||e.repeat||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return;
       if(document.querySelector('#growth-hud [aria-keyshortcuts="'+e.code.slice(3)+'"]'))return;
       if(e.code==='KeyL')toggle();
-      else if(e.code==='KeyN')open();
+      else if(e.code==='KeyO')open();
       else if(e.code==='KeyY')heading();
       else return;
       e.preventDefault();e.stopImmediatePropagation();
@@ -339,6 +339,9 @@ const Flight = (() => {
   }
   function frame(dt){
     if(!enabled)return;
+    if(FieldView.inTower()){
+      $('hud').hidden=true;releaseInput();return;
+    }
     const p=pos(),f=floor(p),i=at(p);
     if(stabilize>0 && playing && player.onGround && Math.abs(f-p.y)<.09){
       stabilize=Math.max(0,stabilize-dt);if(!stabilize)save();
@@ -356,7 +359,7 @@ const Flight = (() => {
     const arrow=dist<q.r?'◎':Math.abs(angle)<.13?'↑':angle>0?'←':'→';
     const line=q.name+' '+arrow+' '+dist.toFixed(0)+'m　'+(q.y>=p.y?'↑':'↓')+Math.abs(q.y-p.y).toFixed(1)+'m';
     $('fly').hidden=village||!has;
-    show($('open'),IS_TOUCH?'비행 공방':'N 공방');
+    show($('open'),IS_TOUCH?'비행 공방':'O 공방');
     show($('fly'),(IS_TOUCH?'↕ ':'L ')+(mode==='power'?'활공':mode==='glide'?'재점화':'비행'));
     $('fly').classList.toggle('live',!!mode);
     const msg=mode?'고도 '+p.y.toFixed(1)+'m · '+(R.wind(p)?'기류':R.storm(p)?'난기류':mode==='power'?'비행':'활공')+' · 마력 '+Math.floor(mana):i>=0?R.islands[i].name:has&& !village?R.spells[state.id].name:'';

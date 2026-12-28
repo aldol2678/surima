@@ -1,4 +1,5 @@
 import gear from './equipment-magic.ts';
+import Rules from './growth-rules.ts';
 /* 마법서는 공방의 탄도·벽·충돌 처리를 그대로 쓴다. 적 대상의 피해와 보조 효과만 따로 싣는다. */
 type Spell = (typeof import('./growth.json'))['spells'][number];
 const looks: Record<string, string> = {
@@ -34,14 +35,14 @@ function reset() {
 }
 
 function adjust(p: any) {
-  const a = Growth.stats(), cost = Math.min(30, a.cost);
-  p.mana = +(p.mana * (1 - cost / 100)).toFixed(2);
+  const a = Growth.stats();
+  p.mana = Rules.manaCost(p.mana,a.cost);
   p.cast *= 1 - a.cast / 100;
   return p;
 }
 function named(s: Spell) {
   const el = s.elements[0], prop = (s.recipe && CR.mixOf(s.recipe)) || looks[el] || el;
-  const form = s.form === 'target' || s.form === 'shower' ? 'erupt' : s.form === 'self' ? 'whirl' : s.form;
+  const form = s.form === 'target' || s.form === 'shower' || s.id === 's161' ? 'erupt' : s.form === 'self' ? 'whirl' : s.form;
   const recipe = CR.recipe(prop, form, null, null, null, s.name);
   const p = CR.compile(recipe);
   p.skill = s; p.id = s.id;
@@ -55,6 +56,11 @@ function named(s: Spell) {
   if (s.form === 'bolt' && ['lightning','luck','gravity'].includes(el)) p.homing = true;
   if (s.form === 'blade' && ['wind','glass','ink'].includes(el)) p.pierce = true;
   if (el === 'star' || el === 'size') p.lift += 4;
+  if (s.access === 'mentor') {
+    // 단발의 판정으로 당기거나 미는 힘은 pulse에서 한 번만 준다.
+    p.push = 0;
+    p.radius = [2, s.circle === 6 ? 3 : 2];
+  }
   // 각성 주문은 충전량으로 피해만 달라진다. 조준 고리는 실제 판정 반경에 맞춘다.
   if (s.access === 'item') {
     const radius:Record<string,number> = {s057:3,s058:3,s060:2.8,s061:3,s063:2,s064:2.8,s066:3,s067:2.8,s068:2.7};
@@ -76,6 +82,9 @@ function effect(s: Spell) {
   if (s.id === 's029') return 'rain';
   if (s.id === 's055') return 'lift';
   if (s.id === 's056') return 'stop';
+  if (s.id === 's160') return 'stop';
+  if (s.id === 's161') return 'repel';
+  if (s.id === 's164') return 'freeze';
   const el = s.elements.at(-1)!;
   if (['gravity','dark','magnet','spin'].includes(el)) return 'pull';
   if (['thread','ink','friction','shadow','plant'].includes(el)) return 'bind';
@@ -102,6 +111,8 @@ function quickCast(p: any) {
 function spellInfo(s: Spell) {
   if (s.id === 's036') return { effect: '가르기로 전환한 뒤 화면에 선을 그어 구조물을 자릅니다. 기존 가르기와 게이지를 공유합니다.', mana: 0, cast: 0, rest: 0 };
   const p = named(s), tag = effect(s);
+  if (s.access === 'mentor') return { effect: s.foe + ' · 완전 충전 피해 ' + s.damage + ' · 반경 ' + CR.radiusAt(p.radius, 1) + 'm',
+    mana: p.mana, cast: +(p.cast * CR.CHARGE).toFixed(2), rest: rest(s) };
   if (s.access === 'item') return { effect: gear.info[s.id] + (s.damage ? ' · 완전 충전 총 피해 ' + s.damage : ''),
     mana: p.mana, cast: +(p.cast * CR.CHARGE).toFixed(2), rest: rest(s) };
   const what = fieldSpells[s.id] ? s.foe + ' · 들판 전용, 단축키와 대기 시간 공유' : skies[s.id] ? '들판 전체에 ' + duration() + '초 적용 · 다른 날씨와 대기 시간 공유' :
@@ -124,8 +135,13 @@ function lockCircle(action: any, notify = false): number {
   const required = key ? Growth.required(action) : Growth.castCircle(action);
   if (required <= Growth.state().circle) {
     if (key) return 0;
-    // 마법 칸을 다시 그리기 전 남은 계획도 착용·각성·개별 습득을 다시 검사한다.
+    // 마법 칸을 다시 그리기 전 남은 계획도 직업·착용·각성·개별 습득을 다시 검사한다.
     const g = Growth.state(), skill = action.skill;
+    if (skill?.access === 'mentor') {
+      if (g.job === skill.class && g.learned.includes(skill.id)) return 0;
+      if (notify) FieldView.tell(skill.name + ' · 해당 직업을 선택하고 스승에게 주문을 배워야 해요.', 2);
+      return required;
+    }
     const els = skill?.elements ?? action.elements ?? CR.PROPS[action.prop]?.els ?? [action.prop];
     const item = Growth.data.gear.find((i: any) => els.includes(i.element));
     if (!item && skill?.access !== 'item') return 0;
@@ -186,20 +202,36 @@ function pulse(p: any, spot: any, c: number) {
   const s: Spell = p.skill, tag = effect(s);
   if (!tag) return;
   const at = spot || FieldView.spot({form:'erupt'}), { x, z } = at, field = FieldView.field;
-  const r = CR.radiusAt(p.radius, c), t = (1 + s.circle * .12) * (1 + Growth.stats().mastery * .005);
+  const r = CR.radiusAt(p.radius, c), mastery = 1 + Growth.stats().mastery * .005, t = (1 + s.circle * .12) * mastery;
   if (tag === 'rain') { FieldView.pour(x,z); return; }
   if (tag === 'heal') { field.hp = Math.min(field.maxHp(), field.hp + 5 + 2 * s.circle); return; }
   if (tag === 'slow') { run.zones.push({ x, z, r, slow:.45, life:t * 2 }); return; }
+  if (s.id === 's160') run.zones.push({ x, z, r, slow:.45, life:3 * mastery });
+  if (s.id === 's161') field.dodgeRest = Math.max(0, field.dodgeRest - 1);
   for (const f of run.foes) {
     const dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz);
     if (f.dead || f.hold || d > r || InvasionRules.KINDS[f.kind].firm === 0) continue;
     const n = (tag === 'pull' ? 1 : -1) * (6 + c * 5) / (d || 1);
     switch (tag) {
-      case 'pull': case 'repel': f.kx += dx*n; f.kz += dz*n; break;
+      case 'pull': case 'repel':
+        f.kx += dx*n; f.kz += dz*n;
+        if (s.id === 's159') f.ky += 5 + 2*c;
+        break;
       case 'lift': f.ky += 5 + 2*c; break;
-      case 'bind': f.root = Math.max(f.root || 0, t); break;
+      case 'bind':
+        f.root = Math.max(f.root || 0, s.id === 's162' ? 2 * mastery : t);
+        if (s.id === 's162') f.blind = Math.max(f.blind || 0, 2 * mastery);
+        break;
       case 'blind': f.blind = Math.max(f.blind || 0, t); break;
-      case 'stop': field.dazed(f, .7*t); break;
+      case 'stop':
+        field.dazed(f, .7*t);
+        if (s.id === 's163') f.exposed = Math.max(f.exposed || 0, 3 * mastery);
+        break;
+      case 'freeze':
+        // 직접 맞은 적은 이미 물에 젖었다. 가장자리의 적도 같은 물 → 얼음 반응을 거친다.
+        if (!(f.wet > 0)) field.struck(f, 'water');
+        field.struck(f, 'ice');
+        break;
       case 'burn': field.struck(f, 'fire'); break;
     }
   }

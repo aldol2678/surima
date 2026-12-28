@@ -21,6 +21,7 @@ const unique = (list: string[], ok: (id: string) => boolean) =>
   Array.isArray(list) && list.length === new Set(list).size && list.every(id => typeof id === 'string' && ok(id));
 const add = (list: string[], id: string) => { if (!list.includes(id)) list.push(id); };
 const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map(row => [row.id, row]));
+const manaCost = (mana:number, saving:number) => +(mana * (1 - Math.min(30,saving)/100)).toFixed(2);
 
 function create(data: Data, table: typeof import('./equipment.json'), forestEnabled=false) {
   const eq = Equipment.create(table, data.attributes, forestEnabled);
@@ -59,11 +60,25 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
     const known = new Set(g.learned);
     return data.spells.filter(s => known.has(s.id) && allowed(g, s));
   }
+  // 수업의 강화 표시는 이미 쓸 수 있는 하위 서클 주문 중 실제 소모량이 줄어드는 것만 센다.
+  function training(g:Growth, saving=stats(g).cost) {
+    const next = new Map<string,number>();
+    const {step,cap}=points.get('cost')!;
+    if (level(g).left<=0 || g.stats.cost>=cap || saving>=step*cap) return next;
+    for (const s of available(g)) {
+      if (s.circle>=g.circle) continue;
+      const after=manaCost(s.mana, saving+step);
+      if (after<manaCost(s.mana,saving)) next.set(s.id,after);
+    }
+    return next;
+  }
   // 마법을 잊지 않는다. 잠겼던 주문이 돌아올 때 플레이어가 새로 채운 칸은 건드리지 않는다.
   function refresh(g: Growth) {
     const open = new Set<string>(), known = new Set(g.learned);
     for (const s of data.spells) {
-      if (!allowed(g, s) || (s.access==='item' && !known.has(s.id)) || (g.circle === 1 && !basic.includes(s.id))) continue;
+      if (!allowed(g, s) || (g.circle === 1 && !basic.includes(s.id))) continue;
+      // 각성 주문은 장비 과제, 스승의 주문은 직접 전수할 때만 이력에 추가한다.
+      if ((s.access==='item' || s.access==='mentor') && !known.has(s.id)) continue;
       open.add(s.id);
       if (!known.has(s.id)) g.learned.push(s.id);
     }
@@ -186,6 +201,14 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
         if (!g.techniques.includes(arg)) return '아직 배우지 않은 특기예요';
         g.active = g.active === arg ? null : arg;
         return '';
+      case 'learn': {
+        const s = spells.get(arg);
+        if (!s || s.access !== 'mentor' || !s.class) return '스승의 전용 주문을 선택해 주세요';
+        if (!allowed(g,s)) return '해당 직업과 서클을 먼저 갖춰 주세요';
+        if (g.learned.includes(s.id)) return '이미 배운 마법이에요';
+        g.learned.push(s.id);
+        return '';
+      }
       case 'slot': {
         const { slot, id } = arg || {};
         if (!integer(slot, 0, 3)) return '마법 칸을 골라 주세요';
@@ -327,7 +350,7 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
     return copy;
   }
 
-  return { eq, fresh, clean, apply, stats, refresh, available, level, required, castCircle };
+  return { eq, fresh, clean, apply, stats, refresh, available, training, level, required, castCircle };
 }
-const GrowthRules = { create };
+const GrowthRules = { create, manaCost };
 export default GrowthRules;
