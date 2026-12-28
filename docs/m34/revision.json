@@ -1,0 +1,20 @@
+{
+  "pr": "https://github.com/aldol2678/surima/pull/77",
+  "draft": true,
+  "base": "feat/surima-runes-m31-33-1228",
+  "baseSha": "46d2bd9219e4122d4482a73dc750530df326a32b",
+  "head": "feat/surima-m34-trials",
+  "testedGame": "3a318182233046d6dd1ff07e971aa8e118921c18",
+  "ci": {
+    "name": "빠른 확인",
+    "id": 52219471862,
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/aldol2678/surima/actions/runs/52219471862"
+  },
+  "preview": "https://surima-m34-trials-preview.aldol-lab.workers.dev",
+  "html": "c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70",
+  "workerVersion": "ef4ca90a510846be85dc45da903a9c29",
+  "firstVersion": "deaf8c75d5ce4212baafee8fb77ff403",
+  "firstHtml": "6d069dc71b9f041576402cdd4cf988068eef08bae0ea586d09d5838072b70bec"
+}

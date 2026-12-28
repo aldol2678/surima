@@ -1,0 +1,1442 @@
+[
+  {
+    "id": "F001",
+    "profile": "fox",
+    "count": 1,
+    "speed": 0,
+    "layout": "row",
+    "hits": 1,
+    "damage": 74.40000000000002,
+    "repeat": true
+  },
+  {
+    "id": "F002",
+    "profile": "fox",
+    "count": 1,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 74.40000000000002,
+    "repeat": true
+  },
+  {
+    "id": "F003",
+    "profile": "fox",
+    "count": 1,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F004",
+    "profile": "fox",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 1,
+    "damage": 43.440000000000005,
+    "repeat": true
+  },
+  {
+    "id": "F005",
+    "profile": "fox",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 43.440000000000005,
+    "repeat": true
+  },
+  {
+    "id": "F006",
+    "profile": "fox",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F007",
+    "profile": "fox",
+    "count": 1,
+    "speed": 1,
+    "layout": "row",
+    "hits": 1,
+    "damage": 3.12,
+    "repeat": true
+  },
+  {
+    "id": "F008",
+    "profile": "fox",
+    "count": 1,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 3.12,
+    "repeat": true
+  },
+  {
+    "id": "F009",
+    "profile": "fox",
+    "count": 1,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F010",
+    "profile": "fox",
+    "count": 1,
+    "speed": 2,
+    "layout": "row",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F011",
+    "profile": "fox",
+    "count": 1,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F012",
+    "profile": "fox",
+    "count": 1,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F013",
+    "profile": "fox",
+    "count": 8,
+    "speed": 0,
+    "layout": "row",
+    "hits": 6,
+    "damage": 271.44000000000005,
+    "repeat": true
+  },
+  {
+    "id": "F014",
+    "profile": "fox",
+    "count": 8,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 658.3199999999998,
+    "repeat": true
+  },
+  {
+    "id": "F015",
+    "profile": "fox",
+    "count": 8,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F016",
+    "profile": "fox",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 5,
+    "damage": 288,
+    "repeat": true
+  },
+  {
+    "id": "F017",
+    "profile": "fox",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 467.28000000000003,
+    "repeat": true
+  },
+  {
+    "id": "F018",
+    "profile": "fox",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F019",
+    "profile": "fox",
+    "count": 8,
+    "speed": 1,
+    "layout": "row",
+    "hits": 4,
+    "damage": 199.92000000000007,
+    "repeat": true
+  },
+  {
+    "id": "F020",
+    "profile": "fox",
+    "count": 8,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 5,
+    "damage": 77.75999999999999,
+    "repeat": true
+  },
+  {
+    "id": "F021",
+    "profile": "fox",
+    "count": 8,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F022",
+    "profile": "fox",
+    "count": 8,
+    "speed": 2,
+    "layout": "row",
+    "hits": 2,
+    "damage": 28.080000000000005,
+    "repeat": true
+  },
+  {
+    "id": "F023",
+    "profile": "fox",
+    "count": 8,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F024",
+    "profile": "fox",
+    "count": 8,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F025",
+    "profile": "fox",
+    "count": 32,
+    "speed": 0,
+    "layout": "row",
+    "hits": 22,
+    "damage": 1151.9999999999966,
+    "repeat": true
+  },
+  {
+    "id": "F026",
+    "profile": "fox",
+    "count": 32,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 32,
+    "damage": 1673.0399999999988,
+    "repeat": true
+  },
+  {
+    "id": "F027",
+    "profile": "fox",
+    "count": 32,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F028",
+    "profile": "fox",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 22,
+    "damage": 1128.4799999999977,
+    "repeat": true
+  },
+  {
+    "id": "F029",
+    "profile": "fox",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 27,
+    "damage": 1505.759999999996,
+    "repeat": true
+  },
+  {
+    "id": "F030",
+    "profile": "fox",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F031",
+    "profile": "fox",
+    "count": 32,
+    "speed": 1,
+    "layout": "row",
+    "hits": 17,
+    "damage": 791.28,
+    "repeat": true
+  },
+  {
+    "id": "F032",
+    "profile": "fox",
+    "count": 32,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 18,
+    "damage": 680.1599999999992,
+    "repeat": true
+  },
+  {
+    "id": "F033",
+    "profile": "fox",
+    "count": 32,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F034",
+    "profile": "fox",
+    "count": 32,
+    "speed": 2,
+    "layout": "row",
+    "hits": 7,
+    "damage": 71.75999999999999,
+    "repeat": true
+  },
+  {
+    "id": "F035",
+    "profile": "fox",
+    "count": 32,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 3,
+    "damage": 9.36,
+    "repeat": true
+  },
+  {
+    "id": "F036",
+    "profile": "fox",
+    "count": 32,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F037",
+    "profile": "horn",
+    "count": 1,
+    "speed": 0,
+    "layout": "row",
+    "hits": 1,
+    "damage": 89.76000000000003,
+    "repeat": true
+  },
+  {
+    "id": "F038",
+    "profile": "horn",
+    "count": 1,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 89.76000000000003,
+    "repeat": true
+  },
+  {
+    "id": "F039",
+    "profile": "horn",
+    "count": 1,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F040",
+    "profile": "horn",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 1,
+    "damage": 74.40000000000002,
+    "repeat": true
+  },
+  {
+    "id": "F041",
+    "profile": "horn",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 74.40000000000002,
+    "repeat": true
+  },
+  {
+    "id": "F042",
+    "profile": "horn",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F043",
+    "profile": "horn",
+    "count": 1,
+    "speed": 1,
+    "layout": "row",
+    "hits": 1,
+    "damage": 40.32000000000001,
+    "repeat": true
+  },
+  {
+    "id": "F044",
+    "profile": "horn",
+    "count": 1,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 40.32000000000001,
+    "repeat": true
+  },
+  {
+    "id": "F045",
+    "profile": "horn",
+    "count": 1,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F046",
+    "profile": "horn",
+    "count": 1,
+    "speed": 2,
+    "layout": "row",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F047",
+    "profile": "horn",
+    "count": 1,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F048",
+    "profile": "horn",
+    "count": 1,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F049",
+    "profile": "horn",
+    "count": 8,
+    "speed": 0,
+    "layout": "row",
+    "hits": 6,
+    "damage": 390.7200000000001,
+    "repeat": true
+  },
+  {
+    "id": "F050",
+    "profile": "horn",
+    "count": 8,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 714.4799999999999,
+    "repeat": true
+  },
+  {
+    "id": "F051",
+    "profile": "horn",
+    "count": 8,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F052",
+    "profile": "horn",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 6,
+    "damage": 396.9600000000001,
+    "repeat": true
+  },
+  {
+    "id": "F053",
+    "profile": "horn",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 637.1999999999999,
+    "repeat": true
+  },
+  {
+    "id": "F054",
+    "profile": "horn",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F055",
+    "profile": "horn",
+    "count": 8,
+    "speed": 1,
+    "layout": "row",
+    "hits": 5,
+    "damage": 342.9600000000001,
+    "repeat": true
+  },
+  {
+    "id": "F056",
+    "profile": "horn",
+    "count": 8,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 341.03999999999996,
+    "repeat": true
+  },
+  {
+    "id": "F057",
+    "profile": "horn",
+    "count": 8,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F058",
+    "profile": "horn",
+    "count": 8,
+    "speed": 2,
+    "layout": "row",
+    "hits": 4,
+    "damage": 168.72000000000003,
+    "repeat": true
+  },
+  {
+    "id": "F059",
+    "profile": "horn",
+    "count": 8,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 2,
+    "damage": 15.600000000000001,
+    "repeat": true
+  },
+  {
+    "id": "F060",
+    "profile": "horn",
+    "count": 8,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F061",
+    "profile": "horn",
+    "count": 32,
+    "speed": 0,
+    "layout": "row",
+    "hits": 24,
+    "damage": 1621.9199999999935,
+    "repeat": true
+  },
+  {
+    "id": "F062",
+    "profile": "horn",
+    "count": 32,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 32,
+    "damage": 1952.6399999999958,
+    "repeat": true
+  },
+  {
+    "id": "F063",
+    "profile": "horn",
+    "count": 32,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F064",
+    "profile": "horn",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 24,
+    "damage": 1705.6799999999944,
+    "repeat": true
+  },
+  {
+    "id": "F065",
+    "profile": "horn",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 28,
+    "damage": 1808.8799999999942,
+    "repeat": true
+  },
+  {
+    "id": "F066",
+    "profile": "horn",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F067",
+    "profile": "horn",
+    "count": 32,
+    "speed": 1,
+    "layout": "row",
+    "hits": 21,
+    "damage": 1470.7199999999937,
+    "repeat": true
+  },
+  {
+    "id": "F068",
+    "profile": "horn",
+    "count": 32,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 25,
+    "damage": 1455.839999999995,
+    "repeat": true
+  },
+  {
+    "id": "F069",
+    "profile": "horn",
+    "count": 32,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F070",
+    "profile": "horn",
+    "count": 32,
+    "speed": 2,
+    "layout": "row",
+    "hits": 14,
+    "damage": 649.4399999999997,
+    "repeat": true
+  },
+  {
+    "id": "F071",
+    "profile": "horn",
+    "count": 32,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 14,
+    "damage": 258.96,
+    "repeat": true
+  },
+  {
+    "id": "F072",
+    "profile": "horn",
+    "count": 32,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F073",
+    "profile": "spore",
+    "count": 1,
+    "speed": 0,
+    "layout": "row",
+    "hits": 1,
+    "damage": 89.76000000000003,
+    "repeat": true
+  },
+  {
+    "id": "F074",
+    "profile": "spore",
+    "count": 1,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 89.76000000000003,
+    "repeat": true
+  },
+  {
+    "id": "F075",
+    "profile": "spore",
+    "count": 1,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F076",
+    "profile": "spore",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 1,
+    "damage": 65.04,
+    "repeat": true
+  },
+  {
+    "id": "F077",
+    "profile": "spore",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 65.04,
+    "repeat": true
+  },
+  {
+    "id": "F078",
+    "profile": "spore",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F079",
+    "profile": "spore",
+    "count": 1,
+    "speed": 1,
+    "layout": "row",
+    "hits": 1,
+    "damage": 40.32000000000001,
+    "repeat": true
+  },
+  {
+    "id": "F080",
+    "profile": "spore",
+    "count": 1,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 40.32000000000001,
+    "repeat": true
+  },
+  {
+    "id": "F081",
+    "profile": "spore",
+    "count": 1,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F082",
+    "profile": "spore",
+    "count": 1,
+    "speed": 2,
+    "layout": "row",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F083",
+    "profile": "spore",
+    "count": 1,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F084",
+    "profile": "spore",
+    "count": 1,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F085",
+    "profile": "spore",
+    "count": 8,
+    "speed": 0,
+    "layout": "row",
+    "hits": 6,
+    "damage": 326.6400000000001,
+    "repeat": true
+  },
+  {
+    "id": "F086",
+    "profile": "spore",
+    "count": 8,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 673.9199999999998,
+    "repeat": true
+  },
+  {
+    "id": "F087",
+    "profile": "spore",
+    "count": 8,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F088",
+    "profile": "spore",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 6,
+    "damage": 332.88000000000005,
+    "repeat": true
+  },
+  {
+    "id": "F089",
+    "profile": "spore",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 621.3599999999998,
+    "repeat": true
+  },
+  {
+    "id": "F090",
+    "profile": "spore",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F091",
+    "profile": "spore",
+    "count": 8,
+    "speed": 1,
+    "layout": "row",
+    "hits": 5,
+    "damage": 350.88000000000005,
+    "repeat": true
+  },
+  {
+    "id": "F092",
+    "profile": "spore",
+    "count": 8,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 354.96,
+    "repeat": true
+  },
+  {
+    "id": "F093",
+    "profile": "spore",
+    "count": 8,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F094",
+    "profile": "spore",
+    "count": 8,
+    "speed": 2,
+    "layout": "row",
+    "hits": 4,
+    "damage": 219.60000000000008,
+    "repeat": true
+  },
+  {
+    "id": "F095",
+    "profile": "spore",
+    "count": 8,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 3,
+    "damage": 21.840000000000003,
+    "repeat": true
+  },
+  {
+    "id": "F096",
+    "profile": "spore",
+    "count": 8,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F097",
+    "profile": "spore",
+    "count": 32,
+    "speed": 0,
+    "layout": "row",
+    "hits": 24,
+    "damage": 1506.479999999997,
+    "repeat": true
+  },
+  {
+    "id": "F098",
+    "profile": "spore",
+    "count": 32,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 32,
+    "damage": 1765.1999999999991,
+    "repeat": true
+  },
+  {
+    "id": "F099",
+    "profile": "spore",
+    "count": 32,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F100",
+    "profile": "spore",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 24,
+    "damage": 1530.7199999999973,
+    "repeat": true
+  },
+  {
+    "id": "F101",
+    "profile": "spore",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 28,
+    "damage": 1703.5199999999968,
+    "repeat": true
+  },
+  {
+    "id": "F102",
+    "profile": "spore",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F103",
+    "profile": "spore",
+    "count": 32,
+    "speed": 1,
+    "layout": "row",
+    "hits": 21,
+    "damage": 1367.7599999999968,
+    "repeat": true
+  },
+  {
+    "id": "F104",
+    "profile": "spore",
+    "count": 32,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 25,
+    "damage": 1399.4399999999964,
+    "repeat": true
+  },
+  {
+    "id": "F105",
+    "profile": "spore",
+    "count": 32,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F106",
+    "profile": "spore",
+    "count": 32,
+    "speed": 2,
+    "layout": "row",
+    "hits": 15,
+    "damage": 775.919999999999,
+    "repeat": true
+  },
+  {
+    "id": "F107",
+    "profile": "spore",
+    "count": 32,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 16,
+    "damage": 408.71999999999997,
+    "repeat": true
+  },
+  {
+    "id": "F108",
+    "profile": "spore",
+    "count": 32,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F109",
+    "profile": "giant",
+    "count": 1,
+    "speed": 0,
+    "layout": "row",
+    "hits": 1,
+    "damage": 89.76000000000003,
+    "repeat": true
+  },
+  {
+    "id": "F110",
+    "profile": "giant",
+    "count": 1,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 89.76000000000003,
+    "repeat": true
+  },
+  {
+    "id": "F111",
+    "profile": "giant",
+    "count": 1,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 1,
+    "damage": 7.199999999999999,
+    "repeat": true
+  },
+  {
+    "id": "F112",
+    "profile": "giant",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 1,
+    "damage": 82.08000000000003,
+    "repeat": true
+  },
+  {
+    "id": "F113",
+    "profile": "giant",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 82.08000000000003,
+    "repeat": true
+  },
+  {
+    "id": "F114",
+    "profile": "giant",
+    "count": 1,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F115",
+    "profile": "giant",
+    "count": 1,
+    "speed": 1,
+    "layout": "row",
+    "hits": 1,
+    "damage": 49.68,
+    "repeat": true
+  },
+  {
+    "id": "F116",
+    "profile": "giant",
+    "count": 1,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 49.68,
+    "repeat": true
+  },
+  {
+    "id": "F117",
+    "profile": "giant",
+    "count": 1,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F118",
+    "profile": "giant",
+    "count": 1,
+    "speed": 2,
+    "layout": "row",
+    "hits": 1,
+    "damage": 9.36,
+    "repeat": true
+  },
+  {
+    "id": "F119",
+    "profile": "giant",
+    "count": 1,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 1,
+    "damage": 9.36,
+    "repeat": true
+  },
+  {
+    "id": "F120",
+    "profile": "giant",
+    "count": 1,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F121",
+    "profile": "giant",
+    "count": 8,
+    "speed": 0,
+    "layout": "row",
+    "hits": 6,
+    "damage": 507.84000000000015,
+    "repeat": true
+  },
+  {
+    "id": "F122",
+    "profile": "giant",
+    "count": 8,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 748.8,
+    "repeat": true
+  },
+  {
+    "id": "F123",
+    "profile": "giant",
+    "count": 8,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 1,
+    "damage": 7.199999999999999,
+    "repeat": true
+  },
+  {
+    "id": "F124",
+    "profile": "giant",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 7,
+    "damage": 496.8000000000002,
+    "repeat": true
+  },
+  {
+    "id": "F125",
+    "profile": "giant",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 691.92,
+    "repeat": true
+  },
+  {
+    "id": "F126",
+    "profile": "giant",
+    "count": 8,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F127",
+    "profile": "giant",
+    "count": 8,
+    "speed": 1,
+    "layout": "row",
+    "hits": 6,
+    "damage": 407.04000000000013,
+    "repeat": true
+  },
+  {
+    "id": "F128",
+    "profile": "giant",
+    "count": 8,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 412.80000000000007,
+    "repeat": true
+  },
+  {
+    "id": "F129",
+    "profile": "giant",
+    "count": 8,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F130",
+    "profile": "giant",
+    "count": 8,
+    "speed": 2,
+    "layout": "row",
+    "hits": 5,
+    "damage": 142.80000000000004,
+    "repeat": true
+  },
+  {
+    "id": "F131",
+    "profile": "giant",
+    "count": 8,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 8,
+    "damage": 74.88,
+    "repeat": true
+  },
+  {
+    "id": "F132",
+    "profile": "giant",
+    "count": 8,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F133",
+    "profile": "giant",
+    "count": 32,
+    "speed": 0,
+    "layout": "row",
+    "hits": 30,
+    "damage": 2245.439999999991,
+    "repeat": true
+  },
+  {
+    "id": "F134",
+    "profile": "giant",
+    "count": 32,
+    "speed": 0,
+    "layout": "pack",
+    "hits": 32,
+    "damage": 2450.879999999989,
+    "repeat": true
+  },
+  {
+    "id": "F135",
+    "profile": "giant",
+    "count": 32,
+    "speed": 0,
+    "layout": "ring",
+    "hits": 5,
+    "damage": 50.400000000000006,
+    "repeat": true
+  },
+  {
+    "id": "F136",
+    "profile": "giant",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "row",
+    "hits": 27,
+    "damage": 2042.8799999999917,
+    "repeat": true
+  },
+  {
+    "id": "F137",
+    "profile": "giant",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "pack",
+    "hits": 32,
+    "damage": 2362.079999999991,
+    "repeat": true
+  },
+  {
+    "id": "F138",
+    "profile": "giant",
+    "count": 32,
+    "speed": 0.5,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F139",
+    "profile": "giant",
+    "count": 32,
+    "speed": 1,
+    "layout": "row",
+    "hits": 25,
+    "damage": 1586.3999999999912,
+    "repeat": true
+  },
+  {
+    "id": "F140",
+    "profile": "giant",
+    "count": 32,
+    "speed": 1,
+    "layout": "pack",
+    "hits": 30,
+    "damage": 1679.7599999999948,
+    "repeat": true
+  },
+  {
+    "id": "F141",
+    "profile": "giant",
+    "count": 32,
+    "speed": 1,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  },
+  {
+    "id": "F142",
+    "profile": "giant",
+    "count": 32,
+    "speed": 2,
+    "layout": "row",
+    "hits": 20,
+    "damage": 524.4000000000002,
+    "repeat": true
+  },
+  {
+    "id": "F143",
+    "profile": "giant",
+    "count": 32,
+    "speed": 2,
+    "layout": "pack",
+    "hits": 23,
+    "damage": 338.4000000000002,
+    "repeat": true
+  },
+  {
+    "id": "F144",
+    "profile": "giant",
+    "count": 32,
+    "speed": 2,
+    "layout": "ring",
+    "hits": 0,
+    "damage": 0,
+    "repeat": true
+  }
+]

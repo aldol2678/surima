@@ -30,10 +30,13 @@ async function bench(b,mode) {
     // Keep the field paused, measure only the lab runner, draw calls and result UI.
     const real=performance.now.bind(performance);
     let id=-1, queue=new Map(), virtual=real();
-    performance.now=()=>virtual;
-    window.requestAnimationFrame=fn=>{queue.set(--id,fn);return id};
-    window.cancelAnimationFrame=id=>queue.delete(id);
+    const raf=requestAnimationFrame,cancel=cancelAnimationFrame;
     window.measure=()=>{
+      // Scope instrumentation to this synchronous call. The game's own animate
+      // loop must stay on the browser clock between consecutive measurements.
+      performance.now=()=>virtual;
+      window.requestAnimationFrame=fn=>{queue.set(--id,fn);return id};
+      window.cancelAnimationFrame=id=>queue.delete(id);
       const samples=[];
       const start=real();
       tap(mode==='stress'?(q('tr-retry')?'tr-retry':'tr-start'):'rl-sim');
@@ -41,7 +44,9 @@ async function bench(b,mode) {
         virtual+=1000/60;const frame=real(),batch=[...queue.values()];queue.clear();
         batch.forEach(fn=>fn(virtual));samples.push(real()-frame);
       }
-      if(queue.size)throw Error('RAF retained');
+      delete performance.now;
+      window.requestAnimationFrame=raf;window.cancelAnimationFrame=cancel;
+      if(queue.size)throw Error('RAF retained '+[...queue.values()].map(f=>f.name));
       const ms=real()-start;
       const score=q(mode==='stress'?'tr-result':'rl-score').innerText;
       return {ms,samples,score};

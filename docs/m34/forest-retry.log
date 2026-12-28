@@ -1,0 +1,15 @@
+ordinary win actual wound calls, simulated 9.3 sec after first pulse
+terrain win, root depth [ 1.25, 1.25 ]
+✔ forest gate, quest prerequisites, and distinct arena collision (536.685761ms)
+✔ ordinary spell damage, one telegraphed pulse, dodge and win without roots (476.779658ms)
+✔ actual WASM dug earth support exposes boss, recovered roots require fresh cuts (173.917427ms)
+✔ retreat, down, re-challenge and reconnect create a fresh boss with no reward (53.874768ms)
+✔ 027 spawns and drops real seed projectile then wind clears seed patch (82.795837ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1788.407992

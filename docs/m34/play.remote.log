@@ -1,0 +1,37 @@
+pc HTML c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70
+touch HTML c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70
+touch HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-64.ogg 404
+pc HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-64.ogg 404
+touch HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-96.m4a 404
+pc HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-96.m4a 404
+touch surround repeated 성공 고유 적중 8마리 첫 적중 1.4초 룬 추가 피해 124.8 순소모 마력 6 밀림 합계 0m 감속 합계 8초
+pc HTML c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70
+pc HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-64.ogg 404
+touch surround 실패 뒤쪽 적을 놓쳤어요. 조준 방향을 옆으로 돌려 보세요.
+pc HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-96.m4a 404
+touch HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-64.ogg 404
+touch HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-96.m4a 404
+pc surround repeated 성공 고유 적중 8마리 첫 적중 1.38초 룬 추가 피해 124.8 순소모 마력 6 밀림 합계 0m 감속 합계 8.13초
+pc surround 실패 뒤쪽 적을 놓쳤어요. 조준 방향을 옆으로 돌려 보세요.
+touch chase repeated 성공 고유 적중 3마리 첫 적중 0.73초 룬 추가 피해 57.6 순소모 마력 5 밀림 합계 0m 감속 합계 0초
+touch chase 실패 맑은 날에는 젖음 상태가 없어요. 발동 조건을 바꿔 보세요.
+pc chase repeated 성공 고유 적중 3마리 첫 적중 0.73초 룬 추가 피해 57.6 순소모 마력 5 밀림 합계 0m 감속 합계 0초
+pc HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-64.ogg 404
+pc HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-96.m4a 404
+touch pierce repeated 성공 고유 적중 5마리 첫 적중 0.4초 룬 추가 피해 174 순소모 마력 3 밀림 합계 0m 감속 합계 0초
+pc chase 실패 맑은 날에는 젖음 상태가 없어요. 발동 조건을 바꿔 보세요.
+touch pierce 실패 완충이 발동하지 않았어요. 90% 이상 충전해 보세요.
+touch HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-64.ogg 404
+touch HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-96.m4a 404
+pc pierce repeated 성공 고유 적중 5마리 첫 적중 0.38초 룬 추가 피해 174 순소모 마력 3 밀림 합계 0m 감속 합계 0초
+pc pierce 실패 완충이 발동하지 않았어요. 90% 이상 충전해 보세요.
+touch chain repeated 성공 고유 적중 4마리 첫 적중 0.02초 룬 추가 피해 373.2 순소모 마력 14 밀림 합계 0m 감속 합계 9초
+pc HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-64.ogg 404
+pc HTTP https://surima-m34-trials-preview.aldol-lab.workers.dev/music/field-loop-96.m4a 404
+pc chain repeated 성공 고유 적중 4마리 첫 적중 0.02초 룬 추가 피해 373.2 순소모 마력 14 밀림 합계 0m 감속 합계 9초
+touch chain 실패 B가 펼쳐지기 전에 잔흔이 사라졌어요. 간격을 줄여 보세요.
+pc chain 실패 B가 펼쳐지기 전에 잔흔이 사라졌어요. 간격을 줄여 보세요.
+touch free repeated 측정 완료 고유 적중 32마리 첫 적중 0.7초 룬 추가 피해 1389.36 순소모 마력 16 밀림 합계 72.69m 감속 합계 67.15초
+touch PASS save/field d4cf34fbcbe01aae549a63893ecbcb755b955310f5225ca4b1e1f1b872c5ac82 fresh no errors
+pc free repeated 측정 완료 고유 적중 32마리 첫 적중 0.7초 룬 추가 피해 1411.2 순소모 마력 16 밀림 합계 72.93m 감속 합계 67.23초
+pc PASS save/field 01816bd555b41381231e0a1249f37d2bab83ff4d2cc7e09880d5937eb1739c97 equipped no errors

@@ -1,0 +1,6 @@
+   92161 fullbase/matrix.csv
+   92161 fullm34/matrix.csv
+  184322 total
+182533b906b9cdd6482212ac881a803cede5b8b169d324b70d58d8457882e8ce  fullbase/matrix.csv
+182533b906b9cdd6482212ac881a803cede5b8b169d324b70d58d8457882e8ce  fullm34/matrix.csv
+PASS byte-identical 92160 data rows plus header
