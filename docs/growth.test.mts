@@ -181,4 +181,84 @@ act('promote'); act('promote');
 assert.deepEqual(g.bookSlots,['s030','s001',null,'s009']);
 assert.equal(R.clean({...old,stats:{...old.stats,hp:7}}),null);
 assert.equal(R.clean({...old,bookSlots:['s148',null,null,null]}),null);
-console.log('성장 검사 통과 · 45레벨, 9서클, 24스탯, 상위 마법 잠금, 특기 9개, 마법 146종, 전직과 WS1 이전');
+
+// 직업 스승의 주문은 승급이나 전직으로 자동 습득하지 않는다.
+const teachers = ['gravity-mage','time-mage','space-mage','shadow-mage','word-mage','origin'];
+const lessons = data.spells.filter(s => s.access === 'mentor');
+assert.equal(lessons.length, teachers.length);
+for (const [i,job] of teachers.entries()) {
+  const id = 's' + (159+i);
+  const lesson = lessons.find(s => s.id === id);
+  assert.ok(lesson && lesson.class === job, job+' 스승의 전용 주문');
+  const other = job === 'gravity-mage' ? 'time-mage' : 'gravity-mage';
+  g = R.fresh();
+  g.xp10 = 160000;
+  assert.equal(R.clean({...g, learned:[...g.learned,id]}),null);
+  for (let circle=1; circle<lesson.circle; circle++) {
+    if (g.circle === 3 && job !== 'origin') act('job',job);
+    reject('learn',id);
+    act('promote');
+  }
+  if (g.job !== job) act('job',job);
+  assert.equal(R.castCircle({skill:{id}}),g.circle);
+  assert.ok(!has(id) && !g.learned.includes(id));
+  reject('slot',{id,slot:2});
+  act('job',other);
+  reject('learn',id);
+  act('job',job);
+  reject('learn','s001');
+  reject('learn','s057');
+  reject('learn','s999');
+  const before = structuredClone(g);
+  act('learn',id);
+  assert.deepEqual(g.learned,[...before.learned,id]);
+  assert.ok(has(id));
+  assert.deepEqual(g.bookSlots,before.bookSlots);
+  assert.equal(g.usedClass,before.usedClass);
+  reject('learn',id);
+  act('slot',{id,slot:2});
+  assert.deepEqual(R.clean(W.fromCode(W.toCode({...W.fresh(),growth:g})).growth),g);
+
+  // 직업을 바꾸면 습득 이력은 남고, 복귀할 때 비어 있는 칸에만 돌아온다.
+  act('job',other);
+  assert.ok(g.learned.includes(id) && !has(id));
+  assert.equal(g.bookSlots[2],null);
+  assert.equal(g.returnSlots[id],2);
+  reject('slot',{id,slot:2});
+  act('job',job);
+  assert.ok(has(id));
+  assert.equal(g.bookSlots[2],id);
+  reject('learn',id);
+  act('job',other);
+  act('slot',{id:'s003',slot:2});
+  act('job',job);
+  assert.equal(g.bookSlots[2],'s003');
+  assert.ok(has(id));
+}
+// 수업의 마력 절약 미리보기는 남은 점수와 장비를 반영하고, 실제 배분 전에는 저장을 건드리지 않는다.
+g=R.fresh();
+act('preview',2);
+const oldLesson=structuredClone(g);
+assert.equal(R.training(g).size,10);
+assert.equal(R.training(g).get('s001'),9.7);
+assert.equal(R.training(g,29).get('s001'),7);
+assert.equal(R.training(g,30).size,0);
+assert.deepEqual(g,oldLesson);
+for (const a of data.attributes.slice(0,2))
+  for (let i=0;i<a.cap && R.level(g).left;i++) act('stat',{key:a.key,delta:1});
+assert.equal(R.training(g).size,0);
+act('preview',9);
+assert.ok(!R.training(g).has('s036')); // 가르기는 마력을 쓰지 않는다.
+assert.ok(!R.training(g).has('s159')); // 스승에게 배우기 전
+act('learn','s159');
+assert.ok(R.training(g).has('s159'));
+act('job','time-mage');
+assert.ok(!R.training(g).has('s159'));
+for (let i=0;i<10;i++) {
+  const expected=R.training(g).get('s001');
+  act('stat',{key:'cost',delta:1});
+  assert.equal(Rules.manaCost(10,R.stats(g).cost),expected);
+}
+assert.equal(R.training(g).size,0);
+assert.deepEqual(R.clean(W.fromCode(W.toCode({...W.fresh(),growth:g})).growth),g);
+console.log('성장 검사 통과 · 45레벨, 9서클, 24스탯, 상위 마법 잠금, 특기 9개, 자동 습득 마법 146종, 스승의 주문 6종, 전직과 WS1 이전');

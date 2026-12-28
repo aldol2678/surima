@@ -151,6 +151,17 @@ export default `
 .gr-tier .gr-lock { display:inline-flex; align-items:center }
 .gr-tier .gr-lock span { position:absolute; clip-path:inset(50%); width:1px; height:1px }
 #growth-win .gr-tier button:has(.gr-lock):not([aria-pressed=true]) { background:#122034; color:var(--dim); border-color:var(--edge) }
+.gr-tier:has(.gr-training-badge) > div { grid-template-columns:repeat(auto-fit,minmax(min(100%,218px),1fr)) }
+.gr-training-badge {
+  display:inline-block; padding:2px 6px; border-radius:5px; white-space:nowrap;
+  background:#143c38; color:var(--jade); border:1px solid #43877b; font:600 12px/1.3 var(--rpg-font)
+}
+.gr-training {
+  display:grid; gap:5px; margin-top:10px; padding:10px 12px;
+  background:linear-gradient(115deg,#153d40,#182f40); border:1px solid #356a65; border-radius:8px
+}
+.gr-training > div { display:flex; align-items:center; flex-wrap:wrap; gap:4px 9px }
+#growth-win .gr-training small { color:#c5ebe5; margin-bottom:3px }
 .gr-metrics { padding:12px; background:var(--rpg-inset); border-radius:8px }
 .gr-metrics { display:grid; grid-template-columns:repeat(3,1fr); text-align:center }
 .gr-metrics div+div { border-left:1px solid var(--line) }
