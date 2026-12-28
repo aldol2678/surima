@@ -22,7 +22,13 @@ function scene(open=true,ready=true) {
  field.fill(run); // isolate boss / bat, keeping field's actual pack and encounter APIs
  function keep(pred:(f:any)=>boolean){for(const p of field.packs){for(const f of p.foes)if(!pred(f)){f.dead=true;field.sense.remove(f);}p.foes=p.foes.filter(pred);}run.foes=run.foes.filter(pred);}
  function go(sec:number,each?:()=>void){for(let t=0;t<sec-1e-9;t+=DT){each?.();me.y=low(me.x,me.z);field.step(DT,run,me);run.step(DT,world);for(const e of run.events.splice(0))if(e.type==='die'){die.push(e);field.killed(e.foe,e.cause);}events.push(...field.events.splice(0));}}
- function start(){keep(()=>false);go(DT);assert.equal(field.canForestBoss(),true);assert.equal(field.forestChallenge(),true);return field.ancient;}
+ function start(){
+  // The first open-forest step fills empty packs. Isolate the arena after that step
+  // so a roaming pack cannot restart the calm timer during the retreat test.
+  go(DT);keep(()=>false);
+  assert.equal(run.foes.length,0);
+  assert.equal(field.canForestBoss(),true);assert.equal(field.forestChallenge(),true);return field.ancient;
+ }
  function attack(f:any,damage=32){run.wound(f,damage*field.forestPower(f),'spell',0,0,0);go(DT);}
  function move(x:number,z:number){me.x=x;me.z=z;me.y=low(x,z);}
  return {run,field,core,low,me,events,die,go,move,start,attack,keep,setOpen(v:boolean){open=v;},setReady(v:boolean){ready=v;}};
