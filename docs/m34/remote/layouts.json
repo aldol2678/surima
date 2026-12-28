@@ -1,0 +1,282 @@
+[
+  {
+    "width": 320,
+    "height": 568,
+    "scene": "surround",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 320,
+    "height": 568,
+    "scene": "chase",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 320,
+    "height": 568,
+    "scene": "pierce",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 320,
+    "height": 568,
+    "scene": "chain",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 320,
+    "height": 568,
+    "scene": "free",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 360,
+    "height": 640,
+    "scene": "surround",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 360,
+    "height": 640,
+    "scene": "chase",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 360,
+    "height": 640,
+    "scene": "pierce",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 360,
+    "height": 640,
+    "scene": "chain",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 360,
+    "height": 640,
+    "scene": "free",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "scene": "surround",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "scene": "chase",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "scene": "pierce",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "scene": "chain",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "scene": "free",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 740,
+    "height": 360,
+    "scene": "surround",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 740,
+    "height": 360,
+    "scene": "chase",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 740,
+    "height": 360,
+    "scene": "pierce",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 740,
+    "height": 360,
+    "scene": "chain",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 740,
+    "height": 360,
+    "scene": "free",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "scene": "surround",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "scene": "chase",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "scene": "pierce",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "scene": "chain",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "scene": "free",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 1280,
+    "height": 800,
+    "scene": "surround",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 1280,
+    "height": 800,
+    "scene": "chase",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 1280,
+    "height": 800,
+    "scene": "pierce",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 1280,
+    "height": 800,
+    "scene": "chain",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 1280,
+    "height": 800,
+    "scene": "free",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "scene": "surround",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "scene": "chase",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "scene": "pierce",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "scene": "chain",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "scene": "free",
+    "overflow": 0,
+    "focus": true,
+    "issues": []
+  }
+]

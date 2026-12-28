@@ -1,0 +1,15 @@
+✔ 8 × 8 × 6 configurations × 6 elements terminate and cap emissions (355.88059ms)
+✔ each gate positive & negative (4.341103ms)
+✔ 12 pairs both orders and all other pairs (4.274843ms)
+✔ each form hits expected footprint and shapes do not share damage counts (0.666235ms)
+✔ trajectory, expiry, cap, reset & malformed values (3.175776ms)
+✔ M3.1 full charge refunds exactly once per successful cast across split branches and ticks (28.051429ms)
+✔ M3.1 mine centre uses target centre, outer edge includes target radius, chain and reaction unchanged (0.507785ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 619.258948

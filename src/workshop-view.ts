@@ -120,7 +120,8 @@ const diffText = (r: Recipe, o: Recipe) => { const a = CR.compile(r), b = CR.com
 /* ---------------- 그리기: 누를 때마다 통째로 다시 쓴다 ---------------- */
 function drawHead(s: Save) {
   const a = alch(), name = a ? '연금술 공방' : '마법 공방', cur = a ? st.atab : st.tab;
-  $('title').innerHTML = Icons.icon(a ? 'steam' : 'cast',28) + name;
+  $('title').innerHTML = Icons.icon(a ? 'steam' : 'cast',28) + name +
+    (st.where === 'field' && !a ? '<button type="button" class="jn-btn" data-rune-lab style="min-height:34px;padding:3px 6px;font-size:13px">연구실</button>' : '');
   win!.setAttribute('aria-label', name);
   // 재료는 연금술 공방에서 쓴다. 마법 공방의 윗줄에는 두지 않는다
   $('mats').innerHTML = a ? CR.MATS.map((k: string) => `<span title="${esc(CR.CATS[k].name)}" aria-label="${esc(CR.CATS[k].name)} ${s.mats[k] || 0}개">${matIcon(k, 1.25)}<b>${s.mats[k] || 0}</b></span>`).join('') : cur === 'make' && !st.pick

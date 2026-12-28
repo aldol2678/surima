@@ -1,0 +1,3 @@
+
+> check
+> tsc -p tsconfig.json && tsc -p tsconfig.tests.json && tsc -p tsconfig.views.json --noEmit
