@@ -37,31 +37,59 @@ globalThis.RuneField = (() => {
     }catch{return '저장하지 못했어요. 브라우저 저장 공간을 확인하세요.';}
     saved=next.slice(-64);syncLoadout();craftHud(true);manaHud();return '';
   }
-  const flashes=[], pool=[];
-  let shown=0, geometry;
-  function mesh(key,color,x,y,z,w,h,d,rot,alpha){
-    if(shown>=100)return;
-    if(!geometry)geometry={ring:new THREE.RingGeometry(.92,1,36),orb:new THREE.OctahedronGeometry(1),line:new THREE.BoxGeometry(1,1,1),fan:new THREE.RingGeometry(.04,1,24,1,-.96,1.92)};
-    let q=pool[shown++];
-    if(!q){
-      q=new THREE.Mesh(geometry[key],new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false}));
-      scene.add(q);pool.push(q);
+  // Four geometry batches share one shader. Each instance keeps its own colour and fading.
+  const flashes=[], batches=new Map(), tint=new Map(), limit=100;
+  let shown=0,material,stamp;
+  function makeBatch(key) {
+    const shape=key==='ring'?new THREE.RingGeometry(.92,1,36):key==='orb'?new THREE.OctahedronGeometry(1):
+      key==='fan'?new THREE.RingGeometry(.04,1,24,1,-.96,1.92):new THREE.BoxGeometry(1,1,1);
+    const fade=new THREE.InstancedBufferAttribute(new Float32Array(limit),1);
+    shape.setAttribute('runeAlpha',fade);
+    if(!material) {
+      stamp=new THREE.Object3D();
+      material=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false});
+      material.forceSinglePass=true;
+      material.onBeforeCompile=shader=>{
+        shader.vertexShader='attribute float runeAlpha; varying float vRuneAlpha;\n'+
+          shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRuneAlpha=runeAlpha;');
+        shader.fragmentShader='varying float vRuneAlpha;\n'+
+          shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vRuneAlpha;');
+      };
+      material.customProgramCacheKey=()=>'surima-rune-alpha-v1';
     }
-    q.geometry=geometry[key];q.visible=true;q.position.set(x,y,z);q.material.color.set(color);
-    q.scale.set(w,h,d);q.rotation.set(key==='fan'||key==='ring'?-Math.PI/2:0,0,0);
-    if(key==='fan')q.rotation.z=-rot;else q.rotation.y=-rot;
-    q.material.opacity=alpha;
+    const q=new THREE.InstancedMesh(shape,material,limit);
+    q.name='RuneBatch-'+key;q.count=0;q.frustumCulled=false;
+    q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    batches.set(key,q);scene.add(q);return q;
+  }
+  function mesh(key,color,x,y,z,w,h,d,rot,alpha){
+    if(shown>=limit)return;
+    const q=batches.get(key)||makeBatch(key),i=q.count++;
+    shown++;
+    stamp.position.set(x,y,z);stamp.scale.set(w,h,d);
+    if(key==='fan'||key==='ring')stamp.rotation.set(-Math.PI/2,0,-rot);
+    else stamp.rotation.set(0,-rot,0);
+    stamp.updateMatrix();q.setMatrixAt(i,stamp.matrix);
+    if(!tint.has(color))tint.set(color,new THREE.Color(color));
+    q.setColorAt(i,tint.get(color));q.geometry.attributes.runeAlpha.setX(i,alpha);
   }
   const floor=p=>FieldView.low(p.x,p.z);
   function draw(){
-    shown=0;
+    shown=0;for(const q of batches.values())q.count=0;
     function ring(p,r,a){mesh('ring',R.colors[p.e],p.x,floor(p)+.16,p.z,r,r,1,0,a);}
     for(const m of engine.marks)ring(m,1.25,Math.min(.48,m.t*.65));
     for(const p of engine.shots) {
       mesh('orb',R.colors[p.e],p.x,floor(p)+.94,p.z,.26,.44,.26,p.t*6,.96);
       ring(p,.48,.9);
     }
-    for(const a of engine.areas)ring(a,a.h===3?2:3.4,.6);
+    for(const a of engine.areas) {
+      if(a.h===3){
+        const y=floor(a)+.18;
+        mesh('ring','#ffc878',a.x,y,a.z,R.mine.sensor,R.mine.sensor,1,0,.88);
+        ring(a,R.mine.blast,.36);
+        mesh('orb','#ffc878',a.x,y+.12,a.z,.17,.28,.17,0,.95);
+      }else ring(a,3.4,.6);
+    }
     for(const f of flashes){
       const {a,h,r,targets,t}=f, col=R.colors[a.e], y=floor(a), angle=Math.atan2(a.dz,a.dx), alpha=t/.36;
       if(h===0)mesh('line',col,a.x+a.dx*r/2,y+.98,a.z+a.dz*r/2,r,.24,.42,angle,alpha);
@@ -74,13 +102,20 @@ globalThis.RuneField = (() => {
       }
       if(h!==0&&h!==1)ring(a,h===5?.8:r*(1-.45*alpha),alpha);
     }
-    for(let i=shown;i<pool.length;i++)pool[i].visible=false;
+    for(const q of batches.values()){
+      q.visible=q.count>0;
+      if(!q.visible)continue;
+      q.instanceMatrix.needsUpdate=q.instanceColor.needsUpdate=q.geometry.attributes.runeAlpha.needsUpdate=true;
+    }
   }
   function emit(kind,a,fx){
     if(kind==='trigger')return;
     if(kind==='miss'){if(a.m!==4)FieldView.tell('룬 소멸 · '+R.triggers[a.g][0]+' 조건을 놓쳤어요',1.3);return;}
     const cast=a.ref;
-    if(kind==='reaction')FieldView.tell('원소 반응 · '+fx.name,1.6);
+    if(kind==='reaction'&&!a.shared.announced){
+      a.shared.announced=true;FieldView.tell('원소 반응 · '+fx.name,1.6);
+    }
+    if(fx.refund)FieldView.refundRune(fx.refund);
     flashes.push({a:{...a},h:kind==='reaction'?-1:a.h,targets:fx.targets.map(f=>({x:f.x,z:f.z})),r:fx.r,t:.36});
     if(flashes.length>24)flashes.shift();
     if(!fx.targets.length)return;
@@ -89,7 +124,7 @@ globalThis.RuneField = (() => {
       fx.targets.forEach((f,i)=>{
         if(f.dead||f.hold||!run.foes.includes(f))return;
         const l=R.dist(f,a), dir=l?[(f.x-a.x)/l,(f.z-a.z)/l]:[a.dx,a.dz];
-        const damage=a.body*fx.power*(a.h===5&&kind==='pulse'?.78**i:1);
+        const damage=a.body*R.targetPower(kind,a,fx,i);
         run.hurt(f.x,f.y+.4,f.z,.3,damage,'craft',fx.push,dir,{lift:0,edge:1,mult:g=>g===f?FieldView.weak(f,cast.plan.prop):0});
         if(fx.slow&&!f.dead&&InvasionRules.KINDS[f.kind].firm!==0)f.root=Math.max(f.root||0,fx.slow);
       });
@@ -98,7 +133,7 @@ globalThis.RuneField = (() => {
   const engine=R.create(emit);
   function reset(){
     engine.reset();flashes.length=0;
-    for(const q of pool)q.visible=false;
+    for(const q of batches.values()){q.visible=false;q.count=0;}
   }
   function cast(cast) {
     const p=cast.plan;

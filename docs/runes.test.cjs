@@ -55,3 +55,26 @@ test('trajectory, expiry, cap, reset & malformed values',()=>{
    if(m===5)assert.equal(triggers[0].z,1);
  }
 });
+
+test('M3.1 full charge refunds exactly once per successful cast across split branches and ticks',()=>{
+ for(const charge of [.89,.9,1])for(const m of [0,4,7])for(let h=0;h<6;h++){
+   const foes=[{x:9,z:0,rad:.45},{x:8.65,z:2.49,rad:.45},{x:8.65,z:-2.49,rad:.45}];
+   const sum=events=>events.reduce((n,x)=>n+(x.refund||0),0);
+   assert.equal(sum(play([m,6,h],{targets:foes,charge})),Number(charge>=.9));
+   assert.equal(sum(play([m,0,h],{targets:foes,charge})),0);
+   assert.equal(sum(play([m,6,h],{targets:[],charge})),0);
+ }
+ const ids=[],world=R.create((t,a,fx)=>{if(fx?.refund)ids.push(a.id)});
+ for(let n=0;n<2;n++)world.fire(from,goal,[4,6,4],0,60,1);
+ for(let n=0;n<240;n++)world.step(1/60,from,[goal],()=>false);
+ assert.deepEqual(ids.sort(),[1,2]);
+});
+test('M3.1 mine centre uses target centre, outer edge includes target radius, chain and reaction unchanged',()=>{
+ const targets=[0,2,2.001,4,4.44,4.46].map(dx=>({x:9+dx,z:0,rad:.45}));
+ const hit=play([7,0,3],{mark:null,targets}).find(x=>x.t==='pulse');
+ assert.deepEqual(hit.targets.map((_,i)=>R.targetPower('pulse',{...goal,h:3},hit,i)),[.64,.64,.32,.32,.32]);
+ assert.equal(R.targetPower('reaction',{...goal,h:3},{power:.6},0),.6);
+ assert.equal(R.targetPower('pulse',{h:5},{power:.45},2),.45*.78**2);
+ const fail=play([0,3,3],{mark:null,targets:[goal]});
+ assert.deepEqual(fail.map(x=>x.t),['trigger','miss']);
+});

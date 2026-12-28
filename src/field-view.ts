@@ -68,6 +68,7 @@ const FieldView = (() => {
     mana = Math.min(maxMana(), mana + n);
     set.manaGlow = 1;
   }
+  view.refundRune = refund;
   view.blinkCost = () => {
     const spark = technique('spark') && field.sparkUntil > field.time ? 20 : 0;
     return F.BLINK.mana * (1 - Math.min(30, (bonus().cost || 0) + spark) / 100);
