@@ -47,6 +47,8 @@ globalThis.RuneLab=(()=>{
 #rl-lab #rl-env{grid-template-columns:1fr 1fr;gap:8px}
 #rl-lab #rl-score{color:#acdfd7;font-size:14px;min-height:21px}
 #rl-lab #rl-compare{margin-top:4px}
+#rl-lab #rl-guide{border-left:2px solid #78e4cf;padding-left:8px;margin:6px 0 10px;word-break:keep-all;font-size:13px;line-height:1.5;color:#c0e1e7}
+#rl-lab #rl-guide b{color:#ffd38c;font-weight:600}
 #rl-lab footer{background:#102736;border-top:1px solid #416172;flex-wrap:wrap}
 #rl-lab #rl-message{flex:1;font-size:14px;word-break:keep-all}
 #rl-lab #rl-equip{padding:9px 22px}
@@ -77,12 +79,13 @@ globalThis.RuneLab=(()=>{
     <div class="rl-grid"><section class="rl-card"><div class="rl-line"><h3 id="rl-heading">룬 조합</h3><small id="rl-cost"></small></div>
     <div class="rl-row" id="rl-steps"></div><div id="rl-options" class="rl-row"></div><div id="rl-tip"></div>
     <div class="rl-row" id="rl-env">
-    ${[['foes','실험 표적',['단일 표적','이동 무리','밀집 무리']],['weather','환경',['맑음','비 · 젖음','연소 중']],['charge','충전량',['100%','50%','즉시 시전']],['mark','선행 잔흔',['없음',...R.elements]]].map(([id,l,a])=>`<label>${l}<select id="rl-${id}">${opts(a)}</select></label>`).join('')}
+    ${[['foes','실험 표적',['단일 표적','이동 무리','밀집 무리','다가오는 적','사방 포위']],['weather','환경',['맑음','비 · 젖음','연소 중']],['charge','충전량',['100%','50%','즉시 시전','90%','89%']],['mark','선행 잔흔',['없음',...R.elements]]].map(([id,l,a])=>`<label>${l}<select id="rl-${id}">${opts(a)}</select></label>`).join('')}
     </div>
     <label style="display:block;margin-top:8px">최근 실험 · 최대 5회<select id="rl-record"><option>기록 없음</option></select></label>
     </section>
     <section class="rl-card" id="rl-practice"><div class="rl-line"><h3>실험 마법진</h3><small>지도를 눌러 조준 · 최대 16m</small></div>
     <canvas id="rl-map" width="960" height="480" aria-label="왼쪽 마법사에서 오른쪽 표적을 향한 실험 지도"></canvas>
+    <small id="rl-guide"></small>
     <div class="rl-line">${button('sim','시험 시전','rl-go')}${button('pause','정지')}${button('next','한 단계')}${button('speed','1×')}</div>
     <div class="rl-stats">${['추가 피해','마력당 피해','밀림 거리','감속 누계'].map((x,i)=>`<div><small>${x}</small><b id="rl-n${i}">0</b></div>`).join('')}</div>
     <div id="rl-score" role="status"></div><small id="rl-compare"></small>
@@ -170,18 +173,19 @@ globalThis.RuneLab=(()=>{
   const me={x:0,z:0};
   function prepare(element=el()){
     cancelAnimationFrame(raf);paused=false;
-    const mode=+$('foes').value, sky=+$('weather').value, charge=[1,.5,0][+$('charge').value];
-    const layout=[[[9,0]],[[7,1],[10,-2],[12,2]],[[9,0],[9,2],[9,-2],[11,.8],[12,-1.1]]][mode];
+    const mode=+$('foes').value, sky=+$('weather').value, charge=[1,.5,.12,.9,.89][+$('charge').value];
+    const layout=[[[9,0]],[[7,1],[10,-2],[12,2]],[[9,0],[9,2],[9,-2],[11,.8],[12,-1.1]],[[9,0]],[[3,0],[0,3],[-3,0],[0,-3]]][mode];
     const foes=layout.map(([x,z],id)=>({x,z,z0:z,id,rad:.45,burn:sky===2?1:0,slow:0,kx:0,kz:0,flash:0}));
-    const s=sim={mode,sky,element,charge,foes,time:0,dmg:0,slow:0,push:0,hits:0,fired:0,reaction:'',trace:[],fx:[],running:false,fee:R.fee(r),name:R.elements[element]+' '+r.map((v,i)=>axes[i][v][0]).join('·')};
+    const s=sim={mode,sky,element,charge,foes,time:0,refund:0,dmg:0,slow:0,push:0,hits:0,fired:0,reaction:'',trace:[],fx:[],running:false,fee:R.fee(r),name:R.elements[element]+' '+r.map((v,i)=>axes[i][v][0]).join('·')};
     s.world=R.create((kind,a,fx)=>{
       if(kind==='miss')return;
       if(kind==='trigger'){s.fired++;return;}
       if(kind==='reaction')s.reaction=fx.name;
+      s.refund+=fx.refund||0;
       s.fx.push({...a,h:kind==='reaction'?-1:a.h,radius:fx.r,targets:fx.targets.map(f=>({...f})),life:.6});
       fx.targets.forEach((f,i)=>{
         f.flash=.25;s.hits++;
-        s.dmg+=a.body*fx.power*(kind==='pulse'&&a.h===5?.78**i:1);
+        s.dmg+=a.body*R.targetPower(kind,a,fx,i);
         f.slow=Math.max(f.slow,fx.slow);
         const l=R.dist(f,a);
         f.kx+=(l?(f.x-a.x)/l:a.dx)*fx.push;f.kz+=(l?(f.z-a.z)/l:a.dz)*fx.push;
@@ -189,8 +193,38 @@ globalThis.RuneLab=(()=>{
     });
     if(+$('mark').value)s.world.mark(aim,+$('mark').value-1);
     $('compare').textContent=previous?'직전 '+previous.name+' · 피해 '+previous.dmg.toFixed(1):'';
-    $('score').textContent='룬은 3초 동안 발동 조건을 기다려요.';
+    s.preview=predict(s);
+    const help=[];
+    if(r[0]===2)help.push('금빛 화살표는 귀환 방향이에요. 도착하면 내 등 뒤로 펼쳐져요.');
+    if(r[0]===3)help.push('내 주위 3m를 돌아요. 사방 포위 표적으로 시험해 보세요.');
+    if(r[2]===3){
+      help.push('<b>◆ 설치점 · 실선 2m 감지 · 점선 4m 폭발</b> · 중심 64% / 외곽 32%');
+      if([3,4,5].includes(r[1]))help.push('3m에서 설치돼요. 다가오는 적을 노리세요.');
+    }
+    if(r[1]===6)help.push('90% 이상 충전하고 룬이 맞으면 시전당 마력 1을 돌려받아요.');
+    $('guide').innerHTML=help.join(' ')||'점선은 예상 경로예요. 지도를 눌러 조준점을 옮겨 보세요.';
+    $('score').textContent=s.preview.points.length?'예상 발동 '+s.preview.points.length+'곳 · 시험 시전으로 확인하세요.':'예상 발동 없음 · '+R.triggers[r[1]][1];
     controls();paint();
+  }
+  function advanceTarget(f,s,time,dt) {
+    if(s.mode===1)f.z+=Math.cos(time*1.7+f.id)*dt*(f.slow>0?.8:2.5);
+    if(s.mode===3)f.x=Math.max(0,f.x-dt*(f.slow>0?.32:1));
+  }
+  // A short, isolated simulation on selection/aim changes. No field state is touched.
+  function predict(s) {
+    const points=[],paths=[],foes=s.foes.map(f=>({...f})),dt=1/60;
+    const test=R.create((k,a)=>{if(k==='trigger')points.push({...a});});
+    if(+$('mark').value)test.mark(aim,+$('mark').value-1);
+    test.fire(me,aim,r,s.element,1,s.charge);
+    const routes=new Map(test.shots.map(a=>[a,[{...me}]]));
+    for(let n=1;n<=182&&test.shots.length;n++){
+      for(const f of foes)advanceTarget(f,s,n*dt,dt);
+      const moving=test.shots.slice();
+      test.step(dt,me,foes,()=>s.sky===1);
+      for(const a of moving)if(n%3===0||!test.shots.includes(a))routes.get(a).push({x:a.x,z:a.z});
+    }
+    for(const route of routes.values())paths.push(route);
+    return {points,paths};
   }
   function records(){
     $('record').innerHTML='<option value="-1">'+(ledger.length?'이전 설정 불러오기':'아직 기록이 없어요')+'</option>'+ledger.map((o,i)=>`<option value="${i}">${i+1}. ${o.name} · ${o.dmg.toFixed(1)}</option>`).join('');
@@ -220,7 +254,7 @@ globalThis.RuneLab=(()=>{
     const s=sim,w=s.world,dt=1/60;s.time+=dt;
     for(const f of s.foes){
       f.flash-=dt;
-      if(s.mode===1)f.z+=Math.cos(s.time*1.7+f.id)*dt*(f.slow>0?.8:2.5);
+      advanceTarget(f,s,s.time,dt);
       f.x+=f.kx*dt;f.z+=f.kz*dt;s.push+=Math.hypot(f.kx,f.kz)*dt;
       f.kx*=.89;f.kz*=.89;s.slow+=Math.max(0,Math.min(dt,f.slow));f.slow-=dt;
     }
@@ -230,7 +264,7 @@ globalThis.RuneLab=(()=>{
     $('score').textContent=(s.reaction||'실험 중')+' · '+s.time.toFixed(1)+'초 · '+s.hits+'회 적중';
     if(!w.shots.length&&!w.areas.length&&!s.fx.length&&!s.foes.some(f=>f.slow>0||Math.hypot(f.kx,f.kz)>.05)){
       s.running=false;controls();
-      $('score').textContent=(s.reaction?s.reaction+' · ':'')+(s.hits?s.fired+'회 발동 · '+s.hits+'회 적중':s.fired?'발동했지만 빗나갔어요. 표적 가까이 겨눠 보세요.':'미발동 · '+R.triggers[r[1]][1])+'';
+      $('score').textContent=(s.reaction?s.reaction+' · ':'')+(s.hits?s.fired+'회 발동 · '+s.hits+'회 적중':s.fired?(r[2]===3?'설치 후 3초 안에 적이 감지 범위로 들어오지 않았어요.':'발동했지만 빗나갔어요. 표적 가까이 겨눠 보세요.'):'미발동 · '+R.triggers[r[1]][1])+(s.refund?' · 마력 1 회복 (예상)':'');
       $('compare').textContent=previous?'직전 '+previous.name+' · 피해 '+previous.dmg.toFixed(1)+' → '+s.dmg.toFixed(1)+' ('+(s.dmg>=previous.dmg?'+':'')+(s.dmg-previous.dmg).toFixed(1)+')':'첫 기록 · 조합을 바꿔 시전하면 피해를 비교해요.';
       previous={name:s.name,dmg:s.dmg,slot,aim:{...aim},element:s.element,r:[...r],env:['foes','weather','charge','mark'].map(id=>$(id).value)};
       ledger.unshift(previous);ledger.length=Math.min(5,ledger.length);records();
@@ -238,7 +272,7 @@ globalThis.RuneLab=(()=>{
   }
   function paint(){
     const s=sim,c=ctx,col=R.colors[s.element],pi=Math.PI, tau=pi*2;
-    [s.dmg,s.dmg/s.fee,s.push,s.slow].forEach((v,i)=>$('n'+i).textContent=v.toFixed(1)+['','','m','초'][i]);
+    [s.dmg,s.dmg/(s.fee-s.refund),s.push,s.slow].forEach((v,i)=>$('n'+i).textContent=v.toFixed(1)+['','','m','초'][i]);
     c.setTransform(2,0,0,2,0,0);const grad=c.createRadialGradient(258,120,5,258,120,260);
     grad.addColorStop(0,'#1b404d');grad.addColorStop(1,'#071520');c.fillStyle=grad;c.fillRect(0,0,480,240);
     function line(x,z,u,v,color,w=1){c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,z);c.lineTo(u,v);c.stroke();}
@@ -251,7 +285,41 @@ globalThis.RuneLab=(()=>{
       const x=Math.cos(tau*i/24),z=Math.sin(tau*i/24);
       line(260+90*x,120+90*z,260+96*x,120+96*z,'#a6eada58');
     }
-    c.setLineDash([4,6]);line(80,120,X(aim),Y(aim),col+'aa',1.5);c.setLineDash([]);
+    function arrow(x,y,angle){
+      for(const d of [-.55,.55])line(x,y,x-9*Math.cos(angle+d),y-9*Math.sin(angle+d),'#ffcf78',2.5);
+    }
+    function mine(p,alpha){
+      const u=X(p),v=Y(p);
+      c.save();c.globalAlpha=alpha;
+      c.setLineDash([5,4]);circle(u,v,R.mine.blast*20,'#a9effc',1.5);c.setLineDash([]);
+      circle(u,v,R.mine.sensor*20,'#ffcb7533',1,true);circle(u,v,R.mine.sensor*20,'#ffd38c',1.8);
+      c.translate(u,v);c.rotate(Math.PI/4);c.fillStyle='#ffd38c';c.fillRect(-5,-5,10,10);
+      c.restore();
+    }
+    if(!s.running){
+      for(const path of s.preview.paths){
+        c.setLineDash([4,5]);
+        for(let i=1;i<path.length;i++){
+          const a=path[i-1],b=path[i];line(X(a),Y(a),X(b),Y(b),col+'a0',1.5);
+        }
+        c.setLineDash([]);
+        if(r[0]===2||r[0]===3){
+          const parts=r[0]===2?[.7,.86]:[.17,.47,.8];
+          for(const k of parts){
+            const i=Math.max(1,Math.floor((path.length-1)*k)),a=path[i-1],b=path[i];
+            if(a&&b&&R.dist(a,b)>.01)arrow(X(b),Y(b),Math.atan2(b.z-a.z,b.x-a.x));
+          }
+        }
+      }
+      for(const p of s.preview.points){
+        if(r[2]===3)mine(p,.88);
+        else circle(X(p),Y(p),16,'#ffcf78',1.5);
+        if(r[2]===0||r[2]===1){
+          const x=X(p)+p.dx*43,y=Y(p)+p.dz*43;
+          line(X(p),Y(p),x,y,'#ffcf78',2);arrow(x,y,Math.atan2(p.dz,p.dx));
+        }
+      }
+    }
     for(const m of s.world.marks){circle(X(m),Y(m),26,R.colors[m.e],1.5);circle(X(m),Y(m),22,R.colors[m.e]+'44',1,true);}
     for(const f of s.fx){
       const x=X(f),y=Y(f),a=Math.atan2(f.dz,f.dx),rad=f.radius*20;
@@ -262,7 +330,7 @@ globalThis.RuneLab=(()=>{
       else{circle(x,y,rad,col+'38',1,true);circle(x,y,rad,col,2);if(f.h===2)for(let k=0;k<7;k++)line(x+Math.sin(k)*45,y-60*f.life,x+Math.sin(k)*45-5,y+20-60*f.life,col,3);}
       c.globalAlpha=1;
     }
-    for(const a of s.world.areas)circle(X(a),Y(a),a.h===3?40:63,col,1.5);
+    for(const a of s.world.areas)if(a.h===3)mine(a,1);else circle(X(a),Y(a),a.h===4?72:64,col,1.5);
     for(const t of s.trace)circle(X(t),Y(t),1.8,col+'ba',1,true);
     for(const f of s.foes){
       const x=X(f),y=Y(f),k=f.flash>0?'#fff5b3':f.slow>0?'#7cfcdf':['#f4be8b','#70c8fa','#ff755f'][s.sky];
@@ -272,6 +340,9 @@ globalThis.RuneLab=(()=>{
     circle(80,120,14,col,2);circle(80,120,8,col,1,true);
     c.font='bold 13px sans-serif';c.fillStyle='#dfede5';c.fillText('나',74,151);
     const x=X(aim),y=Y(aim);circle(x,y,19,'#ffffff99');line(x-6,y,x+6,y,'#fff');line(x,y-6,x,y+6,'#fff');
+    if(!s.running&&r[2]===3)for(const p of s.preview.points){
+      c.save();c.translate(X(p),Y(p));c.rotate(Math.PI/4);c.fillStyle='#ffce79';c.fillRect(-4,-4,8,8);c.restore();
+    }
     c.fillStyle=col;c.fillText(s.name,13,21);c.fillStyle='#c0d8d7';c.fillText(R.dist(me,aim).toFixed(1)+' m',418,21);
   }
   document.addEventListener('click',e=>{

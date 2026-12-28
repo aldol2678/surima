@@ -13,11 +13,11 @@
     ['도착','이동을 마쳤을 때',0],['접촉','적이 1m 안에 닿을 때',0],
     ['시간차','시전 1.2초 뒤',0],['접근','적이 3m 안으로 들어올 때',1],
     ['젖음','3m 안에 젖은 적이 있을 때',0],['연소','3m 안에 불붙은 적이 있을 때',0],
-    ['완충','90% 이상 충전해 쏜 뒤 도착할 때',0],['잔흔','다른 시전의 잔흔과 겹칠 때',0]
+    ['완충','90% 이상 충전 후 도착 · 룬 첫 적중 시 마력 1 회복',0],['잔흔','다른 시전의 잔흔과 겹칠 때',0]
   ];
   const forms = [
     ['광선','앞으로 8m 관통 · 폭 2.4m',3],['부채','전방 110° · 반경 5m',4],
-    ['별비','반경 3.2m에 세 번 내려침',5],['지뢰','3초간 대기 · 접근하면 반경 4m 폭발',4],
+    ['별비','반경 3.2m에 세 번 내려침',5],['지뢰','3초 대기 · 감지 2m · 중심 64%, 외곽 4m까지 32%',4],
     ['마법진','반경 3.6m에서 네 번 감속',5],['사슬','4m 이내의 적을 따라 최대 네 명 전이',5]
   ];
   // unordered pair, display name, additional damage, horizontal push, slow time, flavour
@@ -41,6 +41,14 @@
     for (const f of foes) if (reach(p,f,max)&&ok(f)&&dist(p,f)<d) {best=f;d=dist(p,f);}
     return best;
   }
+  // Multipliers are resolved before knockback, with the same target ordering in the lab and field.
+  const mine={sensor:2,blast:4,inner:.64,outer:.32,life:3};
+  function targetPower(kind,a,fx,i) {
+    if(kind!=='pulse')return fx.power;
+    if(a.h===5)return fx.power*.78**i;
+    if(a.h===3&&dist(a,fx.targets[i])>mine.sensor)return mine.outer;
+    return fx.power;
+  }
   function create(emit) {
     let seq=0;
     const shots=[], areas=[], marks=[];
@@ -48,10 +56,10 @@
     function mark(p,e,id=0) { cap(marks,12,{...point(p),e,id,t:4}); }
     function fire(origin,aim,r,e,body,charge,ref) {
       if(!valid(r)||!elements[e]||!Number.isFinite(body)||body<=0) return false;
-      const [m,g,h]=r, id=++seq, len=Math.min(16,dist(origin,aim)), a=Math.atan2(aim.z-origin.z,aim.x-origin.x);
+      const [m,g,h]=r, id=++seq, shared={refunded:false,announced:false}, len=Math.min(16,dist(origin,aim)), a=Math.atan2(aim.z-origin.z,aim.x-origin.x);
       for(const turn of m===4?[-.28,0,.28]:[0]){
         const dx=Math.cos(a+turn),dz=Math.sin(a+turn),start=point(origin);
-        cap(shots,18,{...start,start,dx,dz,len,m,g,h,e,id,ref,charge,t:0,body:body*(m===4?.4:1),
+        cap(shots,18,{...start,start,dx,dz,len,m,g,h,e,id,ref,shared,charge,t:0,body:body*(m===4?.4:1),
           end:{x:start.x+len*dx,z:start.z+len*dz}});
       }
       return true;
@@ -97,9 +105,9 @@
     }
     function pulse(a,foes) {
       const h=a.h;
-      if(h===3&&!nearest(a,foes,2)) return a.life>=3;
+      if(h===3&&!nearest(a,foes,mine.sensor)) return a.life>=mine.life;
       if(a.n>0&&a.life<a.n*(h===2?.34:.55)) return false;
-      const r=[8,5,3.2,4,3.6,4][h], targets=[];
+      const r=[8,5,3.2,mine.blast,3.6,4][h], targets=[];
       if(h===5) {
         let last=a;
         for(let i=0;i<4;i++) {
@@ -113,7 +121,9 @@
         if(h===0 ? front>=-pad&&front<=r+pad&&Math.abs(side)<=1.2+pad :
           reach(a,f,r)&&(h!==1||front+pad>=Math.hypot(x,z)*.57358)) targets.push(f);
       }
-      emit('pulse',a,{r,targets,power:[.58,.46,.20,.76,.13,.45][h],push:h===3?5:0,slow:h===4?.6:0});
+      const refund=a.g===6&&targets.length&&!a.shared.refunded?1:0;
+      if(refund)a.shared.refunded=true;
+      emit('pulse',a,{r,targets,refund,power:[.58,.46,.20,mine.inner,.13,.45][h],push:h===3?5:0,slow:h===4?.6:0});
       return ++a.n>=(h===2?3:h===4?4:1);
     }
     function step(dt,me,foes,wet) {
@@ -139,6 +149,6 @@
     function reset(){shots.length=areas.length=marks.length=0;}
     return {fire,mark,step,reset,shots,areas,marks};
   }
-  const api={moves,triggers,forms,elements,colors,pairs,pair,valid,fee,create,dist};
+  const api={moves,triggers,forms,elements,colors,pairs,pair,valid,fee,create,dist,mine,targetPower};
   root.RuneRules=api;
 })(globalThis);

@@ -8,7 +8,7 @@ pw.launch=async o=>{
  return b;
 };
 B.open=async(browser,url,opt)=>{
- const p=await open(browser,'https://surima-runes-m123-preview.aldol-lab.workers.dev/',opt);
+ const p=await open(browser,'https://surima-runes-m33-preview.aldol-lab.workers.dev/',opt);
  const hash=await p.evaluate(async()=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await (await fetch(location.href)).arrayBuffer()))).map(n=>n.toString(16).padStart(2,'0')).join(''));
  require('node:assert/strict').equal(hash,require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync('index.html')).digest('hex'));console.log('Preview verified',hash);
  return p;
