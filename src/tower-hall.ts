@@ -109,15 +109,15 @@ const vertex = `
     vPanel = aPanel;
     gl_Position = projectionMatrix * viewMatrix * vec4(vWorld,1.);
   }`;
-function make(level = 1, id = 'hall') {
+function withSeed<T>(level:number, build:()=>T):T {
   // 바깥 탑처럼 Three.js가 만드는 물체 식별자 때문에 필드 난수 순서가 바뀌지 않게 한다.
   const real = Math.random;
   let seed = 20261226 + level;
   Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
-  try {
-    if (id === 'hall') return buildRoom(level);
-    return Upper.make(R.roomAt(level,id)!.theme,level);
-  } finally { Math.random = real; }
+  try { return build(); } finally { Math.random = real; }
+}
+function make(level = 1, id = 'hall') {
+  return withSeed(level, () => id === 'hall' ? buildRoom(level) : Upper.make(R.roomAt(level,id)!.theme,level));
 }
 function buildRoom(level: number) {
   const room = new THREE.Scene();
@@ -387,4 +387,4 @@ function hud(leave: () => void, choose: (chooseRoom:boolean) => void) {
   };
 }
 
-export default { make, hud };
+export default { make, hud, withSeed };

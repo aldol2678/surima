@@ -412,6 +412,87 @@ test('층계 문 · 시간술사 스승에게 전직 시험을 보고 전수받�
   assert.deepEqual(await p.evaluate(()=>Growth.state()),saved.state,'재접속 후 전직이나 전수 기록이 다르다');
 });
 
+test('층계 문 · 이동 연출 · 오르내리기와 방 출입 중에도 걸을 수 있고 연속 이동, 퇴장, 일시정지 때 잔상이 남지 않는다', {}, async p => {
+  await towerControls(p);
+  await p.evaluate(() => {
+    const { at, press, room, preview } = window.towerTest;
+    const mesh = (scene:any) => scene?.getObjectByName('tower-passage');
+    const scenes = new Set<any>();
+    const clear = (when:string) => {
+      if (document.body.classList.contains('tower-travel') || document.querySelector('#tower-passage:not([hidden])') ||
+          mesh(V.towerScene) || [...scenes].some(mesh))
+        throw Error(when+' · 이동 연출이 남았다');
+    };
+    const active = (kind:string, level:number, id='hall') => {
+      const badge = document.querySelector<HTMLElement>('#tower-passage:not([hidden])');
+      const name = R.roomAt(level,id).name, text = badge?.textContent || '';
+      if (!playing || V.towerLevel()!==level || V.towerRoom()!==id || badge?.dataset.kind!==kind ||
+          !text.includes(level+'층') || !text.includes(name)) throw Error(kind+' · '+level+'층 '+name+' 이동 표시 오류 · '+text);
+      const scene = V.towerScene;
+      if (!mesh(scene)?.isMesh || [...scenes].some(s=>s!==scene && mesh(s))) throw Error(name+' 이동 효과가 잘못된 장면에 있다');
+      const u=mesh(scene).material.uniforms;
+      if (u.uDir.value!==(kind==='up'?1:kind==='down'?-1:0) || u.uSpin.value!==(id==='hall'?-1:1))
+        throw Error(name+' 이동 연출 방향 오류');
+      scenes.add(scene);
+    };
+    press('KeyE'); clear('마을에서 입장');
+    press('KeyM'); press('Digit9'); clear('잠긴 층'); press('Escape');
+    preview(6);
+    press('KeyM'); press('Digit1'); clear('같은 층');
+    room('hall'); clear('같은 방');
+    press('KeyM'); press('Digit5'); active('up',5);
+    const z = player.pos.z;
+    __T.walk(0,-1); __T.frames(15); __T.walk(0,0); __draw();
+    if (player.pos.z>=z) throw Error('층 이동 중 걷기 입력을 받지 못했다');
+    active('up',5);
+    const dots=()=>document.querySelectorAll('#tower-passage b.passed').length;
+    if (dots()<=1 || dots()>=5) throw Error('중간 층이 표시되지 않는다');
+    __T.frames(23);
+    if (dots()!==5) throw Error('목적지 층이 표시되지 않는다');
+    __T.frames(80); clear('층 이동 완료');
+    Settings.set('eyes.flash',true);
+    press('KeyM'); press('Digit3'); active('down',3);
+    if (mesh(V.towerScene).material.uniforms.uGlow.value>=1) throw Error('번쩍임 줄이기 미적용');
+    press('PageUp'); active('up',4);
+    press('PageDown'); active('down',3);
+    room('study'); active('room',3,'study');
+    __T.frames(14); __draw(); active('room',3,'study');
+    at(0,R.radius(R.roomAt(3,'study').theme)-2); press('KeyE'); active('return',3);
+    __T.frames(80); clear('홀 복귀 완료');
+    const gate = R.portals(3).find(p=>p.id==='trial');
+    at(gate.x*1.04,gate.z*1.04); active('room',3,'trial');
+    at(0,14.5); __T.walk(0,1);
+    for (let i=0; i<20 && V.towerRoom()==='trial'; i++) __frame();
+    __T.walk(0,0); active('return',3);
+    press('Backspace'); clear('마을로 퇴장');
+    if (V.inTower() || !playing) throw Error('이동 중 퇴장 실패');
+    press('KeyE'); press('PageUp'); active('up',2);
+    document.dispatchEvent(new Event('pointerlockchange')); __frame();
+    if (playing || pauseOverlay.classList.contains('hidden')) throw Error('일시정지 실패');
+    clear('일시정지');
+  });
+});
+
+test('층계 문 · 이동 연출 · 동작 줄이기에서는 층과 방 이름만 잠시 표시한다', TALL, async p => {
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await towerControls(p);
+  await p.evaluate(() => {
+    const { press, room, preview } = window.towerTest;
+    const check = (id:string) => {
+      __draw();
+      const badge = document.querySelector<HTMLElement>('#tower-passage');
+      if (!badge || badge.hidden || V.towerLevel()!==3 || V.towerRoom()!==id ||
+          !badge.textContent.includes(R.roomAt(3,id).name) || V.towerScene.getObjectByName('tower-passage'))
+        throw Error('동작 줄이기 · 3층 '+id+' 안내 오류');
+      __T.frames(80);
+      if (!badge.hidden) throw Error('동작 줄이기 안내가 남았다');
+    };
+    press('KeyE'); preview(3);
+    press('KeyM'); press('Digit3'); check('hall');
+    room('time-mage'); check('time-mage');
+  });
+});
+
 test('층계 문 · 층 이동 · 아홉 층의 모든 방을 두 바퀴 돌아도 장면과 자원을 재사용한다', {vp:{width:640,height:450}}, async p => {
   await towerControls(p);
   const result = await p.evaluate(() => {

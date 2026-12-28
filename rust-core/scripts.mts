@@ -70,6 +70,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/tower-floors.ts', global: 'TowerFloors' },
   { file: 'src/tower-lift.ts', global: 'TowerLift' },
   { file: 'src/tower-hall.ts', global: 'TowerHall' },
+  { file: 'src/tower-passage.ts', global: 'TowerPassage' },
   { file: 'src/field-view.ts', global: 'FieldView' },
   { file: 'src/workshop-motion.ts', global: 'WorkshopMotion' },
   { file: 'src/workshop-brew.ts', global: 'WorkshopBrew' },

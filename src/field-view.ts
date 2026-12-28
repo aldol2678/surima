@@ -8,6 +8,7 @@ import F from './field-rules.ts';
 import Tower from './mage-tower.ts';
 import Hall from './tower-hall.ts';
 import Lift from './tower-lift.ts';
+import Passage from './tower-passage.ts';
 import TowerRules from './mage-tower-rules.ts';
 import L from './field-land.ts';
 import VfxRules from './vfx-rules.ts';
@@ -1054,15 +1055,21 @@ const FieldView = (() => {
     const crossing = inside!==enter;
     if (enter && !set.rooms) {
       set.rooms = new Map();
+      set.passage = Passage.create();
       set.lift = Lift.create(changeFloor);
       set.hallUi = Hall.hud(() => changeFloor(0), chooseDestination);
     }
+    const animate = enter && !crossing && !Growth.busy;
+    if (!animate) set.passage.stop();
     if (enter) {
+      const previous = room;
       room = TowerRules.roomAt(level,id)!;
       // 같은 직업은 제단 유무에 따라 두 장면만 유지하고 층의 빛과 문양은 입장할 때 바꾼다.
       const key = id==='hall' || id==='study' ? level+id : room.theme+'-'+TowerRules.forks(room.theme,level);
       if (!set.rooms.has(key)) set.rooms.set(key,Hall.make(level,id));
-      set.hall = set.rooms.get(key);
+      const next = set.rooms.get(key);
+      if (animate) set.passage.start(previous,room,set.hall.room,next.room);
+      set.hall = next;
       set.hall.enter?.(level);
     } else set.lift.close(0,false);
     floor = level;
@@ -1081,7 +1088,7 @@ const FieldView = (() => {
     wasAt = null;
     set.near = false; doing = ''; ui.act.classList.remove('on');
     titleT = -FADE; later = null; ui.title.classList.remove('on'); ui.say.classList.remove('on');
-    fade(ui.dark,1);
+    fade(ui.dark,animate ? 0 : 1);
     if (crossing) {
       ambience(!enter);
       if (enter) { set.air.hush(); K.hushHum(); }
@@ -1259,6 +1266,7 @@ const FieldView = (() => {
       wasAt = [h.x,h.z];
       camera.position.set(c.x+Math.sin(yaw)*back, c.y+back, c.z+Math.cos(yaw)*back);
       camera.rotation.set(pitch,yaw,0);
+      set.passage.step(dt);
       fade(ui.dark,Math.max(0, (+ui.dark.dataset.o || 0)-dt/.4));
       return;
     }
