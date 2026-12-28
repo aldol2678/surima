@@ -27,7 +27,11 @@ globalThis.TrialView = (dialog,leave) => {
 #trials .tr-strip>*{flex:1}
 #trials .tr-strip select{margin:0}
 #trials .tr-strip button small{margin-top:2px}
-#trials .tr-play{min-width:0}
+#trials .tr-play,#trials .tr-left{min-width:0}
+#trials .tr-play{display:flex;flex-direction:column}
+#rl-lab #trials button{min-width:44px}
+#trials #tr-controls{order:0}
+#trials #tr-live{order:1}
 #trials .tr-goal{display:flex;gap:6px;align-items:center;color:#ffe8b4;justify-content:space-between;font-weight:bold;margin-bottom:8px}
 #tr-clock{font-variant-numeric:tabular-nums;color:#a5f7de;flex:none}
 #tr-map{display:block;position:static;width:100%;height:clamp(220px,38dvh,315px);border:1px solid #47636b;border-radius:12px;touch-action:manipulation;cursor:crosshair}
@@ -44,7 +48,7 @@ globalThis.TrialView = (dialog,leave) => {
 #trials .tr-result strong{font-size:21px;color:#94ffdc}
 #trials #tr-live{color:#a8f9da;font-weight:600;margin:5px 0}
 #trials .tr-rule{padding:10px 0;border-top:1px solid #a7d7e433;margin-top:10px;color:#b9d2dc;font-size:13px}
-#trials .tr-practice{margin-top:6px}
+
 #trials .tr-result+div{margin-top:6px}
 #trials .tr-tip{color:#ffdfa5;margin:8px 0}
 #trials #tr-setup>summary{padding-top:3px;min-height:32px;list-style:none;pointer-events:none}
@@ -77,8 +81,11 @@ globalThis.TrialView = (dialog,leave) => {
 @media(max-height:500px) and (min-width:610px){
  #trials .tr-board{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:9px}
  #trials .tr-cards{grid-template-columns:1fr 1fr}
- #tr-map{height:45dvh}
+ #tr-map{height:calc(100dvh - 217px);min-height:115px}
+ #trials .tr-actions{margin:5px 0}
+ #trials #tr-controls{order:0}
  #trials .tr-play{position:sticky;top:0}
+ #trials .tr-play:has(#tr-slots:empty) #tr-map,#trials .tr-play:has(#tr-slots[hidden]) #tr-map{height:calc(100dvh - 167px)}
  #trials .tr-help{margin:2px 0}
 }
 @media(max-width:360px){
@@ -86,6 +93,7 @@ globalThis.TrialView = (dialog,leave) => {
  #rl-lab>header{gap:4px;padding-inline:6px}
  #rl-lab>header button{font-size:13px;padding-inline:6px}
  #trials .tr-strip{margin-bottom:4px}
+ #rl-lab #trials .tr-head button{min-width:44px}
  #trials .tr-head h2{font-size:16px}
 }
 `;
@@ -97,6 +105,7 @@ globalThis.TrialView = (dialog,leave) => {
   const select=(id,label,items,value)=>'<label>'+label+'<select id="tr-'+id+'">'+items.map(([v,t])=>
     '<option value="'+v+'"'+(v===value?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
   const opts=(list,fn=v=>v)=>list.map((v,i)=>[v,fn(v,i)]);
+  const landscape=matchMedia('(max-height:500px) and (min-width:610px)');
   const compact=matchMedia('(max-width:780px),(max-height:500px)');
   const colors=['#ffb595','#92efdb','#f4d489','#cbb6ff','#a6dbff'];
   const icons=[
@@ -107,7 +116,7 @@ globalThis.TrialView = (dialog,leave) => {
     'M31 16H49M34 16V32L20 55Q18 61 26 61H54Q62 61 60 55L46 32V16M26 46Q32 42 40 46T54 46M38 36H41'
   ];
   const fmt=n=>String(+n.toFixed(2)), spell=r=>r.map((v,i)=>axes[i][v]).join(' · ');
-  let initial,c,slot,plan,run,phase,frameId,generation=0,speed,acc,last,prior,invalid;
+  let initial,c,slot,plan,run,phase,frameId,generation=0,speed,acc,last,invalid;
   const records=new Map(), wins=new Set(), edits=new Map();
   function stopFrame() {generation++; cancelAnimationFrame(frameId);frameId=0;}
   function clear() {stopFrame();run?.stop();run=null;plan=null;}
@@ -126,7 +135,7 @@ globalThis.TrialView = (dialog,leave) => {
     root.querySelector('[data-trial]').focus({preventScroll:true});
   }
   function enter(r,trial) {
-    initial=r.slice();root.hidden=false;dialog.classList.add('trials');
+    edits.clear();initial=r.slice();root.hidden=false;dialog.classList.add('trials');
     dialog.setAttribute('aria-labelledby','tr-title');
     history.pushState({...history.state,runeTrial:true},'');
     if (Object.hasOwn(T.scenes,trial)) choose(trial); else list();
@@ -180,17 +189,23 @@ globalThis.TrialView = (dialog,leave) => {
     $('clock').textContent=fmt(plan.limit/60)+'초';
     draw();
   }
+  function placeGuide() {
+    if(!$('guide'))return;
+    if(landscape.matches)root.querySelector('.tr-left').append($('guide'),$('warn'),$('live'));
+    else $('controls').before($('guide'),$('warn'),$('live'));
+    draw();
+  }
   function edit(expand=true) {
     clear();phase='edit';invalid=false;
     root.innerHTML=header(T.scenes[c.scene].title,'목록')+
-      '<div class="tr-board"><details id="tr-setup" class="tr-panel"></details><section class="tr-play">'+
+      '<div class="tr-board"><div class="tr-left"><details id="tr-setup" class="tr-panel"></details></div><section class="tr-play">'+
       '<div class="tr-goal"><span>'+T.scenes[c.scene].goal+'</span><span id="tr-clock"></span></div>'+
       '<div class="tr-strip" id="tr-slots"></div><canvas id="tr-map" tabindex="0" aria-label="시험장 지도. 탭 또는 방향키로 조준, Shift와 방향키로 미세 조정"></canvas>'+
       '<div id="tr-guide" class="tr-help"></div><div id="tr-warn" role="status"></div>'+
       '<div id="tr-controls" class="tr-row tr-actions">'+button('start','도전 시작','rl-go')+button('next','한 단계')+button('rate',speed+'×')+'</div>'+
       '<div id="tr-live" role="status"></div><div class="tr-help" id="tr-previous"></div></section></div>';
     $('setup').open=expand||!compact.matches;
-    form();predict();root.scrollTop=0;focus(expand?'axis0':'start');
+    placeGuide();form();predict();root.scrollTop=0;focus(expand?'axis0':'start');
     const prev=records.get(c.scene)?.result;
     if(prev)$('previous').textContent='직전 · '+prev.summary+' · 피해 '+fmt(prev.damage)+' · '+prev.tip;
   }
@@ -267,16 +282,17 @@ globalThis.TrialView = (dialog,leave) => {
     if(r.win) wins.add(c.scene);
     records.set(c.scene,{key,result:r});
     const stats=[['고유 적중',r.hit.length+'마리'],['첫 적중',r.firstTick?fmt(r.firstTick/60)+'초':'없음'],['룬 추가 피해',fmt(r.damage)],['순소모 마력',r.net],['밀림 합계',fmt(r.push)+'m'],['감속 합계',fmt(r.slow)+'초']];
-    const compare=!prev?'첫 실험':(prev.key===key?'같은 조건':'다른 조건')+' · 직전 대비 피해 '+(r.damage>=prev.result.damage?'+':'')+fmt(r.damage-prev.result.damage)+' · 적중 '+prev.result.hit.length+' → '+r.hit.length;
+    const compare=!prev?'첫 실험':(prev.key===key?'같은 조건':'다른 조건')+' · 직전 대비 피해 '+(r.damage>prev.result.damage?'+':'')+fmt(r.damage-prev.result.damage)+' · 적중 '+prev.result.hit.length+' → '+r.hit.length;
     const result='<div class="tr-panel" role="status" id="tr-result"><div class="tr-result"><strong>'+(r.win==null?'측정 완료':r.win?'성공':'실패')+'</strong><b>'+r.summary+'</b></div>'+
       '<div class="tr-tip">'+r.tip+'</div><div class="tr-row">'+button('retry','같은 조건 재도전','rl-go')+button('edit','조합 수정')+'</div>'+
       '<div class="tr-stats">'+stats.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
       '<div>반응 · '+([...r.reactions].join(', ')||'없음')+' / 회복 '+r.refund+'</div><div class="tr-help">'+compare+'</div>'+
       (r.win===false?'<details><summary>조합 힌트 보기</summary>'+T.scenes[c.scene].hint+'</details>':'')+
       '<div class="tr-rule">'+spell(c.a)+' · '+Math.round(c.charge*100)+'%'+(c.b?'<br>→ '+spell(c.b)+' · '+Math.round(c.chargeB*100)+'%':'')+'</div></div>';
+    $('controls').replaceChildren();
     $('setup').outerHTML=result;
     for(const key of ['controls','guide','live','warn','previous','slots']) $(key).hidden=true;
-    $('clock').textContent='종료';root.scrollTop=0;focus('retry');
+    $('clock').textContent='종료';draw();root.scrollTop=0;focus('retry');
   }
   root.addEventListener('change',change);
   root.addEventListener('click',e=>{
@@ -309,6 +325,7 @@ globalThis.TrialView = (dialog,leave) => {
   window.addEventListener('popstate',()=>exit(true));
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   window.addEventListener('pagehide',pause);
+  landscape.addEventListener('change',placeGuide);
   window.addEventListener('resize',draw);
   compact.addEventListener('change',()=>{if($('setup')){$('setup').open=!compact.matches;draw();}});
   return {enter,reset,get active(){return !root.hidden;},back(){if(phase==='list')exit();else list();}};

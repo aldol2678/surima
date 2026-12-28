@@ -73,7 +73,7 @@ globalThis.TrialMap = (() => {
     const preview=!!state.paths && !state.world;
     if (preview) {
       for(const path of state.paths){
-        ctx.globalAlpha=c.b && path.ref!==slot?.45:1;
+        ctx.globalAlpha=c.b && path.ref!==slot ? .45 : 1;
         ctx.setLineDash([4,5]);ctx.beginPath();ctx.strokeStyle=R.colors[path.e];ctx.lineWidth=2;
         for(const p of path.points)ctx.lineTo(X(p.x),Y(p.z));
         ctx.stroke();ctx.setLineDash([]);
@@ -123,6 +123,15 @@ globalThis.TrialMap = (() => {
       }
       ctx.globalAlpha=1;
     }
+    if(preview && c.env.mark>=0)ring(X(c.aim[0]),Y(c.aim[1]),1.1*u,R.colors[c.env.mark],2);
+    if(!preview && !state.done){
+      line(1,h-3,(w-2)*(1-state.tick/state.limit),h-3,mint,3);
+      if(c.b) {
+        const x=w*c.gap/state.limit;
+        line(w-x,h-8,w-x,h,gold,2);
+        text(state.tick<=c.gap?'B까지 '+((c.gap-state.tick)/60).toFixed(1)+'초':'B 시전',w-49,16,gold);
+      }
+    }
     for(const f of state.foes) {
       const x=X(f.x),y=Y(f.z),r=Math.max(6,Math.min(17,u*f.rad));
       const color=f.leaked?coral:f.flash>state.tick?paper:f.damage?mint:f.rear?coral:'#ffcc91';
@@ -148,7 +157,7 @@ globalThis.TrialMap = (() => {
     // Caster and the independent crosshairs are always above the footprints.
     ring(ox,oy,13,ink,1,true);ring(ox,oy,13,mint,1.5);
     poly([[ox-9,oy+4],[ox-5,oy+1],[ox+2,oy-10],[ox+6,oy+1],[ox+9,oy+4]],'#497d85',mint);
-    text('나',ox,oy+24,mint);
+    text('나',ox-(c.scene==='surround'?24:0),oy+21,mint);
     for(const [ref,xy] of [['A',c.aim],['B',c.aimB]]) if(xy){
       const x=X(xy[0]),y=Y(xy[1]),col=ref===slot?paper:'#a0c8f5';
       ring(x,y,14,col,1.3);

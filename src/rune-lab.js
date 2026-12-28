@@ -94,7 +94,10 @@ globalThis.RuneLab=(()=>{
     <section id="rl-catalog" hidden><h3>원소 반응 12종</h3><p>룬이 펼쳐진 곳에 잔흔이 4초간 남아요. 다른 시전의 룬을 2.6m 안에서 펼치면 순서에 관계없이 반응해요. 아래에서 골라 무료로 시험해 보세요.</p><div id="rl-list" class="rl-row"></div></section></main>
     <footer><div id="rl-message" role="status"></div>${button('remove','해제')}${button('equip','룬 장착','rl-go')}</footer>`;
     document.body.append(d);ctx=$('map').getContext('2d');
-    trials=TrialView(d,()=>{$('trials').focus({preventScroll:true});});
+    trials=TrialView(d,()=>{
+      if(sim.running)raf=requestAnimationFrame(sim.frame);
+      $('trials').focus({preventScroll:true});
+    });
     openTrials=scene=>{
       paused=true;controls();cancelAnimationFrame(raf);
       trials.enter([sim.element,...r],scene);
@@ -252,6 +255,7 @@ globalThis.RuneLab=(()=>{
         while(acc>=1/60&&s.running){tick();acc-=1/60;}paint();}
       last=t;if(s.running)raf=requestAnimationFrame(frame);
     }
+    s.frame=frame;
     raf=requestAnimationFrame(frame);
   }
   function controls(){
