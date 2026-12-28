@@ -1,7 +1,7 @@
 // 원통의 호 길이로 기둥 사잇벽을 그린다. 아랫부분은 단단한 돌, 창 너머에는 실제 하늘이 보인다.
 void main(){
   if(dot(cameraPosition.xz,vWorld.xz)>uRadius*uRadius-.1)discard;
-  float f=uLevel, a=atan(vWorld.x,vWorld.z);
+  float f=uTheme, a=atan(vWorld.x,vWorld.z);
   float bays=f==6. || f==5. ? 10. : 16.;
   float cell=a*bays/TAU, i=floor(cell+.5);
   float w=uRadius*TAU/bays;
@@ -84,6 +84,8 @@ void main(){
     }
     if(f==5.)c+=uTint*.62*lineAt(abs(x)+abs(y-13.3)-1.24,.034);
   }
+  // 같은 직업의 방에서도 창과 벽에 그 층의 색이 비친다.
+  c=mix(c,c*(.67+.69*uAura)+.036*uAura,.69);
   float lamp=length(vec2(.5*w-x,y-3.92));
   if(f!=6. && f!=9.) c+=uTint*(.36*exp(-lamp*1.86)+.05*exp(-lamp*.55));
   c*=1.-.64*smoothstep(10.,17.,y);

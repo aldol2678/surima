@@ -1,6 +1,8 @@
 /* 위층마다 고유한 전시물과 벽, 바닥 문양을 쓴다. 방 밖으로 물러난 카메라를 위해
    배경과 벽 안쪽만 보이고, 가까운 난간이나 부조는 주인공을 가리지 않는다. */
 import R from './mage-tower-rules.ts';
+import Study from './tower-study.ts';
+import pennant from './shaders/tower-pennant.frag.glsl';
 import Mentors from './tower-mentors.ts';
 import A from './tower-relics-a.ts';
 import B from './tower-relics-b.ts';
@@ -22,11 +24,11 @@ const vertex = `
   }`;
 
 // 한 무리의 단, 기둥, 금속 테, 보석의 면을 한 번에 그린다.
-function fixtures(level:number, radius:number, hue:any) {
+function fixtures(theme:number, level:number, radius:number, hue:any) {
   const pos:number[]=[], colors:number[]=[], ix:number[]=[];
-  const gold = new THREE.Color(level===6?0x9d93c6:0xe2ab5f);
-  const dark = new THREE.Color([0,0,0x354466,0x20365f,0x703d2a,0x155865,0x2d1e50,0x642622,0x21505d,0xdface3][level]);
-  const light = level===9 ? new THREE.Color(0xffedd0) : dark.clone().lerp(gold,.22);
+  const gold = new THREE.Color(theme===6?0x9d93c6:0xe2ab5f);
+  const dark = new THREE.Color([0,0,0x354466,0x20365f,0x703d2a,0x155865,0x2d1e50,0x642622,0x21505d,0xdface3,0x233052][theme]);
+  const light = theme===9 ? new THREE.Color(0xffedd0) : dark.clone().lerp(gold,.22);
   function tier(x:number,z:number,y:number,h:number,r:number,rr:number,n:number,color:any,bright=1) {
     for(let j=0;j<n;j++) {
       const a=TAU*(j-.5)/n,b=TAU*(j+.5)/n,start=pos.length/3;
@@ -40,13 +42,13 @@ function fixtures(level:number, radius:number, hue:any) {
       ix.push(start,start+1,start+2,start,start+2,start+3);
     }
   }
-  const count = level===6 || level===5 ? 10 : 16;
+  const count = theme===6 || theme===5 ? 10 : 16;
   // 각 층의 창살과 난간, 하늘마당의 짧은 석주
   for(let i=0;i<count;i++) {
     const a=TAU*(i+.5)/count, [x,,z]=polar(radius-.08,a,0);
     const col=(y:number,h:number,r:number,rr:number,c:any,b=1)=>tier(x,z,y,h,r,rr,8,c,b);
     col(0,.29,.63,.56,dark); col(.29,.09,.57,.56,gold); col(.38,.25,.55,.34,light);
-    if (level===9 || level===6) {
+    if (theme===9 || theme===6) {
       col(.63,.64,.33,.26,light); col(1.27,.11,.41,.43,gold);
       col(1.38,.16,.43,.08,dark); col(1.54,.36,.18,0,hue,2.4);
     } else {
@@ -61,7 +63,7 @@ function fixtures(level:number, radius:number, hue:any) {
       col(4.33,.19,.49,.28,gold);
     }
   }
-  if (level===6) {
+  if (theme===6) {
     // 난간을 따라 핀 달맞이꽃. 남쪽으로 난 길과 기둥 자리는 비운다.
     const leaf = new THREE.Color(0x3f918b), lilac = new THREE.Color(0xcd83ff);
     const petal = new THREE.Color(0x7dcafd);
@@ -88,7 +90,7 @@ function fixtures(level:number, radius:number, hue:any) {
       }
     }
   }
-  if (R.forks(level)) for (const s of [-1,1]) {
+  if (R.forks(theme,level)) for (const s of [-1,1]) {
     const x=R.shrine.x*s,z=R.shrine.z;
     const p=(y:number,h:number,r:number,rr:number,c:any,b=1)=>tier(x,z,y,h,r,rr,8,c,b);
     p(0,.17,.86,.84,dark); p(.17,.16,.84,.58,gold);
@@ -108,21 +110,22 @@ function fixtures(level:number, radius:number, hue:any) {
   return g;
 }
 
-function make(level:number) {
-  const room = new THREE.Scene(), radius = R.radius(level);
-  room.name='tower-floor-'+level;
-  const tint = new THREE.Color(R.floors[level-1].accent);
+function make(theme:number,level:number) {
+  const room = new THREE.Scene(), radius = R.radius(theme);
+  const aura = new THREE.Color(R.floors[level-1].accent);
+  const tint = theme===10 ? aura : new THREE.Color(R.themes[theme-1].accent);
   const uniforms = {
-    uTime:{value:0}, uPulse:{value:0}, uLevel:{value:level}, uRadius:{value:radius},
+    uCircle:{value:level},uAura:{value:aura},
+    uTime:{value:0}, uPulse:{value:0}, uTheme:{value:theme}, uRadius:{value:radius},
     uMentor:{value:new THREE.Vector2(R.mentor.x,R.mentor.z)},
     uTint:{value:tint}, uHero:{value:new THREE.Vector2()}
   };
   const common = `
     varying vec3 vWorld;
     varying vec2 vUv;
-    uniform float uTime,uPulse,uRadius,uLevel;
+    uniform float uTime,uPulse,uRadius,uTheme,uCircle;
     uniform vec2 uHero,uMentor;
-    uniform vec3 uTint;
+    uniform vec3 uTint,uAura;
     const float TAU=6.28318530718;
     float hash(vec2 p) {return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
     float lineAt(float v,float w) {
@@ -142,7 +145,7 @@ function make(level:number) {
   shell.position.y=8.5;
   const dome=part(new THREE.SphereGeometry(224,40,24),sky);
   dome.material.side=THREE.BackSide;
-  room.add(new THREE.Mesh(fixtures(level,radius,tint),new THREE.ShaderMaterial({
+  room.add(new THREE.Mesh(fixtures(theme,level,radius,tint),new THREE.ShaderMaterial({
     uniforms, side:THREE.DoubleSide, vertexColors:true,
     vertexShader:`
       varying vec3 ink,vWorld;
@@ -180,13 +183,24 @@ function make(level:number) {
   room.add(new THREE.Points(particles,new THREE.ShaderMaterial({
     uniforms, depthWrite:false,transparent:true,blending:THREE.AdditiveBlending,
     vertexShader:`
-      uniform float uTime,uPulse,uLevel;
+      uniform float uTime,uPulse,uTheme,uCircle;
       varying float vGlow;
       void main(){
         vec3 p=position;
-        float signY=(uLevel==4.||uLevel==6.) ? -1. : 1.;
+        float signY=(uTheme==4.||uTheme==6.) ? -1. : 1.;
         p.y=mod(p.y+signY*uTime*(.21+.1*sin(p.x)),14.);
         p.x+=.36*sin(p.y+uTime*.7);
+        if(uCircle==5.) {
+          p.y=mod(position.y-uTime*4.8,14.);
+          p.x-=p.y*.17;
+        } else if(uCircle==6.||uCircle==8.) {
+          float a=uTime*.35*sign(position.z);
+          p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xz;
+          p.y=1.+mod(position.y,4.)+sin(position.z*.4+uTime)*.4;
+        } else if(uCircle==7.) {
+          p.y=mod(position.y-uTime*.76,14.);
+          p.x=mod(p.x+uTime*1.8,22.)-11.;
+        }
         if(uPulse>0.) {
           float a=p.x*9.+uTime;
           p.xz=mix(p.xz,vec2(sin(a),cos(a))*(1.8+(1.-uPulse)*8.)+vec2(0.,-7.5),smoothstep(.0,.35,uPulse));
@@ -194,25 +208,57 @@ function make(level:number) {
         }
         vGlow=(.55+.4*cos(uTime*2.+position.x*3.)+uPulse*.7)*smoothstep(.0,.6,p.y)*(1.-smoothstep(10.,14.,p.y));
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
-        gl_PointSize=clamp((38.+uPulse*64.)/gl_Position.w,1.,8.);
+        gl_PointSize=clamp(((uCircle>=5.?65.:38.)+uPulse*64.)/gl_Position.w,1.,9.);
       }`,
     fragmentShader:`
-      uniform vec3 uTint;
+      uniform vec3 uTint,uAura;
+      uniform float uCircle;
       varying float vGlow;
       void main(){
         vec2 p=abs(2.*gl_PointCoord-1.);
-        gl_FragColor=vec4(.3+uTint,vGlow*max(0.,1.-p.x-p.y));
+        if(uCircle==5.)p.x*=4.;
+        float star=uCircle==9.?pow(p.x*p.y,.46)*3.:p.x+p.y;
+        gl_FragColor=vec4(.3+mix(uTint,uAura,.55),vGlow*max(0.,1.-star));
       }`
   })));
-  const mentor = R.mentors[level] ? Mentors.make(level) : null;
+  // 양쪽 휘장에는 이 방의 서클을 새긴다. 천의 아래쪽은 바람에 흔들린다.
+  const banner = new THREE.PlaneGeometry(2.36,6.3,10,12);
+  const cloth = new THREE.ShaderMaterial({
+    uniforms, side:THREE.DoubleSide, fragmentShader:common+pennant,
+    vertexShader:`
+      varying vec2 vUv;
+      varying vec3 vWorld;
+      uniform float uTime;
+      void main(){
+        vUv=uv;
+        vec3 p=position;
+        p.z+=.17*(1.-uv.y)*sin(uv.x*8.+uv.y*2.-uTime*1.7);
+        vWorld=(modelMatrix*vec4(p,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);
+      }`
+  });
+  const angle=theme===5 || theme===6 ? TAU/10 : TAU/8;
+  for(const side of [-1,1]){
+    const flag=new THREE.Mesh(banner,cloth);
+    flag.position.set(...polar(radius-1.22,side*angle,5.48));
+    flag.rotation.y=-side*angle;
+    room.add(flag);
+  }
+  const mentor = R.mentors[theme] ? Mentors.make(theme) : null;
   if (mentor) {
     mentor.name = 'tower-mentor';
     mentor.position.set(R.mentor.x,0,R.mentor.z);
     mentor.rotation.y = -.4;
     room.add(mentor);
   }
-  const animate=(level===2 || level===9 ? C : level<=5 ? A : B).make(level,room);
+  const animate=theme===10 ? Study.make(level,room) : (theme===2 || theme===9 ? C : theme<=5 ? A : B).make(theme,room);
   return {room,
+    enter(n:number){
+      uniforms.uPulse.value=0;
+      uniforms.uCircle.value=n;
+      aura.set(R.floors[n-1].accent);
+      room.name='tower-'+n+'-'+theme;
+    },
     activate(){ uniforms.uPulse.value=1; },
     step(dt:number){
       uniforms.uTime.value+=dt;

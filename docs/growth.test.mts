@@ -182,14 +182,14 @@ assert.deepEqual(g.bookSlots,['s030','s001',null,'s009']);
 assert.equal(R.clean({...old,stats:{...old.stats,hp:7}}),null);
 assert.equal(R.clean({...old,bookSlots:['s148',null,null,null]}),null);
 
-// 3~8층 스승의 주문은 승급이나 전직으로 자동 습득하지 않는다.
+// 직업 스승의 주문은 승급이나 전직으로 자동 습득하지 않는다.
 const teachers = ['gravity-mage','time-mage','space-mage','shadow-mage','word-mage','origin'];
 const lessons = data.spells.filter(s => s.access === 'mentor');
 assert.equal(lessons.length, teachers.length);
 for (const [i,job] of teachers.entries()) {
   const id = 's' + (159+i);
   const lesson = lessons.find(s => s.id === id);
-  assert.ok(lesson && lesson.class === job, (i+3)+'층 스승의 전용 주문');
+  assert.ok(lesson && lesson.class === job, job+' 스승의 전용 주문');
   const other = job === 'gravity-mage' ? 'time-mage' : 'gravity-mage';
   g = R.fresh();
   g.xp10 = 160000;

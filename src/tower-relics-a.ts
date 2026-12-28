@@ -1,4 +1,4 @@
-/* 3~5층 전시물. 각자 움직이는 부분끼리만 나눠서 그린다.
+/* 중력·시간·공간의 방 전시물. 각자 움직이는 부분끼리만 나눠서 그린다.
    방 한가운데가 원점이고, 정면은 남쪽(+z)이다. */
 const TAU = Math.PI * 2, HALF = Math.PI / 2;
 const stone = 0x293854, blue = 0x23a6fb, mint = 0x15ef99, gold = 0xffbb50;
@@ -387,10 +387,10 @@ function space(g: Gallery): Animate {
   };
 }
 
-function make(level: number,room: any): Animate {
+function make(theme: number,room: any): Animate {
   const g = gallery(room);
-  base(g,level===3?blue:level===4?gold:mint);
-  const animate = level===3 ? gravity(g) : level===4 ? clock(g) : space(g);
+  base(g,theme===3?blue:theme===4?gold:mint);
+  const animate = theme===3 ? gravity(g) : theme===4 ? clock(g) : space(g);
   return (t,pulse) => {
     // 전시물이 카메라와 주인공 사이에 들어오면 뒤쪽에서도 걸어 나올 수 있게 비운다.
     const c = camera.position, dx = player.pos.x-c.x, dz = player.pos.z-c.z;

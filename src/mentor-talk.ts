@@ -5,7 +5,7 @@ import Icons from './growth-icons.ts';
 
 type Data = typeof import('./growth.json');
 type Topic = 'greeting' | 'path' | 'magic';
-let current: { dlg:HTMLDialogElement; level:number; result:(err:string,master:boolean)=>void } | null = null;
+let current: { dlg:HTMLDialogElement; theme:number; result:(err:string,master:boolean)=>void } | null = null;
 function hide() {
   if (!current) return;
   current.dlg.close();
@@ -43,13 +43,15 @@ function portrait(canvas:HTMLCanvasElement) {
   ctx.putImageData(image,0,0);
 }
 
-function show(api:any,level:number) {
+function show(api:any,theme:number) {
   hide();
   Journey.skinOn();
   const data:Data=api.data;
-  const f=Tower.floors[level-1], teacher=Tower.mentors[level];
+  const f=Tower.themes[theme-1], teacher=Tower.mentors[theme];
+  const level=FieldView.towerLevel();
   const job=data.classes.find(j=>j.id===f.job)!;
   const lesson=data.spells.find(s=>s.class===job.id && s.access==='mentor')!;
+  const syllabus=data.spells.filter(s=>s.class===job.id && s.circle===level && s.access!=='mentor');
   const branches=data.branches.filter(b=>b.class===job.id);
   const dlg=document.createElement('dialog');
   dlg.id='mentor-talk';
@@ -68,7 +70,7 @@ function show(api:any,level:number) {
       <div id="mt-options"></div><div id="mt-note" role="status"></div>
     </section></main>
     <footer><button data-talk="back">${Icons.icon('back',18)} 처음으로</button>
-      <button data-talk="book">${Icons.icon('book',20)} 직업 마법책</button></footer>`;
+      <button data-talk="all">${Icons.icon('book',20)} 직업 마법책</button></footer>`;
   const options=dlg.querySelector<HTMLElement>('#mt-options')!;
   const line=dlg.querySelector<HTMLElement>('#mt-line')!;
   const note=dlg.querySelector<HTMLElement>('#mt-note')!;
@@ -143,6 +145,7 @@ function show(api:any,level:number) {
       const learned=g.learned.includes(lesson.id);
       const path=own?(g.circle===9 && !g.masters.includes(g.branch || job.id)?'스승과 겨루고 싶어요.':branches.length?'두 갈래에 대해 알려 주세요.':'원소의 길이 궁금해요.'):'전직하고 싶어요.';
       options.innerHTML=choice('path',path,own ? pathName(g) : job.name+' · '+job.circle+'서클부터',Icons.icon(f.icon,32))+
+        choice('book',level+'서클 수업을 듣고 싶어요.',syllabus.map(s=>s.name).join(' · '),Icons.icon('book',32))+
         choice('magic',learned?'배운 마법을 다시 볼게요.':'마법을 가르쳐 주세요.',lesson.name+' · '+(learned?'습득 완료':'스승 전용 주문'),Icons.spell(lesson,32));
     } else options.innerHTML=topic==='path'?discussPath(g):discussMagic(g);
     note.textContent=message;
@@ -158,7 +161,8 @@ function show(api:any,level:number) {
     if (talk==='close') return api.close();
     if (talk==='back') return draw('greeting');
     if (talk==='path' || talk==='magic') return draw(talk);
-    if (talk==='book') return api.open('job',job.id);
+    if (talk==='book') return api.open('lesson',job.id);
+    if (talk==='all') return api.open('job',job.id);
     if (talk==='growth') return api.open('growth');
     if (!talk || !['slot','job','master','learn'].includes(talk)) return;
     const arg=talk==='slot'?{slot:Number(id),id:lesson.id}:talk==='learn'?lesson.id:id||undefined;
@@ -177,7 +181,7 @@ function show(api:any,level:number) {
     }
   };
   dlg.oncancel=e=>{ e.preventDefault(); api.close(); };
-  current={level,dlg,result(err,master){
+  current={theme,dlg,result(err,master){
     if(err) return draw(topic,err,true);
     const g:Character=api.state();
     const ultimate=data.spells.find(s=>s.circle===9 && s.class===g.job && s.branch===g.branch);
@@ -189,7 +193,7 @@ function show(api:any,level:number) {
   options.querySelector('button')!.focus({preventScroll:true});
   portrait(dlg.querySelector('canvas')!);
 }
-export default {show,hide,get level(){return current?.level || 0;},result(err:string,master=false){current?.result(err,master);}};
+export default {show,hide,get theme(){return current?.theme || 0;},result(err:string,master=false){current?.result(err,master);}};
 
 const skin=`
 #mentor-talk {
@@ -242,7 +246,7 @@ const skin=`
 #mt-note:empty{display:none}
 #mt-note.mt-error{color:#ffad9d}
 #mentor-talk footer{font-size:14px;color:#d2dced;padding-block:2px}
-#mentor-talk [data-talk=book]{margin-left:auto}
+#mentor-talk [data-talk=all]{margin-left:auto}
 #mentor-talk button:hover,#mentor-talk button:focus-visible {outline:2px solid var(--tint);outline-offset:1px;filter:brightness(1.15)}
 @media(max-width:600px){
   #mentor-talk{font-size:15px}

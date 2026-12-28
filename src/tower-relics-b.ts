@@ -1,4 +1,4 @@
-/* 6~8층의 전시물. 같은 움직임을 갖는 면을 한 묶음에 담고 색과 명암은 만들 때 입힌다.
+/* 그림자·언령·원소의 방 전시물. 같은 움직임을 갖는 면을 한 묶음에 담고 색과 명암은 만들 때 입힌다.
    자리와 애니메이션은 전부 받침대 가운데를 기준으로 한다. */
 type P = [number, number, number];
 type Tick = (time: number, pulse: number) => void;
@@ -131,7 +131,7 @@ function pedestal(g: Gallery, base: number, light: number) {
   }
 }
 
-// 6층. 휘어진 나뭇가지가 초승달을 감싸고, 가지 끝에는 별을 매단다.
+// 그림자 정원. 휘어진 나뭇가지가 초승달을 감싸고, 가지 끝에는 별을 매단다.
 function night(g: Gallery) {
   const lilac = 0xbc82ff, silver = 0xf4e1ff, ink = 0x24193e, violet = 0x7649c2;
   const a = g.fixed;
@@ -236,7 +236,7 @@ function night(g: Gallery) {
   g.glow([0,1.54,.5],2.4,lilac,.51);
 }
 
-// 7층. 양쪽 종이의 휨을 따라 금박, 문자와 봉인을 얹는다.
+// 언령의 서고. 양쪽 종이의 휨을 따라 금박, 문자와 봉인을 얹는다.
 function scripture(g: Gallery) {
   const red = 0x9b2531, ember = 0xff815b, bronze = 0x7c3530;
   pedestal(g,0x712639,ember);
@@ -344,7 +344,7 @@ function scripture(g: Gallery) {
   }
 }
 
-// 8층. 네 속성의 형상과 나선이 하나의 수정으로 모인다.
+// 원소의 제단. 네 속성의 형상과 나선이 하나의 수정으로 모인다.
 function elements(g: Gallery) {
   const aqua=0x50e2e6, colors=[0xff6333,0x43adff,0x81ffd6,0xffc24c], base=0x1c546a;
   pedestal(g,base,aqua);
@@ -425,12 +425,12 @@ function elements(g: Gallery) {
   g.animate.push((t,p)=>{spiral.rotation.y=t*.48+p*.62;spiral.scale.y=1+.035*Math.cos(t*1.42)+.16*p;});
 }
 
-function make(level: number, room: any): Tick {
+function make(theme: number, room: any): Tick {
   const g = new Gallery();
   g.root.position.z = -7.5;
   room.add(g.root);
-  if (level===6) night(g);
-  else if (level===7) scripture(g);
+  if (theme===6) night(g);
+  else if (theme===7) scripture(g);
   else elements(g);
   g.finish();
   return (time,pulse)=>{

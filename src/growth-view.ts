@@ -69,6 +69,13 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     group = groups[0];
   }
   follow();
+  let lesson = first==='lesson' ? Tower.roomAt(FieldView.towerLevel(),focusId) : undefined;
+  if (first==='lesson') {
+    tab = 'book';
+    filter = 'all';
+    const g: Character = api.state();
+    spell = data.spells.find(s=>s.circle===lesson?.level && s.class===g.job && s.branch===g.branch)?.id || '';
+  }
   if (first === 'job') {
     const fork = data.branches.find(b => b.id === focusId);
     if (fork || data.classes.some(c => c.id === focusId)) {
@@ -214,9 +221,9 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
   // 상세 정보와 시전이 같은 비용·시전 시간·재사용 규칙을 쓴다.
   function spellPanel(g: Character, s: Spell, ready: boolean) {
     const item = s.access === 'item' && data.gear.find(i => i.element === s.elements[0]);
-    const teacher = s.access === 'mentor' && !g.learned.includes(s.id) && Tower.destination(s.class || '');
+    const teacher = s.access === 'mentor' && !g.learned.includes(s.id) && Tower.firstRoom(s.class || '');
     const locked = [
-      teacher && ('마탑 '+teacher+'층 스승 '+Tower.mentors[teacher].name+'에게 배우기'),
+      teacher && ('마탑 '+teacher.level+'~9층 '+teacher.name+' · 스승 '+Tower.mentors[teacher.theme].name+'에게 배우기'),
       item && gear.spellLock(g,item.id,s),
       g.circle < s.circle && `${s.circle}서클 승급`,
       s.class && s.class !== g.job && `${jobName(s.class)} 전직`,
@@ -256,6 +263,8 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     const word = normalize(query);
     const list = data.spells.filter(s => {
       if (tab === 'job') return s.class === job && (!s.branch || s.branch === branch);
+      // 겹고리·대마법은 공통 주문이 없어 수업실에서 모든 직업의 같은 서클 주문을 비교한다.
+      if (lesson) return s.circle===lesson.level && (lesson.job ? s.class===lesson.job : !s.class || lesson.level>=8);
       if ((circle && s.circle !== circle) || !searchKeys.get(s.id)!.includes(word)) return false;
       if (filter === 'ready') return ready.has(s.id);
       if (filter === 'locked') return !ready.has(s.id);
@@ -275,11 +284,14 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
       });
       return choices.length ? `<div class="gr-tier"><h4>${c.id}서클</h4><div>${choices.join('')}</div></div>` : '';
     }).join('');
-    const head = tab === 'job' ? '직업 마법' : filters.find(([id]) => id === filter)![1];
+    const head = lesson ? lesson.level+'서클 수업' : tab === 'job' ? '직업 마법' : filters.find(([id]) => id === filter)![1];
     return split(row(`<h3>${head} · ${list.length}</h3>`,'<small>주문 선택</small>') + levels, spellPanel(g,selected,ready.has(selected.id)));
   }
   function spellBook(g: Character) {
     if (tab === 'job') return `<div class="gr-tools">${professions(g)}</div>`+spellList(g);
+    if (lesson) return `<div class="gr-tools">${row(
+      heading(icon(lesson.icon,34),lesson.name,lesson.job ? lesson.title : Tower.floors[lesson.level-1].title),
+      btn('clear-filter','','모든 마법 보기'))}</div>`+spellList(g);
     const options = data.circles.map(c => `<option value="${c.id}"${c.id === circle ? ' selected' : ''}>${c.id}서클</option>`).join('');
     // 입력 중에는 목록만 바꾼다. 한글 조합과 모바일 키보드 포커스를 보존한다.
     return `<div class="gr-tools">
@@ -324,6 +336,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
   }
   function changePage(name: string) {
     if (place || !Object.hasOwn(tabs,name)) return;
+    lesson = undefined;
     tab = name;
     detail = false;
     draw(true);
@@ -357,7 +370,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     pagesNode.scrollTop = 0;
     tell('');
   }
-  function resetSearch() { query = ''; circle = 0; spell = ''; filter = 'ready'; }
+  function resetSearch() { lesson = undefined; query = ''; circle = 0; spell = ''; filter = 'ready'; }
   function press(button: HTMLButtonElement) {
     const type = button.dataset.do!, val = button.dataset.val!;
     tell('');

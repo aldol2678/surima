@@ -66,6 +66,7 @@ export const SCRIPTS: Script[] = [
   { file: 'src/tower-relics-b.ts', global: 'TowerRelicsB' },
   { file: 'src/tower-relics-c.ts', global: 'TowerRelicsC' },
   { file: 'src/tower-mentors.ts', global: 'TowerMentors' },
+  { file: 'src/tower-study.ts', global: 'TowerStudy' },
   { file: 'src/tower-floors.ts', global: 'TowerFloors' },
   { file: 'src/tower-lift.ts', global: 'TowerLift' },
   { file: 'src/tower-hall.ts', global: 'TowerHall' },

@@ -14,8 +14,8 @@ const themes = [
 const elements = [0xff6141,0x5abaff,0x89ffbd,0xffc145];
 type Motion = (t: number, near: boolean) => void;
 
-function make(level: number) {
-  const [coat,dark,lining,trim,glow,hair,skin] = themes[level-3];
+function make(theme: number) {
+  const [coat,dark,lining,trim,glow,hair,skin] = themes[theme-3];
   const root = new THREE.Group(), rig = new THREE.Group(), steps: Motion[] = [];
   rig.scale.setScalar(.05);
   root.add(rig);
@@ -66,7 +66,7 @@ function make(level: number) {
   }
 
   // 장화와 겹도포. 중력의 갑옷, 시간의 조끼, 공간의 긴 띠, 그림자 망토, 언령의 깃, 원소의 옷자락.
-  const width = [21,16,19,17,19,22][level-3];
+  const width = [21,16,19,17,19,22][theme-3];
   for (const s of [-1,1]) {
     box(s*3.1,3,1,5,6,8,0x4e3040);
     box(s*3.1,.55,1,5.2,1.1,8.2,night);
@@ -77,10 +77,10 @@ function make(level: number) {
     layer(0,y,0,w,4,z*2,coat);
     box(0,y,z,5,4,1,lining);
     for (const s of [-1,1]) box(3*s,y,z,1,4,1.2,trim);
-    if (level===3) {
+    if (theme===3) {
       for (const s of [-1,1]) box(s*5.4,y,z-1.4,3.4,3.7,2.6,dark,-.09*s);
       box(0,y,z+.55,3,.7,.45,glow);
-    } else if (level===8) {
+    } else if (theme===8) {
       jewel(0,y,z+.5,1.45,elements[i]);
     } else box(0,y,z+.5,i%2 ? 1.1:1.8,i%2 ? 1.1:1.8,.7,i%2 ? trim : glow,diamond);
   }
@@ -96,46 +96,46 @@ function make(level: number) {
     box(s*10.6,22,6.8,6,9,1,dark);
     box(s*10.6,22,7.24,5,7,1,lining);
     box(s*10.6,18,3.5,6.3,1,8,trim);
-    box(s*11.8,24,8.5,4.5,3.5,4,level===6?dark:skin);
+    box(s*11.8,24,8.5,4.5,3.5,4,theme===6?dark:skin);
     box(s*11.8,23,7.25,4.7,2,1.5,trim);
     box(s*7.8,30.4,0,8.3,3,10.6,trim,-s*.27);
-    box(s*7.8,31.7,0,8.6,2.5,11,level===3?lining:coat,-s*.27);
+    box(s*7.8,31.7,0,8.6,2.5,11,theme===3?lining:coat,-s*.27);
     jewel(s*7.25,30.6,5.7,1.6);
     // 망토 양옆의 수놓은 띠와 등 문장
-    const trail = level===6 ? 3*s : 0;
+    const trail = theme===6 ? 3*s : 0;
     box(s*4.6,18+trail*.5,-6.6,5.2,23-trail,2.5,dark);
     box(s*6.7,18+trail*.5,-7.9,.9,23-trail,.7,trim);
     box(s*4.7,7+trail,-7.9,4.2,.96,.7,lining);
   }
   box(0,19,-6.5,5,21,2.7,dark);
-  ring(0,21,-8,4,.74,.8,trim,level===5?4:8,diamond);
+  ring(0,21,-8,4,.74,.8,trim,theme===5?4:8,diamond);
   box(0,21,-8.6,2.4,2.4,1,glow,diamond);
   box(0,21.3,0,13.6,3,11,night);
   box(0,21.3,0,14,1.3,11.5,trim);
   jewel(0,21.3,6,2.46);
   layer(0,31,0,14,3,11.3,dark);
-  if (level===3) {
+  if (theme===3) {
     for (const s of [-1,1]) {
       for(let i=0;i<3;i++) box(s*(10+i),30-i*2.6,.4,6,2.4,11-i,silver,-s*.32);
       box(s*11.6,32.4,0,2.6,7,4,lining,-s*.38);
       box(s*12.64,35,0,1.4,2.6,2,glow,-s*.38);
     }
-  } else if (level===4) {
+  } else if (theme===4) {
     box(3.7,20,6.4,1,5,.85,gold,-.32);
     ring(4.6,17.4,6.4,1.78,.68,1,gold,8);
     box(4.6,17.4,6.5,2.65,2.65,1,white);
     box(4.6,18,7.1,.38,1.5,.4,dark,-.6);
     for (const s of [-1,1]) box(s*1.4,29.6,6.5,2.51,2.51,1.7,glow,s*.3);
     box(0,29.6,7.2,1.52,1.7,1,brass);
-  } else if (level===5 || level===7) {
+  } else if (theme===5 || theme===7) {
     box(-1.7,26,6.6,3.5,10,1,lining,.72);
     box(1.9,26,7,3.6,10,1,lining,-.75);
     for (const s of [-1,1]) {
       const x=s*5.4;
-      box(x,14,6.6,1.9,17,1,level===5?trim:dark,.1*s);
+      box(x,14,6.6,1.9,17,1,theme===5?trim:dark,.1*s);
       box(x+s*.73,7,6.6,2,1.6,1,glow,.1*s);
     }
-  } else if (level===6) {
+  } else if (theme===6) {
     for (let i=-3;i<=3;i++) {
       const x=i*2.6;
       box(x,7+Math.abs(i%2)*2,-7,2.7,9,2,dark,-i*.085);
@@ -157,13 +157,13 @@ function make(level: number) {
   box(0,37,2,11.2,10.6,9,skin);
   for (const s of [-1,1]) {
     box(s*5.9,36.8,2,1.8,3.55,3.5,skin);
-    box(s*2.49,37.3,6.7,2.04,2.74,.85,level===6 ? glow:night,-s*.07);
+    box(s*2.49,37.3,6.7,2.04,2.74,.85,theme===6 ? glow:night,-s*.07);
     box(s*2.49-.26,37.89,7.2,.71,.78,.3,white);
-    box(s*2.49,39.65,6.94,3.52,1.06,1,level===6?lining:hair,s*(level===3?.24:.08));
-    if(level!==6) box(s*4,35.7,6.6,1.8,.81,.71,level===3||level===8 ? 0xb4543b:0xe68866);
+    box(s*2.49,39.65,6.94,3.52,1.06,1,theme===6?lining:hair,s*(theme===3?.24:.08));
+    if(theme!==6) box(s*4,35.7,6.6,1.8,.81,.71,theme===3||theme===8 ? 0xb4543b:0xe68866);
   }
-  if (level!==6) box(0,34.5,6.75,1.85,.55,.61,0x783339);
-  if (level===3) {
+  if (theme!==6) box(0,34.5,6.75,1.85,.55,.61,0x783339);
+  if (theme===3) {
     // 은백색의 갈기와 갈라진 턱수염, 이마의 궤도석.
     for(let i=-3;i<=3;i++) {
       box(i*2,44-Math.abs(i)*.52,-.4,2.62,7.2,11,i%2 ? hair : white,-i*.14);
@@ -175,7 +175,7 @@ function make(level: number) {
     }
     box(0,41.7,0,15,1.8,13,dark);
     jewel(0,42.1,6.85,2.4);
-  } else if (level===4) {
+  } else if (theme===4) {
     for (const s of [-1,1]) {
       box(s*5.9,38,3,2,7,6,hair);
       box(s*2.4,34.6,7.4,5.41,1.95,2,hair,-s*.31);
@@ -190,7 +190,7 @@ function make(level: number) {
     ring(0,45.7,7,2.53,.97,1.3,gold,8);
     jewel(0,45.7,7.7,1.3);
     for (const s of [-1,1]) box(s*5.4,44,6.4,3.12,1.24,1,trim,-s*.27);
-  } else if (level===5) {
+  } else if (theme===5) {
     // 층층이 내려오는 비취색 머리 장식과 기하학적인 관.
     for(const s of [-1,1]) {
       box(s*6.55,35.4,3.8,2.5,15,4.2,hair);
@@ -204,7 +204,7 @@ function make(level: number) {
     box(0,43.7,3,14,1.7,8,dark);
     ring(0,45,6.6,2.9,.88,1.4,trim,4,diamond);
     jewel(0,45,7.2,1.62);
-  } else if (level===6) {
+  } else if (theme===6) {
     layer(0,40,-.4,18,10,15,coat);
     box(0,37.5,7,11.5,7,1.1,skin);
     for (const s of [-1,1]) {
@@ -219,7 +219,7 @@ function make(level: number) {
     layer(0,45.5,-1,14,3,14,coat);
     layer(0,47.6,-2,9,2,10,dark);
     jewel(0,43,7.4,1.76);
-  } else if (level===7) {
+  } else if (theme===7) {
     // 붉은 매듭과 술을 단 갓.
     layer(0,42,0,27,1,23,night);
     layer(0,42.7,0,25,.5,22,dark);
@@ -250,16 +250,16 @@ function make(level: number) {
 
   // 오른손의 지팡이. 왼손 위에서는 직업 마법의 작은 모형이 움직인다.
   const x=-14.8, z=8.6;
-  box(x,19.7,z,1.8,39.1,1.8,level===7 ? coat:dark);
+  box(x,19.7,z,1.8,39.1,1.8,theme===7 ? coat:dark);
   for (const y of [1.4,18,26.9,36.3,38]) box(x,y,z,2.22,1.32,2.22,trim);
-  box(x+.95,24.3,z,2.45,3,3.56,level===6?dark:skin);
-  box(x+.05,24.2,z+1.19,1.7,2.6,1.04,level===6?lining:skin);
-  if (level===3) {
+  box(x+.95,24.3,z,2.45,3,3.56,theme===6?dark:skin);
+  box(x+.05,24.2,z+1.19,1.7,2.6,1.04,theme===6?lining:skin);
+  if (theme===3) {
     ring(x,43,z,5.5,1.12,1.55,trim,10);
     box(x,43,z,5.3,5.3,5.3,night,diamond);
     ring(x,43,z+1.9,3.8,.58,.72,glow,8);
     for(const s of [-1,1]) jewel(x+s*5.36,43,z+.4,1.88);
-  } else if (level===4) {
+  } else if (theme===4) {
     layer(x,42,z,9,9,3,lining);
     ring(x,42,z,5.28,1.53,3.6,brass,12);
     for (let i=0;i<12;i++) {
@@ -275,18 +275,18 @@ function make(level: number) {
       box(12,28+1.46*s,9,2.6,1.12,2.2,glow);
     }
     box(12,28,9,1.15,2.14,1.15,white);
-  } else if(level===5) {
+  } else if(theme===5) {
     ring(x,43,z,4.27,.93,1.81,trim,4,diamond);
     ring(x,43,z,3.4,.53,1.9,glow,4,diamond);
     for (const s of [-1,1]) jewel(x+s*5.86,43,z,1.73);
-  } else if (level===6) {
+  } else if (theme===6) {
     for(let i=0;i<9;i++) {
       const a = Tau*(i-1)/12, w=1+Math.sin(i*Math.PI/8)*2.56;
       box(x-4.5*Math.sin(a),43+4.5*Math.cos(a),z,2.63,w,2.62,trim,a);
       box(x-3.7*Math.sin(a),43+3.7*Math.cos(a),z+1.38,2.05,.71,.6,glow,a);
     }
     jewel(x+.8,43,z,2.15);
-  } else if (level===7) {
+  } else if (theme===7) {
     box(x,40,z,3.54,5.21,3.54,night);
     box(x,42.2,z,4.18,1.41,4.1,trim);
     for(let i=0;i<4;i++) box(x+i*i*.2,44.35+i*1.86,z,5-i*1.08,2.2,5-i*1.04,
@@ -307,7 +307,7 @@ function make(level: number) {
   }
   mesh();
 
-  if (level===3) {
+  if (theme===3) {
     // 기울어진 궤도와 떠오른 돌
     ring(x,43,z,6.95,.62,.6,glow,14);
     box(x+6.96,43,z,1.91,1.91,1.88,white,diamond);
@@ -324,13 +324,13 @@ function make(level: number) {
         rock.rotation.set(a,.61,a*.6);
       });
     }
-  } else if(level===4) {
+  } else if(theme===4) {
     box(x,43.52,z+2.4,.71,3.45,.66,glow);
     box(x+1.1,42,z+2.51,2.54,.8,.82,white);
     jewel(x,42,z+2.75,1.23);
     const hand = mesh(x,42,z);
     steps.push(t=>hand.rotation.z=-Math.floor(t*2)*Tau/12);
-  } else if(level===5) {
+  } else if(theme===5) {
     for(const a of [x,12]){
       for(const i of [-1,1]) for(const j of [-1,1]) for(const k of [-1,1]){
         box(i*1.35,j*1.35,k*1.35,2.25,2.25,2.25,i*j*k===1 ? coat:lining);
@@ -343,7 +343,7 @@ function make(level: number) {
         cubelet.position.set(a,a===x ? 43:31+Math.sin(t*2)+(near?1:0),z);
       });
     }
-  } else if(level===6) {
+  } else if(theme===6) {
     // 그림자 정원의 작은 사역마
     for(const s of [-1,1]){
       box(s*1.46,1.98,0,1.57,3.66,2,dark,-s*.34);
@@ -358,7 +358,7 @@ function make(level: number) {
       familiar.rotation.z=Math.sin(2*t)*.16;
       familiar.scale.y=.92+.21*Math.cos(t*6);
     });
-  } else if(level===7) {
+  } else if(theme===7) {
     // 책에서 피어오르는 봉인 문양과 불꽃
     ring(0,0,0,2.8,.6,.65,glow,4);
     box(0,0,0,2.45,2.45,.82,gold,diamond);
@@ -382,7 +382,7 @@ function make(level: number) {
   }
   root.name = 'tower-mentor';
   root.userData.step = (t:number,near:boolean) => {
-    const rise = .28*Math.sin(t*2.17+level);
+    const rise = .28*Math.sin(t*2.17+theme);
     body.scale.y = 1+rise/32;
     head.position.y = 32+rise;
     head.rotation.x = near ? .13+.055*Math.sin(t*2.42) : .028*Math.cos(t*1.46);

@@ -1038,27 +1038,35 @@ const FieldView = (() => {
     }
   }
   const { HALL } = TowerRules;
-  let inside = false, floor = 0;
+  let inside = false, floor = 0, room = TowerRules.roomAt(1)!;
   view.inTower = () => inside;
   view.towerLevel = () => floor;
-  view.mentorLevel = () => inside && TowerRules.hallSpot(player.pos.x,player.pos.z,floor)==='mentor' ? floor : 0;
+  view.towerRoom = () => inside ? room.id : '';
+  const towerSpot = () => TowerRules.hallSpot(player.pos.x,player.pos.z,room);
+  view.mentorTheme = () => inside && towerSpot()==='mentor' ? room.theme : 0;
   view.liftOpen = () => !!set?.lift?.open;
   view.towerScene = null;
-  function changeFloor(level:number, walking=false) {
-    if (level===floor || level!==0 && !TowerRules.floors[level-1]) return;
+  const chooseDestination = (chooseRoom=false) => set.lift.show(floor,room.id,chooseRoom);
+  function changeFloor(level:number, id='hall', walking=false) {
     const enter = level!==0;
+    if (floor===level && (!enter || room.id===id)) return;
+    if (enter && !TowerRules.canEnter(Growth.state().circle,level,id)) return;
     const crossing = inside!==enter;
     if (enter && !set.rooms) {
-      // 각 층은 처음 방문할 때 한 번 만들고, 떠난 층은 그리거나 갱신하지 않는다.
       set.rooms = new Map();
       set.lift = Lift.create(changeFloor);
-      set.hallUi = Hall.hud(() => changeFloor(0), () => set.lift.show(floor));
+      set.hallUi = Hall.hud(() => changeFloor(0), chooseDestination);
     }
-    if (enter && !set.rooms.has(level)) set.rooms.set(level,Hall.make(level));
-    if (!enter) set.lift.close(0,false);
+    if (enter) {
+      room = TowerRules.roomAt(level,id)!;
+      // 같은 직업은 제단 유무에 따라 두 장면만 유지하고 층의 빛과 문양은 입장할 때 바꾼다.
+      const key = id==='hall' || id==='study' ? level+id : room.theme+'-'+TowerRules.forks(room.theme,level);
+      if (!set.rooms.has(key)) set.rooms.set(key,Hall.make(level,id));
+      set.hall = set.rooms.get(key);
+      set.hall.enter?.(level);
+    } else set.lift.close(0,false);
     floor = level;
     inside = enter;
-    set.hall = set.rooms.get(level);
     view.towerScene = enter ? set.hall.room : null;
     set.hero.mesh.visible = true;
     (view.towerScene || set.hero.group).add(set.hero.mesh);
@@ -1067,7 +1075,7 @@ const FieldView = (() => {
     touchJump = false; field.broom = false;
     slide.x = slide.z = eyeY = set.dip = 0;
     const yaw = player.yaw;
-    placeAt(!enter ? HALL.back : level===1 ? HALL.start : TowerRules.upstairs);
+    placeAt(!enter ? HALL.back : id==='hall' ? HALL.start : TowerRules.upstairs);
     // 뒷걸음으로 마을로 나가도 키를 놓기 전에 다시 문으로 향하지 않는다.
     if (walking && !enter) player.yaw = yaw;
     wasAt = null;
@@ -1080,10 +1088,21 @@ const FieldView = (() => {
     }
   }
   view.leaveTower = () => changeFloor(0);
+  // 체험 종료나 더 낮은 서클 체험으로 바뀌면 허용된 가장 높은 층의 홀로 내려온다.
+  view.checkTowerAccess = (circle:number) => {
+    if (inside && floor>circle) changeFloor(circle);
+  };
+  function southDoor(walking=false) {
+    changeFloor(room.id!=='hall' ? floor : floor===1 ? 0 : 1,'hall',walking);
+  }
   function walkHall(dt: number) {
     const { pos, vel } = player;
-    const to = TowerRules.hallMove(pos.x+vel.x*dt,pos.z+vel.z*dt,BODY.r,floor);
-    if (to.door) { changeFloor(floor===1 ? 0 : 1,true); return; }
+    const to = TowerRules.hallMove(pos.x+vel.x*dt,pos.z+vel.z*dt,BODY.r,room);
+    if (to.door) { southDoor(true); return; }
+    if (room.id==='hall' && Math.hypot(to.x,to.z)>=15) {
+      const gate = TowerRules.portals(floor).find(p=>Math.hypot(p.x-to.x,p.z-to.z)<1.95);
+      if (gate) { changeFloor(floor,gate.id); return; }
+    }
     pos.set(to.x, Math.max(BODY.eye,pos.y+vel.y*dt), to.z);
     player.onGround = pos.y <= BODY.eye;
     if (player.onGround) vel.y = 0;
@@ -1344,8 +1363,7 @@ const FieldView = (() => {
     if (inside) {
       const circle = Growth.state().circle;
       set.hall.step(playing ? dt : 0,circle);
-      const spot = TowerRules.hallSpot(player.pos.x,player.pos.z,floor);
-      doing = playing ? set.hallUi(spot,circle,floor) : '';
+      doing = playing ? set.hallUi(towerSpot(),circle,room) : '';
       setText(ui.act,doing ? actName() : ''); ui.act.classList.toggle('on',!!doing);
       return;
     }
@@ -1638,18 +1656,16 @@ const FieldView = (() => {
     const trader = view.trader();
     if (trader) { Growth.open(trader); return; }
     if (inside) {
-      const spot = TowerRules.hallSpot(player.pos.x,player.pos.z,floor);
-      const dest = TowerRules.destination(spot);
-      const job = TowerRules.floors[floor-1].job;
-      if (spot === 'exit') changeFloor(floor===1 ? 0 : 1);
-      else if (dest) changeFloor(dest);
+      const spot = towerSpot();
+      if (spot === 'exit') southDoor();
+      else if (room.id==='hall' && TowerRules.roomAt(floor,spot)) changeFloor(floor,spot);
       else if (spot === 'mentor') Growth.open('mentor');
       else if (spot === 'relic') set.hall.activate();
       else if (spot === 'left' || spot === 'right') {
-        const branch = Growth.data.branches.filter(b=>b.class===job)[spot==='left' ? 0 : 1];
+        const branch = Growth.data.branches.filter(b=>b.class===room.job)[spot==='left' ? 0 : 1];
         Growth.open('job',branch.id);
-      } else if (spot === 'center' && job) Growth.open('job',job);
-      else if (spot === 'trial' || spot === 'master' || spot === 'center') Growth.open();
+      } else if (spot === 'center' && room.id!=='trial') Growth.open('lesson',room.id);
+      else if (spot === 'promotion' || spot === 'master' || spot === 'center') Growth.open();
       return;
     }
     if (nearTower()) { changeFloor(1); return; }
@@ -1669,12 +1685,17 @@ const FieldView = (() => {
     if (!inside) return;
     if (view.liftOpen()) { set.lift.key(e); return; }
     if (!playing || e.altKey || e.metaKey || e.ctrlKey) return;
-    if (!['KeyM','Backspace','PageUp','PageDown'].includes(e.code)) return;
+    if (!['KeyM','KeyR','Backspace','PageUp','PageDown'].includes(e.code)) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.repeat) return;
-    if (e.code==='KeyM') set.lift.show(floor);
+    if (e.code==='KeyM' || e.code==='KeyR') chooseDestination(e.code==='KeyR');
     else if (e.code==='Backspace') changeFloor(0);
-    else changeFloor(clamp(floor + (e.code==='PageUp' ? 1 : -1),1,TowerRules.floors.length));
+    else {
+      const next = floor + (e.code==='PageUp' ? 1 : -1);
+      if (next<1 || next>TowerRules.floors.length) return;
+      if (next>Growth.state().circle) set.lift.show(floor,room.id,false,next);
+      else changeFloor(next);
+    }
   }, true);
   /* 비 Q, 돌기둥 T, 떠밀기 V: 누르는 동안 자리를 보이고 떼면 쓴다. 오른쪽 단추로 그만둔다 */
   const WILD: Record<string, any> = { KeyQ: 'rain', KeyT: 'stone', KeyV: 'push', KeyX: 'bolt', KeyZ: 'thunder' };

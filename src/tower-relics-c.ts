@@ -340,8 +340,8 @@ function heaven(root:any,mat:any,pulse:{value:number}):Tick {
   };
 }
 
-function make(level:number,room:any):Tick {
-  const root = new THREE.Group(), pulse={value:0}, mat=metal(pulse), sky=level===9;
+function make(theme:number,room:any):Tick {
+  const root = new THREE.Group(), pulse={value:0}, mat=metal(pulse), sky=theme===9;
   root.position.z=-7.5;
   room.add(root);
   dais(root,mat,sky);

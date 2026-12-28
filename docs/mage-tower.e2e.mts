@@ -175,28 +175,85 @@ const towerControls = async (p: any) => {
       Growth.close();
       return selected;
     };
-    window.towerTest = { at, press, panel };
+    const preview=(n:number)=>{
+      Growth.open();
+      const err=Growth.act(n?'preview':'restore',n);
+      if (err) throw Error(err);
+      Growth.close(); __T.frames(5);
+    };
+    const room = (id:string)=>{
+      press('KeyR');
+      const i = R.rooms(V.towerLevel()).findIndex(r=>r.id===id);
+      if (i<0 || !document.querySelector('#tower-lift[open] [data-room="'+id+'"]')) throw Error(id+' 이동 단추가 없다');
+      press('Digit'+(i+1));
+      if (V.towerRoom()!==id || !playing || V.liftOpen()) throw Error(id+' 이동 실패');
+    };
+    const lesson = (level:number,job:string)=>{
+      const expected = Growth.data.spells.filter(s=>s.circle===level && (job ? s.class===job : !s.class || level>=8));
+      const items = Array.from(document.querySelectorAll<HTMLElement>('#growth-win[open] [data-do=spell]'));
+      if (!expected.length || expected.length!==items.length || items.some((el,i)=>el.dataset.val!==expected[i].id))
+        throw Error(level+'층 '+job+' 수업 목록이 맞지 않는다');
+      Growth.close();
+    };
+    window.towerTest = { at, press, panel, preview, room, lesson };
     at(R.GATE.x, R.GATE.z + 4);
   });
 };
 
+test('층계 문 · 현재 서클로 층을 제한하고 체험 종료 시 원래 캐릭터가 갈 수 있는 층으로 돌아간다', {}, async p=>{
+  await towerControls(p);
+  const result=await p.evaluate(()=>{
+    const {at,press,preview,room,panel}=window.towerTest;
+    const original=JSON.stringify(Growth.state());
+    press('KeyE'); press('PageUp');
+    if (V.towerLevel()!==1 || !V.liftOpen() || document.querySelectorAll('#tower-lift [data-floor][aria-disabled=true]').length!==8)
+      throw Error('1서클에서 2층 이상으로 갈 수 있다');
+    press('Digit9');
+    if (!V.liftOpen() || V.towerLevel()!==1 || !document.querySelector('#lift-note.blocked')?.textContent?.includes('9서클'))
+      throw Error('9층 잠금 안내가 없다');
+    press('KeyR'); press('Digit4');
+    if (!V.liftOpen() || document.querySelectorAll('#tower-lift [data-room]').length!==3) throw Error('첫 전직 전에 직업 방이 열렸다');
+    press('Escape');
+    at(R.mentor.x,R.mentor.z+1);
+    Growth.open('mentor');
+    if (Growth.busy) throw Error('홀에서 직업 스승과 대화했다');
+    const {x,z}=R.portals(1).find(r=>r.id==='trial');
+    at(x*1.04,z*1.04);
+    if (V.towerRoom()!=='trial') throw Error('걸어서 1층 시험의 방에 들어갈 수 없다');
+    at(0,0);
+    if (panel('KeyE')!=='growth') throw Error('승급 시험을 열 수 없다');
+    at(0,15.05);
+    if (V.towerLevel()!==1 || V.towerRoom()!=='hall') throw Error('걸어서 같은 층의 홀로 돌아오지 못했다');
+    preview(3); press('KeyM'); press('Digit3'); room('time-mage');
+    press('PageUp'); press('Digit4'); press('Escape');
+    if (V.towerLevel()!==3 || V.towerRoom()!=='time-mage') throw Error('3서클인데 4층으로 올라갔다');
+    preview(9); press('KeyM'); press('Digit9'); room('origin');
+    preview(2);
+    if (V.towerLevel()!==2 || V.towerRoom()!=='hall') throw Error('2서클 체험 전환 실패');
+    preview(0);
+    return [V.towerLevel(),V.towerRoom(),Growth.sandbox(),JSON.stringify(Growth.state())===original];
+  });
+  assert.deepEqual(result,[1,'hall',false,true]);
+});
+
 test('층계 문 · 층 이동 · 직업 벽감 다섯 곳과 스승, U와 Backspace를 쓰는 동안 들판의 적이 멈춘다', { vp: { width: 1280, height: 720 } }, async (p) => {
   await towerControls(p);
   const result = await p.evaluate(() => {
-    const { at, press, panel } = window.towerTest;
+    const { at, press, panel, preview, lesson } = window.towerTest;
     const field = V.field, time = field.time;
     const foes = run.foes.map(f => ({ f, x: f.x, z: f.z, hp: f.hp, t: f.t }));
     press('KeyE'); __T.frames(40); __draw();
     const shortcut = panel('KeyU');
-    const jobs = R.alcoves.map(a => {
+    preview(6); press('KeyM'); press('Digit6');
+    const jobs = R.portals(6).filter(a=>R.forks(a.theme,6)).map(a => {
       at(a.x, a.z);
       const name = Growth.data.classes.find(c => c.id === a.job).name;
       if (!document.querySelector('#field-act.on')?.textContent?.includes(name)) throw Error(name + ' 안내가 없다');
       press('KeyE');
       const level = V.towerLevel();
-      if (level === 1 || R.floors[level-1].job !== a.job) throw Error(name + '의 방 진입 실패');
+      if (level !== 6 || V.towerRoom() !== a.job) throw Error(name + '의 방 진입 실패');
       at(0,0);
-      const job = panel('KeyE');
+      const job = a.job; press('KeyE'); lesson(level,job);
       const forks = Growth.data.branches.filter(b => b.class === job);
       if (forks.length !== 2) throw Error(name + '의 갈래가 두 개가 아니다');
       for (const [i, path] of forks.entries()) {
@@ -204,11 +261,13 @@ test('층계 문 · 층 이동 · 직업 벽감 다섯 곳과 스승, U와 Backs
         if (!document.querySelector('#field-act.on')?.textContent?.includes(path.name) || panel('KeyE',path.id)!==job)
           throw Error(path.name + ' 갈래 안내가 맞지 않는다');
       }
-      at(0, R.radius(level)-2);
+      at(0, R.radius(a.theme)-2);
       press('KeyE');
-      if (V.towerLevel() !== 1) throw Error('남쪽 문으로 1층에 돌아가지 못했다');
+      if (V.towerLevel() !== level || V.towerRoom() !== 'hall') throw Error('남쪽 문으로 같은 층에 돌아가지 못했다');
       return job;
     });
+    at(0,14); press('KeyE');
+    if (V.towerLevel()!==1) throw Error('위층 홀에서 1층으로 돌아오지 못했다');
     at(R.HALL.master.x, R.HALL.master.z + 1.4);
     const teacher = document.querySelector('#field-act.on')?.textContent?.includes('스승') && panel('KeyE');
     const frozen = field.time === time && foes.length > 0 && foes.length === run.foes.length &&
@@ -218,14 +277,15 @@ test('층계 문 · 층 이동 · 직업 벽감 다섯 곳과 스승, U와 Backs
       outside: !V.inTower() && playing && V.field === field && field.time > time && player.pos.z === R.GATE.z + 4 };
   });
   say(result);
-  assert.deepEqual(result.jobs, ['time-mage', 'shadow-mage', 'gravity-mage', 'word-mage', 'space-mage']);
+  assert.deepEqual(result.jobs, ['gravity-mage', 'time-mage', 'space-mage', 'shadow-mage', 'word-mage']);
   assert.deepEqual([result.shortcut, result.teacher, result.frozen, result.outside], ['growth', 'growth', true, true]);
 });
 
-test('층계 문 · 직업 스승 여섯 명과 대화하고 1서클의 전직과 전수는 막는다', TALL, async p => {
+test('층계 문 · 같은 층의 직업 스승 여섯 명과 대화하고 전직 전 전수는 막는다', TALL, async p => {
   await towerControls(p);
   const visits = await p.evaluate(() => {
-    const {at, press} = window.towerTest;
+    const {at, press, room, preview, lesson} = window.towerTest;
+    press('KeyE'); preview(6); press('KeyM'); press('Digit6');
     const before = JSON.stringify(Growth.state()), names = [];
     const dialog = '#mentor-talk[open]';
     const choose = (action: string) => {
@@ -233,23 +293,26 @@ test('층계 문 · 직업 스승 여섯 명과 대화하고 1서클의 전직�
       if (!button) throw Error(V.towerLevel()+'층 대화 선택지가 없다 · '+action);
       button.click();
     };
-    press('KeyE');
-    for (let level=3;level<=8;level++) {
-      press('KeyM'); press('Digit'+level);
+    for (const entry of R.rooms(6).filter(r=>r.job)) {
+      room(entry.id);
       at(R.mentor.x,R.mentor.z+1.5);
-      const {name} = R.mentors[level];
-      if (R.hallSpot(player.pos.x,player.pos.z,level)!=='mentor' || !document.querySelector('#field-act.on'))
+      const {name} = R.mentors[entry.theme];
+      if (R.hallSpot(player.pos.x,player.pos.z,entry)!=='mentor' || !document.querySelector('#field-act.on'))
         throw Error(name+' 앞에 대화 안내가 없다');
       press('KeyE');
       if (playing || !document.querySelector(dialog)?.textContent?.includes(name))
         throw Error(name+' 대화 시작 실패');
+      if (!document.querySelector(dialog+' header')?.textContent?.includes('6층 · '+entry.name))
+        throw Error(name+'의 대화 장소가 다르다');
       choose('path');
-      if (document.querySelector(dialog+' [data-talk="job"]:enabled')) throw Error(name+'의 전직이 너무 일찍 열렸다');
+      if (Growth.state().job!==entry.job && !document.querySelector(dialog+' [data-talk="job"][data-id="'+entry.job+'"]:enabled'))
+        throw Error(name+'의 전직 시험이 없다');
       choose('back'); choose('magic');
-      if (document.querySelector(dialog+' [data-talk="learn"]:enabled')) throw Error(name+'의 전수가 너무 일찍 열렸다');
-      choose('back'); choose('close');
+      if (!!document.querySelector(dialog+' [data-talk="learn"]:enabled') !== (Growth.state().job===entry.job))
+        throw Error(name+'의 전수 조건이 맞지 않는다');
+      choose('back'); choose('book'); lesson(6,entry.job);
       __T.frames(3);
-      if (!playing || Growth.busy || document.querySelector(dialog) || V.towerLevel()!==level)
+      if (!playing || Growth.busy || document.querySelector(dialog) || V.towerLevel()!==6)
         throw Error(name+' 대화 종료 후 조작 복귀 실패');
       names.push(name);
     }
@@ -275,7 +338,7 @@ test('층계 문 · 시간술사 스승에게 전직 시험을 보고 전수받�
     }
     if (!rules.clean(g) || Growth.sandbox() || g.learned.includes(lesson.id)) throw Error('전직 준비 실패');
     saveShop();
-    press('KeyE'); press('KeyM'); press('Digit4');
+    press('KeyE'); press('KeyM'); press('Digit3'); window.towerTest.room('time-mage');
     at(R.mentor.x,R.mentor.z+1.5); press('KeyE');
     return g;
   });
@@ -349,22 +412,22 @@ test('층계 문 · 시간술사 스승에게 전직 시험을 보고 전수받�
   assert.deepEqual(await p.evaluate(()=>Growth.state()),saved.state,'재접속 후 전직이나 전수 기록이 다르다');
 });
 
-test('층계 문 · 층 이동 · M과 숫자로 아홉 층을 두 바퀴 돌아도 장면과 자원을 재사용한다', {}, async p => {
+test('층계 문 · 층 이동 · 아홉 층의 모든 방을 두 바퀴 돌아도 장면과 자원을 재사용한다', {vp:{width:640,height:450}}, async p => {
   await towerControls(p);
   const result = await p.evaluate(() => {
-    const { at, press, panel } = window.towerTest, rooms = new Set();
+    const { at, press, panel, room, preview, lesson } = window.towerTest, rooms = new Set(), places = new Set();
+    press('KeyE'); preview(9);
     const progress = JSON.stringify(Growth.state());
     const check = (level: number) => {
       const title = level + '층 ' + R.floors[level-1].name;
       if (V.towerLevel() !== level || !playing || V.liftOpen() || document.querySelector('#hall-ui b')?.textContent !== title)
         throw Error(title + ' 이동 실패');
     };
-    press('KeyE'); check(1);
+    check(1);
     press('PageUp'); check(2);
     press('PageDown'); check(1);
     const visit = (first: boolean) => {
       for (const level of [2,3,4,5,6,7,8,9,1]) {
-        const f = R.floors[level-1];
         const from = V.towerLevel();
         press('KeyM');
         if (!V.liftOpen() || document.querySelectorAll('#tower-lift[open] [data-floor]').length !== 9 ||
@@ -372,26 +435,37 @@ test('층계 문 · 층 이동 · M과 숫자로 아홉 층을 두 바퀴 돌아
           throw Error(from + '층 이동 창이 맞지 않다');
         press('Digit'+level); check(level);
         __T.frames(30); __draw();
-        rooms.add(V.towerScene);
-        if (first && level>1) {
+        for (const f of R.rooms(level)) {
+          if (f.id!=='hall') room(f.id);
+          if (V.towerLevel()!==level || V.towerRoom()!==f.id) throw Error(level+'층 '+f.name+' 위치 오류');
+          rooms.add(V.towerScene);
+          places.add(level+'-'+f.id);
+          if (f.id==='hall') continue;
+          __T.frames(3); __draw();
+          if (!V.towerScene.children.some(m=>m.material?.uniforms?.uCircle?.value===level))
+            throw Error(f.name+'의 서클 표시가 맞지 않다');
+          if (!first) continue;
           at(0,0);
-          if (panel('KeyE') !== (f.job || 'growth')) throw Error(f.name + ' 중앙 마법진이 다른 창을 열었다');
+          if (f.id==='trial') {
+            if (panel('KeyE')!=='growth') throw Error(f.name+' 시험 열기 실패');
+          } else { press('KeyE'); lesson(level,f.job); }
           at(R.relic.x,R.relic.z + 3.5);
           if (!document.querySelector('#field-act.on')?.textContent?.includes(f.spell)) throw Error(f.name + ' 마법 안내가 없다');
-          press('KeyE'); __draw(); check(level);
+          press('KeyE'); __draw();
           if (!V.towerScene.children.some(m => m.material?.uniforms?.uPulse?.value > 0))
             throw Error(f.name + ' 전시물의 마법이 발동하지 않았다');
         }
       }
       const m=renderer.info.memory;
-      return [rooms.size,m.geometries,m.textures];
+      return [places.size,rooms.size,m.geometries,m.textures];
     };
     const before = visit(true), after = visit(false);
     press('KeyM'); press('Digit9'); check(9); press('Backspace');
     return { before, after, outside: V.towerLevel()===0 && playing, same: progress===JSON.stringify(Growth.state()) };
   });
   say(result);
-  assert.equal(result.before[0],9);
+  assert.equal(result.before[0],66);
+  assert.ok(result.before[1]<66);
   assert.deepEqual(result.after,result.before);
   assert.ok(result.outside && result.same);
 });
@@ -408,13 +482,22 @@ test('층계 문 · 층 이동 · 작은 폰에서도 하늘마당과 성장 창
   await tap('#field-act.on');
   await tap('#hall-lift');
   await tap('#tower-lift[open] [data-floor="6"]');
+  assert.ok(await p.evaluate(()=>V.towerLevel()===1 && !!document.querySelector('#lift-note.blocked')));
+  await tap('#lift-close');
+  await p.evaluate(()=>{ Growth.open(); Growth.act('preview',9); Growth.close(); __T.frames(5); });
+  await tap('#hall-lift');
+  await tap('#tower-lift[open] [data-floor="6"]');
   assert.ok(await p.evaluate(() => {
-    const [name,lift,leave]=Array.from(document.querySelectorAll('#hall-ui button'), b=>b.getBoundingClientRect());
+    const [name,lift,,leave]=Array.from(document.querySelectorAll('#hall-ui button'), b=>b.getBoundingClientRect());
     return V.towerLevel()===6 && name.right+4<=lift.left && lift.right+4<=leave.left;
   }), '작은 화면에서 층 이름과 이동 단추가 겹친다');
   await tap('#hall-lift');
   await tap('#tower-lift[open] [data-floor="9"]');
   assert.deepEqual(await p.evaluate(() => [V.towerLevel(),playing,V.liftOpen()]),[9,true,false]);
+  await tap('#hall-lift');
+  await tap('#lift-room');
+  await tap('#tower-lift[open] [data-room="trial"]');
+  assert.equal(await p.evaluate(()=>V.towerRoom()),'trial');
   await tap('#hall-ui button:first-of-type');
   assert.ok(await p.evaluate(() => Growth.busy && Growth.editable()));
   await p.evaluate(() => { Growth.close(); __T.frames(3); });
