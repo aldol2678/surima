@@ -127,6 +127,7 @@ function drawHead(s: Save) {
     ? `<button type="button" class="jn-btn" data-do="expand" aria-controls="ws-card" aria-expanded="${st.expanded}">${st.expanded ? '접기' : '상세 보기'}</button>` : '';
   const tabs: [string, string][] = st.where === 'run' ? [['mine', '마법 칸']] : a ? [['brew', '촉매 달이기'], ['book', `조합 책 ${s.book.length}`]] : [['make', '만들기'], ['mine', `내 마법 ${CR.held(s)}/${CR.KEEP}`]];
   $('tabs').innerHTML = tabs.map(([k, t]) => `<button type="button" role="tab" data-do="tab" data-val="${k}" aria-selected="${cur === k}">${t}</button>`).join('')
+    + (st.where !== 'run' && !a && FieldView.on ? '<button type="button" class="ws-room" id="ws-flight">비행</button>' : '')
     + (st.where === 'run' ? '' : `<button type="button" class="ws-room" data-do="room" aria-label="${a ? '마법 공방' : '연금술 공방'}으로 간다">⇄ ${a ? '마법 공방' : '연금술'}</button>`);
 }
 function propElements(prop: string) {

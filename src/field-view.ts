@@ -93,7 +93,7 @@ const FieldView = (() => {
       refund(6);
     }
   }
-  view.canMount = () => !inside && live() && Growth.state().circle >= 4 && !view.busy() && !view.fighting()
+  view.canMount = () => !inside && !Flight.sky() && live() && Growth.state().circle >= 4 && !view.busy() && !view.fighting()
     && !charging && !cleave.on && !rain?.casting && !bolt?.casting && !(field.remount > field.time);
   view.mounted = () => !!field?.broom;
   view.toggleBroom = () => {
@@ -1016,7 +1016,7 @@ const FieldView = (() => {
 
   /* ============================================================ 본체가 묻는 것 ============================================================ */
   view.busy = () => !field || field.frozen > 0 || field.phase === 'down' || !!field.scene;
-  view.manaRate = () => field.manaRate();
+  view.manaRate = () => Flight.noRegen() ? 0 : field.manaRate();
   view.atHome = () => !!field && field.inVillage;
   // 얼음 위에서는 가던 쪽으로 미끄러지고, 바람을 등지면 조금 빠르고 마주 걸으면 조금 느리다. 날씨가 없으면 하던 그대로다
   function skid(vx, vz, wade, slick, push, dt) {
@@ -1152,6 +1152,7 @@ const FieldView = (() => {
   };
   let soon = 0; // 다시 쓸 수 있기 직전에 누른 회피는 잊지 않고 내보낸다
   view.roll = () => {
+    if (Flight.sky()) return null;
     if (inside || !field || !playing || cleave.on || field.scene || field.phase !== 'play') return null; if (field.dodgeRest > 0) { if (field.dodgeRest < 0.15) soon = 0.2; return null; } soon = 0; let mx = joyVec.x, mz = joyVec.y; if (!joyVec.mag) { mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0); } if (!mx && !mz) mz = 1;
     const s = Math.sin(player.yaw), c = Math.cos(player.yaw), l = Math.hypot(mx, mz), ux = (mx * c + mz * s) / l, uz = (-mx * s + mz * c) / l, P = player.pos, from = { x: P.x, y: feet(), z: P.z, ground: player.onGround }, cost = view.blinkCost(), poor = mana < cost, to = !poor ? F.blinkTo(from, ux, uz, PROBE) : null;
     const o = field.dodge(ux, uz, !!to && to.d >= 1, (x, z) => Object.assign(x === ux && z === uz ? to : F.blinkTo(from, x, z, PROBE), { from })); if (!o) return null; const b = o.to; // 덤비는 적 쪽이면 규칙이 방향을 조금 튼다
@@ -1171,7 +1172,7 @@ const FieldView = (() => {
   view.runs = () => view.mounted() || (!joyVec.mag || joyVec.mag > 0.92) && !keys.KeyC; // 폰은 끝까지 밀면 달린다. PC는 늘 달리고, C를 누르는 동안 살금살금 걷는다 (Shift는 블링크)
   view.chargeRate = () => field && field.slow > 0 ? F.SLOW.charge :
     field && field.quickUntil > field.time ? Isle.link.charge : 1;
-  view.time = (wdt, dt) => { if (K.hold > 0) { K.hold -= dt; if (K.hold <= 0 || dt > 0.03) K.hold = 0; return 0; } return field && field.slow > 0 && ctl.slow ? wdt * F.SLOW.rate : wdt; };
+  view.time = (wdt, dt) => { if (document.getElementById('sky-dialog')?.hasAttribute('open')) return 0; if (K.hold > 0) { K.hold -= dt; if (K.hold <= 0 || dt > 0.03) K.hold = 0; return 0; } return field && field.slow > 0 && ctl.slow ? wdt * F.SLOW.rate : wdt; };
   view.dress = (u, kind, cast, o) => { DV.dress(u, kind, cast, o); u.den.cast = cast; return u; };
   view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; if (field) scar(cast, at, r, size, dir); DV.splash(cast, at, r, size, dir); if (field && size > 0) {
       field.noiseAt(at.x, at.z, SPLASH);
@@ -1275,10 +1276,10 @@ const FieldView = (() => {
     if (!ctl.shake && shake > 0) { shake = 0; camera.position.copy(player.pos); camera.rotation.z = 0; } // 본체가 이미 흔든 것까지 되돌린다
     const P = player.pos, sx = camera.position.x - P.x, sy = camera.position.y - P.y, sz = camera.position.z - P.z, tilt = camera.rotation.z; if (dt > 0) frameT = mix(frameT, clamp(dt, 0.005, 0.05), 0.2); // sx·sy·sz: 본체가 더한 흔들림
     eyeY *= Math.max(0, 1 - dt * 14); const jump = !wasAt || Math.hypot(P.x - wasAt[0], P.z - wasAt[1]) > 4; set.dip = mix(jump ? 0 : set.dip || 0, Math.min(0, F.groundY(P.x, P.z)) * 0.8 * clamp(1 - feet() * 3, 0, 1), jump ? 1 : Math.min(1, dt * 7)); wasAt = [P.x, P.z];
-    const frozen = cleave.on || cleave.fire; if (dt > 0 && playing && !frozen && K.hold <= 0 && !field.scene) assist(dt); const still = frozen || K.hold > 0 || (!playing && field.phase === 'play' && started), h = heroAt(); if (jump) HV.reset(h.x, h.y, h.z, h.yaw); HV.step(still ? 0 : dt, h); if (HV.state.stepped && player.onGround && playing && !view.mounted()) footstep();
+    const frozen = cleave.on || cleave.fire; if (dt > 0 && playing && !frozen && K.hold <= 0 && !field.scene && !Flight.sky()) assist(dt); const still = frozen || K.hold > 0 || (!playing && field.phase === 'play' && started), h = heroAt(); if (jump) HV.reset(h.x, h.y, h.z, h.yaw); HV.step(still ? 0 : dt, h); if (HV.state.stepped && player.onGround && playing && !view.mounted()) footstep();
     if (HV.state.landed) { const k = HV.state.landed; HV.state.landed = 0; if (k > 0.3) { HV.play('land', 0.5, 0.9); step2(k); } }
     if (field.phase === 'down') fade(ui.dark, ease((1 - field.down) / 0.8)); else { const o = +ui.dark.dataset.o || 0; if (o > 0) fade(ui.dark, Math.max(0, o - dt * 1.6)); }
-    const p = curPlan(), sp = Math.hypot(h.vx, h.vz), kick = K.kick; if (kick > 0) K.kick = Math.max(0, kick - dt); const c = frozen && !jump ? HV.cam : HV.look(jump ? 0 : dt, { x: h.x, y: h.y, z: h.z, yaw: player.yaw, pitch: player.pitch, fight: field.calm < 2.5, place: charging && charge > 0.05 && !!p && (p.form === 'erupt' || p.form === 'whirl' || p.form === 'wall'), down: field.phase === 'down' ? 1 : 0, more: clamp((sp - 6.5) * 0.7, 0, 3) + (kick > 0 ? 2.5 * Math.sin(Math.PI * (1 - kick / 0.4)) : 0) - 1.5 * K.gather, sight, wide, floor: ground });
+    const p = curPlan(), sp = Math.hypot(h.vx, h.vz), kick = K.kick; if (kick > 0) K.kick = Math.max(0, kick - dt); const c = frozen && !jump ? HV.cam : HV.look(jump ? 0 : dt, { x: h.x, y: h.y, z: h.z, yaw: player.yaw, pitch: player.pitch, fight: field.calm < 2.5, place: charging && charge > 0.05 && !!p && (p.form === 'erupt' || p.form === 'whirl' || p.form === 'wall'), down: field.phase === 'down' ? 1 : 0, more: (Flight.sky() ? 1.7 : 0) + clamp((sp - 6.5) * 0.7, 0, 3) + (kick > 0 ? 2.5 * Math.sin(Math.PI * (1 - kick / 0.4)) : 0) - 1.5 * K.gather, sight, wide, floor: ground });
     camera.position.set(c.x + sx * 0.6, c.y + sy * 0.6, c.z + sz * 0.6); camera.rotation.set(player.pitch, player.yaw, tilt); stage.look(sx * 0.6, sy * 0.6, sz * 0.6, tilt); wand.visible = false; wandBase.s = camera.aspect < 1 ? 1.5 : 1.15; if (!frozen) seeThrough(c, dt);
   };
   // 발소리: 발이 땅에 닿는 때에 맞춘다. 물에서는 첨벙인다
@@ -1288,7 +1289,7 @@ const FieldView = (() => {
     const P = player.pos, wet = F.streamD(P.x, P.z) < F.STREAM_HALF, sp = Math.hypot(player.vel.x, player.vel.z), v = clamp(sp / 10, 0.3, 1); stepK = (stepK + 1 + (RND() * 3 | 0)) % 5; if (wet) { hiss(1500, 500, 0.16, 0.12); for (let i = some(9); i > 0; i--) shard(P.x + fr(-0.3, 0.3), 0, P.z + fr(-0.3, 0.3), fr(-1.2, 1.2), fr(1.4, 3), fr(-1.2, 1.2), 0.5, fr(0.04, 0.1), pal.water[0], pal.water[3], { g: -12 }); return; }
     HV.play(STEPS[stepK], 0.34 * v, fr(0.86, 1.02), 2600); if (sp > 8) for (let i = some(3); i > 0; i--) shard(P.x + fr(-0.2, 0.2), heroY() + 0.05, P.z + fr(-0.2, 0.2), -player.vel.x * 0.12 + fr(-0.4, 0.4), fr(0.5, 1.2), -player.vel.z * 0.12 + fr(-0.4, 0.4), 0.45, fr(0.05, 0.11), rgbOf('#a08a6a'), rgbOf('#5b4d3f'), { g: -2, d: 2 });
   }
-  function toStart() { field.leave(); stage.sync(); placeAt(F.START); wasAt = null; mana = maxMana(); eyeY = 0; stepCells(9); }
+  function toStart() { Flight.home(); field.leave(); stage.sync(); placeAt(F.START); wasAt = null; mana = maxMana(); eyeY = 0; stepCells(9); }
   // 일시정지 화면의 '마을로 돌아가기'
   view.tell = tell;
   view.goHome = () => { if (inside) { changeFloor(0); return; } field.clearPractice(); clearSpells(); field.shots.length = 0; toStart(); tell('마을로 돌아왔다', 2); };
@@ -1305,7 +1306,7 @@ const FieldView = (() => {
   function mapFrame(dt) { if ((breakT -= dt) <= 0) { breakT = 0.5; breaks = standingNow(); } set.map.frame(mapShot()); }
   /* ---------------- 비·돌기둥·등 떠밀기: 누르는 동안 자리를 보이고, 떼면 쓴다 ---------------- */
   const lookNow = (dx = 0, dz = 0): Look => { const s = view.spot({ form: 'erupt' }), P = player.pos, a = player.yaw, x = s.x + Math.cos(a) * dx - Math.sin(a) * dz, z = s.z - Math.sin(a) * dx - Math.cos(a) * dz, l = Math.hypot(x - P.x, z - P.z); return { x: P.x, z: P.z, ux: l > 0.5 ? (x - P.x) / l : -Math.sin(a), uz: l > 0.5 ? (z - P.z) / l : -Math.cos(a), px: x, pz: z, drag: dx !== 0 || dz !== 0 } as Look; };
-  const canWild = () => !inside && view.on && playing && !!rain && !view.busy() && !cleave.on && !shop.open;
+  const canWild = () => !inside && !Flight.sky() && view.on && playing && !!rain && !view.busy() && !cleave.on && !shop.open;
   // 쓸 수 없는 까닭. 쓸 수 있으면 ''
   type Wild = Spell | 'bolt' | 'thunder'; const isBolt = (s: Wild): s is 'bolt' | 'thunder' => s === 'bolt' || s === 'thunder', busy = () => !!rain.casting || !!bolt.casting; // 들판 마법은 한 번에 하나만 외운다
   const wildRate = () => 1 - (bonus().cost || 0) / 100;
@@ -1369,6 +1370,7 @@ const FieldView = (() => {
   }
   view.frame = (dt, wdt) => {
     if (!view.on || !run) return;
+    Flight.frame(dt);
     if (inside) {
       const circle = Growth.state().circle;
       set.hall.step(playing ? dt : 0,circle);
@@ -1645,7 +1647,7 @@ const FieldView = (() => {
       !field.packs.some(p => (p.single==='lord'||p.x===-29 && p.z===386) && p.foes.some(f=>!f.dead));
   }
   function canEnter() {
-    return !inside && TowerRules.state.on && live() && field.inVillage && field.phase === 'play' &&
+    return !inside && !Flight.sky() && TowerRules.state.on && live() && field.inVillage && field.phase === 'play' &&
       !view.busy() && !cleave.on && !cleave.fire && !shop.open;
   }
   function nearTower() {
@@ -1659,6 +1661,7 @@ const FieldView = (() => {
   }
   view.trader = () => nearbyTrader()?.id ?? null;
   function useNear() {
+    if (Flight.sky()) return;
     if (field && (field.scene || justSkipped)) return;
     if (set.near) { openStall(); return; }
     if (!view.on || !playing || field.phase!=='play') return;
@@ -1766,6 +1769,7 @@ const FieldView = (() => {
       player.pos.y=low(-73,239)+1.7;
       zoneNow='forest'; found.add('forest');
     }
+    Flight.enter(low);
     const startPlace=trail ? F.FOREST_ZONE : PLACE;
     ambience(true); stage.hide();
     if (gate) titleT = -FADE;
@@ -1776,6 +1780,7 @@ const FieldView = (() => {
   }
   // leaveInvasion이 부른다: 마을을 되돌리고 본체의 장면을 다시 놓는다
   view.exit = () => {
+    Flight.exit();
     if (!view.on) return; if (inside) changeFloor(0); document.body.classList.remove('field-fight'); stage.off(); set.mill.off(); field.clearPractice(); Journey.leave(); view.wild.cancel(); HUD.exit(); ui.key.innerHTML = set.keyHint; aimReset(); delete scene.onBeforeRender; craftKit.mark.remove(set.ring); swap('village'); rain.clear(); bolt.clear(); set.sky.off(); set.bolt.off(); earth.off(); physEngine.setGround([]); set.air.off(); set.air.hush(); ambience(false); K.hushHum(); document.body.classList.remove('den', 'field'); ui.title.classList.remove('on'); ui.boss.classList.remove('on'); crossEl.classList.remove('foe'); ui.crossMark.className = ''; for (const m of set.signs) { m.see = false; m.el.classList.remove('on'); } fade(ui.dark, 0); fade(ui.hurt, 0); fade(ui.slow, 0); ui.lives.parentNode.style.display = '';
     cleaveCancel(); cleave.fire = false; cleave.slow = 0; cleave.plan = null; cleaveFade = 0; cleavePreview.visible = false; cleaveHud.className = ''; clearSpells(); chunks.length = 0; for (const id of [...views.keys()]) dropFoe(id);
     for (const id in cells) if (id !== 'village') { for (const p of cells[id].list) if (p.frag) { scene.remove(p.mesh); p.mesh.geometry.dispose(); } cells[id].list = []; cells[id].cuts = []; }
