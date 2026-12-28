@@ -1,0 +1,4 @@
+Verified #75 anchor 6f3cce8f49cca3b30ca11384e3e2ee80067deae231cd8b0e6344e3e04dc268a0
+PASS #75 rules fixture replay 24
+{ total: 92160, zero: 36252 }
+PASS 92160 reference rows 182533b906b9cdd6482212ac881a803cede5b8b169d324b70d58d8457882e8ce

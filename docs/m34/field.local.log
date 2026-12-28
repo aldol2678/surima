@@ -1,0 +1,4 @@
+{"unchanged":true,"starts":[null,10],"cast":[82,1],"short":[1,0],"hit":[4992.2,1,1,0.6],"reaction":[1],"noedit":"마을에서만 룬을 장착할 수 있어요.","events":[["fire",7.8,1],["fire",58.25,1],["water",15.6,1],["water",6.76,2],["fire",7.8,2],["water",49.85,2]],"expired":0}
+remove {"starts":[[7,0,4],18],"removed":10}
+reload {"starts":[null,10]}
+PASS field

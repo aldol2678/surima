@@ -1,0 +1,13 @@
+✔ rear sector stays fixed across aim changes and editing cannot alter an active cast (9.506751ms)
+✔ damage on the crossing tick counts before the defense line, a leak is final (2.086986ms)
+✔ B starts on gap+1 and cancellation removes pending casts and marks (3.597222ms)
+✔ reaction outside all targets is observed but cannot score (1.553251ms)
+✔ stationary does not mean immune, invalid quantities are rejected before spawning (2.442592ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 399.51585

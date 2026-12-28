@@ -1,0 +1,14 @@
+Preview verified https://surima-m34-trials-preview.aldol-lab.workers.dev c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70
+pause 320 [ 134, 46, true, 'rune-pause-btn' ]
+pause 568 [ 169, 46, true, 'rune-pause-btn' ]
+pause 390 [ 169, 46, true, 'rune-pause-btn' ]
+pause 1280 [ 200, 52, true, 'rune-pause-btn' ]
+growth 320 [ 292, 42, true, '' ]
+growth 568 [ 540, 42, true, '' ]
+growth 390 [ 362, 42, true, '' ]
+growth 1280 [ 497, 42, true, '' ]
+workshop 320 [ 50, 34, true, 'jn-btn' ]
+workshop 568 [ 50, 34, true, 'jn-btn' ]
+workshop 390 [ 50, 34, true, 'jn-btn' ]
+workshop 1280 [ 50, 34, true, 'jn-btn' ]
+PASS menus

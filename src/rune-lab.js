@@ -68,13 +68,13 @@ globalThis.RuneLab=(()=>{
   const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const opts=arr=>arr.map((x,i)=>`<option value="${i}">${x}</option>`).join('');
   const axes=[R.moves,R.triggers,R.forms], labels=['행동','발동 조건','형태'];
-  let d,slot,p,r,tab,aim,back,sim,previous,raf,paused,speed,ctx,catalog;
+  let trials,openTrials,d,slot,p,r,tab,aim,back,sim,previous,raf,paused,speed,ctx,catalog;
   const ledger=[];
   const button=(id,label,extra='')=>`<button type="button" id="rl-${id}" class="${extra}">${label}</button>`;
   function init(){
     d=document.createElement('dialog');d.id='rl-lab';d.setAttribute('aria-labelledby','rl-title');
     d.innerHTML=`<style>${style}</style>
-    <header><svg class="rl-seal" viewBox="0 0 40 40" stroke="currentColor" fill="none"><circle cx="20" cy="20" r="18"/><path d="M20 2 35 29H5ZM20 38 5 11H35Z"/><circle cx="20" cy="20" r="5"/></svg><h2 id="rl-title">마법 연구실</h2>${button('book','반응 도감','rl-gold')}${button('close','×')}</header>
+    <header><svg class="rl-seal" viewBox="0 0 40 40" stroke="currentColor" fill="none"><circle cx="20" cy="20" r="18"/><path d="M20 2 35 29H5ZM20 38 5 11H35Z"/><circle cx="20" cy="20" r="5"/></svg><h2 id="rl-title">마법 연구실</h2>${button('trials','시험장')}${button('book','반응 도감','rl-gold')}${button('close','×')}</header>
     <main id="rl-main"><div id="rl-editor"><div id="rl-slots" class="rl-row"></div>
     <div class="rl-grid"><section class="rl-card"><div class="rl-line"><h3 id="rl-heading">룬 조합</h3><small id="rl-cost"></small></div>
     <div class="rl-row" id="rl-steps"></div><div id="rl-options" class="rl-row"></div><div id="rl-tip"></div>
@@ -94,6 +94,15 @@ globalThis.RuneLab=(()=>{
     <section id="rl-catalog" hidden><h3>원소 반응 12종</h3><p>룬이 펼쳐진 곳에 잔흔이 4초간 남아요. 다른 시전의 룬을 2.6m 안에서 펼치면 순서에 관계없이 반응해요. 아래에서 골라 무료로 시험해 보세요.</p><div id="rl-list" class="rl-row"></div></section></main>
     <footer><div id="rl-message" role="status"></div>${button('remove','해제')}${button('equip','룬 장착','rl-go')}</footer>`;
     document.body.append(d);ctx=$('map').getContext('2d');
+    trials=TrialView(d,()=>{
+      if(sim.running)raf=requestAnimationFrame(sim.frame);
+      $('trials').focus({preventScroll:true});
+    });
+    openTrials=scene=>{
+      paused=true;controls();cancelAnimationFrame(raf);
+      trials.enter([sim.element,...r],scene);
+    };
+    $('trials').onclick=()=>openTrials();
     $('close').setAttribute('aria-label','연구실 닫기');
     $('list').innerHTML=R.pairs.map(([a,b,name,k,p,t,desc],i)=>`<button data-pair="${i}"><span style="color:${R.colors[a]}">${R.elements[a]}</span> + <span style="color:${R.colors[b]}">${R.elements[b]}</span><b>${name}</b><small>${desc}<br>추가 ${Math.round(100*k)}% · ${p?'충격 '+p+' ':''}${t?'감속 '+t+'초':''}</small></button>`).join('');
     d.addEventListener('click',e=>{
@@ -119,7 +128,7 @@ globalThis.RuneLab=(()=>{
       render();prepare();
     });
     d.addEventListener('keydown',e=>e.stopPropagation());
-    d.oncancel=e=>{e.preventDefault();close();};
+    d.oncancel=e=>{e.preventDefault();if(trials.active)trials.back();else close();};
     $('map').onclick=e=>{
       const b=$('map').getBoundingClientRect();
       aim={x:(e.clientX-b.left)*24/b.width-4,z:(e.clientY-b.top)*12/b.height-6};
@@ -144,8 +153,10 @@ globalThis.RuneLab=(()=>{
     for(const el of d.querySelectorAll('select'))el.selectedIndex=0;records();
     aim={x:9,z:0};toggle(false);select(Math.min(3,Math.max(0,craftSel)));
     d.showModal();$('main').scrollTop=0;
+    const scene=new URLSearchParams(location.search).get('trial');
+    if(from==='entry' && Object.hasOwn(RuneTrials.scenes,scene))openTrials(scene);
   }
-  function close(){cancelAnimationFrame(raf);d.close();if(back==='entry')beginPlay();}
+  function close(){trials.reset();cancelAnimationFrame(raf);d.close();if(back==='entry')beginPlay();}
   function save(q) {
     const error=F.equip(slot,p,q);
     if(error){$('message').textContent=error;return;}
@@ -244,6 +255,7 @@ globalThis.RuneLab=(()=>{
         while(acc>=1/60&&s.running){tick();acc-=1/60;}paint();}
       last=t;if(s.running)raf=requestAnimationFrame(frame);
     }
+    s.frame=frame;
     raf=requestAnimationFrame(frame);
   }
   function controls(){
