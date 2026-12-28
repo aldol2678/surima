@@ -160,7 +160,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
       '<small>체험 종료 시 성장·장비·골드·공방은 복원되고 탐험·의뢰는 남아요.</small>' +
       `<div class="gr-options"><select id="growth-preview" aria-label="체험 서클">${circles}</select>
       ${action('preview','',demo ? '다시 체험' : '체험 시작')}</div>`, 'gr-try');
-    return `<div class="gr-home"><div class="gr-rank">${promotion(g)}${trial}</div>${stats(g)}</div>`;
+    return `<div class="gr-home"><div class="gr-rank">${promotion(g)}<button type="button" data-rune-lab style="width:100%;min-height:42px">✧ 마법 연구실</button>${trial}</div>${stats(g)}</div>`;
   }
   function techniqueTree(g: Character) {
     const list = data.techniques, selected = list.find(t => t.id === technique)!;
