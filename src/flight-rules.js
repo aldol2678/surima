@@ -60,6 +60,76 @@ const FlightRules = (() => {
     return {t,dy:(axis<0?-4:p.up*u)*t,travel:p.speed*v*t,
       mp:Math.max(0,mp-rate*dt),brake:12*p.k};
   }
-  return {elements,spells,tuneNames,skills,origin,islands,columns,distance,wind,control,storm,
+  // F3.5. An input belongs to the body that was active at press time.
+  const jumpTime=.28, airTime=.18;
+  const extent={r:.35,h:1.8};
+  const magic={id:'magic',fly:true,...extent,step:powered};
+  const broom={id:'broom',fly:false,...extent};
+  function driver(mount){return mount||magic;}
+  function transfer(current,next,velocity,allowed){
+    if(current===next || !allowed || !next.fly)
+      return {owner:current,velocity,ok:false};
+    const size=Math.hypot(velocity.x,velocity.z);
+    const k=Math.min(1,(next.maxSpeed??Infinity)/(size||1));
+    return {owner:next,velocity:{x:k*velocity.x,z:k*velocity.z,y:velocity.y},ok:true};
+  }
+  function input(){
+    let press=null;
+    return {
+      begin(id,body,origin,allowed){
+        if(press)return false;
+        press={id,body,origin,allowed,time:0,done:false,limit:origin==='ground'?jumpTime:airTime};
+        return true;
+      },
+      step(dt,owner){
+        if(!press||press.done)return null;
+        if(press.body!==owner){press=null;return null;}
+        const t=press.limit-press.time;
+        press.time+=dt;
+        if(t>dt+1e-9)return null;
+        press.done=true;
+        return {allow:press.allowed,after:Math.max(0,dt-t),origin:press.origin};
+      },
+      end(id,cancel=false){
+        if(!press||press.id!==id)return null;
+        const p=press;press=null;
+        return cancel?'cancel':p.done?'release':p.origin;
+      },
+      cancel(){press=null;},
+      get fraction(){return press?Math.min(1,press.time/press.limit):0;},
+      get id(){return press?.id;}
+    };
+  }
+  const hints=['처음 방향을 익히기 좋아요','짧고 빠르게 치솟아요','느리고 정밀하게 움직여요',
+    '제자리에서 마력을 아껴요','직선 속도가 빠르고 제어가 어려워요','기류를 타고 멀리 가요',
+    '난기류 속에서 안정적이에요','순간 상승에 강해요','가볍게 뜨지만 유지 비용이 높아요','적은 마력으로 오래 날아요'];
+  function recipe(els){
+    if(!Array.isArray(els)||!els.length||els.length>2)return -1;
+    const ids=els.map(x=>['wind','fire','water','earth'].indexOf(x));
+    if(ids.includes(-1))return -1;
+    const pair=[...new Set(ids)].sort().join('');
+    return spells.findIndex(s=>s.pair===pair);
+  }
+  function load(v2,v1){
+    const valid=x=>x && Number.isInteger(x.id)&&x.id>=0&&x.id<spells.length &&
+      Number.isInteger(x.tune)&&x.tune>=0&&x.tune<=2 && Number.isFinite(x.mp);
+    const modern=v2?.v===2&&valid(v2);
+    const raw=modern?v2:v1?.v===1?v1:null;
+    const o=clean(raw && {...raw,v:1});
+    if(o.id<0)o.id=0;
+    const tunes=spells.map((_,i)=>modern&&[0,1,2].includes(raw.tunes?.[i])?raw.tunes[i]:i===9?1:0);
+    tunes[o.id]=o.tune;
+    return {...o,v:2,tunes,off:raw?.off===true,learned:modern&&raw.learned===true};
+  }
+  function landing(p,q,speed,spin,brake){
+    if(!q||p.y<q.y-.02||p.y>q.y+2)return false;
+    const d=speed*speed/(2*brake);
+    return distance(p,q)<q.r-.45 && distance({x:p.x-Math.sin(spin)*d,z:p.z-Math.cos(spin)*d},q)<q.r-.45;
+  }
+  function projected(p,q){
+    const h=jumpTime*(6.93-10*jumpTime);
+    return estimate(p,q,false)-Math.min(h,q.y)*p.lift/p.up;
+  }
+  return {driver,broom,transfer,input,hints,recipe,load,landing,projected,elements,spells,tuneNames,skills,origin,islands,columns,distance,wind,control,storm,
     profile,estimate,fresh,clean,powered};
 })();

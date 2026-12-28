@@ -386,6 +386,8 @@ function draw() {
   drawHead(s); win.dataset.mode = mode; win.dataset.where = st.where; win.dataset.room = alch() ? 'alchemy' : 'magic'; win.dataset.pot = alch() && st.atab === 'brew' && !st.brewed ? 'on' : 'off';
   win.dataset.arrows = alch() && s.slots.filter(id => CR.find(s, id)).length > (st.from ? 0 : 1) ? 'on' : 'off';
   $('card').innerHTML = mode === 'make' ? cardMake(s) : mode === 'pick' ? cardPick(s) : mode === 'brew' ? cardCat(s, catNow(), st.brewed) : mode === 'book' ? cardBook(s) : cardMine(s);
+  if (mode === 'make' && shop.field && st.where !== 'run')
+    Flight.addRecipe($('card'), CR.PROPS[mixOf().prop].els);
   $('pane').innerHTML = mode === 'make' ? paneMake(s) : mode === 'pick' ? panePick(s) : mode === 'brew' ? paneBrew(s) : mode === 'book' ? paneBook(s) : paneMine(s, filtered!);
   $('foot').innerHTML = mode === 'make' ? footMake(s) : mode === 'pick' ? footPick(s) : mode === 'brew' ? footBrew(s) : mode === 'book' ? footBook(s) : footMine(s);
   const hunt = $('foot').querySelector<HTMLElement>('[data-hint]')?.dataset.hint;

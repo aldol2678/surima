@@ -83,9 +83,12 @@ const FlightLand=(()=>{
     }
     const ribbon=new T.Mesh(new T.PlaneGeometry(.4,2.8,1,14),new T.MeshBasicMaterial({color:0xffbb55,side:T.DoubleSide}));
     const garden=R.islands[0];ribbon.position.set(garden.x+2.4,garden.y+2.6,garden.z-3);group.add(ribbon);
+    const pad=new T.Mesh(new T.CircleGeometry(.4,24),new T.MeshBasicMaterial({color:0x8dffd3,side:T.DoubleSide}));
+    pad.rotation.x=-Math.PI/2;group.add(pad);
     const guide=new T.Mesh(new T.RingGeometry(.44,.5,24),new T.MeshBasicMaterial({color:0xffdd88,side:T.DoubleSide}));
     guide.rotation.x=-Math.PI/2;group.add(guide,halo);root.add(group);
-    function update(t,p,yaw,floor,color,on){
+    function update(t,p,yaw,floor,color,on,safe,reduced){
+      if(reduced)t=0;
       for(let j=0;j<streams.count;j++){
         const w=R.columns[j%R.columns.length],a=t*1.5+j*3.87;
         const h=(t*.14+j*.217)%1;
@@ -99,7 +102,10 @@ const FlightLand=(()=>{
         cloth.setZ(i,-2.5*f+.18*f*Math.cos(4*t+10*f));
       }
       cloth.needsUpdate=true;
+      pad.visible=on&&safe;
       halo.visible=guide.visible=on;
+      guide.material.color.setHex(safe?0x8dffd3:0xffdd88);
+      if(pad.visible)pad.position.set(p.x,floor+.1,p.z);
       if(on){halo.position.set(p.x,p.y+.08,p.z);halo.rotation.y=yaw; aura.color.setHex(color);
         guide.position.set(p.x,floor+.09,p.z);}
     }
