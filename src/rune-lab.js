@@ -156,7 +156,7 @@ globalThis.RuneLab=(()=>{
     const scene=new URLSearchParams(location.search).get('trial');
     if(from==='entry' && Object.hasOwn(RuneTrials.scenes,scene))openTrials(scene);
   }
-  function close(){trials.reset();cancelAnimationFrame(raf);d.close();if(back==='entry')beginPlay();}
+  function close(){trials.reset();cancelAnimationFrame(raf);d.close();if(back==='entry')beginPlay('lab');}
   function save(q) {
     const error=F.equip(slot,p,q);
     if(error){$('message').textContent=error;return;}
