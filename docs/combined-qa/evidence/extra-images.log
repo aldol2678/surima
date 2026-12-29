@@ -1,0 +1,21 @@
+loading http://127.0.0.1:39351/before 2026-12-29T05:40:01.995Z
+loading http://127.0.0.1:39351/after 2026-12-29T05:40:21.287Z
+pc clear-normal 0 of 82944 pixels differ state true scene true match true
+pc clear-side 0 of 82944 pixels differ state true scene true match true
+pc gale-low 0 of 82944 pixels differ state true scene true match true
+pc gale-turn 0 of 82944 pixels differ state true scene true match true
+pc rain-diagonal 0 of 82944 pixels differ state true scene true match true
+pc clear-offset 0 of 82944 pixels differ state true scene true match true
+pc gale-dense 0 of 82944 pixels differ state true scene true match true
+pc clear-reduced 0 of 82944 pixels differ state true scene true match true
+loading http://127.0.0.1:39351/before 2026-12-29T05:40:39.546Z
+loading http://127.0.0.1:39351/after 2026-12-29T05:40:55.207Z
+touch clear-normal 0 of 118404 pixels differ state true scene true match true
+touch clear-side 0 of 118404 pixels differ state true scene true match true
+touch gale-low 0 of 118404 pixels differ state true scene true match true
+touch gale-turn 0 of 118404 pixels differ state true scene true match true
+touch rain-diagonal 0 of 118404 pixels differ state true scene true match true
+touch clear-offset 0 of 118404 pixels differ state true scene true match true
+touch gale-dense 0 of 118404 pixels differ state true scene true match true
+touch clear-reduced 0 of 118404 pixels differ state true scene true match true
+PASS full-field WebGL RGBA comparison

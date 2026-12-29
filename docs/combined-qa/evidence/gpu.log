@@ -1,0 +1,18 @@
+loading http://127.0.0.1:35463/before 2026-12-29T05:26:09.788Z
+loading http://127.0.0.1:35463/after 2026-12-29T05:26:23.946Z
+R10-both 0 of 2705 pixels differ, active batch transfers 13120 -> 13120
+R10-tick-21 0 of 2731 pixels differ, active batch transfers 8000 -> 408
+R10-tick-28 0 of 2589 pixels differ, active batch transfers 8000 -> 276
+R10-tick-45 0 of 1785 pixels differ, active batch transfers 8000 -> 240
+R10-tick-60 0 of 1877 pixels differ, active batch transfers 8000 -> 148
+R10-tick-71 0 of 1619 pixels differ, active batch transfers 8000 -> 160
+four-batches 0 of 7324 pixels differ, active batch transfers 37120 -> 29756
+effects-tick-5 0 of 7395 pixels differ, active batch transfers 32000 -> 548
+effects-tick-18 0 of 7698 pixels differ, active batch transfers 32000 -> 484
+effects-tick-26 0 of 3327 pixels differ, active batch transfers 24000 -> 1188
+effects-tick-36 0 of 3571 pixels differ, active batch transfers 24000 -> 476
+marks-full 0 of 1742 pixels differ, active batch transfers 13120 -> 6016
+marks-shrunk 0 of 496 pixels differ, active batch transfers 8000 -> 916
+marks-regrown 0 of 1750 pixels differ, active batch transfers 8000 -> 4
+marks-fade 0 of 1750 pixels differ, active batch transfers 8000 -> 4
+PASS combined WebGL pixels, matrix, color, alpha, invisible tail restore and reset

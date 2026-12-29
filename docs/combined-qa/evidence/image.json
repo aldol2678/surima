@@ -1,0 +1,1118 @@
+{
+  "browser": "156.0.8078.79",
+  "seed": 11,
+  "preset": "low",
+  "hz": 60,
+  "capture": "WebGL default framebuffer, bottom-up RGBA8. Difference coordinates are top-left. Mismatches include zlib-compressed base64 buffers.",
+  "before": "d01116e2ebea9740aff0c1aeca054606957cc65b2f2a418a57feff81f205d81e",
+  "after": "86431fc66ec9ec2170f377f4d54df47bc71b826a022edc1e2781b5388f72b62b",
+  "devices": {
+    "pc": {
+      "viewport": {
+        "width": 640,
+        "height": 360
+      },
+      "before": {
+        "engine": {
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "width": 384,
+          "height": 216,
+          "foes": 33
+        },
+        "frames": [
+          {
+            "state": {
+              "label": "clear-normal",
+              "ms": 1516.6666666666688,
+              "tick": 19,
+              "sky": "clear",
+              "gust": 0,
+              "eye": [
+                -7.212767918156967,
+                2.577168143576894,
+                101.33329972842427
+              ],
+              "orientation": [
+                -0.0537280329523665,
+                -0.7050626202509033,
+                -0.055761424605157324,
+                0.7049047194663995
+              ],
+              "fov": 52.41481456572267,
+              "aspect": 1.7777777777777777,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 52.99999999999994,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 5000,
+              "flowers": 900,
+              "RuneBatch-ring": 6,
+              "RuneTerrain": 48
+            },
+            "calls": 63,
+            "triangles": 223425,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "ed6f7f747829ff35a79db6b32be2b1face98f8a33d4130b5efe0387b3f1f142a"
+          },
+          {
+            "state": {
+              "label": "clear-side",
+              "ms": 1583.3333333333358,
+              "tick": 23,
+              "sky": "clear",
+              "gust": 0,
+              "eye": [
+                -2.4581430930293067,
+                3.348452831516159,
+                106.06607188947724
+              ],
+              "orientation": [
+                -0.1450962233984304,
+                -0.23506973062351752,
+                -0.03576172525055416,
+                0.9604219940771888
+              ],
+              "fov": 52.414814565722665,
+              "aspect": 1.7777777777777777,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.26666666666662,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 5000,
+              "flowers": 900,
+              "RuneBatch-ring": 6,
+              "RuneTerrain": 48
+            },
+            "calls": 69,
+            "triangles": 217111,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "36be700959420e50fccf05088d93e1d82796a86dc3cf397a0e3327b4e06e57cb"
+          },
+          {
+            "state": {
+              "label": "gale-low",
+              "ms": 1650.0000000000027,
+              "tick": 27,
+              "sky": "gale",
+              "gust": 0.8144884712878073,
+              "eye": [
+                4.647556271707878,
+                5.441245805079902,
+                102.14755542845391
+              ],
+              "orientation": [
+                -0.29536344461801844,
+                0.5379111536973707,
+                0.208629231646796,
+                0.7615023768930798
+              ],
+              "fov": 51.767766952966355,
+              "aspect": 1.7777777777777777,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.5333333333333,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 5000,
+              "flowers": 900,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 48
+            },
+            "calls": 53,
+            "triangles": 214926,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "250755739be6579db5f8f390f4215c67a9cc7d8f302153550412e4a2ba33eb2a"
+          },
+          {
+            "state": {
+              "label": "gale-turn",
+              "ms": 1716.6666666666697,
+              "tick": 31,
+              "sky": "gale",
+              "gust": 0.8328228329134453,
+              "eye": [
+                -2.5468720077344313,
+                1.2754983267480768,
+                97.34498690406825
+              ],
+              "orientation": [
+                0.01566987192719006,
+                -0.9364204696633258,
+                0.042167387964970444,
+                0.3479842963432597
+              ],
+              "fov": 50.647047612756275,
+              "aspect": 1.7777777777777777,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.79999999999998,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 5000,
+              "flowers": 900,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 48
+            },
+            "calls": 108,
+            "triangles": 261199,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "e54bab9f0b5f3dddc3cf34dc767f06eccc36a40cd15642f401898bff30bc49d2"
+          },
+          {
+            "state": {
+              "label": "rain-diagonal",
+              "ms": 1783.3333333333367,
+              "tick": 35,
+              "sky": "rain",
+              "gust": 0,
+              "eye": [
+                -4.27104475232349,
+                3.8468246073420316,
+                98.0009239144261
+              ],
+              "orientation": [
+                -0.10908655173868,
+                -0.8016235503020812,
+                -0.15416811097470567,
+                0.5672142464619006
+              ],
+              "fov": 50,
+              "aspect": 1.7777777777777777,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 54.06666666666666,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 5000,
+              "flowers": 900,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 16
+            },
+            "calls": 68,
+            "triangles": 230820,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "97fe6fb910571bdb6960c3890f20130367705f354236705c0c551eca300220f0"
+          }
+        ],
+        "errors": []
+      },
+      "after": {
+        "engine": {
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "width": 384,
+          "height": 216,
+          "foes": 33
+        },
+        "frames": [
+          {
+            "state": {
+              "label": "clear-normal",
+              "ms": 1516.6666666666688,
+              "tick": 19,
+              "sky": "clear",
+              "gust": 0,
+              "eye": [
+                -7.212767918156967,
+                2.577168143576894,
+                101.33329972842427
+              ],
+              "orientation": [
+                -0.0537280329523665,
+                -0.7050626202509033,
+                -0.055761424605157324,
+                0.7049047194663995
+              ],
+              "fov": 52.41481456572267,
+              "aspect": 1.7777777777777777,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 52.99999999999994,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 3154,
+              "flowers": 528,
+              "RuneBatch-ring": 6,
+              "RuneTerrain": 48
+            },
+            "calls": 63,
+            "triangles": 182799,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "ed6f7f747829ff35a79db6b32be2b1face98f8a33d4130b5efe0387b3f1f142a"
+          },
+          {
+            "state": {
+              "label": "clear-side",
+              "ms": 1583.3333333333358,
+              "tick": 23,
+              "sky": "clear",
+              "gust": 0,
+              "eye": [
+                -2.4581430930293067,
+                3.348452831516159,
+                106.06607188947724
+              ],
+              "orientation": [
+                -0.1450962233984304,
+                -0.23506973062351752,
+                -0.03576172525055416,
+                0.9604219940771888
+              ],
+              "fov": 52.414814565722665,
+              "aspect": 1.7777777777777777,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.26666666666662,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 3199,
+              "flowers": 503,
+              "RuneBatch-ring": 6,
+              "RuneTerrain": 48
+            },
+            "calls": 69,
+            "triangles": 177305,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "36be700959420e50fccf05088d93e1d82796a86dc3cf397a0e3327b4e06e57cb"
+          },
+          {
+            "state": {
+              "label": "gale-low",
+              "ms": 1650.0000000000027,
+              "tick": 27,
+              "sky": "gale",
+              "gust": 0.8144884712878073,
+              "eye": [
+                4.647556271707878,
+                5.441245805079902,
+                102.14755542845391
+              ],
+              "orientation": [
+                -0.29536344461801844,
+                0.5379111536973707,
+                0.208629231646796,
+                0.7615023768930798
+              ],
+              "fov": 51.767766952966355,
+              "aspect": 1.7777777777777777,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.5333333333333,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 3970,
+              "flowers": 594,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 48
+            },
+            "calls": 53,
+            "triangles": 191766,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "250755739be6579db5f8f390f4215c67a9cc7d8f302153550412e4a2ba33eb2a"
+          },
+          {
+            "state": {
+              "label": "gale-turn",
+              "ms": 1716.6666666666697,
+              "tick": 31,
+              "sky": "gale",
+              "gust": 0.8328228329134453,
+              "eye": [
+                -2.5468720077344313,
+                1.2754983267480768,
+                97.34498690406825
+              ],
+              "orientation": [
+                0.01566987192719006,
+                -0.9364204696633258,
+                0.042167387964970444,
+                0.3479842963432597
+              ],
+              "fov": 50.647047612756275,
+              "aspect": 1.7777777777777777,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.79999999999998,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 3036,
+              "flowers": 473,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 48
+            },
+            "calls": 108,
+            "triangles": 217820,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "e54bab9f0b5f3dddc3cf34dc767f06eccc36a40cd15642f401898bff30bc49d2"
+          },
+          {
+            "state": {
+              "label": "rain-diagonal",
+              "ms": 1783.3333333333367,
+              "tick": 35,
+              "sky": "rain",
+              "gust": 0,
+              "eye": [
+                -4.27104475232349,
+                3.8468246073420316,
+                98.0009239144261
+              ],
+              "orientation": [
+                -0.10908655173868,
+                -0.8016235503020812,
+                -0.15416811097470567,
+                0.5672142464619006
+              ],
+              "fov": 50,
+              "aspect": 1.7777777777777777,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 54.06666666666666,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 3077,
+              "flowers": 496,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 16
+            },
+            "calls": 68,
+            "triangles": 188417,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "97fe6fb910571bdb6960c3890f20130367705f354236705c0c551eca300220f0"
+          }
+        ],
+        "errors": []
+      },
+      "comparison": [
+        {
+          "label": "clear-normal",
+          "match": true,
+          "rawValid": true,
+          "varied": true,
+          "stateMatch": true,
+          "sceneValid": true,
+          "pixels": 82944,
+          "changed": 0,
+          "changedByChannel": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxDelta": 0,
+          "totalDelta": 0,
+          "bounds": null,
+          "examples": []
+        },
+        {
+          "label": "clear-side",
+          "match": true,
+          "rawValid": true,
+          "varied": true,
+          "stateMatch": true,
+          "sceneValid": true,
+          "pixels": 82944,
+          "changed": 0,
+          "changedByChannel": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxDelta": 0,
+          "totalDelta": 0,
+          "bounds": null,
+          "examples": []
+        },
+        {
+          "label": "gale-low",
+          "match": true,
+          "rawValid": true,
+          "varied": true,
+          "stateMatch": true,
+          "sceneValid": true,
+          "pixels": 82944,
+          "changed": 0,
+          "changedByChannel": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxDelta": 0,
+          "totalDelta": 0,
+          "bounds": null,
+          "examples": []
+        },
+        {
+          "label": "gale-turn",
+          "match": true,
+          "rawValid": true,
+          "varied": true,
+          "stateMatch": true,
+          "sceneValid": true,
+          "pixels": 82944,
+          "changed": 0,
+          "changedByChannel": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxDelta": 0,
+          "totalDelta": 0,
+          "bounds": null,
+          "examples": []
+        },
+        {
+          "label": "rain-diagonal",
+          "match": true,
+          "rawValid": true,
+          "varied": true,
+          "stateMatch": true,
+          "sceneValid": true,
+          "pixels": 82944,
+          "changed": 0,
+          "changedByChannel": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxDelta": 0,
+          "totalDelta": 0,
+          "bounds": null,
+          "examples": []
+        }
+      ],
+      "match": true
+    },
+    "touch": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "before": {
+        "engine": {
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "width": 234,
+          "height": 506,
+          "foes": 33
+        },
+        "frames": [
+          {
+            "state": {
+              "label": "clear-normal",
+              "ms": 1516.6666666666688,
+              "tick": 19,
+              "sky": "clear",
+              "gust": 0,
+              "eye": [
+                -10.744886634146459,
+                4.210931935824939,
+                100.46893333699231
+              ],
+              "orientation": [
+                -0.054672008540968105,
+                -0.7049900506263165,
+                -0.054817562291805344,
+                0.7049787478104458
+              ],
+              "fov": 80.41481456572268,
+              "aspect": 0.46208530805687204,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 52.99999999999994,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 1900,
+              "flowers": 260,
+              "RuneBatch-ring": 6,
+              "RuneTerrain": 48
+            },
+            "calls": 50,
+            "triangles": 124021,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "1e6adc93ca858da42b3bf90d7a3ad4cb9a1d95fa4241efee599ce8e5f9a960ca"
+          },
+          {
+            "state": {
+              "label": "clear-side",
+              "ms": 1583.3333333333358,
+              "tick": 23,
+              "sky": "clear",
+              "gust": 0,
+              "eye": [
+                -4.82275938744016,
+                5.488356691899205,
+                108.70143285485615
+              ],
+              "orientation": [
+                -0.14511863879056963,
+                -0.2350558933008753,
+                -0.03567014005420471,
+                0.9604253999185013
+              ],
+              "fov": 80.41481456572266,
+              "aspect": 0.46208530805687204,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.26666666666662,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 1900,
+              "flowers": 260,
+              "RuneBatch-ring": 6,
+              "RuneTerrain": 48
+            },
+            "calls": 57,
+            "triangles": 124676,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "05cb802d732403bbb839122087b1aeae3ba8ccea68d8ab568bfa7b64686c9db2"
+          },
+          {
+            "state": {
+              "label": "gale-low",
+              "ms": 1650.0000000000027,
+              "tick": 27,
+              "sky": "gale",
+              "gust": 0.8144884712878073,
+              "eye": [
+                6.86199606145708,
+                8.953817149982632,
+                103.88214007847611
+              ],
+              "orientation": [
+                -0.2953227028474161,
+                0.5379335227252103,
+                0.20868690657682906,
+                0.7614865733121867
+              ],
+              "fov": 79.76776695296635,
+              "aspect": 0.46208530805687204,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.5333333333333,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 1900,
+              "flowers": 260,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 48
+            },
+            "calls": 50,
+            "triangles": 122085,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "546b06401e4bee67f6ebf8917d13fa55d86fc030d0a113a24b5f0991381b1536"
+          },
+          {
+            "state": {
+              "label": "gale-turn",
+              "ms": 1716.6666666666697,
+              "tick": 31,
+              "sky": "gale",
+              "gust": 0.8328228329134453,
+              "eye": [
+                -4.219942235523958,
+                2.032993136667614,
+                94.01320580248084
+              ],
+              "orientation": [
+                0.01566987192719006,
+                -0.9364204696633258,
+                0.042167387964970444,
+                0.3479842963432597
+              ],
+              "fov": 78.64704761275627,
+              "aspect": 0.46208530805687204,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.79999999999998,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 1900,
+              "flowers": 260,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 48
+            },
+            "calls": 65,
+            "triangles": 131922,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "c3b8d8ed1ffff93ae3bc9d924cbeae42a79bd3e4fe29da5c572104d9eb61e99e"
+          },
+          {
+            "state": {
+              "label": "rain-diagonal",
+              "ms": 1783.3333333333367,
+              "tick": 35,
+              "sky": "rain",
+              "gust": 0,
+              "eye": [
+                -7.160280898123035,
+                6.287659589958865,
+                96.00434103559991
+              ],
+              "orientation": [
+                -0.10908655173868,
+                -0.8016235503020812,
+                -0.15416811097470567,
+                0.5672142464619006
+              ],
+              "fov": 78,
+              "aspect": 0.46208530805687204,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 54.06666666666666,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 1900,
+              "flowers": 260,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 16
+            },
+            "calls": 54,
+            "triangles": 127104,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "7a597d4f25fd8b064d4cce9444686765b691c586c7222889d45e710633947bac"
+          }
+        ],
+        "errors": []
+      },
+      "after": {
+        "engine": {
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "width": 234,
+          "height": 506,
+          "foes": 33
+        },
+        "frames": [
+          {
+            "state": {
+              "label": "clear-normal",
+              "ms": 1516.6666666666688,
+              "tick": 19,
+              "sky": "clear",
+              "gust": 0,
+              "eye": [
+                -10.744886634146459,
+                4.210931935824939,
+                100.46893333699231
+              ],
+              "orientation": [
+                -0.054672008540968105,
+                -0.7049900506263165,
+                -0.054817562291805344,
+                0.7049787478104458
+              ],
+              "fov": 80.41481456572268,
+              "aspect": 0.46208530805687204,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 52.99999999999994,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 866,
+              "flowers": 90,
+              "RuneBatch-ring": 6,
+              "RuneTerrain": 48
+            },
+            "calls": 50,
+            "triangles": 101457,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "1e6adc93ca858da42b3bf90d7a3ad4cb9a1d95fa4241efee599ce8e5f9a960ca"
+          },
+          {
+            "state": {
+              "label": "clear-side",
+              "ms": 1583.3333333333358,
+              "tick": 23,
+              "sky": "clear",
+              "gust": 0,
+              "eye": [
+                -4.82275938744016,
+                5.488356691899205,
+                108.70143285485615
+              ],
+              "orientation": [
+                -0.14511863879056963,
+                -0.2350558933008753,
+                -0.03567014005420471,
+                0.9604253999185013
+              ],
+              "fov": 80.41481456572266,
+              "aspect": 0.46208530805687204,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.26666666666662,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 882,
+              "flowers": 86,
+              "RuneBatch-ring": 6,
+              "RuneTerrain": 48
+            },
+            "calls": 57,
+            "triangles": 102428,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "05cb802d732403bbb839122087b1aeae3ba8ccea68d8ab568bfa7b64686c9db2"
+          },
+          {
+            "state": {
+              "label": "gale-low",
+              "ms": 1650.0000000000027,
+              "tick": 27,
+              "sky": "gale",
+              "gust": 0.8144884712878073,
+              "eye": [
+                6.86199606145708,
+                8.953817149982632,
+                103.88214007847611
+              ],
+              "orientation": [
+                -0.2953227028474161,
+                0.5379335227252103,
+                0.20868690657682906,
+                0.7614865733121867
+              ],
+              "fov": 79.76776695296635,
+              "aspect": 0.46208530805687204,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.5333333333333,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 1445,
+              "flowers": 157,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 48
+            },
+            "calls": 50,
+            "triangles": 112015,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "546b06401e4bee67f6ebf8917d13fa55d86fc030d0a113a24b5f0991381b1536"
+          },
+          {
+            "state": {
+              "label": "gale-turn",
+              "ms": 1716.6666666666697,
+              "tick": 31,
+              "sky": "gale",
+              "gust": 0.8328228329134453,
+              "eye": [
+                -4.219942235523958,
+                2.032993136667614,
+                94.01320580248084
+              ],
+              "orientation": [
+                0.01566987192719006,
+                -0.9364204696633258,
+                0.042167387964970444,
+                0.3479842963432597
+              ],
+              "fov": 78.64704761275627,
+              "aspect": 0.46208530805687204,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 53.79999999999998,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 952,
+              "flowers": 115,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 48
+            },
+            "calls": 65,
+            "triangles": 111289,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "c3b8d8ed1ffff93ae3bc9d924cbeae42a79bd3e4fe29da5c572104d9eb61e99e"
+          },
+          {
+            "state": {
+              "label": "rain-diagonal",
+              "ms": 1783.3333333333367,
+              "tick": 35,
+              "sky": "rain",
+              "gust": 0,
+              "eye": [
+                -7.160280898123035,
+                6.287659589958865,
+                96.00434103559991
+              ],
+              "orientation": [
+                -0.10908655173868,
+                -0.8016235503020812,
+                -0.15416811097470567,
+                0.5672142464619006
+              ],
+              "fov": 78,
+              "aspect": 0.46208530805687204,
+              "wind": [
+                -0.6029859856172671,
+                0.7977517791576355
+              ],
+              "mana": 54.06666666666666,
+              "hp": 99920.415,
+              "cells": 1,
+              "automatic": 1,
+              "circles": 2
+            },
+            "draws": {
+              "blades": 916,
+              "flowers": 115,
+              "RuneBatch-ring": 5,
+              "RuneTerrain": 16
+            },
+            "calls": 54,
+            "triangles": 105715,
+            "defaultBuffer": true,
+            "error": 0,
+            "sha256": "7a597d4f25fd8b064d4cce9444686765b691c586c7222889d45e710633947bac"
+          }
+        ],
+        "errors": []
+      },
+      "comparison": [
+        {
+          "label": "clear-normal",
+          "match": true,
+          "rawValid": true,
+          "varied": true,
+          "stateMatch": true,
+          "sceneValid": true,
+          "pixels": 118404,
+          "changed": 0,
+          "changedByChannel": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxDelta": 0,
+          "totalDelta": 0,
+          "bounds": null,
+          "examples": []
+        },
+        {
+          "label": "clear-side",
+          "match": true,
+          "rawValid": true,
+          "varied": true,
+          "stateMatch": true,
+          "sceneValid": true,
+          "pixels": 118404,
+          "changed": 0,
+          "changedByChannel": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxDelta": 0,
+          "totalDelta": 0,
+          "bounds": null,
+          "examples": []
+        },
+        {
+          "label": "gale-low",
+          "match": true,
+          "rawValid": true,
+          "varied": true,
+          "stateMatch": true,
+          "sceneValid": true,
+          "pixels": 118404,
+          "changed": 0,
+          "changedByChannel": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxDelta": 0,
+          "totalDelta": 0,
+          "bounds": null,
+          "examples": []
+        },
+        {
+          "label": "gale-turn",
+          "match": true,
+          "rawValid": true,
+          "varied": true,
+          "stateMatch": true,
+          "sceneValid": true,
+          "pixels": 118404,
+          "changed": 0,
+          "changedByChannel": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxDelta": 0,
+          "totalDelta": 0,
+          "bounds": null,
+          "examples": []
+        },
+        {
+          "label": "rain-diagonal",
+          "match": true,
+          "rawValid": true,
+          "varied": true,
+          "stateMatch": true,
+          "sceneValid": true,
+          "pixels": 118404,
+          "changed": 0,
+          "changedByChannel": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxDelta": 0,
+          "totalDelta": 0,
+          "bounds": null,
+          "examples": []
+        }
+      ],
+      "match": true
+    }
+  },
+  "pass": true
+}

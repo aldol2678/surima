@@ -1,0 +1,2867 @@
+{
+  "sha256": "86431fc66ec9ec2170f377f4d54df47bc71b826a022edc1e2781b5388f72b62b",
+  "engine": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "width": 384,
+    "height": 216,
+    "foes": 33
+  },
+  "frames": [
+    {
+      "i": 0,
+      "mode": "off",
+      "cpu": {
+        "ground.step": {
+          "calls": 2,
+          "ms": 0
+        },
+        "field.spot": {
+          "calls": 2,
+          "ms": 0.20000000018626451
+        },
+        "ground.draw": {
+          "calls": 2,
+          "ms": 0.900000000372529
+        },
+        "rune.step": {
+          "calls": 21,
+          "ms": 2.7000000001862645
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 4
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 192
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 36
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          3
+        ]
+      ],
+      "totalBytes": 306860,
+      "foliageBytes": 58816,
+      "matrixWrites": 17,
+      "gpuMs": {
+        "other": 300.332633,
+        "grass": 167.588837,
+        "flowers": 40.841536,
+        "RuneBatch-ring": 0.347553
+      },
+      "beforeRenderMs": 1.3999999994412065,
+      "grass": 3150,
+      "flowers": 526,
+      "active": {
+        "cells": 0,
+        "automatic": 0,
+        "circles": 1,
+        "drawCalls": 64,
+        "triangles": 189095
+      },
+      "tick": 1,
+      "elapsed": 625.0999999996275,
+      "submit": 9.5,
+      "error": 0
+    },
+    {
+      "i": 1,
+      "mode": "off",
+      "cpu": {
+        "rune.step": {
+          "calls": 21,
+          "ms": 1.400000000372529
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.20000000018626451
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 4
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 192
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          3
+        ]
+      ],
+      "totalBytes": 306884,
+      "foliageBytes": 58816,
+      "matrixWrites": 17,
+      "gpuMs": {
+        "other": 381.134259,
+        "grass": 126.817633,
+        "flowers": 16.735814,
+        "RuneBatch-ring": 0.161823
+      },
+      "beforeRenderMs": 0.900000000372529,
+      "grass": 3149,
+      "flowers": 527,
+      "active": {
+        "cells": 0,
+        "automatic": 0,
+        "circles": 1,
+        "drawCalls": 65,
+        "triangles": 189771
+      },
+      "tick": 0,
+      "elapsed": 1098.5,
+      "submit": 1011.9000000003725,
+      "error": 0
+    },
+    {
+      "i": 2,
+      "mode": "both",
+      "cpu": {
+        "rune.step": {
+          "calls": 21,
+          "ms": 12.200000000186265
+        },
+        "ground.step": {
+          "calls": 19,
+          "ms": 0.4000000013038516
+        },
+        "ground.draw": {
+          "calls": 19,
+          "ms": 1.2999999998137355
+        },
+        "field.spot": {
+          "calls": 19,
+          "ms": 2
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 16
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 384
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 36
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "position",
+          "key": "bufferData",
+          "bytes": 48
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "normal",
+          "key": "bufferData",
+          "bytes": 48
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "runeAlpha",
+          "key": "bufferData",
+          "bytes": 256
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "matrix",
+          "key": "bufferData",
+          "bytes": 4096
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "rgb",
+          "key": "bufferData",
+          "bytes": 768
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "index",
+          "key": "bufferData",
+          "bytes": 12
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 313780,
+      "foliageBytes": 58832,
+      "matrixWrites": 24,
+      "gpuMs": {
+        "other": 390.478204,
+        "grass": 127.180249,
+        "flowers": 4.364446,
+        "RuneBatch-ring": 1.727959,
+        "RuneTerrain": 0.373202
+      },
+      "beforeRenderMs": 0.599999999627471,
+      "grass": 3151,
+      "flowers": 526,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 190658
+      },
+      "autoTick": 16,
+      "tick": 19,
+      "elapsed": 536.6000000005588,
+      "submit": 9.900000000372529,
+      "error": 0
+    },
+    {
+      "i": 3,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.40000000037252903
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 12
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 192
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 69828,
+      "foliageBytes": 58848,
+      "matrixWrites": 3,
+      "gpuMs": {
+        "other": 272.010468,
+        "grass": 121.706304,
+        "flowers": 46.473035,
+        "RuneBatch-ring": 0.319461,
+        "RuneTerrain": 0.363457
+      },
+      "beforeRenderMs": 0.7000000001862645,
+      "grass": 3151,
+      "flowers": 527,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 190663
+      },
+      "autoTick": 16,
+      "tick": 20,
+      "elapsed": 465.70000000018626,
+      "submit": 13.900000000372529,
+      "error": 0
+    },
+    {
+      "i": 4,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.30000000074505806
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 12
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 192
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 70116,
+      "foliageBytes": 58944,
+      "matrixWrites": 3,
+      "gpuMs": {
+        "other": 236.398758,
+        "grass": 157.027496,
+        "flowers": 4.904501,
+        "RuneBatch-ring": 0.358239,
+        "RuneTerrain": 1.386595
+      },
+      "beforeRenderMs": 1,
+      "grass": 3156,
+      "flowers": 528,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 190777
+      },
+      "autoTick": 16,
+      "tick": 21,
+      "elapsed": 416.29999999981374,
+      "submit": 9.399999999441206,
+      "error": 0
+    },
+    {
+      "i": 5,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.20000000018626451
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 12
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 192
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 69940,
+      "foliageBytes": 58928,
+      "matrixWrites": 3,
+      "gpuMs": {
+        "other": 254.971866,
+        "grass": 129.517542,
+        "flowers": 3.611381,
+        "RuneBatch-ring": 0.367343,
+        "RuneTerrain": 0.456867
+      },
+      "beforeRenderMs": 0.7999999998137355,
+      "grass": 3160,
+      "flowers": 523,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 190866
+      },
+      "autoTick": 16,
+      "tick": 22,
+      "elapsed": 1422.5,
+      "submit": 11.099999999627471,
+      "error": 0
+    },
+    {
+      "i": 6,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.20000000018626451
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 12
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 192
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 69956,
+      "foliageBytes": 58944,
+      "matrixWrites": 3,
+      "gpuMs": {
+        "other": 304.245623,
+        "grass": 105.714998,
+        "flowers": 5.882718,
+        "RuneBatch-ring": 0.523678,
+        "RuneTerrain": 0.510958
+      },
+      "beforeRenderMs": 1.099999999627471,
+      "grass": 3160,
+      "flowers": 524,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 190821
+      },
+      "autoTick": 16,
+      "tick": 23,
+      "elapsed": 460.79999999981374,
+      "submit": 11.399999999441206,
+      "error": 0
+    },
+    {
+      "i": 7,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.30000000074505806
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 12
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 192
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 69988,
+      "foliageBytes": 58944,
+      "matrixWrites": 3,
+      "gpuMs": {
+        "other": 286.859519,
+        "grass": 135.021059,
+        "flowers": 4.078194,
+        "RuneBatch-ring": 0.322875,
+        "RuneTerrain": 0.474634
+      },
+      "beforeRenderMs": 12.900000000372529,
+      "grass": 3159,
+      "flowers": 525,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 190792
+      },
+      "autoTick": 16,
+      "tick": 24,
+      "elapsed": 501.09999999962747,
+      "submit": 37.69999999925494,
+      "error": 0
+    },
+    {
+      "i": 8,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.30000000074505806
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 12
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 192
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 61540,
+      "foliageBytes": 50464,
+      "matrixWrites": 3,
+      "gpuMs": {
+        "other": 236.03765499999997,
+        "grass": 91.645834,
+        "flowers": 9.948081,
+        "RuneBatch-ring": 0.364558,
+        "RuneTerrain": 0.863749
+      },
+      "beforeRenderMs": 0.900000000372529,
+      "grass": 3154,
+      "flowers": 525,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 190027
+      },
+      "autoTick": 16,
+      "tick": 25,
+      "elapsed": 388.20000000018626,
+      "submit": 8.200000000186265,
+      "error": 0
+    },
+    {
+      "i": 9,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.2999999998137355
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 12
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 192
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 69956,
+      "foliageBytes": 58784,
+      "matrixWrites": 3,
+      "gpuMs": {
+        "other": 272.716028,
+        "grass": 93.251638,
+        "flowers": 3.49736,
+        "RuneBatch-ring": 0.399431,
+        "RuneTerrain": 1.658234
+      },
+      "beforeRenderMs": 0.7000000001862645,
+      "grass": 3150,
+      "flowers": 524,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 189924
+      },
+      "autoTick": 16,
+      "tick": 26,
+      "elapsed": 425.29999999981374,
+      "submit": 7.199999999254942,
+      "error": 0
+    },
+    {
+      "i": 10,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.2999999998137355
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 8
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 128
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 12
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          5
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 61404,
+      "foliageBytes": 50288,
+      "matrixWrites": 2,
+      "gpuMs": {
+        "other": 240.08527799999996,
+        "grass": 115.401018,
+        "flowers": 4.071064,
+        "RuneBatch-ring": 0.386882,
+        "RuneTerrain": 0.527313
+      },
+      "beforeRenderMs": 0.7000000001862645,
+      "grass": 3143,
+      "flowers": 524,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 189709
+      },
+      "autoTick": 16,
+      "tick": 27,
+      "elapsed": 429.29999999981374,
+      "submit": 10.5,
+      "error": 0
+    },
+    {
+      "i": 11,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.19999999925494194
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.19999999925494194
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 8
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 128
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          5
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 69472,
+      "foliageBytes": 58560,
+      "matrixWrites": 2,
+      "gpuMs": {
+        "other": 289.961753,
+        "grass": 131.915809,
+        "flowers": 3.777592,
+        "RuneBatch-ring": 0.29222,
+        "RuneTerrain": 2.202253
+      },
+      "beforeRenderMs": 2.7000000001862645,
+      "grass": 3138,
+      "flowers": 522,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 189594
+      },
+      "autoTick": 16,
+      "tick": 28,
+      "elapsed": 463.90000000037253,
+      "submit": 11.600000000558794,
+      "error": 0
+    },
+    {
+      "i": 12,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.20000000018626451
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 8
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 128
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          5
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 69392,
+      "foliageBytes": 58480,
+      "matrixWrites": 2,
+      "gpuMs": {
+        "other": 319.319818,
+        "grass": 152.44861,
+        "flowers": 7.08684,
+        "RuneBatch-ring": 0.88392,
+        "RuneTerrain": 0.803499
+      },
+      "beforeRenderMs": 1.8999999994412065,
+      "grass": 3135,
+      "flowers": 520,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 189521
+      },
+      "autoTick": 16,
+      "tick": 29,
+      "elapsed": 617.5999999996275,
+      "submit": 32.59999999962747,
+      "error": 0
+    },
+    {
+      "i": 13,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.6999999992549419
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 8
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 128
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          5
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 61072,
+      "foliageBytes": 50064,
+      "matrixWrites": 2,
+      "gpuMs": {
+        "other": 333.181481,
+        "grass": 124.951844,
+        "flowers": 5.01271,
+        "RuneBatch-ring": 0.4723,
+        "RuneTerrain": 0.527884
+      },
+      "beforeRenderMs": 0.7999999998137355,
+      "grass": 3129,
+      "flowers": 520,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 189397
+      },
+      "autoTick": 16,
+      "tick": 30,
+      "elapsed": 583.6000000005588,
+      "submit": 11.400000000372529,
+      "error": 0
+    },
+    {
+      "i": 14,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.2999999998137355
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 8
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 128
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          5
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 60816,
+      "foliageBytes": 49936,
+      "matrixWrites": 2,
+      "gpuMs": {
+        "other": 217.30354,
+        "grass": 87.443809,
+        "flowers": 3.507997,
+        "RuneBatch-ring": 0.269926,
+        "RuneTerrain": 0.494824
+      },
+      "beforeRenderMs": 0.7000000001862645,
+      "grass": 3121,
+      "flowers": 520,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 66,
+        "triangles": 189163
+      },
+      "autoTick": 16,
+      "tick": 31,
+      "elapsed": 346,
+      "submit": 9.699999999254942,
+      "error": 0
+    },
+    {
+      "i": 15,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.2999999998137355
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 8
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 128
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          5
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 60816,
+      "foliageBytes": 49840,
+      "matrixWrites": 2,
+      "gpuMs": {
+        "other": 208.56552100000002,
+        "grass": 98.945029,
+        "flowers": 3.102477,
+        "RuneBatch-ring": 0.389446,
+        "RuneTerrain": 0.281754
+      },
+      "beforeRenderMs": 0.599999999627471,
+      "grass": 3115,
+      "flowers": 520,
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 66,
+        "triangles": 188989
+      },
+      "autoTick": 16,
+      "tick": 32,
+      "elapsed": 346.3999999994412,
+      "submit": 8.199999999254942,
+      "error": 0
+    }
+  ],
+  "shadows": false,
+  "timers": true,
+  "log": [
+    {
+      "tick": 4,
+      "type": "start",
+      "token": {
+        "run": 3,
+        "node": "A"
+      },
+      "slot": 0,
+      "aim": {
+        "x": 7.224240718355148,
+        "z": 99.93554014082622
+      },
+      "cost": 17,
+      "text": "A 연계 시작 −17"
+    },
+    {
+      "tick": 4,
+      "type": "cast",
+      "id": 8,
+      "slot": 0,
+      "e": 1,
+      "token": {
+        "run": 3,
+        "node": "A"
+      },
+      "origin": {
+        "x": -2,
+        "z": 100
+      },
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "charge": 1,
+      "body": 52,
+      "cost": 17,
+      "mana": 63.866666666666646,
+      "text": "A 물 발사 −17"
+    },
+    {
+      "tick": 4,
+      "type": "trigger",
+      "token": {
+        "run": 3,
+        "node": "A"
+      },
+      "id": 8,
+      "branch": 0,
+      "e": 1,
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "text": "A 물 룬 펼침"
+    },
+    {
+      "tick": 4,
+      "type": "pulse",
+      "token": {
+        "run": 3,
+        "node": "A"
+      },
+      "id": 8,
+      "branch": 0,
+      "e": 1,
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "foe": 1,
+      "before": 99999,
+      "after": 99992.24,
+      "text": "A 물 직접 피해"
+    },
+    {
+      "tick": 4,
+      "type": "ground",
+      "token": {
+        "run": 3,
+        "node": "A"
+      },
+      "id": 8,
+      "branch": 0,
+      "e": 1,
+      "x": 8,
+      "z": 100,
+      "dx": 0.9999755841669011,
+      "dz": -0.006987923158201288,
+      "aimX": 9.224240718355148,
+      "aimZ": -0.06445985917378039,
+      "land": "젖음",
+      "reason": "",
+      "cells": [
+        {
+          "x": 8,
+          "z": 100,
+          "kind": "wet",
+          "until": 364
+        }
+      ],
+      "targets": [],
+      "text": "A 물 지면 젖음"
+    },
+    {
+      "tick": 4,
+      "type": "reserve",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "due": 16,
+      "aim": {
+        "x": 7.224240718355148,
+        "z": 99.93554014082622
+      },
+      "slot": 1,
+      "when": "OPEN",
+      "land": "",
+      "text": "B 예약 OPEN"
+    },
+    {
+      "tick": 16,
+      "type": "cast",
+      "id": 9,
+      "slot": 1,
+      "e": 4,
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "origin": {
+        "x": -2,
+        "z": 100
+      },
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "charge": 1,
+      "body": 32.5,
+      "cost": 12,
+      "mana": 53.06666666666658,
+      "text": "B 번개 발사 −12"
+    },
+    {
+      "tick": 16,
+      "type": "auto",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "slot": 1,
+      "aim": {
+        "x": 7.224240718355148,
+        "z": 99.93554014082622
+      },
+      "cost": 12,
+      "when": "OPEN",
+      "land": "",
+      "text": "B 후속 OPEN −12"
+    },
+    {
+      "tick": 16,
+      "type": "trigger",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "id": 9,
+      "branch": 0,
+      "e": 4,
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "text": "B 번개 룬 펼침"
+    },
+    {
+      "tick": 16,
+      "type": "reaction",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "id": 9,
+      "branch": 0,
+      "e": 4,
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "name": "뇌우",
+      "text": "B 번개 잔흔 반응 뇌우"
+    },
+    {
+      "tick": 16,
+      "type": "pulse",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "id": 9,
+      "branch": 0,
+      "e": 4,
+      "x": 10.448998091521627,
+      "z": 99.76127756763997,
+      "foe": 1,
+      "before": 99939.22514735228,
+      "after": 99935.00014735227,
+      "text": "B 번개 직접 피해"
+    },
+    {
+      "tick": 16,
+      "type": "ground",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "id": 9,
+      "branch": 0,
+      "e": 4,
+      "x": 8,
+      "z": 100,
+      "dx": 0.9999755841669011,
+      "dz": -0.006987923158201288,
+      "aimX": 9.224240718355148,
+      "aimZ": -0.06445985917378039,
+      "land": "",
+      "reason": "새로 늦출 적이 없어요",
+      "cells": [],
+      "targets": [],
+      "text": "B 번개 지면 새로 늦출 적이 없어요"
+    }
+  ],
+  "cast": [
+    {
+      "i": 0,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.30000000074505806,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.19999999925494194,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.466666666666825,
+      "hp": 99934.34343889062,
+      "cells": 1
+    },
+    {
+      "i": 1,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.39999999944120646,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.2000000001862645,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.466666666666825,
+      "hp": 99935.07278054871,
+      "cells": 1
+    },
+    {
+      "i": 2,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.19999999925494194,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.3999999994412065,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.466666666666825,
+      "hp": 99935.43051394049,
+      "cells": 1
+    },
+    {
+      "i": 3,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.1000000005587935,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.466666666666825,
+      "hp": 99935.60543297722,
+      "cells": 1
+    },
+    {
+      "i": 4,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 1.3999999994412065,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.2999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 2.2999999998137355,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.466666666666825,
+      "hp": 99935.6945459333,
+      "cells": 1
+    },
+    {
+      "i": 5,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.2999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.3999999994412065,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.466666666666825,
+      "hp": 99935.69197459098,
+      "cells": 1
+    },
+    {
+      "i": 6,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 2.2999999998137355,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.466666666666825,
+      "hp": 99935.60292521579,
+      "cells": 1
+    },
+    {
+      "i": 7,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.2999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.39999999944120646,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.6000000005587935,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.46666666666671,
+      "hp": 99935.54509103717,
+      "cells": 1
+    },
+    {
+      "i": 8,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.40000000037252903,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.2999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.19999999925494194,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.2000000001862645,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.46666666666654,
+      "hp": 99935.51132418476,
+      "cells": 1
+    },
+    {
+      "i": 9,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.39999999944120646,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.19999999925494194,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.2000000001862645,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.46666666666654,
+      "hp": 99935.49170767772,
+      "cells": 1
+    },
+    {
+      "i": 10,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.2999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.400000000372529,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.46666666666654,
+      "hp": 99935.48024045669,
+      "cells": 1
+    },
+    {
+      "i": 11,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.2999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.7000000001862645,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.46666666666654,
+      "hp": 99935.47349656983,
+      "cells": 1
+    },
+    {
+      "i": 12,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.19999999925494194,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.5,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.39999999944120646,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 2.7999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.30000000074505806,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.40000000037252903,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.7999999998137355,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.46666666666654,
+      "hp": 99935.46964200497,
+      "cells": 1
+    },
+    {
+      "i": 13,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.39999999944120646,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.2999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.599999999627471,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.46666666666654,
+      "hp": 99935.46742153222,
+      "cells": 1
+    },
+    {
+      "i": 14,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.400000000372529,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.46666666666654,
+      "hp": 99935.46609986163,
+      "cells": 1
+    },
+    {
+      "i": 15,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 2.5,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.2999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.2999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.2999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.1000000005587935,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.46666666666654,
+      "hp": 99935.46532857289,
+      "cells": 1
+    },
+    {
+      "i": 16,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.10000000055879354,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.5,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.46666666666654,
+      "hp": 99935.46487727556,
+      "cells": 1
+    },
+    {
+      "i": 17,
+      "rows": [
+        {
+          "tick": 6,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 7,
+          "due": 17,
+          "ms": 0.5,
+          "auto": false
+        },
+        {
+          "tick": 8,
+          "due": 17,
+          "ms": 0.2999999998137355,
+          "auto": false
+        },
+        {
+          "tick": 9,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 10,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 11,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 12,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 13,
+          "due": 17,
+          "ms": 0.09999999962747097,
+          "auto": false
+        },
+        {
+          "tick": 14,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 15,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 16,
+          "due": 17,
+          "ms": 0.20000000018626451,
+          "auto": false
+        },
+        {
+          "tick": 17,
+          "due": 17,
+          "ms": 1.7000000001862645,
+          "auto": true
+        }
+      ],
+      "delay": 12,
+      "mana": 53.46666666666654,
+      "hp": 99935.46468178881,
+      "cells": 1
+    }
+  ]
+}

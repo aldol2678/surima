@@ -1,0 +1,3 @@
+reference {"frames":100,"visible":92,"static":10,"uploads":184,"bytes":5464656,"firstBytes":300672,"peakVertices":5178,"growths":0,"instanced":false,"maxCoordinateDelta":0}
+candidate {"frames":100,"visible":92,"static":10,"uploads":206,"bytes":1930920,"firstBytes":5228,"peakVertices":5178,"growths":5,"instanced":true,"maxCoordinateDelta":0.000030517578125}
+PASS M5 active vertices, colors, ranges, forecasts, warnings, uploads and disposal
