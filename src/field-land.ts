@@ -377,6 +377,71 @@ const FieldLand = (() => {
     };
   }
   /* ---------------- 풀과 들꽃: 눈앞의 네모난 땅을 따라다니며 같은 자리에 다시 난다 ---------------- */
+  // A tuft is wrapped around the eye by spot() in the vertex shader. Keep
+  // the original seeds and order. Omit roots on bare ground and whole tufts
+  // outside a camera plane, without thinning the visible grass.
+  function grassVisibility(blades, petals) {
+    const clip = new THREE.Matrix4(), frustum = new THREE.Frustum();
+    const map = U.uMap.value.image.data;
+    function batch(mesh) {
+      const g = mesh.geometry, attr = g.attributes.iA, all = attr.array.slice();
+      attr.setUsage(THREE.DynamicDrawUsage);
+      return (n, radius, threshold) => {
+        const { x: cx, y: cz, z: size } = land.patch.value;
+        const a = attr.array, half = size * .5, planes = frustum.planes;
+        let end = 0, changed = false;
+        seed: for (let i = 0; i < n * 4; i += 4) {
+          const u = all[i] * size, v = all[i + 1] * size;
+          const x = u - Math.floor((u - cx) / size) * size - half;
+          const z = v - Math.floor((v - cz) / size) * size - half;
+          // At a wrap seam the shader's float32 modulo may choose the other
+          // edge. Leave those seeds in place, even on a high ridge.
+          if (Math.abs(x - cx) < half - .01 && Math.abs(z - cz) < half - .01) {
+            // makeMap is a linear-filtered RGBA map at one texel/metre.
+            // Take extrema across all four taps. Near a float32 tap boundary
+            // we simply keep the seed. Never approximate the shader's mix.
+            const tx = x - B.x0 - .5, tz = z - B.z0 - .5;
+            const ix = Math.floor(tx), iz = Math.floor(tz);
+            if (ix >= 0 && ix < MW - 1 && iz >= 0 && iz < MH - 1 &&
+                Math.abs(tx - ix - .5) < .49 && Math.abs(tz - iz - .5) < .49) {
+              const l = (iz * MW + ix) * 4, r = l + MW * 4;
+              if (Math.max(map[l+3], map[l+7], map[r+3], map[r+7]) < threshold) continue;
+              const near = Math.abs(x - U.uFoot.value.x) < 1.2 && Math.abs(z - U.uFoot.value.z) < 1.2;
+              const pad = radius + (near ? 1.1 * Math.abs(U.uWind.value) : 0);
+              // uDug.g displaces soil by at most 1.6 m. Include tip height
+              // above that and the maximum downward displacement from sway.
+              const lo = Math.min(map[l+2], map[l+6], map[r+2], map[r+6]) * TALL / 255 - LOW - 1.8 - .32 * pad * pad;
+              const hi = Math.max(map[l+2], map[l+6], map[r+2], map[r+6]) * TALL / 255 - LOW + 3;
+              for (let j = 0; j < 6; j++) {
+                const {normal,constant} = planes[j];
+                if (normal.x*x + normal.z*z + normal.y*(normal.y < 0 ? lo : hi) + constant < -pad) continue seed;
+              }
+            }
+          }
+          if (a[end] !== all[i] || a[end + 1] !== all[i + 1] || a[end + 2] !== all[i + 2] || a[end + 3] !== all[i + 3]) {
+            a[end] = all[i]; a[end + 1] = all[i + 1]; a[end + 2] = all[i + 2]; a[end + 3] = all[i + 3];
+            changed = true;
+          }
+          end += 4;
+        }
+        g.instanceCount = end / 4;
+        if (changed) {
+          attr.clearUpdateRanges(); attr.addUpdateRange(0, end); attr.needsUpdate = true;
+        }
+      };
+    }
+    const grass = batch(blades), flowers = batch(petals);
+    return (camera, n, count) => {
+      clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(clip);
+      // Maximum rotated blade span plus sway() for the current wind. Add
+      // pressure separately near the player, even if they are in the air.
+      const sway = Math.abs(U.uWind.value) * (.73 * U.uBlow.value.length() + .11);
+      // Round the shader's .12 and .50 alpha thresholds down with margin.
+      grass(n, 1.5 + sway * 1.03, 29);
+      flowers(count, .25 + sway * .77, 126);
+    };
+  }
   function makeGrass(kit, group, count, size, flowers) {
     const pos = [], up = [], idx = []; R = F.rng(77);
     for (let b = 0; b < 7; b++) { const a = b * 2.4, l = b ? 0.17 * Math.sqrt(b) : 0, x = Math.sin(a) * l, z = Math.cos(a) * l, w = rr(0.028, 0.05), t = a + rr(-1, 1), h = rr(0.65, 1.1), k = pos.length / 3, lean = rr(0.12, 0.42), c = Math.cos(t) * w, s = Math.sin(t) * w; pos.push(x - c, 0, z - s, x + c, 0, z + s, x + s / w * lean * 0.35 - c * 0.7, h * 0.55, z - c / w * lean * 0.35 - s * 0.7, x + s / w * lean * 0.35 + c * 0.7, h * 0.55, z - c / w * lean * 0.35 + s * 0.7, x + s / w * lean, h, z - c / w * lean); up.push(0, 0, 0.55, 0.55, 1); idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); }
@@ -392,12 +457,12 @@ const FieldLand = (() => {
         vec3 w = vec3(p.x, m.b * ${TALL.toFixed(1)} - ${LOW.toFixed(1)} - 0.04 + dug.y, p.y) + q + sway(p, h * aU * aU); vec3 g = grassTone(p) * (1.0 - 0.44 * max(wetAt(p), bent.z)) * (1.0 - 0.8 * max(dug.b, bent.y)); vC = mix(g * 0.72, mix(g * 1.6, season(vec3(0.50, 0.36, 0.09), 0.6), 0.12 + 0.42 * iA.z * smoothstep(0.4, 0.75, patchy)), aU) * (0.8 + 0.4 * iA.w); vK = vec2(aU, m.g * cloudShade(p)); vW = w; if (h < 0.05) w.y = -90.0; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
       `${COMMON} ${SPELL} varying vec3 vC, vW; varying vec2 vK;
       void main() { vec3 v = normalize(vW - cameraPosition); float t = pow(max(0.0, dot(v, S)), 3.0); vec3 o = vC * (vec3(0.22, 0.32, 0.48) * (0.4 + 0.6 * vK.x) + SUNC * vK.y * (0.30 + 0.34 * vK.x + t * vK.x * 0.95) + spell(vW, vec3(0.0, 1.0, 0.0)) * 1.4); gl_FragColor = vec4(air(o, vW), 1.0);${OUT} }`);
-    if (!flowers) return blades;
+
     const fg = new G(); for (let i = 0; i < 5; i++) { const a = i * 1.2566; fg.tri([0, 0, 0], [Math.sin(a - 0.5) * 0.07, 0.02, Math.cos(a - 0.5) * 0.07], [Math.sin(a + 0.3) * 0.09, 0.035, Math.cos(a + 0.3) * 0.09], [1, 1, 1], {}); } const fb = fg.build(); fb.setAttribute('aU', new THREE.Float32BufferAttribute(new Float32Array(15).fill(1), 1));
-    make(fb, flowers, {}, `${COMMON} ${BENT} ${place}
+    const petals = make(fb, flowers, {}, `${COMMON} ${BENT} ${place}
       void main() { vec4 m; float k; vec2 p = spot(m, k); vec3 dug = dugAt(p); float f = texture2D(uNoise, p * 0.028 + 0.2).g, on = step(dug.r, 0.3) * step(0.52, f + iA.z * 0.12) * step(0.5, m.a) * step(0.3, k), h = 0.42 + 0.34 * iA.z; vec3 bent = bentAt(p); h *= 1.0 - 0.8 * max(max(bent.x, bent.y), warned(p)); vec3 w = vec3(p.x, m.b * ${TALL.toFixed(1)} - ${LOW.toFixed(1)} + h + dug.y, p.y) + position * on * (0.9 + iA.w * 0.9) + sway(p, h); float c = texture2D(uNoise, p * 0.02).r; vC = c < 0.42 ? vec3(0.95, 0.88, 0.72) : c < 0.56 ? vec3(0.95, 0.52, 0.06) : vec3(0.42, 0.22, 0.75); vK = vec2(1.0, m.g * cloudShade(p)); vW = w; if (on < 0.5) w.y = -90.0; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
       `${COMMON} varying vec3 vC, vW; varying vec2 vK; void main() { gl_FragColor = vec4(air(vC * (vec3(0.36, 0.42, 0.52) + SUNC * vK.y * 0.42), vW), 1.0);${OUT} }`);
-    return blades;
+    return grassVisibility(blades, petals);
   }
 
   /* ============================================================ 길잡이와 고정된 것 ============================================================ */
@@ -686,9 +751,9 @@ const FieldLand = (() => {
   land.build = (kit, phone) => {
     const group = new THREE.Group(), NEAR = phone ? [1900, 3400, 5200] : [5000, 9500, 15000], SIZE = phone ? [30, 36, 42] : [46, 58, 68]; let size = SIZE[1], lv = -1;
     R = F.rng(6061); U.uNoise.value = makeNoise(); U.uMap.value = makeMap(); U.uEye.value = new THREE.Vector3(); U.uSee.value = new THREE.Vector4(0, 0, 0, 0); U.uL = kit.U.uL; U.uLc = kit.U.uLc; for (const k of ['uBentA', 'uBentB', 'uBentOn', 'uKeep', 'uKeepR', 'uKeepOn']) U[k] = kit.fx.u[k]; land.patch.value = new THREE.Vector4(0, 0, size, 0);
-    makeGround(group); makeSky(group); makeWater(group); const statics = makeStatics(group); const blades = makeGrass(kit, group, NEAR[2], size, phone ? 260 : 900); const woods = makeWoods(kit, group, phone); const tower = MageTower.make(group, phone, { common: COMMON, uniforms: U, edge: F.edge }); // 마을 뒤의 마탑
+    makeGround(group); makeSky(group); makeWater(group); const statics = makeStatics(group); const flowerCount = phone ? 260 : 900, prepareGrass = makeGrass(kit, group, NEAR[2], size, flowerCount); const woods = makeWoods(kit, group, phone); const tower = MageTower.make(group, phone, { common: COMMON, uniforms: U, edge: F.edge }); // 마을 뒤의 마탑
     const tall = T.makeTallGrass(group, { patches: F.GRASS, inside: F.grassIn, random: F.rng(1313), phone, uniforms: uni(), head: COMMON + GRASS_TONE + BENT, body: COMMON + SPELL, out: OUT }); // 숨는 풀숲
-    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; blades.geometry.instanceCount = NEAR[level]; }, step(dt, eye, yaw, fov, aspect, foot) { U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); tall.step(eye.x, eye.z, Math.max(0, lv)); return tower.step(eye, foot); }, tower };
+    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; }, prepareGrass(camera) { prepareGrass(camera, NEAR[lv < 0 ? 2 : lv], flowerCount); }, step(dt, eye, yaw, fov, aspect, foot) { U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); tall.step(eye.x, eye.z, Math.max(0, lv)); return tower.step(eye, foot); }, tower };
   };
   return land;
 })();

@@ -294,6 +294,9 @@ function create(log: (entry: Entry) => void = () => {}) {
     manual, event, due, finish, cancel,
     reset() { cancel(); tick = 0; }, // seq는 재사용하지 않는다.
     get tick() { return tick; },
+    // Cheap scheduler reads for the fixed step. Only the HUD needs a snapshot.
+    get waiting() { return active !== null; },
+    get ready() { return !!active?.reserved && tick >= active.reserved.due; },
     get pending() {
       if (!active) return null;
       const r = active.reserved, { slot, when, land } = r?.edge || active.edge;

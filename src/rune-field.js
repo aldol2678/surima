@@ -57,7 +57,7 @@ globalThis.RuneField = (() => {
   function makeBatch(key) {
     const shape=key==='ring'?new THREE.RingGeometry(.92,1,36):key==='orb'?new THREE.OctahedronGeometry(1):
       key==='fan'?new THREE.RingGeometry(.04,1,24,1,-.96,1.92):new THREE.BoxGeometry(1,1,1);
-    const fade=new THREE.InstancedBufferAttribute(new Float32Array(limit),1);
+    const fade=new THREE.InstancedBufferAttribute(new Float32Array(limit),1).setUsage(THREE.DynamicDrawUsage);
     shape.setAttribute('runeAlpha',fade);
     if(!material) {
       stamp=new THREE.Object3D();
@@ -66,22 +66,50 @@ globalThis.RuneField = (() => {
     const q=new THREE.InstancedMesh(shape,material,limit);
     q.name='RuneBatch-'+key;q.count=0;q.frustumCulled=false;
     q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    batches.set(key,q);scene.add(q);return q;
+    q.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(limit*3),3).setUsage(THREE.DynamicDrawUsage);
+    const batch={q,slots:[]};
+    batches.set(key,batch);scene.add(q);return batch;
+  }
+  // Simulation can run several times between renders. Merge with any unsent
+  // range, including a temporarily hidden tail. Three clears ranges on upload.
+  function dirty(attr,index){
+    const n=attr.itemSize, start=n*index, range=attr.updateRanges[0];
+    if(range){
+      const end=Math.max(start+n,range.start+range.count);
+      range.start=Math.min(start,range.start);
+      range.count=end-range.start;
+    }else attr.addUpdateRange(start,n);
+    attr.needsUpdate=true;
   }
   function mesh(key,color,x,y,z,w,h,d,rot,alpha){
     if(shown>=limit)return;
-    const q=batches.get(key)||makeBatch(key),i=q.count++;
+    const {q,slots}=batches.get(key)||makeBatch(key),i=q.count++;
     shown++;
-    stamp.position.set(x,y,z);stamp.scale.set(w,h,d);
-    if(key==='fan'||key==='ring')stamp.rotation.set(-Math.PI/2,0,-rot);
-    else stamp.rotation.set(0,-rot,0);
-    stamp.updateMatrix();q.setMatrixAt(i,stamp.matrix);
-    if(!tint.has(color))tint.set(color,new THREE.Color(color));
-    q.setColorAt(i,tint.get(color));q.geometry.attributes.runeAlpha.setX(i,alpha);
+    // Slots remember only the last rendered data, never a cast or a target.
+    const last=slots[i]??={};
+    if(last.x!==x||last.y!==y||last.z!==z||last.w!==w||last.h!==h||last.d!==d||last.rot!==rot){
+      last.x=x;last.y=y;last.z=z;last.w=w;last.h=h;last.d=d;last.rot=rot;
+      stamp.position.set(x,y,z);stamp.scale.set(w,h,d);
+      if(key==='fan'||key==='ring')stamp.rotation.set(-Math.PI/2,0,-rot);
+      else stamp.rotation.set(0,-rot,0);
+      stamp.updateMatrix();q.setMatrixAt(i,stamp.matrix);
+      dirty(q.instanceMatrix,i);
+    }
+    if(last.color!==color){
+      last.color=color;
+      if(!tint.has(color))tint.set(color,new THREE.Color(color));
+      q.setColorAt(i,tint.get(color));
+      dirty(q.instanceColor,i);
+    }
+    const fade=q.geometry.attributes.runeAlpha;
+    if(fade.array[i]!==Math.fround(alpha)){
+      fade.setX(i,alpha);
+      dirty(fade,i);
+    }
   }
   const floor=p=>FieldView.low(p.x,p.z);
   function draw(){
-    shown=0;for(const q of batches.values())q.count=0;
+    shown=0;for(const {q} of batches.values())q.count=0;
     function ring(p,r,a){mesh('ring',R.colors[p.e],p.x,floor(p)+.16,p.z,r,r,1,0,a);}
     for(const m of engine.marks)ring(m,1.25,Math.min(.48,m.t*.65));
     for(const p of engine.shots) {
@@ -108,11 +136,9 @@ globalThis.RuneField = (() => {
       }
       if(h!==0&&h!==1)ring(a,h===5?.8:r*(1-.45*alpha),alpha);
     }
-    for(const q of batches.values()){
+    for(const {q} of batches.values()){
       if(!q.parent||!scene.children.includes(q))scene.add(q);
       q.visible=q.count>0;
-      if(!q.visible)continue;
-      q.instanceMatrix.needsUpdate=q.instanceColor.needsUpdate=q.geometry.attributes.runeAlpha.needsUpdate=true;
     }
   }
   function emit(kind,a,fx){
@@ -125,7 +151,9 @@ globalThis.RuneField = (() => {
       a.shared.announced=true;FieldView.tell('원소 반응 · '+fx.name,1.6);
     }
     if(fx.refund&&!cast.autoRune)FieldView.refundRune(fx.refund);
-    flashes.push({a:{...a},h:kind==='reaction'?-1:a.h,targets:fx.targets.map(f=>({x:f.x,z:f.z})),r:fx.r,t:.36});
+    const h=kind==='reaction'?-1:a.h;
+    const {x,z,dx,dz,e,n}=a;
+    flashes.push({a:{x,z,dx,dz,e,n},h,targets:h===5?fx.targets.map(f=>({x:f.x,z:f.z})):null,r:fx.r,t:.36});
     if(flashes.length>24)flashes.shift();
     if(!fx.targets.length)return;
     // Existing combat pipeline resolves boss resistance, kills and rewards. All pulses share the parent cast.
@@ -193,7 +221,7 @@ globalThis.RuneField = (() => {
     TerrainView.clear();
     if(hint)hint.hidden=true;
     engine.reset();flashes.length=0;
-    for(const q of batches.values()){q.visible=false;q.count=0;}
+    for(const {q} of batches.values()){q.visible=false;q.count=0;}
   }
   function cast(cast) {
     const p=cast.plan;
@@ -237,7 +265,7 @@ globalThis.RuneField = (() => {
       document.body.append(hint);
     }
     if(hint){
-      hint.hidden=!text;
+      if(hint.hidden!==!text)hint.hidden=!text;
       if(hint.textContent!==text)hint.textContent=text;
     }
   }
@@ -249,7 +277,7 @@ globalThis.RuneField = (() => {
     if(enabled&&f.inVillage&&!home)reset();
     home=f.inVillage;
     for(let i=flashes.length-1;i>=0;i--)if((flashes[i].t-=dt)<=0)flashes.splice(i,1);
-    if(engine.shots.length||engine.areas.length||clock.pending)
+    if(engine.shots.length||engine.areas.length||clock.waiting)
       for(const foe of run.foes)foe.rad=InvasionRules.KINDS[foe.kind].radius;
     if(!enabled){
       const count=Math.max(1,Math.ceil(dt*60));
@@ -260,7 +288,7 @@ globalThis.RuneField = (() => {
       while(remainder>=1-1e-8){
         remainder-=1;
         if(config.terrain)TerrainView.step(clock.tick);
-        if(clock.pending)clock.due({slots:clock.pending.due===clock.tick?slots():available,origin:player.pos,mana,
+        if(clock.ready)clock.due({slots:slots(),origin:player.pos,mana,
           shots:engine.shots.length,allowed:p=>TerrainView.valid(p.x,p.z),fire:follow});
         if(engine.shots.length||engine.areas.length||engine.marks.length)
           engine.step(1/60,player.pos,run.foes,FieldView.runeWet);

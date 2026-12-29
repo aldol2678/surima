@@ -27,6 +27,8 @@ globalThis.ChainCombat = (() => {
     }
     const ref = a => ({token:a.ref.token,id:a.id,branch:a.branch,e:a.e,...point(a)});
     function emit(kind,a,fx) {
+      // Nonempty pulses are recorded per target by hit(), after damage.
+      if (kind==='pulse' && fx.targets.length) return;
       const data = ref(a);
       if (kind==='trigger') {
         clock.event(data.token,'OPEN',point(a),data);
@@ -37,7 +39,7 @@ globalThis.ChainCombat = (() => {
           inputs.push({...data,dx:a.len?dx:0,dz:a.len?dz:0,aimX:a.end.x-a.start.x,aimZ:a.end.z-a.start.z});
         }
       } else if (kind==='reaction') clock.event(data.token,'PAIR',point(a),data);
-      if (kind!=='pulse' || !fx.targets.length) note({type:kind,...data,name:fx?.name});
+      note({type:kind,...data,name:fx?.name});
     }
     function hit(a,foe,position,before) {
       const details = {branch:a.branch,id:foe.id,distance:R.dist(position,a),before,after:foe.hp};
@@ -45,7 +47,8 @@ globalThis.ChainCombat = (() => {
       note({type:'pulse',...ref(a),...position,foe:foe.id,before,after:foe.hp});
     }
     function finish(ground,foes) {
-      if (ground) for (const a of inputs.sort((a,b)=>a.id-b.id)) {
+      if (ground && inputs.length>1) inputs.sort((a,b)=>a.id-b.id);
+      if (ground) for (const a of inputs) {
         const result = ground.apply(a.e,a,foes), {land,x,z,reason} = result;
         if (land) clock.event(a.token,'LAND',{x,z},{branch:a.branch,land});
         note({type:'ground',...a,x,z,land,reason,blocked:result.blocked,cells:result.cells.map(c=>({...c})),targets:result.targets.map(f=>f.id)});
