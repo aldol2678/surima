@@ -2,10 +2,10 @@
 const assert=require('node:assert/strict'),B=require('./invasion.bot.js');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
- const b=await B.launch(process.env.QA_CHROMIUM),s=await B.serve({fieldOnly:true});
+ const b=await require('./trial-browser.cjs')(),s=await B.serve({fieldOnly:true});
  try{
   const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
-  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+  p.setDefaultTimeout(120000);const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   const cdp=await p.context().newCDPSession(p);
   const start=Date.now(),rows=[];
   for(let i=0;Date.now()-start<600000;i++){

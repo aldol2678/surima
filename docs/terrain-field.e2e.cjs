@@ -68,6 +68,18 @@ async function main() {
           warnings.push([G.tick-born,G.cells.size,T.warning,V.field.io.ice(2,118),player.pos.y]);
         }
         const resurface=physEngine.digHash();
+        // C04. With terrain enabled, an enemy spore landing in the creek and
+        // a real player ice bolt with no rune must both bypass the new layer.
+        on(true);at(2,110);clearFoes();
+        V.field.shots.push({kind:'spore',x:2,z:118,y:.1,r:.2,life:2,damage:5,
+          who:'포자',vx:0,vy:-1,vz:0});
+        __T.frames(2);
+        const excluded={foeShotsLeft:V.field.shots.length,foeCells:G.cells.size};
+        const plainPlan=WorkshopRules.compile({prop:'ice',form:'bolt',path:null,end:null,forge:null,name:''});
+        loadout[0]={...plainPlan,id:73};pickCraft(0);mana=80;craftRest=0;
+        __T.aim(A.x,.01,A.z);__T.look();release(1);
+        excluded.cost=80-mana;__T.frames(35);
+        excluded.bodyCells=G.cells.size;excluded.events=W.log.filter(e=>e.type==='ground').length;
         T.clear(); V.air.hold('clear');at(-2,100);
         const start=G.tick;
         const src=V.terrainBase(6,100), first=G.apply(0,grass);
@@ -107,7 +119,7 @@ async function main() {
           if(reason==='off'){on(false);}
           resets.push(clean());
         }
-        return {lockedZone,guards,before,terrainOnly,afterExpiry,resurface,plain,ice,turnPlain,turnIce,warnings,
+        return {lockedZone,guards,before,terrainOnly,afterExpiry,resurface,excluded,plain,ice,turnPlain,turnIce,warnings,
           src,first,spread,visible,burn,repeat,liveMesh,quenched,muddy,conduct,wildfire,blocked,natural,cold,resets};
       });
       console.log(JSON.stringify({touch,vp,...out,logs:p.logs}));
@@ -117,6 +129,7 @@ async function main() {
       assert.equal(out.plain.hash,out.ice.hash);assert.equal(out.ice.hash,out.resurface);
       assert.equal(out.terrainOnly.cells.length,3);
       assert.ok(out.lockedZone && out.guards.every(Boolean));
+      assert.deepEqual(out.excluded,{foeShotsLeft:0,foeCells:0,cost:10,bodyCells:0,events:0});
       assert.equal(out.plain.spent,18);assert.equal(out.ice.spent,18);
       assert.equal(out.plain.changed.length,0);assert.equal(out.ice.changed.length,3);
       assert.equal(out.ice.events.length,1);assert.equal(out.ice.events[0].land,'결빙');
@@ -136,7 +149,7 @@ async function main() {
       assert.deepEqual(p.logs.filter(a=>a.startsWith('pageerror')),[]);
       await p.context().close();
     }
-    console.log('PASS C02 C07 C11 C14 C18 C19 C21 C22 C24 C29 C35 C37 C40 D05');
+    console.log('PASS C02 C04 C07 C11 C14 C18 C19 C21 C22 C24 C29 C35 C37 C40 D05');
   } finally {await browser.close();srv.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

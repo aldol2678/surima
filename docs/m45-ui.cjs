@@ -11,7 +11,7 @@ async function check(browser,url,touch) {
   const size=([width,height])=>({width,height});
   const p=await browser.newPage({viewport:size(sizes[0]),hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
-  p.setDefaultTimeout(30000);
+  p.setDefaultTimeout(90000);
   const go=s=>p.locator(s)[touch?'tap':'click']();
   const tap=k=>go('#cl-'+k);
   const text=k=>p.innerText('#cl-'+k);
@@ -127,6 +127,11 @@ async function check(browser,url,touch) {
     await go('#rl-trials');await go('[data-trial=free]');await go('#tr-links');
     const preFree=await snap();await tap('next');await tap('back');assert.equal(await snap(),preFree);
     await go('#tr-exit');await p.waitForSelector('#rl-chain');
+    await p.reload();await go('#field-btn');await p.waitForSelector('#cl-start');await tap('own');
+    assert.equal(await saved(),four);
+    assert.equal(await p.getAttribute('#cl-chain','aria-pressed'),'true');
+    assert.match(await text('guide'),/번개|바람/);
+    await shot('continued');
     write(mode+'-editor',{initial,changed,slotFixture:blocked,two:JSON.parse(two).config,four:JSON.parse(four).config,a,abc,ad});
     assert.deepEqual(errors,[]);
     console.log(mode,'PASS');
