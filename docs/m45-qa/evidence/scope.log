@@ -1,0 +1,64 @@
+Tue Dec 29 04:33:40 UTC 2026
+5b8e074de79aa9631eeead5bb08ea74959c8e7b9	refs/heads/ark/title-save-preview-1226
+ff4232d5e1c2bbbb57871d1aaccbbe1eca827f62	refs/heads/docs/surima-m45-handoff-1229
+c14d9d2ce71da9f3dee6ee726b41d0126569d4b0	refs/heads/feat/surima-m45-chain-terrain
+A	docs/chain-balance.cjs
+A	docs/chain-field.e2e.cjs
+A	docs/chain.test.mts
+A	docs/m45-field.e2e.cjs
+A	docs/m45-play.test.js
+A	docs/m45-playback.cjs
+A	docs/m45-roundtrip.cjs
+A	docs/m45-save.cjs
+A	docs/m45-soak.cjs
+A	docs/m45-ui.cjs
+A	docs/terrain-field.e2e.cjs
+A	docs/terrain.test.mts
+M	index.html
+M	rust-core/scripts.mts
+A	src/chain-combat.js
+A	src/chain-lab.js
+A	src/chain-rules.ts
+A	src/chain-trial.js
+M	src/field-rules.ts
+M	src/field-view.ts
+M	src/globals.d.ts
+M	src/rune-field.js
+M	src/rune-lab.js
+M	src/rune-rules.js
+A	src/terrain-rules.ts
+A	src/terrain-view.js
+M	src/trial-view.js
+HTTP/1.1 200 OK
+HTTP/2 200
+x-surima-edition: field
+x-surima-revision: 5b8e074de79aa9631eeead5bb08ea74959c8e7b9
+266a74482b396458f4f642675111d253eba900d037773b8f610c8e14cd600f37  ../prod-final.html
+266a74482b396458f4f642675111d253eba900d037773b8f610c8e14cd600f37  ../baseline/index.html
+172538d761ebe2267c4adac5753c3f61815e27f0527d8b896084e9ae2f917593  index.html
+START-HERE.md: OK
+docs/m45/CODEX.md: OK
+docs/m45/M4.md: OK
+docs/m45/M5.md: OK
+docs/m45/PLAY.md: OK
+docs/m45/QA.md: OK
+docs/m45/README.md: OK
+docs/m45/acceptance.csv: OK
+legacy/README.md: OK
+legacy/expected/actual.json: OK
+legacy/expected/boundaries.json: OK
+legacy/expected/design.json: OK
+legacy/expected/matrix-free.json: OK
+legacy/expected/matrix.csv: OK
+legacy/qa/cases.json: OK
+legacy/qa/free-matrix.csv: OK
+legacy/qa/free.json: OK
+legacy/qa/matrix.cjs: OK
+plan and packet identical CODEX.md
+plan and packet identical M4.md
+plan and packet identical M5.md
+plan and packet identical PLAY.md
+plan and packet identical QA.md
+plan and packet identical README.md
+plan and packet identical acceptance.csv
+PASS #79 / #80 / production comparison

@@ -1,0 +1,30 @@
+RUN docs/route.test.mts
+확인  모든 이름난 곳으로 마을에서 길이 이어진다. 구역 밖(호수와 비탈)을 지나지 않는다
+확인  길은 나무와 바위를 지나지 않는다
+확인  마을을 나설 때는 문을 지난다
+확인  막힌 곳을 누르면 가까운 갈 수 있는 곳으로 간다. 너무 먼 곳은 거절한다
+확인  가까워질수록 남은 거리가 준다. 앞의 점은 길 위에 있다
+      땅 599ms, 목적지 13.7ms
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(t1 - t0 < 400 && b < 100)
+
+    at file:///workspace/surima/docs/route.test.mts:17:234
+    at test (file:///workspace/surima/docs/route.test.mts:6:60)
+    at file:///workspace/surima/docs/route.test.mts:17:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

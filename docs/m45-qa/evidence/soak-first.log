@@ -1,0 +1,21 @@
+{"i":0,"ms":23952,"before":"0.80초 · 48틱","after":"0.90초 · 54틱","heap":32860196,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":1,"ms":48199,"before":"0.90초 · 54틱","after":"1.00초 · 60틱","heap":32877220,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":2,"ms":67830,"before":"0.90초 · 54틱","after":"1.00초 · 60틱","heap":32919952,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":3,"ms":87798,"before":"0.87초 · 52틱","after":"0.97초 · 58틱","heap":32917940,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":4,"ms":113938,"before":"0.92초 · 55틱","after":"1.02초 · 61틱","heap":32880124,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":5,"ms":146996,"before":"0.90초 · 54틱","after":"1.00초 · 60틱","heap":32764828,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":6,"ms":195876,"before":"0.65초 · 39틱","after":"0.75초 · 45틱","heap":32803260,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":7,"ms":246590,"before":"0.47초 · 28틱","after":"0.57초 · 34틱","heap":32728904,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":8,"ms":288978,"before":"0.63초 · 38틱","after":"0.73초 · 44틱","heap":32794344,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":9,"ms":322437,"before":"0.67초 · 40틱","after":"0.77초 · 46틱","heap":32869308,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":10,"ms":369719,"before":"0.87초 · 52틱","after":"0.97초 · 58틱","heap":32807308,"documents":5,"nodes":3476,"jsEventListeners":299}
+page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "http://127.0.0.1:35121/?runes=1&trial=links&p=2", waiting until "load"
+
+    at /workspace/surima/docs/m45-soak.cjs:12:12 {
+  log: [
+    '  - navigating to "http://127.0.0.1:35121/?runes=1&trial=links&p=2", waiting until "load"'
+  ],
+  name: 'TimeoutError'
+}

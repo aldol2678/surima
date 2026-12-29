@@ -1,0 +1,208 @@
+{
+  "setup": "대여 P1·P2 고정 표적, 100% 충전, 600틱, 회복·장비·본체 피해 없음. 슬롯은 0부터 센다.",
+  "timing": "최초 수동 A는 0틱. 수동 B는 공방 후딜과 완충 시간의 합으로 입력한다. 다음 수동 시작 가능 시각은 마지막 수동 시전 후딜 기준이다.",
+  "p1": [
+    {
+      "mode": "solo",
+      "mana": 60,
+      "casts": [
+        {
+          "tick": 0,
+          "slot": 0,
+          "body": 52,
+          "cost": 17
+        }
+      ],
+      "used": 17,
+      "left": 43,
+      "damage": 27.04,
+      "runeDamage": 27.04,
+      "reactionDamage": 0,
+      "damagePerMana": 1.59059,
+      "hits": 4,
+      "nextManualStartTick": 21
+    },
+    {
+      "mode": "manual",
+      "mana": 60,
+      "casts": [
+        {
+          "tick": 0,
+          "slot": 0,
+          "body": 52,
+          "cost": 17
+        },
+        {
+          "tick": 90,
+          "slot": 1,
+          "body": 50,
+          "cost": 19
+        }
+      ],
+      "used": 36,
+      "left": 24,
+      "damage": 77.04,
+      "runeDamage": 53.04,
+      "reactionDamage": 24,
+      "damagePerMana": 2.14,
+      "hits": 8,
+      "nextManualStartTick": 111
+    },
+    {
+      "mode": "auto",
+      "mana": 60,
+      "casts": [
+        {
+          "tick": 0,
+          "slot": 0,
+          "body": 52,
+          "cost": 17
+        },
+        {
+          "tick": 12,
+          "slot": 1,
+          "body": 32.5,
+          "cost": 12
+        }
+      ],
+      "used": 29,
+      "left": 31,
+      "damage": 59.54,
+      "runeDamage": 43.94,
+      "reactionDamage": 15.6,
+      "damagePerMana": 2.0531,
+      "hits": 8,
+      "nextManualStartTick": 21
+    },
+    {
+      "mode": "solo",
+      "mana": 29,
+      "casts": [
+        {
+          "tick": 0,
+          "slot": 0,
+          "body": 52,
+          "cost": 17
+        }
+      ],
+      "used": 17,
+      "left": 12,
+      "damage": 27.04,
+      "runeDamage": 27.04,
+      "reactionDamage": 0,
+      "damagePerMana": 1.59059,
+      "hits": 4,
+      "nextManualStartTick": 21
+    },
+    {
+      "mode": "manual",
+      "mana": 29,
+      "casts": [
+        {
+          "tick": 0,
+          "slot": 0,
+          "body": 52,
+          "cost": 17
+        }
+      ],
+      "used": 17,
+      "left": 12,
+      "damage": 27.04,
+      "runeDamage": 27.04,
+      "reactionDamage": 0,
+      "damagePerMana": 1.59059,
+      "hits": 4,
+      "nextManualStartTick": 21,
+      "stop": "마력이 7 부족해요."
+    },
+    {
+      "mode": "auto",
+      "mana": 29,
+      "casts": [
+        {
+          "tick": 0,
+          "slot": 0,
+          "body": 52,
+          "cost": 17
+        },
+        {
+          "tick": 12,
+          "slot": 1,
+          "body": 32.5,
+          "cost": 12
+        }
+      ],
+      "used": 29,
+      "left": 0,
+      "damage": 59.54,
+      "runeDamage": 43.94,
+      "reactionDamage": 15.6,
+      "damagePerMana": 2.0531,
+      "hits": 8,
+      "nextManualStartTick": 21
+    }
+  ],
+  "p2": [
+    {
+      "manualTick": null,
+      "reservedAt": 240,
+      "firedAt": 252,
+      "interrupted": false,
+      "left": 32
+    },
+    {
+      "manualTick": 90,
+      "interrupted": true,
+      "reason": "다른 주문을 쏴서 멈췄어요.",
+      "left": 24
+    },
+    {
+      "manualTick": 150,
+      "interrupted": true,
+      "reason": "다른 주문을 쏴서 멈췄어요.",
+      "left": 24
+    },
+    {
+      "manualTick": 210,
+      "interrupted": true,
+      "reason": "다른 주문을 쏴서 멈췄어요.",
+      "left": 24
+    },
+    {
+      "manualTick": 239,
+      "interrupted": true,
+      "reason": "다른 주문을 쏴서 멈췄어요.",
+      "left": 24
+    },
+    {
+      "manualTick": 240,
+      "interrupted": true,
+      "reason": "다른 주문을 쏴서 멈췄어요.",
+      "left": 24
+    },
+    {
+      "manualTick": 241,
+      "reservedAt": 240,
+      "interrupted": true,
+      "reason": "다른 주문을 쏴서 멈췄어요.",
+      "left": 24
+    },
+    {
+      "manualTick": 252,
+      "reservedAt": 240,
+      "interrupted": true,
+      "reason": "다른 주문을 쏴서 멈췄어요.",
+      "left": 24
+    },
+    {
+      "manualTick": 253,
+      "reservedAt": 240,
+      "firedAt": 252,
+      "interrupted": false,
+      "left": 13
+    }
+  ],
+  "sample": "입력 시각을 고른 경계 실험이다. 실제 사용자 취소 빈도는 측정하지 않았다.",
+  "interrupted": 7,
+  "manualInputs": 8
+}

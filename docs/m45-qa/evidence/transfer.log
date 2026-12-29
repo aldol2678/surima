@@ -1,0 +1,4 @@
+import extended 불러왔어. 지도 3칸도 복원했어.
+PASS new WS1 touch invalid / code changed / reload / backup / quota / source
+import legacy 불러왔어. 기존 지도·꾸미기 유지.
+PASS old WS1 PC invalid / code changed / reload / backup / quota / source

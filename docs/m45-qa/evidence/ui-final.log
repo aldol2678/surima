@@ -1,0 +1,75 @@
+Chromium 156.0.8078.79 sha256 172538d761ebe2267c4adac5753c3f61815e27f0527d8b896084e9ae2f917593
+touch P1 A 물 → B 번개 · 완료 31 1.87초 · 112틱
+touch P2 A 물 → D 얼음 · 완료 32 5.87초 · 352틱
+touch P3 A 불 → B 바람 → C 흙 · 완료 17 2.07초 · 124틱
+pc P1 A 물 → B 번개 · 완료 31 1.87초 · 112틱
+touch P4 A 불 → B 바람 · 4초 안에 연계 조건을 충족하지 못했어요. 31 4.22초 · 253틱
+touch P5 1번 얼음 · 완료 42 1.67초 · 100틱
+pc P2 A 물 → D 얼음 · 완료 32 5.87초 · 352틱
+touch P6 1번 번개 · 완료 46 0.62초 · 37틱
+touch layout {
+  overflow: 0,
+  width: 390,
+  height: 844,
+  tooSmall: [],
+  hidden: [],
+  controls: 44
+}
+touch layout {
+  overflow: 0,
+  width: 360,
+  height: 780,
+  tooSmall: [],
+  hidden: [],
+  controls: 44
+}
+touch layout {
+  overflow: 0,
+  width: 412,
+  height: 915,
+  tooSmall: [],
+  hidden: [],
+  controls: 44
+}
+touch layout {
+  overflow: 0,
+  width: 740,
+  height: 360,
+  tooSmall: [],
+  hidden: [],
+  controls: 44
+}
+touch layout {
+  overflow: 0,
+  width: 844,
+  height: 390,
+  tooSmall: [],
+  hidden: [],
+  controls: 44
+}
+pc P3 A 불 → B 바람 → C 흙 · 완료 17 2.07초 · 124틱
+pc P4 A 불 → B 바람 · 4초 안에 연계 조건을 충족하지 못했어요. 31 4.22초 · 253틱
+touch E01–04 E13–15 A01 c76743646cbf32216896382fb87489485ca34137125868adbbe45c405a630626
+pc P5 1번 얼음 · 완료 42 1.67초 · 100틱
+pc P6 1번 번개 · 완료 46 0.62초 · 37틱
+pc layout {
+  overflow: 0,
+  width: 1280,
+  height: 720,
+  tooSmall: [],
+  hidden: [],
+  controls: 44
+}
+pc layout {
+  overflow: 0,
+  width: 1440,
+  height: 900,
+  tooSmall: [],
+  hidden: [],
+  controls: 44
+}
+pc E01–04 E13–15 A01 c76743646cbf32216896382fb87489485ca34137125868adbbe45c405a630626
+touch A02–05 A08 E12 9f7f311cdf2683a456758ab27238fb27a263cc04370013db4a423866d89ee3e8
+pc A02–05 A08 E12 9f7f311cdf2683a456758ab27238fb27a263cc04370013db4a423866d89ee3e8
+touch PASS
+pc PASS

@@ -1,0 +1,20 @@
+{"path":"","method":"GET","status":200,"revision":"41b277d4cbe134e3882b9f7e3f7f8c89dcd4d7b9","type":"text/html","bytes":null,"sha256":"172538d761ebe2267c4adac5753c3f61815e27f0527d8b896084e9ae2f917593"}
+{"path":"index.html","method":"GET","status":200,"revision":"41b277d4cbe134e3882b9f7e3f7f8c89dcd4d7b9","type":"text/html","bytes":null,"sha256":"172538d761ebe2267c4adac5753c3f61815e27f0527d8b896084e9ae2f917593"}
+{"path":"?runes=1","method":"GET","status":200,"revision":"41b277d4cbe134e3882b9f7e3f7f8c89dcd4d7b9","type":"text/html","bytes":null,"sha256":"172538d761ebe2267c4adac5753c3f61815e27f0527d8b896084e9ae2f917593"}
+{"path":"?runes=1&trial=free","method":"GET","status":200,"revision":"41b277d4cbe134e3882b9f7e3f7f8c89dcd4d7b9","type":"text/html","bytes":null,"sha256":"172538d761ebe2267c4adac5753c3f61815e27f0527d8b896084e9ae2f917593"}
+{"path":"?runes=1&trial=links&p=1","method":"GET","status":200,"revision":"41b277d4cbe134e3882b9f7e3f7f8c89dcd4d7b9","type":"text/html","bytes":null,"sha256":"172538d761ebe2267c4adac5753c3f61815e27f0527d8b896084e9ae2f917593"}
+{"path":"?runes=1&trial=links&p=6","method":"GET","status":200,"revision":"41b277d4cbe134e3882b9f7e3f7f8c89dcd4d7b9","type":"text/html","bytes":null,"sha256":"172538d761ebe2267c4adac5753c3f61815e27f0527d8b896084e9ae2f917593"}
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 449442
+
+    at check (/workspace/surima/docs/m45-preview.cjs:15:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async /workspace/surima/docs/m45-preview.cjs:28:44 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 449442,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
