@@ -189,7 +189,7 @@ globalThis.ChainLab = (dialog, leave) => {
   function guide() {
     const {slots,config:c}=opt, a=element(slots[c.a]);
     if(!c.chain || !c.b)return `<b>${c.a+1}번 ${a}</b> 수동 시전 · ${c.chain?'B를 골라 주세요':'연계 꺼짐'}`;
-    const first=c.b.when==='HIT'?a+'로 맞히면':a+' · '+caption('b');
+    const first=c.b.when==='HIT'?a+(['바람','얼음','흙','빈칸'].includes(a)?'으로':'로')+' 맞히면':a+' · '+caption('b');
     const target=k=>'<b>'+element(slots[c[k].slot])+'</b> <small style="display:inline">'+fmt(c[k].delay/60)+'초 뒤</small>';
     return first+' → '+target('b')+(c.c?'<br>'+caption('c')+' → '+target('c'):'')+
       (c.d?'<br>'+caption('d')+' → '+target('d'):'');
@@ -200,9 +200,10 @@ globalThis.ChainLab = (dialog, leave) => {
     const fold=(key,title,html)=>`<details id="cl-${key}" ${open(key)?'open':''}><summary>${title}</summary>${html}</details>`;
     const toggle=(k,label)=>`<button id="cl-${k}" type="button" aria-pressed="${c[k]}">${label} · ${c[k]?'켬':'끔'}</button>`;
     const picks=slots.map((s,i)=>[i,(i+1)+'번 '+element(s)+(valid(s)?' · '+s.mana:' · 사용 불가')]);
+    const auto=slots.map((s,i)=>[i,(i+1)+'번 '+element(s)+(valid(s)?' · 마력 '+C.fee(s.mana):' · 사용 불가')]);
     function edge(k,label){
       const e=c[k];
-      let content=select(k+'-slot',label,[[-1,'연결 안 함'],...picks],e?.slot??-1,!e);
+      let content=select(k+'-slot',label,[[-1,'연결 안 함'],...auto],e?.slot??-1,!e);
       if(e){
         content+=k==='d'?'<div class="cl-help">A가 4초 동안 못 맞히면 발사해요.</div>':select(k+'-when','연계 조건',conditions,e.when);
         if(e.when==='LAND')content+=select(k+'-land','새로 생긴 지면',possible(k).map(v=>[v,v]),e.land,true);
@@ -211,7 +212,7 @@ globalThis.ChainLab = (dialog, leave) => {
       }
       return '<div class="cl-fields cl-edge">'+content+'</div>';
     }
-    const letters=slots.map((_,i)=>c.a===i?'A':['b','c','d'].find(k=>c[k]?.slot===i)?.toUpperCase()||'');
+    const letters=slots.map((_,i)=>c.a===i?'A':!c.chain?'':['b','c','d'].find(k=>c[k]?.slot===i)?.toUpperCase()||'');
     const cards=slots.map((s,i)=>{
       const clue=valid(s)?[R.moves,R.triggers,R.forms].map((axis,j)=>axis[s.runes[j]][0]).join(' · '):
         (s?.reason||(!s?'공방 주문을 장착하세요.':'룬 세 자리를 장착하세요.'));
@@ -251,7 +252,7 @@ globalThis.ChainLab = (dialog, leave) => {
   }
   function change(e){
     e.stopPropagation();
-    if(!opt||lock)return;
+    if(!opt||lock||phase==='run'||phase==='paused')return;
     const id=e.target.id.slice(3), v=e.target.value, [k,field,index]=id.split('-');
     const c=opt.config;
     if(id==='preset'){
@@ -287,21 +288,23 @@ globalThis.ChainLab = (dialog, leave) => {
   function quick(){
     const c=opt.config, land=possible('b')[0];
     const done=()=>edit('chain',()=>{c.b.when='LAND';c.b.land=land;c.d=null;c.terrain=true;});
-    if(c.d)ask('대안 D를 해제할까요?',land+'을 만들면 다음 룬을 쏴요. 적중 조건과 대안 D는 함께 해제돼요.','변경하기','취소',done);
+    if(c.d)ask('대안 D를 해제할까요?','지면에서 '+land+' 효과가 생기면 다음 룬을 쏴요. 적중 조건과 대안 D는 함께 해제돼요.','변경하기','취소',done);
     else done();
   }
   function apply(){
     if(!own)return;
     const error=F.apply(structuredClone(opt.config));
     if(!error)dirty=false;
-    $('status').textContent=error||'마을에서 적용했어요. 설정을 저장하고 다시 확인했어요.';
-    $('status').scrollIntoView({block:'nearest'});
+    // Compact result views fold the editor. Keep the save outcome visible there too.
+    const status=$('status').offsetWidth?$('status'):$('live');
+    status.textContent=error||'마을에서 적용했어요.';
+    status.scrollIntoView({block:'nearest'});
   }
   const countHit=events=>events.filter(q=>q.type==='pulse'&&q.after<q.before).length;
   const casts=events=>events.filter(q=>q.type==='cast');
   const ground=events=>events.filter(q=>q.type==='ground');
   const cost=events=>casts(events).reduce((n,q)=>n+q.cost,0);
-  const path=events=>casts(events).map(q=>(q.token?.node||q.slot+1)+' '+R.elements[q.e]).join(' → ');
+  const path=events=>casts(events).map(q=>(q.token?.node||(q.slot+1)+'번')+' '+R.elements[q.e]).join(' → ');
   const why=e=>e.land||conditions.find(([id])=>id===e.when)?.[1]||'';
   const explanation=events=>events.filter(q=>q.type==='reserve'||q.type==='stop').map(q=>q.reason||why(q)).join(' · ');
   const resultText=events=>events.filter(q=>q.type==='reaction'||q.type==='ground').map(q=>
@@ -357,7 +360,11 @@ globalThis.ChainLab = (dialog, leave) => {
       case 'reserve':return tag+why(e)+' → '+e.due+'틱에 발사 예정';
       case 'cast':return tag+R.elements[e.e]+' 발사 · 충전 '+Math.round(e.charge*100)+'% · −'+fmt(e.cost)+' · 잔량 '+fmt(e.mana);
       case 'pulse':return e.after<e.before?tag+'표적 '+e.foe+' 직접 적중 · HP '+fmt(e.before)+' → '+fmt(e.after):'';
-      case 'ground':return tag+(e.land?e.land+' 성공 · '+e.cells.length+'칸'+(e.targets.length?' · '+e.targets.length+'명 감속':''):'지면 유지')+(e.reason?' · '+e.reason:'');
+      case 'ground':{
+        const end=e.cells[0]?.until;
+        const result=e.land?e.land+' 성공 · '+e.cells.length+'칸'+(e.targets.length?' · '+e.targets.length+'명 감속':''):'';
+        return tag+[result,e.reason,end?end+'틱에 종료':''].filter(Boolean).join(' · ');
+      }
       default:return e.text;
     }
   }
@@ -421,7 +428,8 @@ globalThis.ChainLab = (dialog, leave) => {
   function revise(){
     const failed=trial.log.findLast(e=>e.type==='stop')?.token?.node;
     prepare();$('settings').open=true;
-    focus(({A:'b-when',B:'b-slot',C:'c-slot',D:'d-slot'})[failed]||'a',true);
+    const target=({A:'b-when',B:'b-slot',C:'c-slot',D:'d-slot'})[failed];
+    focus(target&&$(target)?target:'a',true);
   }
   root.addEventListener('change',change);
   root.addEventListener('click',e=>{
@@ -509,7 +517,8 @@ globalThis.ChainLab = (dialog, leave) => {
           line(x-9,y-16,x+3,y,ink,3);line(x+3,y,x-4,y+16,ink,3);label('1초',x-12,y-22);
         }
       }else if(kind==='brush'){
-        for(let j=-1;j<=1;j++)line(x,y+8,x+8*j,y-7,ink,2);
+        const shift=((x*3+y*7)%13)-6, h=5+(x+y*3)%5;
+        for(let j=-1;j<=1;j++)line(x+shift,y+h,x+shift+7*j,y-h,ink,1.7);
       }else for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)circle(x+10*i,y+10*j,2,ink,1,true);
     }
     g.setTransform(2,0,0,2,0,0);
@@ -580,5 +589,10 @@ globalThis.ChainLab = (dialog, leave) => {
     label(skies.find(a=>a[0]===opt.weather)[1]+' · '+floors.find(a=>a[0]===opt.floor)[1],14,23,'#a6d7e6');
     label(preview?'발사 예상':phase==='paused'?'일시정지':'실제 결과',470,23,preview?'#ffdc90':'#99efd4');
   }
-  return {enter,frame,back,get active(){return !root.hidden;}};
+  function trialExit(){
+    // Browser Back can close the suspended free trial without closing the lab.
+    dialog.setAttribute('aria-labelledby','cl-title');
+    $('back').textContent='‹ 연구실';
+  }
+  return {enter,frame,back,trialExit,get active(){return !root.hidden;}};
 };

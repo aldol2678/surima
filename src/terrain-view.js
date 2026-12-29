@@ -20,7 +20,7 @@ globalThis.TerrainView = (() => {
   }
   const step = tick => ground.step(tick,run.foes);
   let mesh, xyz, colors, count = 0, discharge, warning = '';
-  const white = [.92,1,1], danger = [1,.28,.05], electric = [.9,.57,1];
+  const ink = [.014,.04,.06], white = [.92,1,1], danger = [1,.28,.05], electric = [.9,.57,1];
   const tint = { wet:[.09,.65,1], fire:[1,.18,.028], earth:[1,.65,.16], ice:[.48,.97,1] };
   function init() {
     const size = (T.limit + 10) * 36 * 6 * 3;
@@ -29,13 +29,16 @@ globalThis.TerrainView = (() => {
     colors = new THREE.BufferAttribute(new Float32Array(size),3);
     geometry.setAttribute('position',xyz.setUsage(THREE.DynamicDrawUsage));
     geometry.setAttribute('color',colors.setUsage(THREE.DynamicDrawUsage));
-    const material = new THREE.MeshBasicMaterial({transparent:true,opacity:.89,depthWrite:false,
+    const material = new THREE.MeshBasicMaterial({transparent:true,opacity:.84,depthWrite:false,
+      // Tall grass and water cover the actual ground projection. Draw these thin
+      // indicators like the existing HUD, below targeting and boss warnings.
+      depthTest:false,
       vertexColors:true,side:THREE.DoubleSide});
     material.forceSinglePass = true;
     mesh = new THREE.Mesh(geometry,material);
     mesh.name = 'RuneTerrain';
     mesh.frustumCulled = false;
-    mesh.renderOrder = -1;
+    mesh.renderOrder = 4;
     scene.add(mesh);
   }
   function clear() {
@@ -61,7 +64,7 @@ globalThis.TerrainView = (() => {
     xyz.setXYZ(count,cx+x,y+sx*x+sz*z,cz+z);
     colors.setXYZ(count++,c[0],c[1],c[2]);
   }
-  function line(x,z,u,v,c,width=.085) {
+  function line(x,z,u,v,c,width=.13) {
     const d = width * .5 / (Math.hypot(x-u,z-v) || 1), a = d*(z-v), b = d*(u-x);
     vertex(x-a,z-b,c); vertex(x+a,z+b,c); vertex(u-a,v-b,c);
     vertex(u-a,v-b,c); vertex(u+a,v+b,c); vertex(x+a,z+b,c);
@@ -71,8 +74,10 @@ globalThis.TerrainView = (() => {
     for (const sign of [-1,1]) {
       for (let i=-r; i<r-.01; i+=dotted ? .48 : 2*r) {
         const end = dotted ? i+.28 : r;
-        line(sign*r,i,sign*r,end,c,.056);
-        line(i,sign*r,end,sign*r,c,.056);
+        line(sign*r,i,sign*r,end,ink,.19);
+        line(i,sign*r,end,sign*r,ink,.19);
+        line(sign*r,i,sign*r,end,c,.105);
+        line(i,sign*r,end,sign*r,c,.105);
       }
     }
   }
@@ -133,7 +138,9 @@ globalThis.TerrainView = (() => {
     }
     if (!mesh) init();
     count=0;
-    for (const c of ground.cells.values()) paint(c);
+    for (const c of ground.cells.values()) {
+      if (Math.hypot(c.x-player.pos.x,c.z-player.pos.z) <= 22) paint(c);
+    }
     if (discharge) {
       const path=discharge.cells;
       path.forEach((c,i)=>{

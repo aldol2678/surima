@@ -131,7 +131,11 @@
       for(let i=marks.length-1;i>=0;i--) if((marks[i].t-=dt)<=0) marks.splice(i,1);
       for(const s of shots.slice()) {
         s.t+=dt;
-        const done=move(s,dt,me,foes);
+        const x=s.x,z=s.z,done=move(s,dt,me,foes);
+        if((s.m===3||s.m===6)&&(x!==s.x||z!==s.z)){
+          s.travel??={dx:0,dz:0};
+          s.travel.dx=s.x-x;s.travel.dz=s.z-z;
+        }
         const fireNow= s.g===0?done:s.g===1?nearest(s,foes,1):s.g===2?s.t>=1.2:s.g===3?nearest(s,foes,3):
           s.g===4?nearest(s,foes,3,f=>wet(f)):s.g===5?nearest(s,foes,3,f=>f.burn>0):
           s.g===6?done&&s.charge>=.9:nearest(s,marks,2.6,p=>p.id!==s.id);

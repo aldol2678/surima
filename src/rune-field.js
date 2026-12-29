@@ -110,7 +110,7 @@ globalThis.RuneField = (() => {
     }
   }
   function emit(kind,a,fx){
-    const track=config.chain||config.terrain;
+    const track=(config.chain||config.terrain)&&!!a.ref?.linkedRune;
     if(track)combat.emit(kind,a,fx);
     if(kind==='trigger')return;
     if(kind==='miss'){if(a.m!==4)FieldView.tell('룬 소멸 · '+R.triggers[a.g][0]+' 조건을 놓쳤어요',1.3);return;}
@@ -149,7 +149,8 @@ globalThis.RuneField = (() => {
   function slots(){
     return loadout.map(p=>{
       if(!p)return null;
-      const ok=eligible(p), why=!ok?'공방 주문만 연결할 수 있어요.':
+      const ok=eligible(p), item=ok&&Growth.data.gear.some(g=>WorkshopRules.PROPS[p.prop].els.includes(g.element));
+      const why=!ok||item?'공방 주문만 연결할 수 있어요.':
         Growth.lockCircle(p)?'아직 잠긴 주문이에요.':
         !R.valid(p.runes)?'세 자리 룬을 장착하세요.':'';
       return {id:p.id,key:ok?identity(p):'',e:element(p),name:ok?WorkshopRules.nameOf(p.recipe):p.skill?.name||'마법서',
@@ -192,29 +193,31 @@ globalThis.RuneField = (() => {
     const p=cast.plan;
     if(!p.runes||!eligible(p)||FieldView.field.practice||Growth.sandbox())return;
     const aim=FieldView.spot({form:'erupt'}), origin=player.pos;
-    if(!config.terrain&&!config.chain) {
+    if(!config.terrain&&!config.chain||available[craftSel]?.reason) {
       engine.fire(origin,aim,p.runes,element(p),cast.body,cast.c,cast);
       return;
     }
+    cast.linkedRune=true;
     cast.token=clock.manual(config,available,craftSel,origin,aim,cast.c);
     combat.register(engine,origin,aim,cast,craftSel,element(p),p.mana,mana);
   }
   function follow({slot,aim,charge,cost,power,token}) {
     const plan=loadout[slot];
     if(!eligible(plan)||Growth.lockCircle(plan)||!R.valid(plan.runes))return false;
-    const cast={plan,c:charge,body:WorkshopRules.bodyAt(plan,charge)*power,struct:0,seen:new Map(),autoRune:true,token};
+    const cast={plan,c:charge,body:WorkshopRules.bodyAt(plan,charge)*power,struct:0,seen:new Map(),autoRune:true,linkedRune:true,token};
     if(!combat.register(engine,player.pos,aim,cast,slot,element(plan),cost,mana-cost))return false;
     mana-=cost;
     return true;
   }
+  const labels={OPEN:'펼침',HIT:'적중',PAIR:'잔흔 반응',EMPTY:'무적중'};
   function status(){
     const pending=clock.pending, selected=curPlan();
     let text='';
     if(pending){
       const remaining=Math.max(0,pending.due-clock.tick);
-      text=(pending.aim?(pending.slot+1)+'번 발사':pending.land||pending.when)+' · '+(remaining/60).toFixed(1)+'초';
+      text=(pending.aim?(pending.slot+1)+'번 발사':pending.land||labels[pending.when])+' · '+(remaining/60).toFixed(1)+'초';
     }else if(config.chain&&selected&&craftSel===config.a){
-      text='예상 · '+(config.b.land||config.b.when)+' → '+(config.b.slot+1)+'번 · 최대 '+ChainRules.budget(config,available).max;
+      text='예상 · '+(config.b.land||labels[config.b.when])+' → '+(config.b.slot+1)+'번 · 최대 '+ChainRules.budget(config,available).max;
     }
     if(config.terrain){
       const predict=selected?.runes&&!FieldView.atHome(), aim=predict&&FieldView.spot({form:'erupt'});

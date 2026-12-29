@@ -105,6 +105,7 @@ globalThis.RuneLab=(()=>{
     };
     $('chain').onclick=()=>openLinks(1);
     trials=TrialView(d,()=>{
+      if(links.active){links.trialExit();return;}
       if(sim.running)raf=requestAnimationFrame(sim.frame);
       $('trials').focus({preventScroll:true});
     },()=>openLinks(1));

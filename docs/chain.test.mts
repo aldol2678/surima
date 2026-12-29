@@ -282,3 +282,41 @@ test('B21 B22 · 정지, 초기화, 장착 변경, 등록 실패', () => {
     assert.equal(s.live.mana, 43); assert.equal(s.q.pending, null); assert.equal(s.auto.length, 0);
   }
 });
+
+test('E05–E08 E10 · 독립 저장 키, 원문 보존, 스냅샷 검증과 재연결', () => {
+  const db = storage(), store = C.store(db), active = { ...full(), terrain: true };
+  db.setItem('surima:rune-loadout:v1', 'unchanged');
+  db.setItem('wizard-sandbox:workshop:v1', 'unchanged');
+  assert.equal(store.apply(active, slots(), true), '');
+  const raw = db.getItem(C.key);
+  assert.deepEqual(Object.keys(JSON.parse(raw)).sort(), ['config', 'slots', 'v']);
+  for (const modify of [
+    r => r.v++, r => r.config.b.slot = 0, r => r.config.a = .5, r => r.config.c.delay = 13,
+    r => r.config.b.aim = 'random', r => r.config.c.when = 'test', r => r.config.d.when = 'HIT',
+    r => r.config.terrain = 0, r => r.slots.push(null), r => r.slots[0].runes[2] = 6,
+    r => r.slots[2].runes.pop(), r => r.slots[1] = r.slots[0], r => r.slots[0].e = 3,
+    r => r.slots[2].key = '[3,"earth","???",null,null,null]', r => r.config.b.d = r.config.d
+  ]) {
+    const record = JSON.parse(raw);
+    modify(record);
+    const bad = JSON.stringify(record);
+    db.setItem(C.key, bad);
+    const reader = C.store(db), info = reader.load(slots());
+    assert.deepEqual(info.config, C.defaults(), bad);
+    assert(info.reason && reader.apply(active, slots(), true) && reader.reset());
+    assert.equal(db.getItem(C.key), bad);
+  }
+  db.setItem(C.key, raw);
+  const reader = C.store(db);
+  const disconnected = slots(); disconnected[3].reason = '잠김';
+  assert.deepEqual(reader.load(disconnected).config, { ...active, chain: false });
+  assert(!reader.load(slots()).config.chain);
+  assert.equal(reader.apply(active, slots(), true), '');
+  const draft = reader.load(slots()).config;
+  draft.b.delay = 180;
+  assert.deepEqual(reader.load(slots()).config, active);
+  assert.equal(reader.reset(), '');
+  assert.equal(db.getItem(C.key), null);
+  assert.equal(db.getItem('surima:rune-loadout:v1'), 'unchanged');
+  assert.equal(db.getItem('wizard-sandbox:workshop:v1'), 'unchanged');
+});

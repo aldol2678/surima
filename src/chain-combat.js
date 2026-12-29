@@ -10,7 +10,7 @@ globalThis.ChainCombat = (() => {
     const log = [], inputs = [];
     function note(entry) {
       const {type,token,reason,when,land,e,cost,name} = entry;
-      const message = [token?.node, R.elements[e], names[type], name, reason || land || when,
+      const message = [token?.node, R.elements[e], type==='pulse' && !(entry.after<entry.before) ? '직접 피해 없음' : names[type], name, reason || land || when,
         cost != null ? '−'+cost : ''].filter(Boolean).join(' ');
       const item = {tick:clock.tick,...entry,text:message};
       if(log.length >= 512) log.shift();
@@ -32,7 +32,9 @@ globalThis.ChainCombat = (() => {
         clock.event(data.token,'OPEN',point(a),data);
         if (!a.shared.ground) {
           a.shared.ground = true;
-          inputs.push({...data,dx:a.dx,dz:a.dz});
+          // A returning or curving projectile can unfold facing away from its launch axis.
+          const {dx,dz}=a.travel||a;
+          inputs.push({...data,dx:a.len?dx:0,dz:a.len?dz:0,aimX:a.end.x-a.start.x,aimZ:a.end.z-a.start.z});
         }
       } else if (kind==='reaction') clock.event(data.token,'PAIR',point(a),data);
       if (kind!=='pulse' || !fx.targets.length) note({type:kind,...data,name:fx?.name});
