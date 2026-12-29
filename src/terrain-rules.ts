@@ -1,5 +1,5 @@
 /* A temporary layer over read-only terrain. The clock is the caller's 60 Hz game
-   clock. Preview resolves against a private map and never touches foes or timers. */
+   clock. Previews use a private capacity count and never write to the live maps. */
 type Point = { x: number; z: number };
 type Aim = Point & { dx?: number; dz?: number; aimX?: number; aimZ?: number };
 type Kind = 'wet' | 'fire' | 'ice' | 'earth';
@@ -22,7 +22,7 @@ function axis(p: Aim) {
   return Math.abs(dx) >= Math.abs(dz) ? [2 * Math.sign(dx), 0] : [0, 2 * Math.sign(dz)];
 }
 
-function create(read: (x: number, z: number) => Base, status: (f: Foe) => Info = f => f) {
+function create(read: (x: number, z: number, active?: Kind) => Base, status: (f: Foe) => Info = f => f) {
   let now = 0;
   const cells = new Map<string, Cell>();
   const entered = new Map<string, Set<Foe['id']>>();
@@ -40,8 +40,8 @@ function create(read: (x: number, z: number) => Base, status: (f: Foe) => Info =
   function step(tick: number, foes: Foe[] = []) {
     now = tick;
     for (const [id, c] of cells) {
-      const b = read(c.x, c.z);
-      if (now >= c.until || b.blocked || b.ice || b.wild || c.kind === 'fire' && b.rain) {
+      const b = now < c.until ? read(c.x, c.z, c.kind) : null;
+      if (!b || b.blocked || b.ice || b.wild || c.kind === 'fire' && b.rain) {
         cells.delete(id);
         entered.delete(id);
       }
@@ -68,8 +68,11 @@ function create(read: (x: number, z: number) => Base, status: (f: Foe) => Info =
     const result: Result = { x, z, land: '', reason: '', cells: [], targets: [] };
     const fail = (reason: string) => { result.reason = reason; return result; };
     if (!Number.isFinite(x) || !Number.isFinite(z)) return fail('지면 밖이에요');
-    const map = preview ? new Map(cells) : cells;
-    const base = read(x, z), id = key(x, z), old = map.get(id)?.kind;
+    // Every spell visits each destination at most once. Ice and wind travel
+    // in distinct steps, and conduction freezes its route before consuming it.
+    // A prediction therefore needs only the projected occupancy, not a map copy.
+    let size = cells.size;
+    const base = read(x, z), id = key(x, z), old = cells.get(id)?.kind;
     const [dx, dz] = axis(p);
     function obstacle(b: Base) {
       if (b.blocked) return '보호 구역이에요';
@@ -78,16 +81,17 @@ function create(read: (x: number, z: number) => Base, status: (f: Foe) => Info =
       return '';
     }
     function remove(id: string) {
-      map.delete(id);
-      if (!preview) entered.delete(id);
+      if (preview) return;
+      cells.delete(id);
+      entered.delete(id);
     }
-    // Replacing cells (even on refresh) lets a shallow map copy isolate predictions.
     function put(x: number, z: number, kind: Kind, ticks: number, land: string) {
-      const id = key(x, z), current = map.get(id);
-      if (!current && map.size >= limit) { fail('지면이 48칸으로 가득 찼어요'); return false; }
+      const id = key(x, z), current = cells.get(id);
+      if (!current && size >= limit) { fail('지면이 48칸으로 가득 찼어요'); return false; }
       const refresh = current?.kind === kind;
       const cell = { x, z, kind, until: Math.max(now + ticks, refresh ? current.until : 0) };
-      map.set(id, cell);
+      if (!current) size++;
+      if (!preview) cells.set(id, cell);
       result.cells.push(cell);
       if (!refresh) {
         if (!preview) {
@@ -132,7 +136,7 @@ function create(read: (x: number, z: number) => Base, status: (f: Foe) => Info =
         if (old !== 'fire' || base.rain) return fail('옮길 불길이 없어요');
         if (!dx && !dz) return fail('바람의 방향이 없어요');
         for (let n = 1; n <= 2; n++) {
-          const u = x + dx * n, v = z + dz * n, kind = map.get(key(u, v))?.kind;
+          const u = x + dx * n, v = z + dz * n, kind = cells.get(key(u, v))?.kind;
           const reason = kind === 'fire' ? '이미 불이 붙었어요' : dry(read(u, v), kind);
           if (reason || !put(u, v, 'fire', 120, '확산')) {
             result.blocked = { x: u, z: v };
@@ -154,7 +158,7 @@ function create(read: (x: number, z: number) => Base, status: (f: Foe) => Info =
           const {x: u, z: v} = queue[i], k = key(u, v);
           if (visited.has(k)) continue;
           visited.add(k);
-          const here = read(u, v), kind = map.get(k)?.kind;
+          const here = read(u, v), kind = cells.get(k)?.kind;
           if (obstacle(here) || kind === 'ice' || kind === 'earth' ||
               !(kind === 'wet' || here.creek || here.wet)) continue;
           result.cells.push({x:u, z:v});
@@ -176,7 +180,7 @@ function create(read: (x: number, z: number) => Base, status: (f: Foe) => Info =
         }
         for (const c of result.cells) {
           const k = key(c.x, c.z);
-          if (map.get(k)?.kind === 'wet') remove(k);
+          if (cells.get(k)?.kind === 'wet') remove(k);
         }
         if (!preview) for (const f of result.targets) conducted.set(f, now + 36);
         result.land = '전도';

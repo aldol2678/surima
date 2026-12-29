@@ -310,12 +310,17 @@ const FieldView = (() => {
     }
     return raised.some(g => g.on && g.parts.some(standing));
   }
-  view.terrainBase = (x, z) => {
+  view.terrainBase = (x, z, active?: string) => {
     if (!field || inside || field.practice || field.scene || field.phase !== 'play' ||
         reserved(x, z, x % 2 === 0 && z % 2 === 0 ? 1 : 0)) return { blocked: true };
+    // Existing cells only need the conditions that can remove them this tick.
+    // Keep dynamic protection, ice, wildfires and showers live even when idle.
+    if (active) return { ice: naturalIce(x, z) >= .5, wild: air.ablaze(x, z),
+      rain: active === 'fire' && rain.raining(x, z) };
     const creek = inStream(x, z), mud = muddy(x, z);
     return { creek, mud, brush: F.grassIn(x, z) > 0, wild: air.ablaze(x, z),
-      ice: naturalIce(x, z) >= .5, wet: rain.wetAt(x, z) >= SOAK, rain: rain.raining(x, z) };
+      ice: (creek || mud ? air.frost() : rain.iceAt(x, z)) >= .5,
+      wet: rain.wetAt(x, z) >= SOAK, rain: rain.raining(x, z) };
   };
   view.terrainAim = (x, z) => {
     const p = player.pos, a = view.clampSpot(p, new THREE.Vector3(x, 0, z));

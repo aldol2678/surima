@@ -13,7 +13,7 @@ globalThis.TerrainView = (() => {
     return { boss: boss(f), immune: kind?.firm === 0 || f.immune || f.y > (f.floor || 0) + .2,
       slowTicks: held * 60 };
   }
-  const ground = T.create((x,z) => FieldView.terrainBase(x,z), status);
+  const ground = T.create((x,z,active) => FieldView.terrainBase(x,z,active), status);
   function valid(x,z) {
     return !FieldView.terrainBase(x,z).blocked && !FieldView.terrainBase(T.snap(x),T.snap(z)).blocked &&
       FieldView.terrainAim(x,z);
@@ -22,13 +22,23 @@ globalThis.TerrainView = (() => {
   let mesh, xyz, colors, count = 0, discharge, warning = '';
   const ink = [.014,.04,.06], white = [.92,1,1], danger = [1,.28,.05], electric = [.9,.57,1];
   const tint = { wet:[.09,.65,1], fire:[1,.18,.028], earth:[1,.65,.16], ice:[.48,.97,1] };
-  function init() {
-    const size = (T.limit + 10) * 36 * 6 * 3;
+  // Three uploads an entire attribute on first use, including unused capacity.
+  // The usual single cell and its dotted preview fit in 64 strokes.
+  function ensureMesh(strokes) {
+    if (mesh && xyz.array.length >= strokes*6*3) return;
+    let capacity = 64;
+    while (capacity < strokes) capacity *= 2;
+    const size = capacity*6*3;
     const geometry = new THREE.BufferGeometry();
     xyz = new THREE.BufferAttribute(new Float32Array(size),3);
     colors = new THREE.BufferAttribute(new Float32Array(size),3);
     geometry.setAttribute('position',xyz.setUsage(THREE.DynamicDrawUsage));
     geometry.setAttribute('color',colors.setUsage(THREE.DynamicDrawUsage));
+    if (mesh) {
+      mesh.geometry.dispose();
+      mesh.geometry = geometry;
+      return;
+    }
     const material = new THREE.MeshBasicMaterial({transparent:true,opacity:.84,depthWrite:false,
       // Tall grass and water cover the actual ground projection. Draw these thin
       // indicators like the existing HUD, below targeting and boss warnings.
@@ -43,6 +53,8 @@ globalThis.TerrainView = (() => {
   }
   function clear() {
     ground.clear();
+    marks.length = 0;
+    used = previous = 0;
     warning = '';
     discharge = undefined;
     if (!mesh) return;
@@ -51,14 +63,24 @@ globalThis.TerrainView = (() => {
     mesh.material.dispose();
     mesh = xyz = colors = null;
   }
-  // Sample the local ground plane once per cell. No collision surfaces are created.
-  let cx, cz, y, sx, sz;
-  function project(x,z) {
-    cx=x; cz=z;
+  // Keep the rendered marks, never gameplay state. Re-evaluate projection,
+  // visibility, forecasts, warnings and discharge every time. A dug slope can
+  // change under a stationary spell, even if its kind and position are unchanged.
+  const marks = [];
+  let used = 0, previous = 0, dirty, strokes, cx, cz, y, sx, sz;
+  function mark(kind,x,z,u=0,v=0) {
     const low = FieldView.low;
-    y = low(x,z) + .10;
-    sx = (low(x+.9,z) - low(x-.9,z)) / 1.8;
-    sz = (low(x,z+.9) - low(x,z-.9)) / 1.8;
+    const h = low(x,z)+.10, dx=(low(x+.9,z)-low(x-.9,z))/1.8, dz=(low(x,z+.9)-low(x,z-.9))/1.8;
+    let m = marks[used];
+    if (!m || m.kind!==kind || m.x!==x || m.z!==z || m.u!==u || m.v!==v ||
+        m.h!==h || m.dx!==dx || m.dz!==dz) {
+      if (!m) m = marks[used] = {};
+      m.kind=kind; m.x=x; m.z=z; m.u=u; m.v=v; m.h=h; m.dx=dx; m.dz=dz;
+      dirty=true;
+    }
+    used++;
+    // Upper bounds include the dark backing of each border stroke.
+    strokes += kind==='forecast' ? 32 : kind==='arc'||kind==='wind'||kind==='block' ? 4 : 17;
   }
   function vertex(x,z,c) {
     xyz.setXYZ(count,cx+x,y+sx*x+sz*z,cz+z);
@@ -81,10 +103,27 @@ globalThis.TerrainView = (() => {
       }
     }
   }
-  function paint(cell) {
-    const {x,z,kind,until} = cell, c = tint[kind];
-    project(x,z);
-    const cracking = kind === 'ice' && until - ground.tick <= 60;
+  function paint(m) {
+    cx=m.x; cz=m.z; y=m.h; sx=m.dx; sz=m.dz;
+    const {kind,u,v}=m;
+    if (kind==='forecast') return border(white,true);
+    if (kind==='block') {
+      line(-.45,-.45,.45,.45,danger); line(.45,-.45,-.45,.45,danger);
+      return;
+    }
+    if (kind==='wind') {
+      line(-u,-v,u,v,white);
+      line(u,v,u*.4+v*.5,v*.4-u*.5,white);
+      line(u,v,u*.4-v*.5,v*.4+u*.5,white);
+      return;
+    }
+    if (kind==='arc') {
+      if (u || v) line(0,0,u,v,electric,.14);
+      line(-.37,.1,.18,-.42,white); line(-.18,.42,.37,-.1,white);
+      line(-.37,.1,.37,-.1,electric);
+      return;
+    }
+    const cracking=kind==='cracking', c=cracking?tint.ice:tint[kind];
     border(cracking ? danger : c);
     if (kind === 'wet') {
       for (const k of [-.23,.23])
@@ -107,24 +146,7 @@ globalThis.TerrainView = (() => {
       if (cracking) {
         line(.12,-.84,-.23,-.06,danger,.12); line(-.23,-.06,.21,.15,danger,.12);
         line(.21,.15,-.1,.84,danger,.12);
-        if (Math.hypot(x-player.pos.x,z-player.pos.z) <= 16) warning='얼음길 · 1초';
       }
-    }
-  }
-  function forecast(result, e, p) {
-    for (const c of result.cells) {
-      project(c.x,c.z); border(white,true);
-    }
-    if (e === 2) {
-      const [a,b] = T.axis(p), u = a * .35, v = b * .35;
-      project(T.snap(p.x),T.snap(p.z));
-      line(-u,-v,u,v,white);
-      line(u,v,u*.4+v*.5,v*.4-u*.5,white);
-      line(u,v,u*.4-v*.5,v*.4+u*.5,white);
-    }
-    if (result.blocked) {
-      project(result.blocked.x,result.blocked.z);
-      line(-.45,-.45,.45,.45,danger); line(.45,-.45,-.45,.45,danger);
     }
   }
   function conduct(cells) { discharge = {cells, until:ground.tick+24}; }
@@ -132,27 +154,50 @@ globalThis.TerrainView = (() => {
     warning = '';
     if (discharge && ground.tick >= discharge.until) discharge = undefined;
     const result = p && e >= 0 ? ground.preview(e,p,run.foes) : null;
-    if (!ground.cells.size && !result && !discharge) {
-      if (mesh) mesh.visible=false;
-      return result;
-    }
-    if (!mesh) init();
-    count=0;
+    used=strokes=0;
+    dirty=false;
     for (const c of ground.cells.values()) {
-      if (Math.hypot(c.x-player.pos.x,c.z-player.pos.z) <= 22) paint(c);
+      const distance=Math.hypot(c.x-player.pos.x,c.z-player.pos.z);
+      if (distance > 22) continue;
+      const cracking=c.kind==='ice' && c.until-ground.tick<=60;
+      if (cracking && distance<=16) warning='얼음길 · 1초';
+      mark(cracking?'cracking':c.kind,c.x,c.z);
     }
     if (discharge) {
       const path=discharge.cells;
-      path.forEach((c,i)=>{
-        project(c.x,c.z);
-        const prev=path.slice(0,i).find(a=>Math.abs(c.x-a.x)+Math.abs(c.z-a.z)===2);
-        if (prev) line(0,0,prev.x-c.x,prev.z-c.z,electric,.14);
-        line(-.37,.1,.18,-.42,white); line(-.18,.42,.37,-.1,white);
-        line(-.37,.1,.37,-.1,electric);
-      });
+      for (let i=0;i<path.length;i++) {
+        const c=path[i];
+        let dx=0,dz=0;
+        for(let j=0;j<i;j++) {
+          const a=path[j];
+          if (Math.abs(c.x-a.x)+Math.abs(c.z-a.z)===2) {
+            dx=a.x-c.x; dz=a.z-c.z; break;
+          }
+        }
+        mark('arc',c.x,c.z,dx,dz);
+      }
     }
-    if (result) forecast(result,e,p);
-    mesh.visible=count>0;
+    if (result) {
+      for (const c of result.cells) mark('forecast',c.x,c.z);
+      if (e===2) {
+        const [a,b]=T.axis(p);
+        mark('wind',T.snap(p.x),T.snap(p.z),a*.35,b*.35);
+      }
+      if (result.blocked) mark('block',result.blocked.x,result.blocked.z);
+    }
+    if (!used) {
+      if (mesh) mesh.visible=false;
+      return result;
+    }
+    if (!dirty && used===previous) {
+      mesh.visible=true;
+      return result;
+    }
+    ensureMesh(strokes);
+    count=0;
+    for(let i=0;i<used;i++) paint(marks[i]);
+    previous=used;
+    mesh.visible=true;
     mesh.geometry.setDrawRange(0,count);
     for (const attr of [xyz,colors]) {
       if (attr.clearUpdateRanges) {attr.clearUpdateRanges();attr.addUpdateRange(0,count*3);}
