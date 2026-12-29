@@ -40,6 +40,20 @@ globalThis.RuneField = (() => {
   // Four geometry batches share one shader. Each instance keeps its own colour and fading.
   const flashes=[], batches=new Map(), tint=new Map(), limit=100;
   let shown=0,material,stamp;
+  // Terrain owns its own depth/opacity state and can dispose it independently.
+  // Both materials use the same instanced program in the renderer cache.
+  function batchMaterial() {
+    const material=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false});
+    material.forceSinglePass=true;
+    material.onBeforeCompile=shader=>{
+      shader.vertexShader='attribute float runeAlpha; varying float vRuneAlpha;\n'+
+        shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRuneAlpha=runeAlpha;');
+      shader.fragmentShader='varying float vRuneAlpha;\n'+
+        shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vRuneAlpha;');
+    };
+    material.customProgramCacheKey=()=>'surima-rune-alpha-v1';
+    return material;
+  }
   function makeBatch(key) {
     const shape=key==='ring'?new THREE.RingGeometry(.92,1,36):key==='orb'?new THREE.OctahedronGeometry(1):
       key==='fan'?new THREE.RingGeometry(.04,1,24,1,-.96,1.92):new THREE.BoxGeometry(1,1,1);
@@ -47,15 +61,7 @@ globalThis.RuneField = (() => {
     shape.setAttribute('runeAlpha',fade);
     if(!material) {
       stamp=new THREE.Object3D();
-      material=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false});
-      material.forceSinglePass=true;
-      material.onBeforeCompile=shader=>{
-        shader.vertexShader='attribute float runeAlpha; varying float vRuneAlpha;\n'+
-          shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRuneAlpha=runeAlpha;');
-        shader.fragmentShader='varying float vRuneAlpha;\n'+
-          shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vRuneAlpha;');
-      };
-      material.customProgramCacheKey=()=>'surima-rune-alpha-v1';
+      material=batchMaterial();
     }
     const q=new THREE.InstancedMesh(shape,material,limit);
     q.name='RuneBatch-'+key;q.count=0;q.frustumCulled=false;
@@ -264,6 +270,6 @@ globalThis.RuneField = (() => {
     }
     draw();
   }
-  return {attach,reason,equip,element,cast,step,reset,engine,slots,links,apply,sync,newAdventure,cancel,
+  return {attach,reason,equip,element,batchMaterial,cast,step,reset,engine,slots,links,apply,sync,newAdventure,cancel,
     get pending(){return clock.pending;},get tick(){return clock.tick;},get log(){return combat.log;}};
 })();

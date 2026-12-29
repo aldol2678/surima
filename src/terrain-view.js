@@ -19,33 +19,43 @@ globalThis.TerrainView = (() => {
       FieldView.terrainAim(x,z);
   }
   const step = tick => ground.step(tick,run.foes);
-  let mesh, xyz, colors, count = 0, discharge, warning = '';
+  let mesh, count = 0, discharge, warning = '';
   const ink = [.014,.04,.06], white = [.92,1,1], danger = [1,.28,.05], electric = [.9,.57,1];
   const tint = { wet:[.09,.65,1], fire:[1,.18,.028], earth:[1,.65,.16], ice:[.48,.97,1] };
   // Three uploads an entire attribute on first use, including unused capacity.
   // The usual single cell and its dotted preview fit in 64 strokes.
+  function releaseMesh() {
+    scene.remove(mesh);
+    mesh.dispose();
+    mesh.geometry.dispose();
+  }
   function ensureMesh(strokes) {
-    if (mesh && xyz.array.length >= strokes*6*3) return;
+    if (mesh && mesh.instanceMatrix.count >= strokes) return;
     let capacity = 64;
     while (capacity < strokes) capacity *= 2;
-    const size = capacity*6*3;
     const geometry = new THREE.BufferGeometry();
-    xyz = new THREE.BufferAttribute(new Float32Array(size),3);
-    colors = new THREE.BufferAttribute(new Float32Array(size),3);
-    geometry.setAttribute('position',xyz.setUsage(THREE.DynamicDrawUsage));
-    geometry.setAttribute('color',colors.setUsage(THREE.DynamicDrawUsage));
-    if (mesh) {
-      mesh.geometry.dispose();
-      mesh.geometry = geometry;
-      return;
-    }
-    const material = new THREE.MeshBasicMaterial({transparent:true,opacity:.84,depthWrite:false,
-      // Tall grass and water cover the actual ground projection. Draw these thin
-      // indicators like the existing HUD, below targeting and boss warnings.
-      depthTest:false,
-      vertexColors:true,side:THREE.DoubleSide});
-    material.forceSinglePass = true;
-    mesh = new THREE.Mesh(geometry,material);
+    // Each stroke is one sloped quad. Reuse the existing rune batch shader so
+    // returning to the village does not evict a terrain-only WebGL program.
+    geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array([
+      -1,0,0, 1,0,0, -1,1,0, 1,1,0
+    ]),3));
+    // Three r186 keys even unlit shader programs by the presence of normals.
+    // The quad has the same normal layout as RuneBatch-ring.
+    geometry.setAttribute('normal',new THREE.BufferAttribute(new Float32Array([
+      0,0,1, 0,0,1, 0,0,1, 0,0,1
+    ]),3));
+    geometry.setIndex([0,1,2,2,3,1]);
+    geometry.setDrawRange(0,6);
+    geometry.setAttribute('runeAlpha',new THREE.InstancedBufferAttribute(new Float32Array(capacity).fill(1),1));
+    const material = mesh ? mesh.material : RuneField.batchMaterial();
+    if (mesh) releaseMesh();
+    // Keep the thin indicators legible above grass and water, below boss warnings.
+    material.opacity=.84;
+    material.depthTest=false;
+    mesh = new THREE.InstancedMesh(geometry,material,capacity);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3);
+    mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     mesh.name = 'RuneTerrain';
     mesh.frustumCulled = false;
     mesh.renderOrder = 4;
@@ -58,10 +68,9 @@ globalThis.TerrainView = (() => {
     warning = '';
     discharge = undefined;
     if (!mesh) return;
-    scene.remove(mesh);
-    mesh.geometry.dispose();
+    releaseMesh();
     mesh.material.dispose();
-    mesh = xyz = colors = null;
+    mesh = null;
   }
   // Keep the rendered marks, never gameplay state. Re-evaluate projection,
   // visibility, forecasts, warnings and discharge every time. A dug slope can
@@ -82,14 +91,17 @@ globalThis.TerrainView = (() => {
     // Upper bounds include the dark backing of each border stroke.
     strokes += kind==='forecast' ? 32 : kind==='arc'||kind==='wind'||kind==='block' ? 4 : 17;
   }
-  function vertex(x,z,c) {
-    xyz.setXYZ(count,cx+x,y+sx*x+sz*z,cz+z);
-    colors.setXYZ(count++,c[0],c[1],c[2]);
-  }
   function line(x,z,u,v,c,width=.13) {
-    const d = width * .5 / (Math.hypot(x-u,z-v) || 1), a = d*(z-v), b = d*(u-x);
-    vertex(x-a,z-b,c); vertex(x+a,z+b,c); vertex(u-a,v-b,c);
-    vertex(u-a,v-b,c); vertex(u+a,v+b,c); vertex(x+a,z+b,c);
+    const dx=u-x, dz=v-z;
+    const d=width*.5/(Math.hypot(dx,dz)||1), a=-d*dz, b=d*dx;
+    // Column-major transform: half width, length, up, start. Apply the same
+    // local slope to both axes so all four corners follow uneven ground.
+    const m=mesh.instanceMatrix.array, i=count*16;
+    m[i]=a;    m[i+1]=sx*a+sz*b;     m[i+2]=b;     m[i+3]=0;
+    m[i+4]=dx; m[i+5]=sx*dx+sz*dz;   m[i+6]=dz;    m[i+7]=0;
+    m[i+8]=0;  m[i+9]=1;             m[i+10]=0;    m[i+11]=0;
+    m[i+12]=cx+x; m[i+13]=y+sx*x+sz*z; m[i+14]=cz+z; m[i+15]=1;
+    mesh.instanceColor.setXYZ(count++,c[0],c[1],c[2]);
   }
   function border(c,dotted=false) {
     const r = dotted ? .96 : .88;
@@ -198,9 +210,10 @@ globalThis.TerrainView = (() => {
     for(let i=0;i<used;i++) paint(marks[i]);
     previous=used;
     mesh.visible=true;
-    mesh.geometry.setDrawRange(0,count);
-    for (const attr of [xyz,colors]) {
-      if (attr.clearUpdateRanges) {attr.clearUpdateRanges();attr.addUpdateRange(0,count*3);}
+    mesh.count=count;
+    for (const attr of [mesh.instanceMatrix,mesh.instanceColor]) {
+      attr.clearUpdateRanges();
+      attr.addUpdateRange(0,count*attr.itemSize);
       attr.needsUpdate=true;
     }
     return result;
