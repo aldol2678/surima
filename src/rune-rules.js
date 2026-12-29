@@ -57,9 +57,9 @@
     function fire(origin,aim,r,e,body,charge,ref) {
       if(!valid(r)||!elements[e]||!Number.isFinite(body)||body<=0) return false;
       const [m,g,h]=r, id=++seq, shared={refunded:false,announced:false}, len=Math.min(16,dist(origin,aim)), a=Math.atan2(aim.z-origin.z,aim.x-origin.x);
-      for(const turn of m===4?[-.28,0,.28]:[0]){
+      for(const [branch,turn] of (m===4?[-.28,0,.28]:[0]).entries()){
         const dx=Math.cos(a+turn),dz=Math.sin(a+turn),start=point(origin);
-        cap(shots,18,{...start,start,dx,dz,len,m,g,h,e,id,ref,shared,charge,t:0,body:body*(m===4?.4:1),
+        cap(shots,18,{...start,start,dx,dz,len,m,g,h,e,id,branch,ref,shared,charge,t:0,body:body*(m===4?.4:1),
           end:{x:start.x+len*dx,z:start.z+len*dz}});
       }
       return true;

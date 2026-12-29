@@ -27,6 +27,8 @@ type IO = {
   technique?(id: string): boolean;
   blockShot?(x: number, y: number, z: number, r: number): boolean;
   gearBlock?(shot: any, x: number, z: number): boolean;
+  groundSlow?(foe: any): number;
+  packed?(x: number, z: number): boolean;
   wetGround?(x: number, z: number): boolean;
   finishPractice?(): void;
   forestOpen?(): boolean; forestBossReady?(): boolean; // 금빛 숲의 실험일지·의뢰 진행과 연결
@@ -303,6 +305,20 @@ const FieldRules = (() => {
     return solid = { list, near: (x, z) => { const l = grid.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []; return !world.open && Math.abs(z - PASS.z) < 9 && Math.abs(x - PASS.x) < 22 ? l.concat(PASS.rocks) : l; } };
   }
   const STALL = { x: 10.5, z: 11.5, r: 4.2 }; // 마을 공방
+  // Static map protection. Check a point with half=0 and a full terrain tile with half=1.
+  const bridgeDeck = SPOTS.find(p => p.id === 'bridge')!;
+  function terrainAllowed(x: number, z: number, half = 1) {
+    if (!Number.isFinite(x) || !Number.isFinite(z) || edge(x, z) > -half ||
+        Math.hypot(x, z) <= VILLAGE.r + 1 + half ||
+        !world.open && z + half >= PASS.z ||
+        !world.forestOpen && x - half < -70 && z + half >= 221 && z - half <= 292 ||
+        Math.abs(x - bridgeDeck.x) <= 3.42 + half && Math.abs(z - bridgeDeck.z) <= 1.65 + half) return false;
+    for (const [cx, cz, r] of solids().near(x, z)) {
+      const dx = Math.max(0, Math.abs(cx - x) - half), dz = Math.max(0, Math.abs(cz - z) - half);
+      if (dx * dx + dz * dz <= r * r) return false;
+    }
+    return true;
+  }
   // 몸을 나무·바위 밖으로, 구역 안으로 밀어 넣는다
   function slide(x, z, r, feet?) {
     let bump = null;
@@ -544,7 +560,8 @@ const FieldRules = (() => {
         if (t.type === 'fire' && raining(t)) return false;
         if (!field.inVillage && up() < .5 && Math.hypot(me.x - t.x, me.z - t.z) < t.r) {
           if (t.type === 'fire') hurt(5, '잔불', t, 'fire');
-          else field.drag = Math.min(field.drag, t.type === 'mud' ? .56 : t.type === 'water' ? .86 : .78);
+          else if (t.type !== 'mud' || !field.io.packed?.(me.x, me.z))
+            field.drag = Math.min(field.drag, t.type === 'mud' ? .56 : t.type === 'water' ? .86 : .78);
         }
         if (t.type === 'water') for (const o of run.foes)
           if (!o.dead && Math.hypot(o.x - t.x, o.z - t.z) < t.r) o.wet = Math.max(o.wet, .55);
@@ -786,7 +803,7 @@ const FieldRules = (() => {
     const toMe = (f) => Math.hypot(me.x - f.x, me.z - f.z);
     function face(f, x, z, rate, dt) { const a = Math.atan2(x - f.x, z - f.z); let d = a - f.face; d = Math.atan2(Math.sin(d), Math.cos(d)); f.face += clamp(d, -rate * dt, rate * dt); return Math.abs(d); }
     function walk(f, x, z, speed, dt) { const dx = x - f.x, dz = z - f.z, l = Math.hypot(dx, dz) || 1; let s = speed * slow(f); const vx = dx / l * s, vz = dz / l * s; let ox = 0, oz = 0; for (const p of field.packs[f.pack].foes) { if (p === f) continue; const ex = f.x - p.x, ez = f.z - p.z, e = Math.hypot(ex, ez), m = KINDS[f.kind].radius + KINDS[p.kind].radius + 0.25; if (e < m && e > 0.01) { ox += ex / e * (m - e) * 4; oz += ez / e * (m - e) * 4; } } f.vx = vx; f.vz = vz; return shift(f, (vx + ox) * dt, (vz + oz) * dt); }
-    function slow(f) { let s = f.root > 0 ? .35 : f.wet > 0 ? WET : 1; for (const z of run ? run.zones : []) if (Math.hypot(f.x - z.x, f.z - z.z) < z.r + KINDS[f.kind].radius) s = Math.min(s, z.slow); if (f.chill > 0) s = Math.min(s, W.cold.chill.slow); s = Math.min(s, mix(1, W.cold.foe, iced(f))); return field.io.mud ? Math.min(s, field.io.mud(f.x, f.z)) : s; }
+    function slow(f) { let s = f.root > 0 ? .35 : f.wet > 0 ? WET : 1; for (const z of run ? run.zones : []) if (Math.hypot(f.x - z.x, f.z - z.z) < z.r + KINDS[f.kind].radius) s = Math.min(s, z.slow); if (f.chill > 0) s = Math.min(s, W.cold.chill.slow); s = Math.min(s, mix(1, W.cold.foe, iced(f))); if (field.io.groundSlow) s = Math.min(s, field.io.groundSlow(f)); return field.io.mud ? Math.min(s, field.io.mud(f.x, f.z)) : s; }
     // 적은 주인공 몸 안으로 파고들지 못한다
     function apart(f) { const k = KINDS[f.kind], dx = f.x - me.x, dz = f.z - me.z, l = Math.hypot(dx, dz), m = BODY.r + k.radius + 0.45; if (l < m && l > 0.01 && Math.abs(me.y - f.y) < k.height) shift(f, dx / l * Math.min(0.15, m - l), dz / l * Math.min(0.15, m - l)); }
     // 덤비는 수를 둘로 묶는다. 나머지는 둘레를 돈다
@@ -1352,6 +1369,6 @@ const FieldRules = (() => {
   }
 
   return { CELL, BOUNDS, ZONES, zoneOf, regionAt, FOREST_ZONE, forestEnabled, FOREST_TRAIL, FOREST_PACKS, FOREST_BOSS, forestRoots, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, TRADERS, traderAt, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, FIRST_GAP, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
-    attackElement, rng, noise, edge, lakeAt, groundY, basePoint, landBase, toLine, pathD, pieces, scenery, solids, slide, blinkTo, trace, sight, createField };
+    attackElement, rng, noise, edge, lakeAt, groundY, basePoint, landBase, toLine, pathD, pieces, scenery, solids, terrainAllowed, slide, blinkTo, trace, sight, createField };
 })();
 export default FieldRules;

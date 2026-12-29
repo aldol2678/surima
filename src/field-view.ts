@@ -288,7 +288,46 @@ const FieldView = (() => {
   const makeAir = () => WeatherRules.createWeather({ zone: zoneAt(F.START.x, F.START.z), day: WeatherView.load(), random: F.rng(WeatherView.load() * 977 + 5), dry: grassy, pools: (x, z) => Math.hypot(x, z) > F.VILLAGE.r + 4 && F.edge(x, z) < -1 });
   const inStream = (x, z) => F.streamD(x, z) < F.STREAM_HALF, muddy = (x, z) => earth.look(x, z) >> 16 === DigRules.KIND.mud;
   // 물보라가 남긴 진흙도 한파에는 언다: 무르지 않고 미끄럽다 (땅의 그림도 언 것으로 그린다)
-  const iceAt = (x, z) => inStream(x, z) ? air.frost() : muddy(x, z) ? air.frost() : rain.iceAt(x, z), mudSlow = (x, z) => air.frost() > 0.5 && muddy(x, z) ? DigRules.slow(earth.at(x, z), 0) : earth.slow(x, z);
+  const naturalIce = (x, z) => inStream(x, z) ? air.frost() : muddy(x, z) ? air.frost() : rain.iceAt(x, z), mudSlow = (x, z) => air.frost() > 0.5 && muddy(x, z) ? DigRules.slow(earth.at(x, z), 0) : earth.slow(x, z);
+  // Temporary tiles never enter the original weather or digging data.
+  const overlay = (x, z) => TerrainView.ground.cells.size ? TerrainView.ground.at(x, z)?.kind : undefined;
+  const floorIce = (x, z) => overlay(x, z) === 'ice' ? 1 : naturalIce(x, z);
+  const packed = (x, z) => overlay(x, z) === 'earth';
+  const nearWall = (x, z, r) => crafts.some(c => c.growthWall && c.growthWall.seen() > .5 &&
+    WorkshopRules.wallOut(c.growthWall.seg, x, z, r));
+  function reserved(x: number, z: number, half: number) {
+    if (!F.terrainAllowed(x, z, half) || nearWall(x, z, half * Math.SQRT2)) return true;
+    const overlaps = (q, r) => Math.hypot(Math.max(0, Math.abs(x - q.x) - half), Math.max(0, Math.abs(z - q.z) - half)) <= r;
+    if (overlaps(MillRules.AXLE, 1.75) || overlaps(MillRules.CANAL, .8) || overlaps(MillRules.LEVER, .8)) return true;
+    const tree = field.ancient;
+    if (tree && !tree.dead && F.forestRoots(tree.x, tree.z).some((q, i) => tree.roots[i] > 0 && overlaps(q, 1.1))) return true;
+    if (run.foes.some(f => !f.dead && f.kind === MillRules.POST && overlaps(f, .51))) return true;
+    const standing = p => !p.disturbed && !p.chunk && p.pos.y > -10 && p.pos.y - p.half.y < .4 &&
+      overlaps(p.pos, Math.hypot(p.half.x, p.half.z));
+    for (const q of F.SPOTS) {
+      if (Math.abs(x - q.x) <= q.r + 4 && Math.abs(z - q.z) <= q.r + 4 &&
+          cells[q.id].list.some(standing)) return true;
+    }
+    return raised.some(g => g.on && g.parts.some(standing));
+  }
+  view.terrainBase = (x, z) => {
+    if (!field || inside || field.practice || field.scene || field.phase !== 'play' ||
+        reserved(x, z, x % 2 === 0 && z % 2 === 0 ? 1 : 0)) return { blocked: true };
+    const creek = inStream(x, z), mud = muddy(x, z);
+    return { creek, mud, brush: F.grassIn(x, z) > 0, wild: air.ablaze(x, z),
+      ice: naturalIce(x, z) >= .5, wet: rain.wetAt(x, z) >= SOAK, rain: rain.raining(x, z) };
+  };
+  view.terrainAim = (x, z) => {
+    const p = player.pos, a = view.clampSpot(p, new THREE.Vector3(x, 0, z));
+    if (Math.hypot(a.x - x, a.z - z) > .0001 || coverOn(p.x, feet() + 1, p.z, x, low(x, z) + .45, z, .04) >= 0)
+      return false;
+    const count = Math.ceil(Math.hypot(p.x - x, p.z - z) / .25);
+    for (let i = 1; i <= count; i++) {
+      const u = mix(p.x, x, i / count), v = mix(p.z, z, i / count);
+      if (nearWall(u, v, .1) || !F.world.forestOpen && u < -70 && v >= 221 && v <= 292) return false;
+    }
+    return true;
+  };
   const skyName = () => air.sky === 'clear' ? '' : ` (${WeatherRules.NAME[air.sky]})`;
   function stepAir(dt) {
     air.enter(zoneAt(player.pos.x, player.pos.z)); air.step(dt, !field.inVillage && !field.practice); if (!air.flames.length) return;
@@ -304,18 +343,22 @@ const FieldView = (() => {
   // 본체의 불탄이 날아가는 동안: 강풍이 옆으로 민다. 바람 마법은 밀리지 않는다
   view.blow = (vel, plan, dt) => { const g = air ? air.gust() * WeatherRules.T.gale.bolt * dt : 0; if (g > 0 && !WorkshopRules.PROPS[plan.prop].els.includes('wind')) { vel.x += air.wind.x * g; vel.z += air.wind.z * g; } };
   // 번개 속성이 옮아가는 수: 가뭄에는 옮지 않고, 언 땅에서는 끊긴다
-  view.hops = (n, at) => !air || air.chain() > 0 && iceAt(at.x, at.z) < 0.5 ? n : 0;
+  view.hops = (n, at) => !air || air.chain() > 0 && naturalIce(at.x, at.z) < 0.5 ? n : 0;
   // 들판의 물건이 버티는 힘. 기둥은 금이 갈 때 따로 셈한다 (rain-rules.ts의 cracks)
   view.holds = (p) => air && p.den && p.den.kind !== 'drum' && p.den.kind !== 'slab' ? air.holds(p.den.kind === 'crate' || p.den.kind === 'log') : 1;
   // 불이 붙은 물건 옆의 불이 옮겨붙는 빠르기
   view.spread = () => air ? air.rate('burn') : 1;
   /* ---------------- 번개: 누가 젖었는지, 무엇이 가리는지를 들판이 대 준다. 규칙은 bolt-rules.ts ---------------- */
   let bolt: Bolt | null = null; const SOAK = RainRules.T.soft.from, wetFoe = (f) => f.wet > 0 || !!rain && rain.wetAt(f.x, f.z) >= SOAK; // 물을 맞았거나 젖은 땅에 서 있으면 젖은 것이다
-  view.runeWet = wetFoe;
+  view.runeWet = f => {
+    if (f.wet > 0) return true;
+    const kind = overlay(f.x, f.z);
+    return kind ? kind === 'wet' && f.y <= (f.floor || 0) + .2 : wetFoe(f);
+  };
   const boltAim = (): BoltAim => { const o = aimRay(), a = aimAt(), t = HV.tip(); return { from: { x: t[0], y: t[1], z: t[2] }, o: { x: o.x, y: o.y, z: o.z }, d: { x: o.d.x, y: o.d.y, z: o.d.z }, end: { x: a.x, y: a.y, z: a.z } }; };
   view.boltAim = boltAim;
   const makeBolt = () => BoltRules.createBolt({
-    foes: () => run.foes.map(f => { f.r = KIND[f.kind].radius; f.h = KIND[f.kind].height; return f; }), wet: wetFoe, wetAt: (x, z) => rain.wetAt(x, z) >= SOAK, raining: (x, z) => rain.raining(x, z), chain: (x, z) => iceAt(x, z) > 0.5 ? 0 : air.now === 'clear' && rain.raining(x, z) ? BoltRules.T.chain.rain : rain.shower(x, z) && rain.raining(x, z) ? BoltRules.T.chain.rain : air.chain(),
+    foes: () => run.foes.map(f => { f.r = KIND[f.kind].radius; f.h = KIND[f.kind].height; return f; }), wet: wetFoe, wetAt: (x, z) => rain.wetAt(x, z) >= SOAK, raining: (x, z) => rain.raining(x, z), chain: (x, z) => naturalIce(x, z) > 0.5 ? 0 : air.now === 'clear' && rain.raining(x, z) ? BoltRules.T.chain.rain : rain.shower(x, z) && rain.raining(x, z) ? BoltRules.T.chain.rain : air.chain(),
     blocked: (a, b) => coverOn(a.x, a.y, a.z, b.x, b.y, b.z, 0.05) >= 0, aim: boltAim,
     hurt: (f: any, damage, from) => {
       const x = f.x - from.x, z = f.z - from.z, l = Math.hypot(x, z) || 1;
@@ -670,7 +713,7 @@ const FieldView = (() => {
         field.struck(f, cast.plan.prop); view.struckBy(f, cast.plan.prop);
         field.react(f, cast.plan, cast, wet);
       }
-      if (live() && !f.trial && f.kind !== 'mill-post') {
+      if (!cast.autoRune && live() && !f.trial && f.kind !== 'mill-post') {
         const form = cast.plan.skill?.form || cast.plan.form;
         const targets = cast.targetsHit ||= new Set();
         if (!targets.has(f.id)) {
@@ -689,7 +732,7 @@ const FieldView = (() => {
       }
       if (!equipment && d > 4) reactFx(f, cast.plan.prop);
     });
-    if (sum > 0) { if (!cast.hit) Journey.tell('hit', cast.plan.id); cast.hit = (cast.hit || 0) + sum; if (clock - lastTick > 0.09) { lastTick = clock; if (crossKind !== 'kill' || cross <= 0) flick('hit'); tone(2100, 1500, 0.045, 0.13, { type: 'triangle' }); hiss(5200, 2600, 0.03, 0.12, { type: 'bandpass', q: 2 }); if (sum > 30) tone(150, 70, 0.1, 0.24); } }
+    if (sum > 0) { if (!cast.autoRune && !cast.hit) Journey.tell('hit', cast.plan.id); cast.hit = (cast.hit || 0) + sum; if (clock - lastTick > 0.09) { lastTick = clock; if (crossKind !== 'kill' || cross <= 0) flick('hit'); tone(2100, 1500, 0.045, 0.13, { type: 'triangle' }); hiss(5200, 2600, 0.03, 0.12, { type: 'bandpass', q: 2 }); if (sum > 30) tone(150, 70, 0.1, 0.24); } }
   };
   view.weak = (f, prop?: string) => (f.kind===F.FOREST_BOSS.key ? field.forestPower(f) : Isle.power(f,player.pos.x,player.pos.z,prop,field.time)) * (f.mill ? set.mill.weak(f) : f.kind === 'giant' && f.act === 'stun' ? F.WEAK : 1) * (rain && prop ? rain.power(WorkshopRules.PROPS[prop].els, f.x, f.z) : 1); // 어질어질한 우두머리는 더, 비 맞는 적은 불에 덜 다친다
   let doused = false; // 비 속에서는 불이 약하다는 말을 했는가
@@ -1010,7 +1053,10 @@ const FieldView = (() => {
     },
     rubble: (x,z) => pieces.some(p => p.disturbed && !p.chunk && !p.burst && p.pos.y > -1 && p.pos.y < 2 && Math.hypot(p.pos.x-x,p.pos.z-z)<2.4),
     walk(x, y, z, dx, dz, r, h) { const dug = relief() || earth.near(x + dx, z + dz); if (!dug && (!pieces.length || !nearPieces(x, z))) return null; const o = physEngine.walk(x, y, z, dx, 0, dz, r, h, 0.45); return { x: o[0], z: o[2], floor: o[3], bump: !!o[4], land: dug && o[3] === low(o[0], o[2]) }; }, low,
-    smash(x, y, z, r, damage, power) { if (pieces.length) physEngine.damageSphere(x, y, z, r, damage, power, false); }, topple, stone, ram: (x, z, dx, dz, r) => rain.ram(x, z, dx, dz, r), rain: (x, z) => rain.raining(x, z), air: () => air, ice: iceAt, mud: (x, z) => Math.min(mudSlow(x, z), mix(1, RainRules.T.soft.foe, rain.softAt(x, z))),
+    smash(x, y, z, r, damage, power) { if (pieces.length) physEngine.damageSphere(x, y, z, r, damage, power, false); }, topple, stone, ram: (x, z, dx, dz, r) => rain.ram(x, z, dx, dz, r), rain: (x, z) => rain.raining(x, z), air: () => air, ice: floorIce,
+    packed, groundSlow: f => TerrainView.ground.slow(f),
+    mud: (x, z) => packed(x, z) ? DigRules.slow(earth.at(x, z), 0) :
+      Math.min(mudSlow(x, z), mix(1, RainRules.T.soft.foe, rain.softAt(x, z))),
     wall: (ax, ay, az, bx, by, bz) => pieces.length > 0 && physEngine.ray(ax, ay, az, bx, by, bz, 0.1)[0] >= 0,
     hide: (ax, ay, az, bx, by, bz) => { if (varied() && DigRules.land(low, ax, ay, az, bx, by, bz, 0) >= 0) return true; if (!pieces.length) return false; const h = physEngine.ray(ax, ay, az, bx, by, bz, 0.02); return h[0] >= 0 && h[0] < 0.98; }, // 적의 눈을 가리는 조각과 쌓은 흙
     drop: (kind, cause) => WorkshopRules.drop(kind, cause === 'crush' && dying ? crusherOf(dying) : dying && dying.burn > 0 ? 'burn' : null), /* 불에 타는 채로 쓰러지면 하나가 숯으로 바뀐다 */
@@ -1123,7 +1169,13 @@ const FieldView = (() => {
     const speed = field.frozen > 0 ? 0 : view.mounted() ? 16 / 10.5 :
       (1 + Math.min(15, (bonus().move || 0) + (field.tailwind > field.time ? 12 : 0)) / 100) *
       (live() ? Growth.gearSpeed() : 1);
-    const push = field.pushOf(dt), slick = feet() - low(player.pos.x, player.pos.z) < 0.1 && !push ? iceAt(player.pos.x, player.pos.z) : 0, wade = inStream(player.pos.x, player.pos.z) && feet() < 0.1 ? mix(0.62, 1, air.frost()) : feet() - low(player.pos.x, player.pos.z) < 0.1 && !push ? mix(1, RainRules.T.soft.hero, rain.softAt(player.pos.x, player.pos.z)) : 1, [vx, vz] = skid(push ? push[0] : player.vel.x, push ? push[1] : player.vel.z, wade * (push ? 1 : speed * field.drag), slick, push, dt), was = feet();
+    const push = field.pushOf(dt), { x, z } = player.pos, was = feet();
+    const walking = was - low(x,z) < .1 && !push;
+    const slick = walking ? floorIce(x,z) : 0;
+    const wade = inStream(x,z) && was < .1 ? mix(.62, 1, floorIce(x,z)) :
+      walking && !packed(x,z) ? mix(1, RainRules.T.soft.hero, rain.softAt(x,z)) : 1;
+    const [vx,vz] = skid(push ? push[0] : player.vel.x, push ? push[1] : player.vel.z,
+      wade * (push ? 1 : speed * field.drag), slick, push, dt);
     const o = physEngine.walk(player.pos.x, was, player.pos.z, vx * dt, player.vel.y * dt, vz * dt, BODY.r, BODY.h, BODY.step);
     if (player.onGround && Math.abs(o[1] - was) > 0.02 && Math.abs(o[1] - was) < 0.5) eyeY += o[1] - was;
     if (player.onGround && player.vel.y <= 0 && o[1] - o[3] < 0.36) { if (o[1] > o[3]) eyeY -= o[1] - o[3]; o[1] = o[3]; }
@@ -1163,7 +1215,7 @@ const FieldView = (() => {
     if (o.perfect) perfect(o, poor);
     if (o.kind === 'blink' && inField() && view.fighting()) {
       Growth.proc('boots');
-      if (b.y - low(b.x, b.z) < .2 && iceAt(b.x, b.z) < .5 &&
+      if (b.y - low(b.x, b.z) < .2 && naturalIce(b.x, b.z) < .5 &&
           (inStream(b.x, b.z) || F.lakeAt(b.x, b.z) > .5 || rain.wetAt(b.x, b.z) >= SOAK))
         Growth.proc('marsh-boots');
     }
@@ -1323,6 +1375,7 @@ const FieldView = (() => {
     const paid = cost ?? raw * wildRate();
     if (cost === undefined) earn('cast', 1, spell === 'bolt' ? 'bolt' : spell === 'stone' ? 'erupt' : spell === 'push' ? 'target' : 'shower');
     mana -= paid;
+    RuneField.cancel();
     if (paid >= 10 && inField() && view.fighting()) Growth.proc('offhand');
     if (spell === 'stone') field.stoneCost = paid;
     if (spell === 'rain') field.castRain = casting?.spot;
