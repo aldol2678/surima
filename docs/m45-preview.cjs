@@ -12,7 +12,7 @@ async function check(path,method='GET',status=200) {
  assert.equal(headers.get('x-surima-edition'),'m45-preview');
  if(process.argv[2])assert.equal(info.revision,process.argv[2]);
  if(path.startsWith('music/')){
-  const entry=require('./m45-qa/manifest.json')['/'+path];
+  const entry=require('./m5-qa/manifest.json')['/'+path];
   info.etag=headers.get('etag');
   assert.equal(info.etag,JSON.stringify(entry.hash));
   assert.equal(fs.statSync(path).size,entry.size);
@@ -27,7 +27,7 @@ async function check(path,method='GET',status=200) {
  console.log(JSON.stringify(info));
 }
 (async()=>{
- for(const path of ['','index.html','?runes=1','?runes=1&trial=free','?runes=1&trial=links&p=1','?runes=1&trial=links&p=6'])await check(path);
+ for(const path of ['','index.html','?runes=1','?runes=1&trial=free','?runes=1&trial=links&p=1','?runes=1&trial=links&p=5','?runes=1&trial=links&p=6'])await check(path);
  for(const file of fs.readdirSync('music'))await check('music/'+file,'HEAD');
  await check('','HEAD');await check('missing','GET',404);await check('','POST',405);
  console.log('PASS independent preview');

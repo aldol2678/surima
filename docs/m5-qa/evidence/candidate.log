@@ -1,0 +1,67 @@
+loading http://127.0.0.1:37487/base 2026-12-29T05:00:32.354Z
+loading http://127.0.0.1:37487/before 2026-12-29T05:00:40.815Z
+loading http://127.0.0.1:37487/after 2026-12-29T05:00:50.178Z
+2026-12-29T05:01:31.735Z pc restart 0
+2026-12-29T05:01:47.996Z pc restart 6
+2026-12-29T05:02:03.351Z pc restart 12
+2026-12-29T05:02:19.576Z pc restart 18
+2026-12-29T05:02:36.731Z pc restart 24
+2026-12-29T05:02:56.141Z pc restart 30
+2026-12-29T05:03:11.889Z pc restart 36
+2026-12-29T05:03:33.796Z pc restart 42
+pc restart {
+  p95VsBefore: -0.16793262879816817,
+  p95VsBase: -0.1335969738654983,
+  medianVsBefore: -0.09440985381730971,
+  pairedMedianMs: -94.1999999997206,
+  faster: 26
+}
+2026-12-29T05:03:53.651Z pc continuous 0
+2026-12-29T05:04:11.316Z pc continuous 6
+2026-12-29T05:04:28.895Z pc continuous 12
+2026-12-29T05:04:43.611Z pc continuous 18
+2026-12-29T05:04:58.120Z pc continuous 24
+2026-12-29T05:05:14.192Z pc continuous 30
+2026-12-29T05:05:28.831Z pc continuous 36
+2026-12-29T05:05:39.456Z pc continuous 42
+pc continuous {
+  p95VsBefore: -0.1675214859995422,
+  p95VsBase: -0.13158846070420627,
+  medianVsBefore: 0.0032055311125664954,
+  pairedMedianMs: -24.75,
+  faster: 22
+}
+loading http://127.0.0.1:37487/base 2026-12-29T05:05:40.392Z
+loading http://127.0.0.1:37487/before 2026-12-29T05:05:46.875Z
+loading http://127.0.0.1:37487/after 2026-12-29T05:05:53.778Z
+2026-12-29T05:06:18.231Z touch restart 0
+2026-12-29T05:06:28.616Z touch restart 6
+2026-12-29T05:06:38.548Z touch restart 12
+2026-12-29T05:06:47.607Z touch restart 18
+2026-12-29T05:06:58.884Z touch restart 24
+2026-12-29T05:07:07.929Z touch restart 30
+2026-12-29T05:07:17.338Z touch restart 36
+2026-12-29T05:07:27.099Z touch restart 42
+touch restart {
+  p95VsBefore: -0.07837241932271077,
+  p95VsBase: 0.07379729098578647,
+  medianVsBefore: -0.17716984204569763,
+  pairedMedianMs: -44.00000000023283,
+  faster: 34
+}
+2026-12-29T05:07:32.377Z touch continuous 0
+2026-12-29T05:07:38.846Z touch continuous 6
+2026-12-29T05:07:44.020Z touch continuous 12
+2026-12-29T05:07:49.351Z touch continuous 18
+2026-12-29T05:07:54.381Z touch continuous 24
+2026-12-29T05:07:59.494Z touch continuous 30
+2026-12-29T05:08:04.218Z touch continuous 36
+2026-12-29T05:08:10.155Z touch continuous 42
+touch continuous {
+  p95VsBefore: -0.12372476665849552,
+  p95VsBase: 0.06041502495400253,
+  medianVsBefore: 0.04050073637615381,
+  pairedMedianMs: 0.5,
+  faster: 20
+}
+PASS R10 M5 matched replay

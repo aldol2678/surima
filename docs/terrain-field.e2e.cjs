@@ -89,7 +89,9 @@ async function main() {
         const spread=G.apply(2,grass);
         const visible=T.draw(2,grass);
         __draw();
-        const liveMesh=scene.getObjectByName('RuneTerrain')?.geometry.drawRange.count;
+        // Count all submitted corners. An instanced mesh has six indices per stroke.
+        const layer=scene.getObjectByName('RuneTerrain');
+        const liveMesh=layer?.visible ? layer.geometry.drawRange.count*(layer.isInstancedMesh?layer.count:1) : 0;
         V.air.hold('rain');T.step(start+2);
         const quenched=G.fireCount;
         const muddy=[V.field.io.mud(6,100)];G.apply(3,grass);
@@ -140,7 +142,7 @@ async function main() {
       assert.equal(out.burn,1);assert.equal(out.repeat,0);
       assert.equal(out.first.land,'점화');assert.equal(out.spread.land,'확산');
       assert.deepEqual(out.spread.cells.map(c=>c.x),[8,10]);
-      assert.ok(out.liveMesh>0);assert.equal(out.quenched,0);
+      assert.equal(out.liveMesh,288);assert.equal(out.quenched,0);
       assert.ok(out.muddy[0]<1&&out.muddy[1]===1&&out.muddy[2]===1&&out.muddy[3]===out.muddy[0]);
       assert.deepEqual(out.conduct,['젖음',true,false,'전도',.5,.5,1,0]);
       assert.ok(out.wildfire&&out.natural&&!out.blocked);

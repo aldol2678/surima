@@ -1,0 +1,8 @@
+loading http://127.0.0.1:45715/before 2026-12-29T05:12:55.015Z
+loading http://127.0.0.1:45715/after 2026-12-29T05:13:03.738Z
+1 cells 0 of 416 changed, max 0
+4 cells 0 of 1343 changed, max 0
+16 cells 0 of 4964 changed, max 0
+48 cells 0 of 14660 changed, max 0
+48 cells 0 of 14660 changed, max 0
+PASS WebGL terrain colors, coverage, draw calls, triangles and resource disposal

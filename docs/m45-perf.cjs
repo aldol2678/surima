@@ -19,9 +19,9 @@ const report={
 const write=()=>fs.writeFileSync(process.argv[3],JSON.stringify(report,null,2)+'\n');
 const percentile=(samples,p)=>[...samples].sort((a,b)=>a-b)[Math.ceil(p*samples.length)-1];
 const median=a=>{const b=[...a].sort((x,y)=>x-y);return (b[(b.length-1)>>1]+b[b.length>>1])/2};
-async function open(browser,url){
+async function open(browser,url,viewport=vp,touch=false){
   console.log('loading',url,new Date().toISOString());
-  const p=await B.open(browser,url,{vp,fieldOnly:true});
+  const p=await B.open(browser,url,{vp:viewport,touch,fieldOnly:true});
   p.on('pageerror',e=>console.error('pageerror',e.stack));
   const cdp=await p.context().newCDPSession(p);
   const engine=await p.evaluate(()=>{
@@ -59,10 +59,10 @@ async function open(browser,url){
       __T.aim(6,.45,100);__T.look();release(1);
       check(W.engine.shots.length===1,JSON.stringify({mode,mana,craftRest,shots:W.engine.shots.length,plan:loadout[0]}));
     }
-    window.measure=mode=>{
-      arrange(mode);
+    window.measure=(mode,continuing=false,keep=false)=>{
+      if(!continuing)arrange(mode);
       const updateMs=[];
-      for(let k=0;k<18;k++) {
+      for(let k=0;k<(continuing?0:18);k++) {
         const t=now();__frame();updateMs.push(now()-t);
       }
       const a=now();__draw();const submitMs=now()-a;
@@ -71,7 +71,7 @@ async function open(browser,url){
       const active={cells:G?.cells.size||0,automatic:W.log?.filter(s=>s.type==='auto').length||0,
         circles:W.engine.areas.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
       const error=document.getElementById('error-box')?.textContent;check(!error,error);
-      clearSpells();
+      if(!keep)clearSpells();
       return {updateMs,submitMs,frameMs,active};
     };
     const counters=()=>({pending:Number(!!W.pending),cells:G?.cells.size||0,entrySets:G?.fireCount||0,
@@ -179,4 +179,5 @@ async function run(){
     write();console.log('R10',report.summary,report.offDeltaP95);assert.deepEqual(report.errors,[]);
   }finally{await browser.close();server.close();}
 }
-run().catch(e=>{console.error(e);process.exitCode=1});
+module.exports={open,percentile,median};
+if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1});
