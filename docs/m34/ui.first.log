@@ -1,0 +1,17 @@
+loaded 390 6d069dc71b9f041576402cdd4cf988068eef08bae0ea586d09d5838072b70bec
+single 390 1회 발동 · 4회 적중 31.2 2.2초
+reaction 390 열충격 · 1회 발동 · 25회 적중 직전 불 순간이동·젖음·마법진 · 피해 31.2 → 336.0 (+304.8)
+layout 320 568 [ 0, true, 'rl-equip' ]
+layout 360 640 [ 0, true, 'rl-equip' ]
+layout 390 844 [ 0, true, 'rl-equip' ]
+layout 740 360 [ 0, true, 'rl-equip' ]
+layout 844 390 [ 0, true, 'rl-equip' ]
+loaded 390 6d069dc71b9f041576402cdd4cf988068eef08bae0ea586d09d5838072b70bec
+PASS controls and persistence 390
+loaded 1280 6d069dc71b9f041576402cdd4cf988068eef08bae0ea586d09d5838072b70bec
+single 1280 1회 발동 · 4회 적중 31.2 2.2초
+reaction 1280 열충격 · 1회 발동 · 25회 적중 직전 불 순간이동·젖음·마법진 · 피해 31.2 → 336.0 (+304.8)
+layout 1280 800 [ 0, true, 'rl-equip' ]
+layout 1440 900 [ 0, true, 'rl-equip' ]
+loaded 1280 6d069dc71b9f041576402cdd4cf988068eef08bae0ea586d09d5838072b70bec
+PASS controls and persistence 1280

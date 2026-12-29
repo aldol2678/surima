@@ -1,0 +1,11 @@
+Control #75 first save → #75 reload. Equal parsed values, hashes [
+  '1d57bb0dc16efa659377564c2b087d56ef49afd846c7e4c4c7b556ec07064a15',
+  'dfab053ca2ddec1b80e81db8168c331c6078c152b7136661269ba74b6d66db2a'
+] [
+  '1d57bb0dc16efa659377564c2b087d56ef49afd846c7e4c4c7b556ec07064a15',
+  'ca904673ebb118d28a0ea79fd84f0e8d4fac9a61a9d0b8eafabaaa4cb1731a6c'
+]
+PASS #75 → M3.4 → #75 same-origin round trip 6f3cce8f49cca3b30ca11384e3e2ee80067deae231cd8b0e6344e3e04dc268a0 c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70 runes/workshop hashes [
+  '1d57bb0dc16efa659377564c2b087d56ef49afd846c7e4c4c7b556ec07064a15',
+  'ca904673ebb118d28a0ea79fd84f0e8d4fac9a61a9d0b8eafabaaa4cb1731a6c'
+] paused snapshot 1a67e97b6a2ff04762dfb7280952d57b779c2b82165f9c7671a63852a7b87016

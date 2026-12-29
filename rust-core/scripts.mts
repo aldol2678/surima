@@ -88,6 +88,12 @@ export const SCRIPTS: Script[] = [
   { file: 'src/growth-magic.ts', global: 'GrowthMagic' },
   { file: 'src/mentor-talk.ts', global: 'MentorTalk' },
   { file: 'src/growth.ts', global: 'Growth' },
+  { file: 'src/rune-rules.js', global: 'RuneRules' },
+  { file: 'src/rune-field.js', global: 'RuneField' },
+  { file: 'src/rune-trials.js', global: 'RuneTrials' },
+  { file: 'src/trial-map.js', global: 'TrialMap' },
+  { file: 'src/trial-view.js', global: 'TrialView' },
+  { file: 'src/rune-lab.js', global: 'RuneLab' },
 ];
 
 const at = (f: string) => path.join(ROOT, f), read = (f: string) => fs.readFileSync(f, 'utf8');

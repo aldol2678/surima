@@ -1,0 +1,19 @@
+lifecycle {"labLayouts":5,"cancel":["A"],"playback":{"modes":4,"damage":393.60000000000025,"first":1},"restarts":{"retries":10,"targets":32,"frames":1428,"resets":31,"raf":0,"fx":0,"shots":0,"marks":0,"areas":0},"giant":1494.7199999999866,"escape":true}
+lab resume 정지 실험 중 · 0.9초 · 6회 적중
+lab resume 정지 실험 중 · 1.8초 · 9회 적중
+lab resume 정지 1회 발동 · 12회 적중
+history and practice resume PASS
+viewport 320 568 checked
+viewport 360 640 checked
+viewport 390 844 checked
+viewport 740 360 checked
+viewport 844 390 checked
+viewport 1280 800 checked
+viewport 1440 900 checked
+invalid c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70 PASS
+surround c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70 PASS
+chase c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70 PASS
+pierce c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70 PASS
+chain c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70 PASS
+free c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70 PASS
+field c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70 PASS

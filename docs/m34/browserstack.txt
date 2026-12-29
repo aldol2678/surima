@@ -1,0 +1,5 @@
+Device Control • Galaxy S24 Android Chrome
+capability name 'get_plan' exists in several products (devicecontrol, mobiledevicecontrol); pass product
+capability name 'create_session' exists in several products (devicecontrol, mobiledevicecontrol); pass product
+Parameters failed connector schema validation: product [enum]: Value 'devicecontrol' not in allowed enum
+기기 세션을 생성하지 않았다. 진단 단계에서 플랜의 잔여 시간과 추가 결제 없는 실행 여부를 확인할 수 없었다. 외부 피드백은 전송하지 않았다.

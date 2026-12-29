@@ -1,0 +1,4 @@
+Candidate reference comparison c8758f133db27f26256ff94ea1d4e30bc5ae5f9abc08d296ff5722de4c275e70
+PASS #75 rules fixture replay 24
+{ total: 92160, zero: 36252 }
+PASS 92160 reference rows 182533b906b9cdd6482212ac881a803cede5b8b169d324b70d58d8457882e8ce
