@@ -89,10 +89,16 @@ export const SCRIPTS: Script[] = [
   { file: 'src/mentor-talk.ts', global: 'MentorTalk' },
   { file: 'src/growth.ts', global: 'Growth' },
   { file: 'src/rune-rules.js', global: 'RuneRules' },
+  { file: 'src/chain-rules.ts', global: 'ChainRules' },
+  { file: 'src/terrain-rules.ts', global: 'TerrainRules' },
+  { file: 'src/terrain-view.js', global: 'TerrainView' },
+  { file: 'src/chain-combat.js', global: 'ChainCombat' },
+  { file: 'src/chain-trial.js', global: 'ChainTrial' },
   { file: 'src/rune-field.js', global: 'RuneField' },
   { file: 'src/rune-trials.js', global: 'RuneTrials' },
   { file: 'src/trial-map.js', global: 'TrialMap' },
   { file: 'src/trial-view.js', global: 'TrialView' },
+  { file: 'src/chain-lab.js', global: 'ChainLab' },
   { file: 'src/rune-lab.js', global: 'RuneLab' },
 ];
 

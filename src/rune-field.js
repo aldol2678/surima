@@ -40,42 +40,76 @@ globalThis.RuneField = (() => {
   // Four geometry batches share one shader. Each instance keeps its own colour and fading.
   const flashes=[], batches=new Map(), tint=new Map(), limit=100;
   let shown=0,material,stamp;
+  // Terrain owns its own depth/opacity state and can dispose it independently.
+  // Both materials use the same instanced program in the renderer cache.
+  function batchMaterial() {
+    const material=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false});
+    material.forceSinglePass=true;
+    material.onBeforeCompile=shader=>{
+      shader.vertexShader='attribute float runeAlpha; varying float vRuneAlpha;\n'+
+        shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRuneAlpha=runeAlpha;');
+      shader.fragmentShader='varying float vRuneAlpha;\n'+
+        shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vRuneAlpha;');
+    };
+    material.customProgramCacheKey=()=>'surima-rune-alpha-v1';
+    return material;
+  }
   function makeBatch(key) {
     const shape=key==='ring'?new THREE.RingGeometry(.92,1,36):key==='orb'?new THREE.OctahedronGeometry(1):
       key==='fan'?new THREE.RingGeometry(.04,1,24,1,-.96,1.92):new THREE.BoxGeometry(1,1,1);
-    const fade=new THREE.InstancedBufferAttribute(new Float32Array(limit),1);
+    const fade=new THREE.InstancedBufferAttribute(new Float32Array(limit),1).setUsage(THREE.DynamicDrawUsage);
     shape.setAttribute('runeAlpha',fade);
     if(!material) {
       stamp=new THREE.Object3D();
-      material=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false});
-      material.forceSinglePass=true;
-      material.onBeforeCompile=shader=>{
-        shader.vertexShader='attribute float runeAlpha; varying float vRuneAlpha;\n'+
-          shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRuneAlpha=runeAlpha;');
-        shader.fragmentShader='varying float vRuneAlpha;\n'+
-          shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vRuneAlpha;');
-      };
-      material.customProgramCacheKey=()=>'surima-rune-alpha-v1';
+      material=batchMaterial();
     }
     const q=new THREE.InstancedMesh(shape,material,limit);
     q.name='RuneBatch-'+key;q.count=0;q.frustumCulled=false;
     q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    batches.set(key,q);scene.add(q);return q;
+    q.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(limit*3),3).setUsage(THREE.DynamicDrawUsage);
+    const batch={q,slots:[]};
+    batches.set(key,batch);scene.add(q);return batch;
+  }
+  // Simulation can run several times between renders. Merge with any unsent
+  // range, including a temporarily hidden tail. Three clears ranges on upload.
+  function dirty(attr,index){
+    const n=attr.itemSize, start=n*index, range=attr.updateRanges[0];
+    if(range){
+      const end=Math.max(start+n,range.start+range.count);
+      range.start=Math.min(start,range.start);
+      range.count=end-range.start;
+    }else attr.addUpdateRange(start,n);
+    attr.needsUpdate=true;
   }
   function mesh(key,color,x,y,z,w,h,d,rot,alpha){
     if(shown>=limit)return;
-    const q=batches.get(key)||makeBatch(key),i=q.count++;
+    const {q,slots}=batches.get(key)||makeBatch(key),i=q.count++;
     shown++;
-    stamp.position.set(x,y,z);stamp.scale.set(w,h,d);
-    if(key==='fan'||key==='ring')stamp.rotation.set(-Math.PI/2,0,-rot);
-    else stamp.rotation.set(0,-rot,0);
-    stamp.updateMatrix();q.setMatrixAt(i,stamp.matrix);
-    if(!tint.has(color))tint.set(color,new THREE.Color(color));
-    q.setColorAt(i,tint.get(color));q.geometry.attributes.runeAlpha.setX(i,alpha);
+    // Slots remember only the last rendered data, never a cast or a target.
+    const last=slots[i]??={};
+    if(last.x!==x||last.y!==y||last.z!==z||last.w!==w||last.h!==h||last.d!==d||last.rot!==rot){
+      last.x=x;last.y=y;last.z=z;last.w=w;last.h=h;last.d=d;last.rot=rot;
+      stamp.position.set(x,y,z);stamp.scale.set(w,h,d);
+      if(key==='fan'||key==='ring')stamp.rotation.set(-Math.PI/2,0,-rot);
+      else stamp.rotation.set(0,-rot,0);
+      stamp.updateMatrix();q.setMatrixAt(i,stamp.matrix);
+      dirty(q.instanceMatrix,i);
+    }
+    if(last.color!==color){
+      last.color=color;
+      if(!tint.has(color))tint.set(color,new THREE.Color(color));
+      q.setColorAt(i,tint.get(color));
+      dirty(q.instanceColor,i);
+    }
+    const fade=q.geometry.attributes.runeAlpha;
+    if(fade.array[i]!==Math.fround(alpha)){
+      fade.setX(i,alpha);
+      dirty(fade,i);
+    }
   }
   const floor=p=>FieldView.low(p.x,p.z);
   function draw(){
-    shown=0;for(const q of batches.values())q.count=0;
+    shown=0;for(const {q} of batches.values())q.count=0;
     function ring(p,r,a){mesh('ring',R.colors[p.e],p.x,floor(p)+.16,p.z,r,r,1,0,a);}
     for(const m of engine.marks)ring(m,1.25,Math.min(.48,m.t*.65));
     for(const p of engine.shots) {
@@ -102,21 +136,24 @@ globalThis.RuneField = (() => {
       }
       if(h!==0&&h!==1)ring(a,h===5?.8:r*(1-.45*alpha),alpha);
     }
-    for(const q of batches.values()){
+    for(const {q} of batches.values()){
+      if(!q.parent||!scene.children.includes(q))scene.add(q);
       q.visible=q.count>0;
-      if(!q.visible)continue;
-      q.instanceMatrix.needsUpdate=q.instanceColor.needsUpdate=q.geometry.attributes.runeAlpha.needsUpdate=true;
     }
   }
   function emit(kind,a,fx){
+    const track=(config.chain||config.terrain)&&!!a.ref?.linkedRune;
+    if(track)combat.emit(kind,a,fx);
     if(kind==='trigger')return;
     if(kind==='miss'){if(a.m!==4)FieldView.tell('룬 소멸 · '+R.triggers[a.g][0]+' 조건을 놓쳤어요',1.3);return;}
     const cast=a.ref;
     if(kind==='reaction'&&!a.shared.announced){
       a.shared.announced=true;FieldView.tell('원소 반응 · '+fx.name,1.6);
     }
-    if(fx.refund)FieldView.refundRune(fx.refund);
-    flashes.push({a:{...a},h:kind==='reaction'?-1:a.h,targets:fx.targets.map(f=>({x:f.x,z:f.z})),r:fx.r,t:.36});
+    if(fx.refund&&!cast.autoRune)FieldView.refundRune(fx.refund);
+    const h=kind==='reaction'?-1:a.h;
+    const {x,z,dx,dz,e,n}=a;
+    flashes.push({a:{x,z,dx,dz,e,n},h,targets:h===5?fx.targets.map(f=>({x:f.x,z:f.z})):null,r:fx.r,t:.36});
     if(flashes.length>24)flashes.shift();
     if(!fx.targets.length)return;
     // Existing combat pipeline resolves boss resistance, kills and rewards. All pulses share the parent cast.
@@ -125,30 +162,142 @@ globalThis.RuneField = (() => {
         if(f.dead||f.hold||!run.foes.includes(f))return;
         const l=R.dist(f,a), dir=l?[(f.x-a.x)/l,(f.z-a.z)/l]:[a.dx,a.dz];
         const damage=a.body*R.targetPower(kind,a,fx,i);
+        const before=f.hp,position=track?{x:f.x,z:f.z}:null;
         run.hurt(f.x,f.y+.4,f.z,.3,damage,'craft',fx.push,dir,{lift:0,edge:1,mult:g=>g===f?FieldView.weak(f,cast.plan.prop):0});
+        if(track&&kind==='pulse')combat.hit(a,f,position,before);
         if(fx.slow&&!f.dead&&InvasionRules.KINDS[f.kind].firm!==0)f.root=Math.max(f.root||0,fx.slow);
       });
     });
   }
-  const engine=R.create(emit);
+  // Keep the field's resource/reward path separate from the laboratory's copy.
+  const store=ChainRules.store({
+    getItem:k=>localStorage.getItem(k), setItem:(k,v)=>localStorage.setItem(k,v),
+    removeItem:k=>localStorage.removeItem(k)
+  });
+  const combat=ChainCombat.create(evt=>{
+    if(evt.type==='stop'&&evt.reason)FieldView.tell(evt.reason,1.6);
+    if(evt.type==='ground'&&evt.land==='전도')TerrainView.conduct?.(evt.cells);
+  });
+  const clock=combat.clock, engine=R.create(emit);
+  let config=ChainRules.defaults(), available=[], remainder=0, hint, home=true;
+  function slots(){
+    return loadout.map(p=>{
+      if(!p)return null;
+      const ok=eligible(p), item=ok&&Growth.data.gear.some(g=>WorkshopRules.PROPS[p.prop].els.includes(g.element));
+      const why=!ok||item?'공방 주문만 연결할 수 있어요.':
+        Growth.lockCircle(p)?'아직 잠긴 주문이에요.':
+        !R.valid(p.runes)?'세 자리 룬을 장착하세요.':'';
+      return {id:p.id,key:ok?identity(p):'',e:element(p),name:ok?WorkshopRules.nameOf(p.recipe):p.skill?.name||'마법서',
+        runes:p.runes?[...p.runes]:[],mana:p.mana,damage:p.damage,reason:why};
+    });
+  }
+  function links(){
+    if(Growth.sandbox()||FieldView.field?.practice)return {config:ChainRules.defaults(),reason:'체험 중에는 실험만 가능해요.'};
+    return store.load(slots());
+  }
+  function sync(){
+    if(!FieldView.field||Growth.sandbox()||FieldView.field.practice){reset();return;}
+    available=slots();
+    const next=store.load(available).config;
+    if(JSON.stringify(next)!==JSON.stringify(config)) {
+      clock.cancel();
+      if(!next.terrain)TerrainView.clear();
+      if(hint)hint.hidden=true;
+      config=next;
+    }
+  }
+  function apply(next){
+    const result=store.apply(next,slots(),!!FieldView.field&&FieldView.atHome()&&!FieldView.field.practice&&!Growth.sandbox());
+    if(!result)sync();
+    return result;
+  }
+  function newAdventure(){
+    reset();config=ChainRules.defaults();
+    return store.reset();
+  }
+  function cancel(){clock.cancel('다른 주문을 쏴서 멈췄어요.');}
   function reset(){
+    combat.reset();remainder=0;home=true;
+    TerrainView.clear();
+    if(hint)hint.hidden=true;
     engine.reset();flashes.length=0;
-    for(const q of batches.values()){q.visible=false;q.count=0;}
+    for(const {q} of batches.values()){q.visible=false;q.count=0;}
   }
   function cast(cast) {
     const p=cast.plan;
     if(!p.runes||!eligible(p)||FieldView.field.practice||Growth.sandbox())return;
-    engine.fire(player.pos,FieldView.spot({form:'erupt'}),p.runes,element(p),cast.body,cast.c,cast);
+    const aim=FieldView.spot({form:'erupt'}), origin=player.pos;
+    if(!config.terrain&&!config.chain||available[craftSel]?.reason) {
+      engine.fire(origin,aim,p.runes,element(p),cast.body,cast.c,cast);
+      return;
+    }
+    cast.linkedRune=true;
+    cast.token=clock.manual(config,available,craftSel,origin,aim,cast.c);
+    combat.register(engine,origin,aim,cast,craftSel,element(p),p.mana,mana);
+  }
+  function follow({slot,aim,charge,cost,power,token}) {
+    const plan=loadout[slot];
+    if(!eligible(plan)||Growth.lockCircle(plan)||!R.valid(plan.runes))return false;
+    const cast={plan,c:charge,body:WorkshopRules.bodyAt(plan,charge)*power,struct:0,seen:new Map(),autoRune:true,linkedRune:true,token};
+    if(!combat.register(engine,player.pos,aim,cast,slot,element(plan),cost,mana-cost))return false;
+    mana-=cost;
+    return true;
+  }
+  const labels={OPEN:'펼침',HIT:'적중',PAIR:'잔흔 반응',EMPTY:'무적중'};
+  function status(){
+    const pending=clock.pending, selected=curPlan();
+    let text='';
+    if(pending){
+      const remaining=Math.max(0,pending.due-clock.tick);
+      text=(pending.aim?(pending.slot+1)+'번 발사':pending.land||labels[pending.when])+' · '+(remaining/60).toFixed(1)+'초';
+    }else if(config.chain&&selected&&craftSel===config.a){
+      text='예상 · '+(config.b.land||labels[config.b.when])+' → '+(config.b.slot+1)+'번 · 최대 '+ChainRules.budget(config,available).max;
+    }
+    if(config.terrain){
+      const predict=selected?.runes&&!FieldView.atHome(), aim=predict&&FieldView.spot({form:'erupt'});
+      const result=TerrainView.draw(predict?element(selected):undefined,aim?{x:aim.x,z:aim.z,dx:aim.x-player.pos.x,dz:aim.z-player.pos.z}:undefined);
+      if(result&&charging&&!pending)text='예상 · '+[result.land,result.reason].filter(Boolean).join(' · ');
+      if(TerrainView.warning)text+=(text?' · ':'')+TerrainView.warning;
+    }
+    if(text&&!hint){
+      hint=document.createElement('div');hint.id='rune-upcoming';
+      hint.style.cssText='position:fixed;pointer-events:none;z-index:6;left:50%;top:32%;transform:translateX(-50%);border-radius:12px;background:#0d223ce6;border:1px solid #7ed7c588;color:#d6fff6;padding:4px 10px;font:bold 12px/1.4 sans-serif;white-space:nowrap';
+      document.body.append(hint);
+    }
+    if(hint){
+      if(hint.hidden!==!text)hint.hidden=!text;
+      if(hint.textContent!==text)hint.textContent=text;
+    }
   }
   function step(dt){
-    if(!engine.shots.length&&!engine.areas.length&&!engine.marks.length&&!flashes.length)return;
+    const enabled=config.chain||config.terrain;
+    if(!enabled&&!engine.shots.length&&!engine.areas.length&&!engine.marks.length&&!flashes.length)return;
     const f=FieldView.field;
-    if(!f||f.phase!=='play'||f.practice||f.scene||!run){reset();return;}
+    if(!f||f.phase!=='play'||f.practice||f.scene||!run||Growth.sandbox()){reset();return;}
+    if(enabled&&f.inVillage&&!home)reset();
+    home=f.inVillage;
     for(let i=flashes.length-1;i>=0;i--)if((flashes[i].t-=dt)<=0)flashes.splice(i,1);
-    for(const foe of run.foes)foe.rad=InvasionRules.KINDS[foe.kind].radius;
-    const count=Math.max(1,Math.ceil(dt*60));
-    for(let i=0;i<count;i++)engine.step(dt/count,player.pos,run.foes,FieldView.runeWet);
+    if(engine.shots.length||engine.areas.length||clock.waiting)
+      for(const foe of run.foes)foe.rad=InvasionRules.KINDS[foe.kind].radius;
+    if(!enabled){
+      const count=Math.max(1,Math.ceil(dt*60));
+      for(let i=0;i<count;i++)engine.step(dt/count,player.pos,run.foes,FieldView.runeWet);
+      if(hint)hint.hidden=true;
+    }else{
+      remainder+=dt*60;
+      while(remainder>=1-1e-8){
+        remainder-=1;
+        if(config.terrain)TerrainView.step(clock.tick);
+        if(clock.ready)clock.due({slots:slots(),origin:player.pos,mana,
+          shots:engine.shots.length,allowed:p=>TerrainView.valid(p.x,p.z),fire:follow});
+        if(engine.shots.length||engine.areas.length||engine.marks.length)
+          engine.step(1/60,player.pos,run.foes,FieldView.runeWet);
+        combat.finish(config.terrain?TerrainView.ground:null,run.foes);
+      }
+      status();
+    }
     draw();
   }
-  return {attach,reason,equip,element,cast,step,reset,engine};
+  return {attach,reason,equip,element,batchMaterial,cast,step,reset,engine,slots,links,apply,sync,newAdventure,cancel,
+    get pending(){return clock.pending;},get tick(){return clock.tick;},get log(){return combat.log;}};
 })();

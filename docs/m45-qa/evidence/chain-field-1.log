@@ -1,0 +1,12 @@
+PC 1280×720
+{"A07":"대여 실험을 끝내고 마을에서 적용하세요.","E06":["장착한 주문이나 룬이 바뀌어 연계를 껐어요. 마을에서 다시 연결하세요.","장착한 주문이나 룬이 바뀌어 연계를 껐어요. 마을에서 다시 연결하세요.","장착한 주문이나 룬이 바뀌어 연계를 껐어요. 마을에서 다시 연결하세요."],"E08":["저장하지 못했어요. 저장 공간을 확인하고 다시 시도하세요.","저장하지 못했어요. 저장 공간을 확인하고 다시 시도하세요."],"restored":true,"village":true}
+{"A13":{"start":130,"reflected":120,"body":79.5,"burned":77,"reserve":0,"hit":0}}
+page.evaluate: Error: 중복 마력 [{"tick":0,"type":"cast","id":3,"slot":0,"e":0,"token":{"run":3,"node":"A"},"origin":{"x":-10,"z":72},"x":-10,"z":78,"charge":1,"body":60,"cost":18,"mana":82,"text":"A 불 발사 −18"},{"tick":0,"type":"trigger","token":{"run":3,"node":"A"},"id":3,"branch":0,"e":0,"x":-10,"z":78,"text":"A 불 룬 펼침"},{"tick":0,"type":"pulse","token":{"run":3,"node":"A"},"id":3,"branch":0,"e":0,"x":-10,"z":78,"foe":1,"before":130,"after":122.2,"text":"A 불 직접 피해"},{"tick":0,"type":"reserve","token":{"run":3,"node":"B"},"due":12,"aim":{"x":-10,"z":78},"slot":1,"when":"HIT","land":"","text":"B 예약 HIT"},{"tick":12,"type":"stop","token":{"run":3,"node":"B"},"reason":"마력이 14 부족해요.","text":"B 중단 마력이 14 부족해요."}]
+    at check (eval at evaluate (:311:30), <anonymous>:7:51)
+    at eval (eval at evaluate (:311:30), <anonymous>:13:7)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at fieldCases (/workspace/surima/docs/chain-field.e2e.cjs:118:38)
+    at async main (/workspace/surima/docs/chain-field.e2e.cjs:247:7) {
+  log: []
+}

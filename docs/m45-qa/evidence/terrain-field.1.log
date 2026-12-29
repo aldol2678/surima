@@ -1,0 +1,15 @@
+{"touch":false,"vp":{"width":1280,"height":720},"lockedZone":true,"guards":["보호 구역이에요","보호 구역이에요","보호 구역이에요","보호 구역이에요","보호 구역이에요","보호 구역이에요"],"before":2166136261,"resurface":3050813741,"plain":{"spent":18,"changed":[],"events":[],"frames":145,"finish":122.01294287252615,"drift":0.2989988224027229},"ice":{"spent":18,"changed":[{"x":2,"z":118,"kind":"ice","until":310},{"x":2,"z":120,"kind":"ice","until":310},{"x":2,"z":116,"kind":"ice","until":310}],"events":[{"tick":10,"type":"ground","token":null,"id":2,"branch":0,"e":5,"x":2,"z":118,"dx":-1.6081226496766364e-16,"dz":1,"land":"결빙","reason":"","cells":[{"x":2,"z":118,"kind":"ice","until":310},{"x":2,"z":120,"kind":"ice","until":310},{"x":2,"z":116,"kind":"ice","until":310}],"targets":[],"text":"얼음 지면 결빙"}],"frames":120,"finish":122.06047386446836,"drift":0.2989988224027087},"turnPlain":{"spent":18,"changed":[],"events":[],"frames":78,"finish":117.01367620606976,"drift":0.1853792697045833},"turnIce":{"spent":18,"changed":[{"x":2,"z":118,"kind":"ice","until":310},{"x":2,"z":120,"kind":"ice","until":310},{"x":2,"z":116,"kind":"ice","until":310}],"events":[{"tick":10,"type":"ground","token":null,"id":4,"branch":0,"e":5,"x":2,"z":118,"dx":-1.6081226496766364e-16,"dz":1,"land":"결빙","reason":"","cells":[{"x":2,"z":118,"kind":"ice","until":310},{"x":2,"z":120,"kind":"ice","until":310},{"x":2,"z":116,"kind":"ice","until":310}],"targets":[],"text":"얼음 지면 결빙"}],"frames":72,"finish":117.10047495371988,"drift":0.7576781967244273},"warnings":[[239,3,"",1,1.7],[240,3,"얼음길 · 1초",1,1.7],[299,3,"얼음길 · 1초",1,1.7],[300,0,"",0,1.7]],"src":{"creek":false,"mud":false,"brush":true,"wild":false,"ice":false,"wet":false,"rain":false},"first":{"x":6,"z":100,"land":"점화","reason":"","cells":[{"x":6,"z":100,"kind":"fire","until":504}],"targets":[]},"spread":{"x":8,"z":100,"land":"확산","reason":"","cells":[{"x":8,"z":100,"kind":"fire","until":121},{"x":10,"z":100,"kind":"fire","until":121}],"targets":[]},"visible":{"x":6,"z":100,"land":"","reason":"이미 불이 붙었어요","cells":[],"targets":[],"blocked":{"x":8,"z":100}},"burn":1,"repeat":0,"liveMesh":72,"quenched":0,"muddy":[0.766803840877915,1,1,0.766803840877915],"conduct":["젖음",true,false,"전도",0.5,0.5,1,0],"wildfire":true,"blocked":"","natural":true,"cold":["","",1],"resets":[[0,0,0,false,"",false],[0,0,0,false,"",false],[0,0,0,false,"",false],[0,0,0,false,"",false]],"logs":[]}
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 2166136261
+- 3050813741
+
+    at main (/workspace/surima/docs/terrain-field.e2e.cjs:109:14) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 2166136261,
+  expected: 3050813741,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

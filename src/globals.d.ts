@@ -35,3 +35,5 @@ declare const Workshop: any, WorkshopParts: any, burst: any, pFire: any, hexRGB:
 declare let shopStoreOk: boolean;
 // 서클과 장비, 필드 전투
 declare const Growth: any, GrowthView: any, GrowthRules: any, GrowthTrials: any, syncLoadout: any, showToast: any, Stage: any;
+declare const TerrainView: any;
+declare const RuneField: any;

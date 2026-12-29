@@ -1,0 +1,7 @@
+> scripts
+> node rust-core/build.mts --scripts
+
+docs/chain.test.mts(11,9): error TS2339: Property 'ChainTrial' does not exist on type 'typeof globalThis'.
+docs/chain.test.mts(11,28): error TS2339: Property 'RuneRules' does not exist on type 'typeof globalThis'.
+docs/chain.test.mts(47,19): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Condition'.
+타입이 맞지 않아 멈췄다. index.html은 그대로다

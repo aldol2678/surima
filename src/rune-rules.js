@@ -57,9 +57,9 @@
     function fire(origin,aim,r,e,body,charge,ref) {
       if(!valid(r)||!elements[e]||!Number.isFinite(body)||body<=0) return false;
       const [m,g,h]=r, id=++seq, shared={refunded:false,announced:false}, len=Math.min(16,dist(origin,aim)), a=Math.atan2(aim.z-origin.z,aim.x-origin.x);
-      for(const turn of m===4?[-.28,0,.28]:[0]){
+      for(const [branch,turn] of (m===4?[-.28,0,.28]:[0]).entries()){
         const dx=Math.cos(a+turn),dz=Math.sin(a+turn),start=point(origin);
-        cap(shots,18,{...start,start,dx,dz,len,m,g,h,e,id,ref,shared,charge,t:0,body:body*(m===4?.4:1),
+        cap(shots,18,{...start,start,dx,dz,len,m,g,h,e,id,branch,ref,shared,charge,t:0,body:body*(m===4?.4:1),
           end:{x:start.x+len*dx,z:start.z+len*dz}});
       }
       return true;
@@ -131,7 +131,11 @@
       for(let i=marks.length-1;i>=0;i--) if((marks[i].t-=dt)<=0) marks.splice(i,1);
       for(const s of shots.slice()) {
         s.t+=dt;
-        const done=move(s,dt,me,foes);
+        const x=s.x,z=s.z,done=move(s,dt,me,foes);
+        if((s.m===3||s.m===6)&&(x!==s.x||z!==s.z)){
+          s.travel??={dx:0,dz:0};
+          s.travel.dx=s.x-x;s.travel.dz=s.z-z;
+        }
         const fireNow= s.g===0?done:s.g===1?nearest(s,foes,1):s.g===2?s.t>=1.2:s.g===3?nearest(s,foes,3):
           s.g===4?nearest(s,foes,3,f=>wet(f)):s.g===5?nearest(s,foes,3,f=>f.burn>0):
           s.g===6?done&&s.charge>=.9:nearest(s,marks,2.6,p=>p.id!==s.id);

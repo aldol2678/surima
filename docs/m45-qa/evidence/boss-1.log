@@ -1,0 +1,12 @@
+challenge {
+  phase: 'guard',
+  exposed: '',
+  hp: 540,
+  roots: [ 45, 45, 45 ],
+  pulse: 0,
+  health: 100,
+  mana: 100,
+  plan: 'fire/bolt'
+}
+root shots {"casts":10,"snapshots":[{"root":{"x":-105,"z":257.8,"a":0},"depth":1.2499999999999991,"phase":"windup","exposed":"","hp":418.8638370824411,"roots":[0,0,45],"pulse":0,"health":100,"mana":22.59999999999988,"plan":"fire/bolt"},{"root":{"x":-101.70910346561914,"z":252.1,"a":2.0943951023931953},"depth":1.0573793005892318,"phase":"exposed","exposed":"roots","hp":405.41746159161676,"roots":[0,0,45],"pulse":0,"health":100,"mana":12.999999999999886,"plan":"fire/bolt"}],"phase":"exposed","exposed":"roots","hp":405.41746159161676,"roots":[0,0,45],"pulse":0,"health":100,"mana":12.999999999999886,"plan":"fire/bolt","quest":0}
+terrain clear { dead: true, casts: 7, frames: 506, health: 100, kill: 1, loot: 0 }

@@ -1,0 +1,22 @@
+✔ 8 × 8 × 6 configurations × 6 elements terminate and cap emissions (168.230639ms)
+✔ each gate positive & negative (2.709535ms)
+✔ 12 pairs both orders and all other pairs (3.545552ms)
+✔ each form hits expected footprint and shapes do not share damage counts (0.513271ms)
+✔ trajectory, expiry, cap, reset & malformed values (3.12516ms)
+✔ M3.1 full charge refunds exactly once per successful cast across split branches and ticks (18.350459ms)
+✔ M3.1 mine centre uses target centre, outer edge includes target radius, chain and reaction unchanged (0.877489ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 207.231825
+Runner 24 Free 144 Boundaries 10
+c2dba9cce326e9286e6bb6606158b4b8673e39982a55ad9705a1184ceb987fb3  /workspace/logs/baseline/trials/actual.json
+0c7dd106002fdbee06171e31df72622e8e81739ee5daa608678b94d2b2f26e5d  /workspace/logs/baseline/trials/boundaries.json
+4c30de6fa8932f887dd46cc9fbeec0c549b0553404b7741dc69f027ade6503d7  /workspace/logs/baseline/trials/matrix-free.json
+{ total: 92160, zero: 36252 }
+92161 /workspace/logs/baseline/matrix/matrix.csv
+182533b906b9cdd6482212ac881a803cede5b8b169d324b70d58d8457882e8ce  /workspace/logs/baseline/matrix/matrix.csv

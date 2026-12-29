@@ -1,4 +1,4 @@
-globalThis.TrialView = (dialog,leave) => {
+globalThis.TrialView = (dialog,leave,links) => {
   'use strict';
   const T=RuneTrials, R=RuneRules, axes=[R.elements,...[R.moves,R.triggers,R.forms].map(list=>list.map(r=>r[0]))];
   const names=['원소','행동','발동 조건','형태'];
@@ -122,7 +122,8 @@ globalThis.TrialView = (dialog,leave) => {
   function clear() {stopFrame();run?.stop();run=null;plan=null;}
   function focus(id) {$(id)?.focus({preventScroll:true});}
   function header(title,back) {
-    return '<div class="tr-head">'+button('back','‹ '+back)+'<h2 id="tr-title">'+title+'</h2>'+button('exit','연구실')+'</div>';
+    return '<div class="tr-head">'+button('back','‹ '+back)+'<h2 id="tr-title">'+title+'</h2>'+
+      (c?.scene==='free'?button('links','연계 실험','rl-gold'):'')+button('exit','연구실')+'</div>';
   }
   function list() {
     clear();phase='list';c=null;root.scrollTop=0;
@@ -306,6 +307,7 @@ globalThis.TrialView = (dialog,leave) => {
     switch(b.id.slice(3)){
       case 'exit':exit();break;
       case 'back':list();break;
+      case 'links':pause();links();break;
       case 'slotA':case 'slotB':
         slot=b.id.at(-1);form();predict();focus('slot'+slot);break;
       case 'start':case 'retry':start();break;

@@ -1,0 +1,19 @@
+{"i":0,"ms":49752,"before":"1.05초 · 63틱","after":"1.15초 · 69틱","heap":32847880,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":1,"ms":86552,"before":"0.88초 · 53틱","after":"0.98초 · 59틱","heap":32889692,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":2,"ms":122652,"before":"0.68초 · 41틱","after":"0.78초 · 47틱","heap":32911200,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":3,"ms":158461,"before":"0.95초 · 57틱","after":"1.05초 · 63틱","heap":32870156,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":4,"ms":186972,"before":"0.70초 · 42틱","after":"0.80초 · 48틱","heap":32907576,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":5,"ms":215059,"before":"0.80초 · 48틱","after":"0.90초 · 54틱","heap":32891672,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":6,"ms":247014,"before":"0.57초 · 34틱","after":"0.67초 · 40틱","heap":32887136,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":7,"ms":272105,"before":"0.75초 · 45틱","after":"0.85초 · 51틱","heap":32896620,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":8,"ms":301479,"before":"0.58초 · 35틱","after":"0.68초 · 41틱","heap":32893384,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":9,"ms":348551,"before":"1.23초 · 74틱","after":"1.33초 · 80틱","heap":32887672,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":10,"ms":386038,"before":"0.78초 · 47틱","after":"0.88초 · 53틱","heap":32924236,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":11,"ms":437267,"before":"0.92초 · 55틱","after":"1.02초 · 61틱","heap":32891072,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":12,"ms":477612,"before":"0.88초 · 53틱","after":"0.98초 · 59틱","heap":32907392,"documents":5,"nodes":3476,"jsEventListeners":299}
+{"i":13,"ms":509639,"before":"0.97초 · 58틱","after":"1.07초 · 64틱","heap":32931020,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":14,"ms":546009,"before":"0.95초 · 57틱","after":"1.05초 · 63틱","heap":32920568,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":15,"ms":585449,"before":"0.67초 · 40틱","after":"0.77초 · 46틱","heap":32897620,"documents":5,"nodes":3478,"jsEventListeners":299}
+{"i":16,"ms":623454,"before":"1.28초 · 77틱","after":"1.38초 · 83틱","heap":32893628,"documents":5,"nodes":3476,"jsEventListeners":299}
+heap delta 16497.60000000149
+PASS 17 623455

@@ -1,0 +1,20 @@
+PC 1280×720
+{"A07":"대여 실험을 끝내고 마을에서 적용하세요.","E06":["장착한 주문이나 룬이 바뀌어 연계를 껐어요. 마을에서 다시 연결하세요.","장착한 주문이나 룬이 바뀌어 연계를 껐어요. 마을에서 다시 연결하세요.","장착한 주문이나 룬이 바뀌어 연계를 껐어요. 마을에서 다시 연결하세요."],"E08":["저장하지 못했어요. 저장 공간을 확인하고 다시 시도하세요.","저장하지 못했어요. 저장 공간을 확인하고 다시 시도하세요."],"restored":true,"village":true}
+{"A13":{"start":130,"reflected":120,"body":79.5,"burned":77,"reserve":0,"hit":0}}
+{"B14_B15":[{"success":true,"before":82,"mana":68,"auto":0,"stopped":1},{"success":false,"before":82,"mana":68,"auto":1,"stopped":0}],"B22":{"home":true,"changed":"장착한 주문이나 룬이 바뀌어 연계를 껐어요. 마을에서 다시 연결하세요.","down":"down"},"B21":{"tick":1,"left":11,"mana":82}}
+{"B21":{"waited":10037,"after":{"tick":1,"left":11,"mana":82},"auto":1,"fireAt":12}}
+{"B10":{"seen":[{"struct":0,"secret":"chimney","body":48.75}],"equipped":"hand-mirror","rest":0.35,"paid":14},"B11":{"kills":1,"deaths":1,"calls":["drop","killReward","loot"],"hit":[{"tick":12,"type":"pulse","token":{"run":8,"node":"B"},"id":11,"branch":0,"e":0,"x":-10,"z":78,"foe":1,"before":1,"after":-5.3375,"text":"B 불 직접 피해"}]},"B22":{"newAdventure":false,"pending":null}}
+{"E07":"JSON","enabled":false,"reason":"연계 저장 형식을 읽을 수 없어 원본을 보존했어요. 백업 후 연계 키만 복구하고 새로고침하세요.","kept":true,"active":true,"slots":2}
+{"E07":"version","enabled":false,"reason":"연계 저장 형식을 읽을 수 없어 원본을 보존했어요. 백업 후 연계 키만 복구하고 새로고침하세요.","kept":true,"active":true,"slots":2}
+{"E07":"slot","enabled":false,"reason":"연계 저장 형식을 읽을 수 없어 원본을 보존했어요. 백업 후 연계 키만 복구하고 새로고침하세요.","kept":true,"active":true,"slots":2}
+Touch 390×844
+{"A07":"대여 실험을 끝내고 마을에서 적용하세요.","E06":["장착한 주문이나 룬이 바뀌어 연계를 껐어요. 마을에서 다시 연결하세요.","장착한 주문이나 룬이 바뀌어 연계를 껐어요. 마을에서 다시 연결하세요.","장착한 주문이나 룬이 바뀌어 연계를 껐어요. 마을에서 다시 연결하세요."],"E08":["저장하지 못했어요. 저장 공간을 확인하고 다시 시도하세요.","저장하지 못했어요. 저장 공간을 확인하고 다시 시도하세요."],"restored":true,"village":true}
+{"A13":{"start":130,"reflected":120,"body":79.5,"burned":77,"reserve":0,"hit":0}}
+{"B14_B15":[{"success":true,"before":82,"mana":68,"auto":0,"stopped":1},{"success":false,"before":82,"mana":68,"auto":1,"stopped":0}],"B22":{"home":true,"changed":"장착한 주문이나 룬이 바뀌어 연계를 껐어요. 마을에서 다시 연결하세요.","down":"down"},"B21":{"tick":1,"left":11,"mana":82}}
+{"B21":{"waited":10057,"after":{"tick":1,"left":11,"mana":82},"auto":1,"fireAt":12}}
+{"B10":{"seen":[{"struct":0,"secret":"chimney","body":48.75}],"equipped":"hand-mirror","rest":0.35,"paid":14},"B11":{"kills":1,"deaths":1,"calls":["drop","killReward","loot"],"hit":[{"tick":12,"type":"pulse","token":{"run":8,"node":"B"},"id":11,"branch":0,"e":0,"x":-10,"z":78,"foe":1,"before":1,"after":-5.3375,"text":"B 불 직접 피해"}]},"B22":{"newAdventure":false,"pending":null}}
+{"E07":"JSON","enabled":false,"reason":"연계 저장 형식을 읽을 수 없어 원본을 보존했어요. 백업 후 연계 키만 복구하고 새로고침하세요.","kept":true,"active":true,"slots":2}
+{"E07":"version","enabled":false,"reason":"연계 저장 형식을 읽을 수 없어 원본을 보존했어요. 백업 후 연계 키만 복구하고 새로고침하세요.","kept":true,"active":true,"slots":2}
+{"E07":"slot","enabled":false,"reason":"연계 저장 형식을 읽을 수 없어 원본을 보존했어요. 백업 후 연계 키만 복구하고 새로고침하세요.","kept":true,"active":true,"slots":2}
+{"B22_practice":{"loan":true,"pending":null,"auto":0}}
+PASS A07 A13 B10 B11 B14 B15 B21 B22 E06 E07 E08

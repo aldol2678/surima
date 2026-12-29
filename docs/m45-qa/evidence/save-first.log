@@ -1,0 +1,27 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  {
+    growth: {
+      active: null,
+      awake: null,
+      awakeProgress: {},
+...
+      ],
+-     [],
+      [
++       [
++         'fox',
++         0
++       ]
++     ],
++     [
+        1,
+        [],
+        0
+      ]
+    ],
+
+    at run (/workspace/surima/docs/m45-save.cjs:53:50)
+    at async Server.<anonymous> (/workspace/surima/docs/m45-save.cjs:80:82)

@@ -1,0 +1,17 @@
+{"path":"","method":"GET","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"text/html","bytes":null,"sha256":"d01116e2ebea9740aff0c1aeca054606957cc65b2f2a418a57feff81f205d81e"}
+{"path":"index.html","method":"GET","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"text/html","bytes":null,"sha256":"d01116e2ebea9740aff0c1aeca054606957cc65b2f2a418a57feff81f205d81e"}
+{"path":"?runes=1","method":"GET","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"text/html","bytes":null,"sha256":"d01116e2ebea9740aff0c1aeca054606957cc65b2f2a418a57feff81f205d81e"}
+{"path":"?runes=1&trial=free","method":"GET","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"text/html","bytes":null,"sha256":"d01116e2ebea9740aff0c1aeca054606957cc65b2f2a418a57feff81f205d81e"}
+{"path":"?runes=1&trial=links&p=1","method":"GET","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"text/html","bytes":null,"sha256":"d01116e2ebea9740aff0c1aeca054606957cc65b2f2a418a57feff81f205d81e"}
+{"path":"?runes=1&trial=links&p=5","method":"GET","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"text/html","bytes":null,"sha256":"d01116e2ebea9740aff0c1aeca054606957cc65b2f2a418a57feff81f205d81e"}
+{"path":"?runes=1&trial=links&p=6","method":"GET","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"text/html","bytes":null,"sha256":"d01116e2ebea9740aff0c1aeca054606957cc65b2f2a418a57feff81f205d81e"}
+{"path":"music/battle-loop-64.ogg","method":"HEAD","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"audio/ogg","bytes":null,"etag":"\"94738beaea46e33b48a90d1a3f7f16ed\""}
+{"path":"music/battle-loop-96.m4a","method":"HEAD","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"audio/mp4","bytes":null,"etag":"\"80ba05192b54c79d734fa43d4b91412c\""}
+{"path":"music/field-loop-64.ogg","method":"HEAD","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"audio/ogg","bytes":null,"etag":"\"c04d5c34ec3147ed777025c186df030d\""}
+{"path":"music/field-loop-96.m4a","method":"HEAD","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"audio/mp4","bytes":null,"etag":"\"e6309c10671dd9c4881fc8ab9d35fff3\""}
+{"path":"music/workshop-loop-64.ogg","method":"HEAD","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"audio/ogg","bytes":null,"etag":"\"8ff075fef7a50a3bb2e12c0de386ed37\""}
+{"path":"music/workshop-loop-96.m4a","method":"HEAD","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"audio/mp4","bytes":null,"etag":"\"aa01ecf584f1dece8635a1469bf93573\""}
+{"path":"","method":"HEAD","status":200,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":"text/html","bytes":null}
+{"path":"missing","method":"GET","status":404,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":null,"bytes":"0"}
+{"path":"","method":"POST","status":405,"revision":"71072c8d3cd519c4295208deca5d66914c92fc04","type":null,"bytes":"0"}
+PASS independent preview
