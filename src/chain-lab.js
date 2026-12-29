@@ -71,11 +71,16 @@ globalThis.ChainLab = (dialog, leave) => {
  #links #cl-result{margin:5px 0}
  #rl-lab>header{gap:5px}
 }
+@media(max-width:609px),(max-width:780px) and (min-height:501px){
+ #links.cl-active #cl-editors>:not(:first-child){display:none}
+ #links.cl-active .cl-view{position:static}
+}
 @media(max-height:500px) and (min-width:610px){
  #links .cl-grid{grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:10px}
  #links .cl-bar{padding-block:3px}
  #links #cl-map{max-height:calc(100dvh - 160px);margin:3px 0}
  #links .cl-view{position:sticky;top:0}
+ #links.cl-active #cl-map{max-height:calc(100dvh - 254px);min-height:105px}
  #links .cl-info{margin:4px 0;padding:5px 8px}
  #links .cl-help{margin:3px 0}
 }
@@ -155,7 +160,7 @@ globalThis.ChainLab = (dialog, leave) => {
   function back(){
     if(lock){decide(false);return;}
     guard(()=>{
-      trial=opt=restore=previous=comparison=lock=null;phase='closed';
+      trial?.stop();forecast=[];trial=opt=restore=previous=comparison=lock=null;phase='closed';
       root.hidden=true;root.replaceChildren();dialog.classList.remove('links');
       dialog.setAttribute('aria-labelledby',dialog.classList.contains('trials')?'tr-title':'rl-title');
       leave();
@@ -170,8 +175,9 @@ globalThis.ChainLab = (dialog, leave) => {
     }
     $('own').textContent=own?'대여 체험':'내 주문으로 맞추기';
     $('apply').hidden=!own;
-    render();prepare();$('body').scrollTop=0;
+    render(null,true);prepare();$('body').scrollTop=0;
     if(info?.reason)$('status').textContent=info.reason;
+    else if(own&&!valid(opt.slots[opt.config.a]))$('status').textContent=(opt.config.a+1)+'번 칸 · '+(opt.slots[opt.config.a]?.reason||'공방 주문과 룬을 장착하세요.');
   }
   const line=(...items)=>'<div class="cl-line cl-even">'+items.join('')+'</div>';
   function source(k){return k==='c'?opt.config.b?.slot:opt.config.a;}
@@ -240,11 +246,8 @@ globalThis.ChainLab = (dialog, leave) => {
       c[k].land=possible(k)[0]||'';
   }
   function edit(id,change){
-    const done=()=>{
-      change();adjustLand(opt.config);dirty=true;
-      render(id);prepare();
-    };
-    done();
+    change();adjustLand(opt.config);dirty=true;
+    render(id);prepare();
   }
   function change(e){
     e.stopPropagation();
@@ -329,6 +332,7 @@ globalThis.ChainLab = (dialog, leave) => {
   }
   function controls(){
     const playing=['run','paused'].includes(phase);
+    root.classList.toggle('cl-active',phase!=='edit');
     $('map').setAttribute('aria-disabled',String(playing));
     $('start').textContent=playing?'중단 · 수정':phase==='result'?'같은 조건':'한 번 쏘기';
     $('pause').disabled=!playing;
@@ -389,7 +393,7 @@ globalThis.ChainLab = (dialog, leave) => {
     if(phase!=='edit'||$('start').disabled)return;
     if(!trial.fire()){$('live').textContent=trial.log.at(-1)?.text;return;}
     phase='paused';acc=0;controls();compare();
-    focus(single?'next':'pause');
+    focus(single?'next':'pause');$('body').scrollTop=0;
     if(compact.matches) $('map').scrollIntoView({block:'nearest'});
     if(single)advance(6);else{resume();live();draw();}
   }
