@@ -11,6 +11,7 @@ import MageTowerRules from './mage-tower-rules.ts';
 import EvidenceRules from './evidence-rules.ts';
 import MageTower from './mage-tower.ts';
 import WEATHER from './shaders/weather.glsl';
+import MEADOW_A from './shaders/meadow-a.glsl';
 import WET from './shaders/wet-ground.glsl';
 import MARK from './shaders/ground-mark.glsl';
 import DUG from './shaders/dig-ground.glsl'; // 파인 땅 (dig-view.ts)
@@ -25,7 +26,12 @@ const FieldLand = (() => {
   const B = F.BOUNDS, MW = B.x1 - B.x0, MH = B.z1 - B.z0, LOW = 3, TALL = 15; // 땅 지도: 1 m가 한 점
 
   /* ============================================================ 셰이더가 함께 쓰는 것 ============================================================ */
-  const U = land.U = { uTime: { value: 0 }, uMap: { value: null }, uNoise: { value: null }, uEye: { value: null }, uFoot: { value: new THREE.Vector3() }, uWind: { value: 1 }, uL: null, uLc: null, uHaze: { value: 0.0052 }, uSee: { value: null }, uCol: { value: 0 }, uWet: { value: null }, uWetAt: { value: new THREE.Vector2() }, uRain: { value: new THREE.Vector4(0, 0, 9, 0) }, uGloom: { value: 0 }, uDug: { value: null }, uDugAt: { value: new THREE.Vector2(1e6, 1e6) }, uSky: { value: new THREE.Vector4() }, uLand: { value: new THREE.Vector4() }, uBlow: { value: new THREE.Vector2(CAST[0], CAST[1]) }, uSun: { value: new THREE.Vector3(3.9, 1.98, 0.74) },
+  // 첫 사냥터 한 곳만. 마을(반경 52m)과 숲·골짜기를 포함하지 않는다.
+  const meadow = { value: 0 };
+  land.meadowEnabled = true;
+  land.meadowWeight = (x: number, z: number) =>
+    land.meadowEnabled ? 1 - S01(27, 40, Math.hypot(x - 6, z - 106)) : 0;
+  const U = land.U = { uMeadow: meadow, uTime: { value: 0 }, uMap: { value: null }, uNoise: { value: null }, uEye: { value: null }, uFoot: { value: new THREE.Vector3() }, uWind: { value: 1 }, uL: null, uLc: null, uHaze: { value: 0.0052 }, uSee: { value: null }, uCol: { value: 0 }, uWet: { value: null }, uWetAt: { value: new THREE.Vector2() }, uRain: { value: new THREE.Vector4(0, 0, 9, 0) }, uGloom: { value: 0 }, uDug: { value: null }, uDugAt: { value: new THREE.Vector2(1e6, 1e6) }, uSky: { value: new THREE.Vector4() }, uLand: { value: new THREE.Vector4() }, uBlow: { value: new THREE.Vector2(CAST[0], CAST[1]) }, uSun: { value: new THREE.Vector3(3.9, 1.98, 0.74) },
     uBentA: null, uBentB: null, uBentOn: null, uKeep: null, uKeepR: null, uKeepOn: null }; // uSky부터는 오늘의 날씨 (weather-view.ts), 셋째 줄은 마법의 엔진(vfx.ts)이 주는 눕는 풀과 적의 예고
   const v3 = (a) => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`;
   const COMMON = `
@@ -45,6 +51,7 @@ const FieldLand = (() => {
       return mix(c, skyAt(normalize(vec3(d.x, max(d.y, 0.0) * 0.5 + 0.03, d.z))) * 0.94, min(f, 0.965));
     }
     float cloudShade(vec2 p) { return (0.72 + 0.28 * smoothstep(0.36, 0.56, texture2D(uNoise, p * 0.0042 + uTime * 0.0011).r)) * (1.0 - 0.74 * max(overcast(p), uGloom * 0.6)); }`;
+  const SCENERY = COMMON + MEADOW_A;
   const SPELL = `
     uniform vec4 uL[4]; uniform vec3 uLc[4];
     vec3 spell(vec3 p, vec3 n) { vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) { vec3 d = uL[i].xyz - p; float l = length(d) + 0.001, k = max(0.0, 1.0 - l / uL[i].w); c += uLc[i] * k * k * (0.3 + 0.7 * max(0.0, dot(n, d / l))); } return c; }`;
@@ -56,6 +63,9 @@ const FieldLand = (() => {
   /* 단단한 것과 잎: 나무, 바위, 길잡이, 집, 부서지는 물건, 사냥감이 모두 이 셰이더 하나를 쓴다
      aC = 색(제곱근)·가려짐, aK = 잎(흔들리고 빛이 비친다)·스스로 빛남 */
   const SOLID_V = `
+    #ifdef INST
+      varying vec3 vRest;
+    #endif
     #include <batching_pars_vertex>
     ${COMMON}
     attribute vec4 aC; attribute vec2 aK;
@@ -73,7 +83,7 @@ const FieldLand = (() => {
         vary = fract(sin(id * 12.98) * 437.5) - 0.5; lit = texture2D(uMap, mapUv(m[3].xz)).g;
       #elif defined(INST)
         vec3 q = position * iP.w; n = normal; q = vec3(q.x * iR.x + q.z * iR.y, q.y, -q.x * iR.y + q.z * iR.x); n = vec3(n.x * iR.x + n.z * iR.y, n.y, -n.x * iR.y + n.z * iR.x); w = vec4(q + iP.xyz, 1.0); vary = iR.z;
-        lit = iR.w;
+        lit = iR.w; vRest = w.xyz;
       #elif defined(SKIN)
         ivec4 b = ivec4(aB + 0.5) * 3; vec4 p = vec4(position, 1.0), r0 = uBone[b.x] * aW.x + uBone[b.y] * aW.y + uBone[b.z] * aW.z + uBone[b.w] * aW.w, r1 = uBone[b.x + 1] * aW.x + uBone[b.y + 1] * aW.y + uBone[b.z + 1] * aW.z + uBone[b.w + 1] * aW.w, r2 = uBone[b.x + 2] * aW.x + uBone[b.y + 2] * aW.y + uBone[b.z + 2] * aW.z + uBone[b.w + 2] * aW.w;
         w = vec4(dot(r0, p), dot(r1, p), dot(r2, p), 1.0); n = vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal)); vS = uState.rgb; lit = texture2D(uMap, mapUv(uRoot.xz)).g; vB = (position - normal * 0.01) * 20.0;
@@ -99,6 +109,10 @@ const FieldLand = (() => {
     }`;
   const SOLID_F = `
     ${COMMON} ${SPELL}
+    #ifdef INST
+      varying vec3 vRest;
+      ${MEADOW_A}
+    #endif
     varying vec3 vN, vW, vC; varying vec4 vK; varying vec3 vS;
     #if defined(INST) || defined(SEE)
       uniform vec4 uSee; uniform float uCol;
@@ -158,6 +172,9 @@ const FieldLand = (() => {
       #ifdef USE_BATCHING_COLOR
         if (vS.g > 0.55) o = mix(o, vec3(1.7, 0.48, 0.06) * (0.6 + grain), (vS.g - 0.5) * (0.7 + 0.3 * sin(uTime * 17.0 + vW.y * 9.0))); else if (vS.g > 0.05) o = mix(o, vec3(0.12, 0.42, 0.95), vS.g);
         if (vS.r > 0.5) o = mix(o, vec3(2.0, 1.75, 1.4), (vS.r - 0.5) * 1.5); else o = mix(o, vec3(1.9, 0.34, 0.05), min(0.85, vS.r * (0.5 + 5.0 * pow(1.0 - max(0.0, -dot(n, v)), 2.0)))); // 준비할 때는 테두리부터 달아오른다
+      #endif
+      #ifdef INST
+        o = grovePaint(o, vW, vRest, n, leaf, far);
       #endif
       gl_FragColor = vec4(air(o, vW), 1.0);${OUT}
     }`;
@@ -275,7 +292,7 @@ const FieldLand = (() => {
   function makeGround(group) {
     const relief: number[] = land.relief = [];
     const mat = new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: `varying vec3 vW, vN; void main() { vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`, fragmentShader: `
-      ${COMMON} ${SPELL} ${GRASS_TONE} ${WET} ${DUG} varying vec3 vW, vN;
+      ${SCENERY} ${SPELL} ${GRASS_TONE} ${WET} ${DUG} varying vec3 vW, vN;
       void main() {
         float low = dugBase(vW.y); vec4 m = texture2D(uMap, mapUv(vW.xz)), a = texture2D(uNoise, vW.xz * 0.055), b = texture2D(uNoise, vW.xz * 0.23), e = texture2D(uNoise, vW.xz * 0.9);
         vec3 face = normalize(cross(dFdx(vW), dFdy(vW))), n = normalize(mix(vN, face, smoothstep(0.98, 0.86, vN.y) * dugFacet()));
@@ -287,6 +304,7 @@ const FieldLand = (() => {
         float eye = length(vW - cameraPosition), wet = max(wetAt(vW.xz) * smoothstep(0.7, 0.9, n.y), dugWet()); vec4 mud = vec4(c, 0.0); if (wet > 0.004) mud = wetGround(c, vW.xz, eye, wet); c = mud.rgb;
         float sun = pow(max(0.0, dot(n, S)), 0.62) * m.g * cloudShade(vW.xz);
         vec3 o = c * (mix(vec3(0.17, 0.14, 0.12), vec3(0.24, 0.33, 0.56), n.y * 0.5 + 0.5) * (0.5 + 0.5 * m.g) + SUNC * sun * 0.86 + spell(vW, n) * 1.5);
+        o = fieldPaint(o, vW, path, steep, eye);
         if (mud.a > 0.0) { vec3 d = (vW - cameraPosition) / eye, q = reflect(d, normalize(vec3((b.r - 0.5) * 0.10, 1.0, (b.g - 0.5) * 0.10))); q.y = abs(q.y); float up = 1.0 - max(0.0, -d.y); o = mix(o, skyAt(q), mud.a * (0.22 + 0.78 * up * up * up)) + dull(vec3(0.55, 0.60, 0.66)) * ripples(vW.xz, eye) * 0.55; }
         gl_FragColor = vec4(air(o, vW), 1.0);${OUT}
       }` });
@@ -306,14 +324,14 @@ const FieldLand = (() => {
   function makeSky(group) {
     const at = 'vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww;';
     const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: uni(), vertexShader: `varying vec3 vD; void main() { vD = position; ${at} }`, fragmentShader: `
-      ${COMMON} varying vec3 vD;
+      ${SCENERY} varying vec3 vD;
       void main() {
         vec3 d = normalize(vD), c = skyAt(d); float s = max(dot(d, S), 0.0), h = max(d.y, 0.0);
         vec2 p = d.xz / (d.y + 0.16); vec4 a = texture2D(uNoise, p * 0.085 + uTime * 0.0009), b = texture2D(uNoise, p * vec2(0.21, 0.27) - uTime * 0.0014);
         float k = smoothstep(0.47, 0.8, a.g * 0.72 + b.r * 0.36) * smoothstep(0.015, 0.16, d.y), top = smoothstep(0.4, 0.95, a.g * 0.6 + b.b * 0.5);
         vec3 lit = mix(vec3(0.40, 0.31, 0.40), vec3(1.7, 0.78, 0.33), pow(s, 2.0) * 0.8 + 0.14 + top * 0.22); c = mix(c, dull(lit), k * 0.8);
         c += vec3(1.0, 0.56, 0.22) * (pow(s, 26.0) * 0.4 + pow(s, 260.0) * 1.3) * (1.0 - k * 0.4) * (1.0 - veil()) + vec3(7.0, 4.6, 2.3) * smoothstep(0.99925, 0.99965, s) * (1.0 - k * 0.6) * (1.0 - veil());
-        gl_FragColor = vec4(c, 1.0);${OUT}
+        gl_FragColor = vec4(sunsetPaint(c, d), 1.0);${OUT}
       }` })); sky.frustumCulled = false; sky.renderOrder = 1; group.add(sky);
     // 먼 산 세 겹: 뒤로 갈수록 높고 하늘에 가깝다
     const pos = [], col = [], idx = [];
@@ -322,19 +340,22 @@ const FieldLand = (() => {
     });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aF', new THREE.Float32BufferAttribute(col, 2)); g.setIndex(idx);
     const far = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, uniforms: uni(), vertexShader: `attribute vec2 aF; varying vec2 vF; varying vec3 vD; void main() { vF = aF; vD = position; vec3 q = position; q.y -= cameraPosition.y * 0.6; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * q, 1.0); gl_Position = p.xyww; }`, fragmentShader: `
-      ${COMMON} varying vec2 vF; varying vec3 vD;
+      ${SCENERY} varying vec2 vF; varying vec3 vD;
       void main() { vec3 d = normalize(vD); float a = atan(d.x, d.z), n = texture2D(uNoise, vec2(a * 2.4, vD.y * 0.008 + a)).r, snow = smoothstep(0.66, 0.8, vF.y + (n - 0.5) * 0.5) * step(0.7, vF.x), l = 0.62 + 0.7 * n;
         vec3 c = mix(vec3(0.13, 0.17, 0.16), vec3(0.23, 0.27, 0.36), vF.x) * l; c = mix(c, vec3(1.05, 0.86, 0.72) * l, snow * 0.75); vec3 s = skyAt(normalize(vec3(d.x, 0.05, d.z)));
-        gl_FragColor = vec4(mix(c, s, clamp(vF.x * 0.82 + smoothstep(26.0, -6.0, vD.y) * 0.45, 0.0, 0.97)), 1.0);${OUT} }` })); far.frustumCulled = false; far.renderOrder = 1.5; group.add(far);
+        vec3 ridge = mix(c, s, clamp(vF.x * 0.82 + smoothstep(26.0, -6.0, vD.y) * 0.45, 0.0, 0.97));
+        vec3 dusk = mix(vec3(0.069,0.056,0.125), vec3(0.57,0.20,0.25), vF.x);
+        gl_FragColor = vec4(mix(ridge, dusk * (0.75 + 0.2 * floor(n * 3.0)), 0.95 * uMeadow * meadowFair()), 1.0);${OUT} }` })); far.frustumCulled = false; far.renderOrder = 1.5; group.add(far);
   }
   function makeWater(group) {
     const g = new THREE.PlaneGeometry(MW, MH).rotateX(-Math.PI / 2).translate((B.x0 + B.x1) / 2, F.WATER, (B.z0 + B.z1) / 2);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, uniforms: uni(), vertexShader: 'varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: `
-      ${COMMON} ${SPELL} varying vec3 vW;
+      ${SCENERY} ${SPELL} varying vec3 vW;
       void main() {
         vec3 v = vW - cameraPosition; float l = length(v); v /= l; vec4 a = texture2D(uNoise, vW.xz * 0.06 + uTime * vec2(0.012, 0.007)), b = texture2D(uNoise, vW.xz * 0.19 - uTime * vec2(0.009, 0.02)); float depth = clamp((F_LOW - texture2D(uMap, mapUv(vW.xz)).b * F_TALL), 0.0, 3.0) + ${F.WATER.toFixed(2)};
         vec2 w = (vec2(a.r + b.g, a.g + b.r) - 1.0) * 0.16 / (1.0 + l * 0.02) * (1.0 - uLand.w); vec3 n = normalize(vec3(w.x, 1.0, w.y)), r = reflect(v, n); r.y = abs(r.y); float fr = 0.05 + 0.95 * pow(1.0 - max(0.0, -dot(v, n)), 4.0);
         vec3 c = mix(mix(vec3(0.13, 0.17, 0.11), vec3(0.02, 0.075, 0.085), smoothstep(0.0, 1.6, depth)), skyAt(r) * 0.92, clamp(fr, 0.0, 0.9)); float s = max(0.0, dot(r, S)); c += vec3(1.0, 0.68, 0.34) * (pow(s, 260.0) * 9.0 + pow(s, 26.0) * 0.45) * (1.0 - veil());
+        c = brookPaint(c, vW, l);
         float foam = smoothstep(0.24, 0.05, depth + (b.r - 0.5) * 0.3) * step(0.0, depth); c = mix(c, vec3(0.85, 0.82, 0.74), foam * 0.45); if (uLand.w > 0.0) { vec4 h = texture2D(uNoise, vW.xz * 0.11), q = texture2D(uNoise, vW.xz * 0.43); float crack = smoothstep(0.03, 0.0, abs(h.g - 0.5)) + 0.5 * smoothstep(0.03, 0.0, abs(q.b - 0.5)); c = mix(c, mix(mix(vec3(0.17, 0.34, 0.45), vec3(0.44, 0.60, 0.70), q.r), skyAt(r), 0.25 + 0.5 * fr) + crack * 0.16, uLand.w * 0.94); } c += spell(vW, n) * 0.4;
         gl_FragColor = vec4(air(c, vW), smoothstep(-0.02, 0.1, depth) * max(uLand.w, mix(0.72, 0.97, clamp(fr + depth * 0.5, 0.0, 1.0))));${OUT}
       }`.replace('F_LOW', LOW.toFixed(1)).replace('F_TALL', TALL.toFixed(1)) })); m.renderOrder = 1.8; m.frustumCulled = false; group.add(m);
@@ -452,11 +473,38 @@ const FieldLand = (() => {
       uniform vec4 uC; uniform vec3 uEye, uFoot; attribute vec4 iA; attribute float aU; varying vec3 vC, vW; varying vec2 vK;
       vec3 sway(vec2 p, float h) { float g = texture2D(uNoise, p * 0.013 - uTime * vec2(0.032, 0.021)).r, t = uTime * 2.3 + p.x * 0.7 + p.y * 0.5; vec2 w = uBlow * (g * 1.25 - 0.28) * 0.75 + vec2(sin(t), cos(t * 0.83)) * 0.075, a = p - uFoot.xz; float l = length(a) + uFoot.y; w += a / (l + 0.01) * smoothstep(1.15, 0.15, l) * 1.05; /* 발밑의 풀은 옆으로 눕는다 */ return vec3(w.x, -dot(w, w) * 0.32, w.y) * h * uWind; }
       vec2 spot(out vec4 m, out float k) { vec2 p = uC.xy + mod(iA.xy * uC.z - uC.xy, uC.z) - uC.z * 0.5; m = texture2D(uMap, mapUv(p)); vec2 d = abs(p - uC.xy) / (uC.z * 0.5); k = smoothstep(1.0, 0.72, max(d.x, d.y)) * smoothstep(0.5, 2.3, length(p - uEye.xz)); return p; }`; // 카메라 코앞의 풀은 눕혀 앞을 가리지 않게 한다
-    const blades = make(geo, count, {}, `${COMMON} ${GRASS_TONE} ${BENT} ${place}
+    // 포기당 7잎. 기존 정점 5개와 삼각형 3개를 그대로 쓰되 가까운 잎을
+    // 카메라 쪽으로 살짝 펼치고, 뿌리에 고정한 작은 격자로 윤곽을 자른다.
+    const roots: number[] = [];
+    for (let j = 0; j < pos.length; j += 15) {
+      for (let v = 0; v < 5; v++) roots.push((pos[j] + pos[j + 3]) / 2, (pos[j + 2] + pos[j + 5]) / 2, pos[j + 13]);
+    }
+    const blades = make(geo, count, { aRoot: new THREE.Float32BufferAttribute(new Float32Array(roots), 3) }, `${COMMON} ${GRASS_TONE} ${BENT} ${place}
+      uniform float uMeadow;
+      attribute vec3 aRoot;
+      varying vec3 vBlade;
       void main() { vec4 m; float k; vec2 p = spot(m, k); float patchy = texture2D(uNoise, p * 0.045).r, h = m.a * k * (0.26 + 0.42 * iA.z + 0.34 * smoothstep(0.35, 0.7, patchy)) * step(0.12, m.a); vec3 dug = dugAt(p); h *= 1.0 - dug.r * 0.92; if (dug.r > 0.9) h = 0.0; vec3 bent = bentAt(p); h *= (1.0 - 0.78 * bent.x) * (1.0 - 0.72 * warned(p)); float a = iA.w * 6.283, c = cos(a), s = sin(a); vec3 q = vec3(position.x * c + position.z * s, position.y * h, -position.x * s + position.z * c); q.xz *= 0.75 + h * 0.8;
-        vec3 w = vec3(p.x, m.b * ${TALL.toFixed(1)} - ${LOW.toFixed(1)} - 0.04 + dug.y, p.y) + q + sway(p, h * aU * aU); vec3 g = grassTone(p) * (1.0 - 0.44 * max(wetAt(p), bent.z)) * (1.0 - 0.8 * max(dug.b, bent.y)); vC = mix(g * 0.72, mix(g * 1.6, season(vec3(0.50, 0.36, 0.09), 0.6), 0.12 + 0.42 * iA.z * smoothstep(0.4, 0.75, patchy)), aU) * (0.8 + 0.4 * iA.w); vK = vec2(aU, m.g * cloudShade(p)); vW = w; if (h < 0.05) w.y = -90.0; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
-      `${COMMON} ${SPELL} varying vec3 vC, vW; varying vec2 vK;
-      void main() { vec3 v = normalize(vW - cameraPosition); float t = pow(max(0.0, dot(v, S)), 3.0); vec3 o = vC * (vec3(0.22, 0.32, 0.48) * (0.4 + 0.6 * vK.x) + SUNC * vK.y * (0.30 + 0.34 * vK.x + t * vK.x * 0.95) + spell(vW, vec3(0.0, 1.0, 0.0)) * 1.4); gl_FragColor = vec4(air(o, vW), 1.0);${OUT} }`);
+        int corner = gl_VertexID % 5;
+        float xSide = corner == 4 ? 0.0 : (corner % 2 == 0 ? -1.0 : 1.0);
+        float height = corner < 2 ? 0.0 : 1.0;
+        float paint = uMeadow * (1.0 - smoothstep(12.0, 21.0, length(p - uEye.xz)));
+        vBlade = vec3(xSide, height, paint);
+        if (paint > 0.0) {
+          vec2 root = vec2(aRoot.x*c + aRoot.y*s, -aRoot.x*s + aRoot.y*c);
+          vec2 side = vec2(viewMatrix[0][0], viewMatrix[2][0]);
+          vec2 patchPos = root + side * (xSide * 0.115 + (iA.z - 0.5) * height * 0.13);
+          q = mix(q, vec3(patchPos.x, height * aRoot.z * h * 0.83, patchPos.y), paint);
+        }
+        vec3 w = vec3(p.x, m.b * ${TALL.toFixed(1)} - ${LOW.toFixed(1)} - 0.04 + dug.y, p.y) + q + sway(p, h * mix(aU * aU, height * 0.52, paint)); vec3 g = grassTone(p) * (1.0 - 0.44 * max(wetAt(p), bent.z)) * (1.0 - 0.8 * max(dug.b, bent.y)); vC = mix(g * 0.72, mix(g * 1.6, season(vec3(0.50, 0.36, 0.09), 0.6), 0.12 + 0.42 * iA.z * smoothstep(0.4, 0.75, patchy)), aU) * (0.8 + 0.4 * iA.w); vK = vec2(mix(aU, height, paint), m.g * cloudShade(p)); vW = w; if (h < 0.05) w.y = -90.0; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
+      `${SCENERY} ${SPELL} varying vec3 vC, vW; varying vec2 vK;
+      varying vec3 vBlade;
+      void main() {
+        if (vBlade.z > 0.0) {
+          vec2 cell = floor(vec2(vBlade.x * 2.5 + 2.5, vBlade.y * 8.0));
+          float top = cell.x == 1.0 ? 8.0 : cell.x == 4.0 ? 6.0 : cell.x == 2.0 ? 5.0 : 3.0;
+          if (cell.y >= mix(8.0, top, vBlade.z)) discard;
+        }
+        vec3 v = normalize(vW - cameraPosition); float t = pow(max(0.0, dot(v, S)), 3.0); vec3 o = vC * (vec3(0.22, 0.32, 0.48) * (0.4 + 0.6 * vK.x) + SUNC * vK.y * (0.30 + 0.34 * vK.x + t * vK.x * 0.95) + spell(vW, vec3(0.0, 1.0, 0.0)) * 1.4); gl_FragColor = vec4(air(bladePaint(o, vW, vK.x), vW), 1.0);${OUT} }`);
 
     const fg = new G(); for (let i = 0; i < 5; i++) { const a = i * 1.2566; fg.tri([0, 0, 0], [Math.sin(a - 0.5) * 0.07, 0.02, Math.cos(a - 0.5) * 0.07], [Math.sin(a + 0.3) * 0.09, 0.035, Math.cos(a + 0.3) * 0.09], [1, 1, 1], {}); } const fb = fg.build(); fb.setAttribute('aU', new THREE.Float32BufferAttribute(new Float32Array(15).fill(1), 1));
     const petals = make(fb, flowers, {}, `${COMMON} ${BENT} ${place}
@@ -752,8 +800,10 @@ const FieldLand = (() => {
     const group = new THREE.Group(), NEAR = phone ? [1900, 3400, 5200] : [5000, 9500, 15000], SIZE = phone ? [30, 36, 42] : [46, 58, 68]; let size = SIZE[1], lv = -1;
     R = F.rng(6061); U.uNoise.value = makeNoise(); U.uMap.value = makeMap(); U.uEye.value = new THREE.Vector3(); U.uSee.value = new THREE.Vector4(0, 0, 0, 0); U.uL = kit.U.uL; U.uLc = kit.U.uLc; for (const k of ['uBentA', 'uBentB', 'uBentOn', 'uKeep', 'uKeepR', 'uKeepOn']) U[k] = kit.fx.u[k]; land.patch.value = new THREE.Vector4(0, 0, size, 0);
     makeGround(group); makeSky(group); makeWater(group); const statics = makeStatics(group); const flowerCount = phone ? 260 : 900, prepareGrass = makeGrass(kit, group, NEAR[2], size, flowerCount); const woods = makeWoods(kit, group, phone); const tower = MageTower.make(group, phone, { common: COMMON, uniforms: U, edge: F.edge }); // 마을 뒤의 마탑
-    const tall = T.makeTallGrass(group, { patches: F.GRASS, inside: F.grassIn, random: F.rng(1313), phone, uniforms: uni(), head: COMMON + GRASS_TONE + BENT, body: COMMON + SPELL, out: OUT }); // 숨는 풀숲
-    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; }, prepareGrass(camera) { prepareGrass(camera, NEAR[lv < 0 ? 2 : lv], flowerCount); }, step(dt, eye, yaw, fov, aspect, foot) { U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); tall.step(eye.x, eye.z, Math.max(0, lv)); return tower.step(eye, foot); }, tower };
+    const tall = T.makeTallGrass(group, { patches: F.GRASS, inside: F.grassIn, random: F.rng(1313), phone, uniforms: uni(), head: COMMON + GRASS_TONE + BENT, body: SCENERY + SPELL, out: OUT }); // 숨는 풀숲
+    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; }, prepareGrass(camera) { prepareGrass(camera, NEAR[lv < 0 ? 2 : lv], flowerCount); }, step(dt, eye, yaw, fov, aspect, foot) {
+      meadow.value = land.meadowWeight(foot.x, foot.z);
+      U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); tall.step(eye.x, eye.z, Math.max(0, lv)); return tower.step(eye, foot); }, tower };
   };
   return land;
 })();
