@@ -1,0 +1,74 @@
+/* 빙결 균열을 필드에 얹는 자리. 필드의 한 프레임(FieldView.frame)을 감싸 같은 시계로 연주하고,
+   빛·어둠·땅과 풀의 서리를 게임의 유니폼에 덧쓴다. 덧쓴 값은 다음 프레임이 시작되기 전에 게임의 값으로 되돌린다.
+   마법 하나만 산다: 다시 시전하면 앞의 것을 먼저 거둔다. detach()는 감싼 것을 풀고 도구 상자까지 버린다. */
+import ArcCaster from './arc-caster.ts';
+import ArcScore from './arc-score.ts';
+import ArcGlacierFrost from './arc-glacier-frost.ts';
+import type { Air, Lamp } from './arc-glacier.ts';
+import type { Jolt } from './arc-glacier-act.ts';
+import type { ArcPlayer, Cue, Score } from './arc-score.ts';
+import type { ArcGlacierKitBox, Palette } from './arc-glacier-kit.ts';
+
+declare const FieldLand: any;
+/* draw: 한 프레임의 그림. settle: 땅이 바뀌었을 때 (여기서는 쓰지 않는다) */
+export interface Show { readonly score: Score; settle?(): void; draw(t: number, time: number, o: { calm?: boolean; night?: number }): Air }
+/* night: 0~1. 시험장이 밤을 흉내 낼 때만 쓴다. eye: 화면을 그리기 직전에 시점을 바꾼다 (측면 감상). shake: 화면을 흔들어도 되는지, frost: 땅·풀 서리를 덧쓸지 */
+export interface HostOptions { calm: () => boolean; night?: () => number; eye?: (dt: number) => void; shake?: () => boolean; frost?: boolean; cue?: (c: Cue, show: Show) => void; over?: (how: 'done' | 'cut') => void }
+
+class Host {
+  kit: ArcGlacierKitBox | null = null; show: Show | null = null; player: ArcPlayer | null = null; time = 0; off = false; private undo: (() => void)[] = []; private o: HostOptions; private frame0: any; private exit0: any; private hue: Palette; private night: any = null; private caster = ArcCaster.attach();
+  constructor(o: HostOptions, hue: Palette) {
+    this.o = o; this.hue = hue; this.frame0 = FieldView.frame; this.exit0 = FieldView.exit;
+    FieldView.frame = (dt: number, wdt: number) => { this.restore(); this.frame0(dt, wdt); if (FieldView.on) this.step(dt, wdt); };
+    FieldView.exit = () => { this.leave(); this.exit0(); };
+  }
+  /* 도구 상자를 바꿔 단다. 앞의 것은 버린다 */
+  equip(kit: ArcGlacierKitBox): void { this.cut(); this.kit?.dispose(); this.kit = kit; kit.paint(this.hue); if (FieldView.on) scene.add(kit.group); }
+  /* 미리 엮어 둔다: 첫 시전에서 셰이더를 기다리지 않게. 땅·풀·들꽃 셰이더에도 서리 갈래를 덧단다 */
+  async warm(): Promise<void> { const k = this.kit; if (!k) return; for (const m of k.maps) renderer.initTexture(m); ArcGlacierFrost.install(); await Promise.all([k.group].map(o => renderer.compileAsync(o, camera, scene))); if (this.kit === k && !this.show) { k.prime(); this.primed = renderer.info.render.frame + 3; } }
+  private primed = 0; // 이 프레임까지 빈 조각을 그려 둔다. 0이면 끝났다
+  begin(show: Show): void { if (this.primed) { this.primed = 0; } this.cut(); this.at.x = player.pos.x; this.at.z = player.pos.z; this.show = show; this.player = ArcScore.play(show.score); if (this.o.frost !== false) ArcGlacierFrost.install(); }
+  /* 되감기와 건너뛰기 */
+  seek(t: number): void { const p = this.player; if (!p) return; p.seek(t); }
+  get live(): boolean { return !!this.show; }
+  cut(): void { if (this.show) this.finish('cut'); }
+  private finish(how: 'done' | 'cut'): void { this.player?.cut(); this.show = null; this.player = null; this.caster.act = null; this.kit?.clear(); this.shade(this.o.night?.() ?? 0); this.restore(); ArcGlacierFrost.off(); this.o.over?.(how); }
+  private leave(): void { this.cut(); if (this.primed) { this.primed = 0; this.kit?.clear(); } this.kit?.group.removeFromParent(); if (this.night) { this.night.removeFromParent(); this.night.geometry.dispose(); this.night.material.dispose(); this.night = null; } }
+  private at = { x: 0, z: 0 };
+  private step(dt: number, wdt: number): void {
+    /* 쓰러지거나, 마을로 돌아가거나, 탑에 들어가 자리가 훌쩍 바뀌면 거둔다 */
+    const P = player.pos, far = Math.hypot(P.x - this.at.x, P.z - this.at.z) > 25; this.at.x = P.x; this.at.z = P.z; if (this.show && (far || FieldView.field?.phase !== 'play')) this.cut();
+    const p = this.player, kit = this.kit; if (kit && kit.group.parent !== scene) scene.add(kit.group); if (this.primed && renderer.info.render.frame > this.primed) { this.primed = 0; kit?.clear(); } const night = this.o.night?.() ?? 0; let air: Air | null = null;
+    if (p && this.show && !this.off) {
+      if (!p.held) this.time += Math.min(Math.max(0, wdt), ArcScore.STRIDE) * p.rate; const cues = p.step(Math.max(0, wdt)); if (this.o.cue) for (const c of cues) this.o.cue(c, this.show);
+      air = this.show.draw(p.t, this.time, { calm: this.o.calm(), night }); if (p.state === 'done') { this.finish('done'); air = null; }
+    }
+    this.caster.act = air?.act ?? null; this.shade(night, air ? air.veil : 0); this.mix(air, night);
+    if (air && air.frost && this.o.frost !== false) ArcGlacierFrost.set(air.frost.x, air.frost.z, air.frost.r, air.frost.k); else ArcGlacierFrost.off();
+    this.o.eye?.(dt); if (air?.jolt && this.o.shake?.() !== false) this.rock(air.jolt);
+  }
+  /* 화면을 흔든다. 카메라만 옮기고 겨누는 쪽(player)은 두므로, 흔들리는 동안에도 조준은 그대로다 */
+  private rock(j: Jolt): void { if (!j.pitch && !j.yaw && !j.roll && !j.back) return; camera.rotateY(j.yaw); camera.rotateX(j.pitch); camera.rotateZ(j.roll); camera.translateZ(j.back); camera.updateMatrixWorld(); }
+  private restore(): void { for (let i = this.undo.length - 1; i >= 0; i--) this.undo[i]!(); this.undo.length = 0; }
+  private keep(o: any, k = 'value'): void { const v = o[k]; this.undo.push(() => { o[k] = v; }); }
+  private keepAll(list: any[]): void { const was = list.map(v => v.clone()); this.undo.push(() => list.forEach((v, i) => v.copy(was[i]))); }
+  /* 게임의 유니폼에 덧쓴다. 빛은 셋뿐이라 게임의 것과 내 것을 한데 놓고 센 것부터 고른다 */
+  private mix(air: Air | null, night: number): void {
+    if (!air && night <= 0) return; const U = FieldLand.U, K = DungeonView.kit, D = K.U, E = K.fx.u, dim = air ? air.dim : 0;
+    this.keep(U.uGloom); this.keepAll([U.uSun.value]); U.uGloom.value = Math.max(U.uGloom.value, 0.86 * dim, 0.5 * night); U.uSun.value.multiplyScalar((1 - 0.62 * dim) * (1 - 0.88 * night));
+    if (!air) return; const L = D.uL.value, C = D.uLc.value, gain = 1 + 0.15 * night, c = this.hue.light, all: { v: any; c: any; k: number }[] = []; this.keepAll(L); this.keepAll(C); this.keepAll(E.uL.value); this.keepAll(E.uLc.value);
+    for (let i = 1; i < 4; i++) { const k = Math.max(C[i].x, C[i].y, C[i].z); if (k > 0.01) all.push({ v: L[i].clone(), c: C[i].clone(), k }); } for (const l of air.lamps as Lamp[]) if (l.k > 0.01) { const k = l.k * gain; all.push({ v: new THREE.Vector4(l.x, l.y, l.z, l.range), c: new THREE.Vector3(c[0] * k, c[1] * c[1] * k * 1.2, c[2] * c[2] * k * 1.6), k }); }
+    all.sort((a, b) => b.k - a.k); for (let i = 1; i < 4; i++) { const q = all[i - 1]; if (q) { L[i].copy(q.v); C[i].copy(q.c); } else C[i].set(0, 0, 0); } for (let i = 0; i < 4; i++) { E.uL.value[i].copy(L[i]); E.uLc.value[i].copy(C[i]); }
+  }
+  /* 둘레를 어둡게: 게임이 다 그린 화면에 어둠을 곱한다. 내 빛은 그 위에 그려진다. 밤 흉내도 같은 판이 맡는다 */
+  private shade(k: number, dim = 0): void {
+    if (k <= 0 && dim <= 0 && !this.primed) { if (this.night) this.night.visible = false; return; } this.pane();
+    this.night.material.uniforms.uK.value = k; this.night.material.uniforms.uDim.value = dim * (1 - 0.7 * k); this.night.visible = true; if (this.night.parent !== scene) scene.add(this.night);
+  }
+  private pane(): any { if (this.night) return this.night; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.night = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { uK: { value: 0 }, uDim: { value: 0 } }, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform float uK, uDim; void main() { gl_FragColor = vec4(mix(vec3(1.0), vec3(0.33, 0.34, 0.52), uK) * mix(vec3(1.0), vec3(0.34, 0.48, 0.58), uDim), 1.0); }' })); this.night.frustumCulled = false; this.night.renderOrder = 19; return this.night; }
+  /* 처음부터 없던 것처럼 */
+  detach(): void { this.leave(); this.caster.detach(); this.kit?.dispose(); this.kit = null; FieldView.frame = this.frame0; FieldView.exit = this.exit0; ArcGlacierFrost.off(); }
+}
+const ArcGlacierHost = { attach: (o: HostOptions, hue: Palette): Host => new Host(o, hue) };
+export type ArcGlacierHostSeat = Host;
+export default ArcGlacierHost;
