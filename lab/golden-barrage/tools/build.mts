@@ -5,6 +5,7 @@
      vfx/index.html      본편에 저장 분리와 여는 화면만 얹은 시험장
      vfx/arc-*.js        시험장 전용 스크립트. 필드에 들어간 뒤에 받는다
      vfx/seal-*.png …    전용 문양. 같은 때에 받는다
+     music/, vfx/music/  본편의 배경음악 그대로. 게임이 제 주소에서 찾는다
    본편 HTML은 고치지 않으므로 일반 주소에는 시험장의 코드도 요청도 없다. */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -43,6 +44,7 @@ export function page(game: string, script: string): string {
 }
 export function build(dir: string): Record<string, number> {
   const vfx = path.join(dir, 'vfx'); fs.rmSync(vfx, { recursive: true, force: true }); fs.mkdirSync(vfx, { recursive: true }); const game = fs.readFileSync(path.join(ROOT, 'index.html')), js = bundle(); new Function(js); const name = `arc-${sha(js).slice(0, 10)}.js`, files: Record<string, number> = {};
-  const put = (f: string, b: Buffer | string): void => { fs.writeFileSync(path.join(dir, f), b); files[f] = Buffer.byteLength(b); }; put('index.html', game); put('vfx/index.html', page(game.toString('utf8'), name)); put('vfx/' + name, js); for (const f of fs.readdirSync(path.join(LAB, 'assets'))) if (f.endsWith('.png')) put('vfx/' + f, fs.readFileSync(path.join(LAB, 'assets', f))); return files;
+  const put = (f: string, b: Buffer | string): void => { fs.writeFileSync(path.join(dir, f), b); files[f] = Buffer.byteLength(b); }; put('index.html', game); put('vfx/index.html', page(game.toString('utf8'), name)); put('vfx/' + name, js); for (const f of fs.readdirSync(path.join(LAB, 'assets'))) if (f.endsWith('.png')) put('vfx/' + f, fs.readFileSync(path.join(LAB, 'assets', f)));
+  for (const to of ['music/', 'vfx/music/']) { fs.mkdirSync(path.join(dir, to), { recursive: true }); for (const f of fs.readdirSync(path.join(ROOT, 'music'))) put(to + f, fs.readFileSync(path.join(ROOT, 'music', f))); } return files;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) { const dir = path.resolve(process.argv[2] ?? path.join(LAB, 'dist')), files = build(dir); for (const [f, n] of Object.entries(files)) console.log(`${String(n).padStart(9)} B  ${f}`); console.log(dir); }

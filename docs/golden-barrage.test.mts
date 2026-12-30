@@ -61,7 +61,8 @@ test('경사와 엄폐: 포문은 땅 위에 뜨고, 착탄은 땅 높이를 따
 });
 test('시험장 빌드: 본편은 바이트까지 같고, 시험장의 코드와 자산은 vfx 폴더에만 있다', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-')); try {
-    const files = build(dir), game = fs.readFileSync(path.join(ROOT, 'index.html')), html = fs.readFileSync(path.join(dir, 'vfx/index.html'), 'utf8'); assert.ok(game.equals(fs.readFileSync(path.join(dir, 'index.html')))); assert.ok(Object.keys(files).every(f => f === 'index.html' || f.startsWith('vfx/')));
+    const files = build(dir), game = fs.readFileSync(path.join(ROOT, 'index.html')), html = fs.readFileSync(path.join(dir, 'vfx/index.html'), 'utf8'); assert.ok(game.equals(fs.readFileSync(path.join(dir, 'index.html')))); assert.ok(Object.keys(files).every(f => f === 'index.html' || f.startsWith('music/') || f.startsWith('vfx/')));
+    const songs = fs.readdirSync(path.join(ROOT, 'music')); for (const to of ['music', 'vfx/music']) { assert.deepEqual(fs.readdirSync(path.join(dir, to)), songs); for (const f of songs) assert.ok(fs.readFileSync(path.join(ROOT, 'music', f)).equals(fs.readFileSync(path.join(dir, to, f))), `${to}/${f}`); }
     for (const word of ['GoldenLab', 'arc-door', 'seal-2048', 'surima:golden-barrage']) assert.ok(!game.includes(word), `본편에 ${word}`); assert.ok(html.includes("'surima:golden-barrage:'")); assert.ok(html.includes('noindex')); assert.equal(html.length - game.toString('utf8').length < 9000, true); const js = Object.keys(files).find(f => /^vfx\/arc-[0-9a-f]{10}\.js$/.test(f))!; assert.ok(js && html.includes(path.basename(js))); assert.equal(html.includes('globalThis.GoldenLab'), false, '전용 스크립트는 들어간 뒤에 받는다');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
