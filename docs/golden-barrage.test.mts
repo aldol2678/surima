@@ -87,6 +87,10 @@ test('경사와 엄폐: 포문은 땅 위에 뜨고, 착탄은 땅 높이를 따
   const slope = (x: number, z: number): number => 0.35 * z + 0.2 * x, s = make('high', { ground: slope }); for (const g of s.gates) assert.ok(g.at.y - g.r * 0.85 > slope(g.at.x, g.at.z)); for (const q of s.shots) assert.ok(Math.abs(q.hit.y - slope(q.hit.x, q.hit.z)) < 1e-9 && !q.wall);
   const blocked = make('high', { wall: () => 0.5 }); for (const q of blocked.shots) { const a = blocked.gates[q.gate]!.at; assert.ok(q.wall); assert.ok(Math.hypot(q.hit.x - a.x, q.hit.z - a.z) < 14); assert.ok(q.hit.y > 0); }
 });
+test('적의 예고: 비켜 주는 자리의 수가 게임과 같고, 화면에 얹는 그림은 모두 비켜 준다', () => {
+  const read = (f: string): string => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'), keep = (f: string): string => /\bKEEP = (\d+)/.exec(read(f))![1]!; assert.equal(keep('arc-warn.ts'), keep('vfx-parts.ts'));
+  for (const f of ['sheet', 'halo', 'brick', 'beam', 'flare', 'mote']) assert.match(read(`shaders/arc-${f}.glsl`), /\b(onWarn|seeWarn)\(/, f); assert.match(read('arc-host.ts'), /onWarn\(/, '어둠');
+});
 test('시험장 빌드: 본편은 바이트까지 같고, 시험장의 코드와 자산은 vfx 폴더에만 있다', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-')); try {
     const files = build(dir), game = fs.readFileSync(path.join(ROOT, 'index.html')), html = fs.readFileSync(path.join(dir, 'vfx/index.html'), 'utf8'); assert.ok(game.equals(fs.readFileSync(path.join(dir, 'index.html')))); assert.ok(Object.keys(files).every(f => f === 'index.html' || f.startsWith('music/') || f.startsWith('vfx/'))); assert.deepEqual(Object.keys(files).filter(f => /^vfx\/[^/]+$/.test(f)).map(f => f.replace(/-[0-9a-f]{10}/, '')).sort(), ['vfx/arc.js', 'vfx/index.html'], '받을 것은 스크립트 하나뿐이다');

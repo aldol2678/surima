@@ -8,6 +8,8 @@ in vec3 position, normal; in vec4 a0, a1, a2, a3; uniform vec4 uSpot[GROUPS], uS
 out vec2 vE; out vec3 vI; flat out vec2 vH, vEdge; flat out vec4 vK; flat out vec3 vL; // vK: 무늬, 열, 금빛, 씨앗 / vL: 빛, 무늬와 금테의 밝기, 무늬가 보이는 면인지
 mat3 quat(vec4 q) { vec3 a = q.xyz * 2.0, x = a * q.x, y = a * q.y, z = a * q.z, w = a * q.w; return mat3(1.0 - y.y - z.z, x.y + w.z, x.z - w.y, x.y - w.z, 1.0 - x.x - z.z, y.z + w.x, x.z + w.y, y.z - w.x, 1.0 - x.x - y.y); }
 mat3 about(vec3 u, float a) { float c = cos(a), s = sin(a), k = 1.0 - c; return mat3(c + u.x * u.x * k, u.y * u.x * k + u.z * s, u.z * u.x * k - u.y * s, u.x * u.y * k - u.z * s, c + u.y * u.y * k, u.z * u.y * k + u.x * s, u.x * u.z * k + u.y * s, u.y * u.z * k - u.x * s, c + u.z * u.z * k); }
+/* 적의 예고가 놓인 자리와 그 앞에서는 낮게 솟는다 (0~1). 비치지 않는 몸이라 옅어질 수 없다. 높이 h까지의 몸 어디로든 예고를 가리면 비켜야 하므로 네 군데를 묻는다 */
+float low(vec3 p, float h) { if (uKeepOn.x < 0.5) return 0.0; float k = 0.0; for (int i = 1; i < 5; i++) k = max(k, seeWarn(p + vec3(0.0, h * 0.25 * float(i), 0.0))); return max(onWarn(p.xz), min(1.0, 2.0 * k)); }
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); float mode = a2.x, seed = a2.w, t = uT - a2.y; if (t <= 0.0) return;
   vec3 s = a1.xyz, an = abs(normal), U = an.x > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), V = an.y > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0), p, rnd = vec3(hash1(seed + 0.31), hash1(seed + 0.57), hash1(seed + 0.83)), ax = normalize(rnd - 0.5 + 0.01); vH = vec2(dot(U, s), dot(V, s)); vE = vec2(dot(position, U), dot(position, V)) * vH;
@@ -29,12 +31,13 @@ void main() {
     if (a3.w > 0.0) { vec2 r = square(u * TAU * 3.0 + q * 7.0 + a0.w) * a3.w * (0.5 + 0.9 * z); p += X * r.x + Y * r.y; M = mat3(X, Y, d) * about(ax, q * 9.0); } else { p += (X * (rnd.y - 0.5) + Y * (rnd.z - 0.5)) * z * z * 1.6 * k; M = mat3(X, Y, d) * about(vec3(0.0, 0.0, 1.0), a0.w + z * (rnd.y - 0.5) * 3.0); }
     size = smoothstep(0.0, 0.03, q) * (1.0 - z * z); hot = 1.0 - 0.75 * z; gild = 1.0;
   } else if (mode < 4.5) { // 기둥. a2.z: 솟는 동안, a3.x: 무너지는 때, a3.y: 처음의 열
-    float f = min(t / a2.z, 1.0), g = f - 1.0, up = 1.0 + 3.2 * g * g * g + 2.2 * g * g, end = smoothstep(a3.x, a3.x + 0.22, uT); p = a0.xyz; p.y += (2.0 * up * (1.0 - end) - 1.0) * s.y; size = 1.0; hot = a3.y * exp(-t * 2.6) + 0.9 * end; if (end >= 1.0) return; gild = a3.z;
+    float f = min(t / a2.z, 1.0), g = f - 1.0, up = 1.0 + 3.2 * g * g * g + 2.2 * g * g, end = smoothstep(a3.x, a3.x + 0.22, uT); p = a0.xyz; up *= 1.0 - 0.8 * low(p, 2.0 * s.y); p.y += (2.0 * up * (1.0 - end) - 1.0) * s.y; size = 1.0; hot = a3.y * exp(-t * 2.6) + 0.9 * end; if (end >= 1.0) return; gild = a3.z;
   } else if (mode < 5.5) { // 파동을 타고 솟았다 가라앉는 땅. a2.y: 물마루가 닿는 때, a2.z: 높이, a3.x: 밑이 꺼진 깊이
-    float q = t - 0.05, w = smoothstep(-0.05, 0.04, q) * (1.0 - smoothstep(0.04, 0.27, q)); if (w < 0.01 && (a3.x <= 0.0 || q > 0.30 || q < 0.0)) return; p = a0.xyz; p.y += w * a2.z - s.y - a3.x * smoothstep(0.06, 0.30, q); hot = (an.y > 0.5 ? 0.62 : 0.50) * exp(-max(q, 0.0) * 9.0); glow = 0.9 * exp(-max(q, 0.0) * 3.5);
+    float q = t - 0.05, w = smoothstep(-0.05, 0.04, q) * (1.0 - smoothstep(0.04, 0.27, q)) * (1.0 - low(a0.xyz, a2.z)); if (w < 0.01 && (a3.x <= 0.0 || q > 0.30 || q < 0.0)) return; p = a0.xyz; p.y += w * a2.z - s.y - a3.x * smoothstep(0.06, 0.30, q); hot = (an.y > 0.5 ? 0.62 : 0.50) * exp(-max(q, 0.0) * 9.0); glow = 0.9 * exp(-max(q, 0.0) * 3.5);
   } else { // 계단. a3: 각·반지름·흩어지는 때
     float end = smoothstep(a3.z, a3.z + 0.32, uT), a = a3.x + 5.0 * (1.0 - exp(-1.4 * t)); vec3 X = uRight * cos(a) + vec3(-uRight.z, 0.0, uRight.x) * sin(a), Z = vec3(-X.z, 0.0, X.x); if (end >= 1.0) return; p = a0.xyz + X * a3.y * (1.0 + 1.6 * end * end) + vec3(0.0, 1.5 * end * k, 0.0); M = mat3(X, vec3(0.0, 1.0, 0.0), cross(X, vec3(0.0, 1.0, 0.0))) * about(ax, end * 5.0); size = smoothstep(0.0, 0.07, t) * (1.0 - end * end); hot = 0.80 * exp(-t * 7.0) + 0.6 * end; glow = 0.9; gild = 1.0;
   }
+  if (mode < 3.5 || mode > 5.5) size *= 1.0 - 0.75 * min(1.0, 2.0 * seeWarn(p)); // 날리는 조각은 예고 앞에서 작아진다
   vec3 w = p + M * (position * s * size), n = M * normal, eye = normalize(cameraPosition - w); vec3 r = reflect(-eye, n);
   float key = max(dot(n, uKey), 0.0); vL = vec3((0.40 + 0.62 * key + 0.12 * n.y) * uDay.x * limb + uDay.y, glow, face); vEdge = vec2(dot(uKey, M * U), dot(uKey, M * V)); vK = vec4(a1.w, clamp(hot, 0.0, 1.0), gild, seed); vI = vec3(0.5 + 0.5 * r.y, pow(max(dot(r, uKey), 0.0), 5.0), pow(1.0 - max(dot(n, eye), 0.0), 3.0));
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);

@@ -94,8 +94,8 @@ export class PrisonKit {
     this.links = new Layer('prison-link', D.links, 4, linkBase(), ArcWarn.GLSL + CRYSTAL, {}, U, 22.5);
     this.spears = new Layer('prison-spear', D.blocks, 4, boxBase(), ArcWarn.GLSL + CRYSTAL, {}, U, 23);
     this.shards = new Layer('prison-shard', D.shards, 4, diamondBase(), ArcWarn.GLSL + CRYSTAL, {}, U, 24);
-    this.motes = new Layer('prison-mote', D.motes, 4, quad(), MOTE, { HAZE_NEAR: '9.0' }, U, 25);
-    this.flares = new Layer('prison-flare', D.flares, 3, quad(), FLARE, {}, U, 26);
+    this.motes = new Layer('prison-mote', D.motes, 4, quad(), ArcWarn.GLSL + MOTE, { HAZE_NEAR: '9.0' }, U, 25);
+    this.flares = new Layer('prison-flare', D.flares, 3, quad(), ArcWarn.GLSL + FLARE, {}, U, 26);
     this.moving = [this.panes, this.roof, this.links, this.spears, this.shards, this.flares]; this.still = [this.motes]; this.layers = [...this.still, ...this.moving];
     this.group.name = 'prison'; this.group.matrixAutoUpdate = false; this.group.add(this.sheet, ...this.layers.map(l => l.mesh));
   }

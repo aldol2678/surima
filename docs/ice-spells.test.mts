@@ -90,6 +90,8 @@ test('땅의 서리: 본편 원문(src/field-land.ts)에 덧댈 자리가 셋 �
 test('적의 예고: 비켜 주는 자리의 수가 게임과 같고, 적과 겹쳐 놓이는 그림은 모두 비켜 준다', () => {
   const keep = (f: string): string => /\bKEEP = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'))![1]!; assert.equal(keep('arc-warn.ts'), keep('vfx-parts.ts'));
   for (const f of ['arc-road', 'arc-ice', 'arc-swirl', 'prison-sheet', 'prison-pane', 'prison-crystal', 'glacier-crack', 'glacier-ice', 'glacier-shard', 'glacier-mist', 'glacier-glow']) assert.match(fs.readFileSync(path.join(ROOT, `src/shaders/${f}.glsl`), 'utf8'), /\b(onWarn|seeWarn)\(/, f);
+  /* 예고를 묻는 셰이더는 앞에 fx-warn.glsl을 달아야 엮인다. 여러 도구 상자가 함께 쓰는 것을 고칠 때 하나를 빠뜨리지 않게 */
+  let used = 0; for (const f of fs.readdirSync(path.join(ROOT, 'src')).filter(f => /^arc-.*kit\.ts$/.test(f))) { const kit = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'), all = kit.includes('ArcWarn.GLSL + source'); for (const [, name, file] of kit.matchAll(/^import (\w+) from '\.\/shaders\/([\w-]+\.glsl)';/gm)) { if (!/\b(onWarn|seeWarn)\(/.test(fs.readFileSync(path.join(ROOT, 'src/shaders', file!), 'utf8'))) continue; used++; const at = [...kit.matchAll(new RegExp(`(.{0,16})\\b${name}\\b(?= *[,)])`, 'g'))].map(m => m[1]!); assert.ok(all || (at.length > 0 && at.every(s => s.endsWith('ArcWarn.GLSL + '))), `${f}: ${file}`); } } assert.ok(used >= 17, String(used));
 });
 test('시험장 셋: 본편 파일은 바이트가 같고, 전용 스크립트만 더해진다. 본편에는 빙결의 코드가 없다', async () => {
   const game = fs.readFileSync(path.join(ROOT, 'index.html')); for (const [k, name] of [['glacier', 'GlacierLab'], ['prison', 'PrisonLab'], ['blizzard', 'BlizzardLab']]) {

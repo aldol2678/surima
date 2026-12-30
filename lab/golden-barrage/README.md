@@ -20,7 +20,7 @@ npx http-server lab/golden-barrage/dist          # 아무 정적 서버나 된�
 | 땅 메우기 | 조절판 | 조절판 |
 | 나가기 | Esc → 게임의 나가기 | 메뉴 → 나가기 |
 
-`?at=plain|tower|ruin|wood`로 설 자리를 고른다.
+`?at=plain|tower|ruin|wood`로 설 자리를 고른다. `?foes=1`이면 적을 치우지 않는다. 적의 공격 예고가 마법 속에서 읽히는지 볼 때 쓴다.
 
 ### 기기에서 성능 재기 (A8)
 
@@ -58,6 +58,7 @@ npx http-server lab/golden-barrage/dist          # 아무 정적 서버나 된�
 | `src/arc-caster.ts` | 몸짓을 게임의 주인공에게 얹는다. `HeroView.step`만 감싸고 망토와 팔의 셈은 게임의 것을 쓴다. 걷거나 다른 마법을 쏘면 바로 손을 놓는다 |
 | `src/arc-ground.ts` | 땅. 때가 된 자국을 게임의 땅 파기(`FieldView.earth.dig`)에 넘긴다. 깊은 구덩이가 있는 동안만 물과 풀을 거든다 |
 | `src/arc-host.ts` | 필드에 얹고 떼는 자리. 빛·어둠·눕는 풀을 덧쓰고 다음 프레임 앞에서 되돌린다 |
+| `src/arc-warn.ts` | 적의 공격 예고 비켜 주기. 게임의 `fx-warn.glsl`을 빌려 예고 위에서만 우리 그림과 어둠이 옅어지고, 벽돌은 낮게 솟는다. 예고가 없으면 그림은 그대로다 |
 | `lab/golden-barrage/` | 시험장: 조절판, 여는 화면, 빌드 |
 
 ## 땅

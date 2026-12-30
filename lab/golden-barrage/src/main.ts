@@ -21,7 +21,7 @@ const EYES: Record<Eye, string> = { self: '내 시점', side: '측면', front: '
 
 class Lab {
   /* took: 마지막으로 무늬를 굽고 셰이더를 엮는 데 걸린 시간(ms) */
-  host: any; panel: any; grade: Grade = 'high'; pick: Grade | 'auto' = 'auto'; seed = SEED; vary = false; night = 0; nightTo = 0; eye: Eye = 'self'; place = 'plain'; clean = true; last: Stage | null = null; shown = 0; note = ''; took = 0; ready = false; wait: Promise<void> | null = null; slow: number[] = []; loop = false; rate = 1; private eyeK = 0; private orbit = 0; private gap = 0; private cost = { base: 0, cast: [] as number[] };
+  host: any; panel: any; grade: Grade = 'high'; pick: Grade | 'auto' = 'auto'; seed = SEED; vary = false; night = 0; nightTo = 0; eye: Eye = 'self'; place = 'plain'; clean = new URLSearchParams(location.search).get('foes') !== '1'; last: Stage | null = null; shown = 0; note = ''; took = 0; ready = false; wait: Promise<void> | null = null; slow: number[] = []; loop = false; rate = 1; private eyeK = 0; private orbit = 0; private gap = 0; private cost = { base: 0, cast: [] as number[] };
   constructor() {
     this.host = ArcHost.attach({ calm: () => !!Settings.get('eyes.flash'), night: () => this.night, shake: () => !!Settings.get('eyes.shake'), eye: dt => this.look(dt), over: how => this.over(how) }, ArcBarrage.HUE); this.panel = Panel.make(this);
     addEventListener('keydown', this.key);
