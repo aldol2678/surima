@@ -1,0 +1,2 @@
+0 { delay: 24.100000000093132, active: true, locked: true }
+6000 { delay: 6005.399999999907, active: false, err: 'NotAllowedError' }

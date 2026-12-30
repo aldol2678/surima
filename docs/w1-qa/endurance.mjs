@@ -71,7 +71,7 @@ async function visit(key,device,round,order) {
   const {html,revision,s}=builds[key];
   const ctx=await b.newContext(profile(device));
   const p=await ctx.newPage(), cdp=await ctx.newCDPSession(p);
-  const row={build:key,sha:revision,html,device,round,order,chromium:b.version(),node:process.version,
+  const row={build:key,sha:revision,html,device,round,order,chromium:b.version(),node:process.version,startUTC:new Date().toISOString(),
     seed:11,bandwidth,errors:[]};
   p.on('pageerror',e=>row.errors.push(e.message));
   p.on('console',m=>{if(m.type()==='error') row.errors.push(m.text().slice(0,200));});

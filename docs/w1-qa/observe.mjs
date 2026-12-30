@@ -93,6 +93,7 @@ export function observe({save, preset}) {
       if (!playing || !rule.field) return;
       observer.disconnect();
       m.playing = now();
+      m.control = IS_TOUCH ? 'touch' : document.pointerLockElement===canvas ? 'locked' : freeMouse ? 'free' : 'other';
       send('playing', IS_TOUCH ? point(joyEl) : null);
     }).observe(document.body,{attributes:true,attributeFilter:['class']});
     send('button',point(button));

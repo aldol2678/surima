@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { release, serve } from './http.mjs';
 import { inputs, launch, profile, seed11, sizes } from './browser.mjs';
 import { observe, sample } from './observe.mjs';
-import { trace, totals } from './network.mjs';
+import { checkResponses, trace, totals } from './network.mjs';
 const require = createRequire(import.meta.url);
 const save = require('../../workshop-rules.js').fresh();
 save.mats.stone = 42;
@@ -26,8 +26,10 @@ for (const key of ONLY ? [ONLY] : ['A','B']) {
   builds[key] = {server, html:build.html, sha:revision(key === 'A' ? BASE : '.')};
 }
 async function visit(ctx, build, row) {
+  row.startUTC=new Date().toISOString();
   const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
   const {server} = build;
+  const offset = server.responses.length;
   const requests = await trace(cdp,server);
   await cdp.send('Network.emulateNetworkConditions', bandwidth);
   await page.addInitScript(seed11);
@@ -95,10 +97,12 @@ async function visit(ctx, build, row) {
       if (requests().length===n && requests().every(q=>q.end!=null)) break;
     } while (Date.now()<deadline);
     row.requests = requests(navigation);
+    row.responses = server.responses.slice(offset);
     const at = time => totals(row.requests,time);
     row.transfer = {move:at(m.moved), ten:at(m.moved+10000), cast:at(m.castRender), shop:at(m.workshop), end:at(m.end)};
     assert.equal(m.label, row.adventure === 'new' ? '새로운 모험' : '이어하기');
     assert(m.fcp && m.physReady && m.trusted && m.clicks === 1 && m.enters === 1);
+    assert(row.device==='pc' ? ['locked','free'].includes(m.control) : m.control==='touch');
     assert(!m.hidden && Math.hypot(m.seen[0]-m.from[0],m.seen[1]-m.from[1])>0.001);
     assert.deepEqual(m.size,sizes[row.device]);
     if(row.adventure==='resume') assert.equal(m.save,42);
@@ -109,6 +113,7 @@ async function visit(ctx, build, row) {
     assert.equal(m.audio.state,'running');
     assert(!m.audio.mute && !m.sheets.errors && !m.sheets.faults && !m.error);
     assert(!row.transfer.shop.errors && row.requests.every(q=>q.end!=null && !q.error && q.status<400));
+    checkResponses(row.requests,row.responses);
     assert.deepEqual(row.errors,[]);
     row.status = 'PASS';
   } catch(e) {
@@ -120,6 +125,7 @@ async function visit(ctx, build, row) {
       state: [typeof playing!=='undefined' && playing, document.body.className]
     })).catch(()=>null);
     row.requests ??= requests();
+    row.responses ??= server.responses.slice(offset);
   } finally {
     appendFileSync(OUT,JSON.stringify(row)+'\n');
     console.log(new Date().toISOString(),row.device,row.adventure,row.round,row.order,row.build,row.cache,row.status,

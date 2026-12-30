@@ -1,3 +1,12 @@
+import assert from 'node:assert/strict';
+
+// HTTP 재검증은 304 한 건, 메모리·디스크 캐시 적중은 서버 요청 0건이다.
+// 완료 순서에 의존하지 않고 경로, 상태와 압축 본문 바이트를 중복까지 대조한다.
+export function checkResponses(requests, responses) {
+  const actual = requests.filter(r => !r.cached || r.status===304).map(r => [r.path,r.status,r.body]);
+  assert.deepEqual(actual.sort(),[...responses].sort(),'브라우저와 HTTP 서버 기록 불일치');
+}
+
 // 요청 시각은 NavigationStart 기준 CDP 단조 시계. 헤더를 포함한 실제 수신량과 압축 본문을 분리한다.
 export async function trace(cdp, server) {
   const requests = new Map();

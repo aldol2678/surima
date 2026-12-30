@@ -1,7 +1,7 @@
-UTC 2026-12-30T01:11:46Z
+UTC 2026-12-30T01:52:50Z
 
 $ git rev-parse HEAD
-8ccdf93caafea622d9dc03f55b71cdcdbee52c72
+b057a2058e87fe12b424241e01b742e2d3b10c83
 exit 0
 
 $ git status --porcelain
@@ -30,7 +30,7 @@ exit 0
 
 $ npm ci
 
-added 21 packages in 6s
+added 21 packages in 5s
 exit 0
 
 $ npm run check
@@ -139,7 +139,7 @@ $ npm run scripts
 같음  src/chain-lab.js / index.html 내장  33696 B 73af7dd8e4f11400… / 33696 B 73af7dd8e4f11400…
 같음  src/rune-lab.js / index.html 내장  27170 B a2125de319f61fe9… / 27170 B a2125de319f61fe9…
 house.wasm SHA-256 3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5
-index.html 11667454 B SHA-256 ecfdd13015f297f4d7b6201b984eaf41253c111985b16ca54605d2b0dab3854e
+index.html 11668065 B SHA-256 4dae295477ab366f9aec1606c0badabf23edf99e415c218d39efcc2d0c53a0d7
 exit 0
 
 $ node rust-core/build.mts --check
@@ -157,7 +157,7 @@ warning: method `radius` is never used
 
 running 57 tests
 .........................................................
-test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.89s
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.28s
 
 
 running 0 tests
@@ -270,7 +270,7 @@ warning: method `radius` is never used
 같음  src/chain-lab.js / index.html 내장  33696 B 73af7dd8e4f11400… / 33696 B 73af7dd8e4f11400…
 같음  src/rune-lab.js / index.html 내장  27170 B a2125de319f61fe9… / 27170 B a2125de319f61fe9…
 house.wasm SHA-256 3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5
-index.html 11667454 B SHA-256 ecfdd13015f297f4d7b6201b984eaf41253c111985b16ca54605d2b0dab3854e
+index.html 11668065 B SHA-256 4dae295477ab366f9aec1606c0badabf23edf99e415c218d39efcc2d0c53a0d7
 exit 0
 
 $ npm run build:web
@@ -278,14 +278,14 @@ $ npm run build:web
 > build:web
 > node tools/build-web.mjs --out dist/web
 
-bf4d74ad14d6e5425c1433c3ba53e3b816c1e3806575fbd3f8d5501fe2fd81b9 3742276 B HTML 260 assets
+2275ce9c7a6771dcee6db5cc0b765e76ad78b72101c29fe240f687922ee59d5b 3742516 B HTML 260 assets
 exit 0
 
 $ sha256sum index.html house.wasm dist/web/index.html dist/web/manifest.json
-ecfdd13015f297f4d7b6201b984eaf41253c111985b16ca54605d2b0dab3854e  index.html
+4dae295477ab366f9aec1606c0badabf23edf99e415c218d39efcc2d0c53a0d7  index.html
 3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5  house.wasm
-607d126f0f74d6245719571ef0257c8393fdc49b650fec9a3528807fdd638ec7  dist/web/index.html
-835b09ec048b95c7f5b3e38018da4967a79c69f92f0717f07df2c9ebd1b21a24  dist/web/manifest.json
+6877636ad05254cd7900b2f00e2e6fefe3e2a43f0fb98784ace7ded4df79ff6d  dist/web/index.html
+8b5ef71b9abf0fb802178417e0452aa8257b87d44594fce6aa74fc994f71a931  dist/web/manifest.json
 exit 0
 
 $ git diff --exit-code --stat
@@ -293,4 +293,4 @@ exit 0
 
 $ git status --porcelain
 exit 0
-UTC 2026-12-30T01:15:19Z PASS clean
+UTC 2026-12-30T01:55:20Z PASS clean

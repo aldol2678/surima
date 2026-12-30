@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { totals } from './network.mjs';
+import { checkResponses, totals } from './network.mjs';
 
 export function lines(path) {
   const data=readFileSync(path);
@@ -27,7 +27,8 @@ const metrics=({measure:m,transfer:t,requests:q,script})=>{
     playing:m.playing,first:m.render,firstInput:m.input,applied:m.applied,move:m.moved,
     readyToMove:m.moved-m.button,activation:m.click-m.button,delay:m.moved-m.input,
     ttfb:m.ttfb,download:m.download,html:m.download-m.ttfb,dom:m.dom,script,
-    scene:m.entered-m.enter,shader:sum(m.compile.map(([a,b])=>b-a)),
+    scene:m.entered-m.enter,shader:sum(m.compile.filter(([a,b])=>a>=m.enter && b<=m.entered).map(([a,b])=>b-a)),
+    afterEnter:m.playing-m.entered,
     cast:m.castRender,castDown:m.castRender-m.castDown,castRelease:m.castRender-m.release,
     shop:m.workshop,shopDelay:m.workshop-m.shopOpen,music:diff(m.begin,m.fieldMusic),
     shopMusic:m.shopMusic-m.shopOpen,moveToShop:m.workshop-m.moved,fieldPlayed:Number(m.fieldMusic!=null),
@@ -83,6 +84,7 @@ export function validate(rows, {full=false,route=false}={}) {
       assert.equal(m.audio.state,'running');
       assert.equal(m.label,adventure==='new'?'새로운 모험':'이어하기');
       assert(q.every(v=>v.end!=null && !v.error && Number.isFinite(v.body) && v.wire>=v.body));
+      if (full || r.responses) checkResponses(q,r.responses);
       assert.equal(q[0].path,'index.html');
       for(const [at,date] of Object.entries({move:m.moved,ten:m.moved+10000,cast:m.castRender,shop:m.workshop,end:m.end}))
         assert.deepEqual(t[at],totals(q,date),id+' '+at);
@@ -113,7 +115,10 @@ export function validate(rows, {full=false,route=false}={}) {
       const raw=Object.fromEntries(Object.keys(values[0]||{}).map(metric=>[metric,stats(values.map(r=>r[metric]))]));
       compare[k]={n:build.length,ok:passed.length,metrics:raw,
         failures:build.filter(r=>r.status!=='PASS').map(r=>[r.round,r.reason])};
-      if(!route) compare[k].fieldPlayed=sum(values.map(v=>v.fieldPlayed));
+      if(!route) {
+        compare[k].fieldPlayed=sum(values.map(v=>v.fieldPlayed));
+        compare[k].locked=passed.filter(r=>r.measure.control==='locked').length;
+      }
       if (route) compare[k].intervals=stats(passed.flatMap(r=>steps(r.route.frames)));
     }
     const [a,b]=[compare.A,compare.B];
@@ -123,7 +128,7 @@ export function validate(rows, {full=false,route=false}={}) {
       const [x,y]=[a.metrics,b.metrics];
       const cold=key.endsWith('.cold');
       const checks={median:y.move.median<x.move.median,p95:y.move.p95<=x.move.p95*1.05};
-      if(cold) checks.body=y.body.median<=x.body.median*.75;
+      if(cold || x.body.median || y.body.median) checks.body=y.body.median<=x.body.median*.75;
       compare.checks=checks;
       compare.decision=Object.values(checks).every(Boolean)?'PASS':'FAIL';
     }
@@ -133,7 +138,7 @@ export function validate(rows, {full=false,route=false}={}) {
 }
 
 if(import.meta.main) {
-  const rows=lines(process.argv[2]),route=!!rows[0].route;
+  const rows=lines(process.argv[2]),route=!rows[0].cache;
   const {results}=validate(rows,{route});
   for (const [name,c] of Object.entries(results)) {
     const fmt=k=>{

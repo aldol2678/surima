@@ -1,0 +1,111 @@
+2026-12-30 UTC · game 8ccdf93 · initial pass through title, sound and layout tests
+01:29:13 START w1-audio
+01:30:17 EXIT 1 w1-audio
+01:30:17 START w1-profiles
+01:35:00 EXIT 1 w1-profiles
+01:35:00 START title-field.js
+01:37:43 EXIT 1 title-field.js
+01:37:43 START title-transfer.js
+01:40:24 EXIT 0 title-transfer.js
+01:40:24 START title-modes.js
+01:41:57 EXIT 0 title-modes.js
+01:41:57 START title-renewal.js
+01:47:19 EXIT 0 title-renewal.js
+
+title-field.js.log
+$ node --require ./docs/w1-qa/chromium.cjs docs/title-field.js
+PASS touch field start
+PASS village workshop and return
+PASS title and guide re-entry
+PASS same-origin saves after reload: preview 17, field 42
+PASS PC field start
+PASS field movement
+{
+  playing: true,
+  started: true,
+  shop: false,
+  busy: false,
+  buttons: [
+    '1불꽃탄',
+    '2물보라',
+    '3바람칼',
+    '4바위 던지기',
+    'F가르기6서클',
+    'jn-line',
+    'growth-open',
+    'gear-open'
+  ]
+}
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.waitForSelector: Timeout 45000ms exceeded.
+Call log:
+  - waiting for locator('#pause-menu:visible') to be visible
+
+    at test (/workspace/surima/docs/title-field.js:65:15)
+    at async /workspace/surima/docs/title-field.js:93:35 {
+  log: [ "  - waiting for locator('#pause-menu:visible') to be visible" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+title-modes.js.log
+$ node --require ./docs/w1-qa/chromium.cjs docs/title-modes.js
+PASS sr-hunt field
+PASS den-btn dungeon
+PASS start-btn free
+PASS invade-btn invasion
+PASS shop-btn shop
+title-renewal.js.log
+$ node --require ./docs/w1-qa/chromium.cjs docs/title-renewal.js
+PASS 1280 720 layout, settings/guide/transfer, real entry stage, repeat, save/reload, failure/retry
+PASS 390 844 layout, settings/guide/transfer, real entry stage, repeat, save/reload, failure/retry
+PASS 320 568 layout, settings/guide/transfer, real entry stage, repeat, save/reload, failure/retry
+PASS 568 320 layout, settings/guide/transfer, real entry stage, repeat, save/reload, failure/retry
+title-transfer.js.log
+$ node --require ./docs/w1-qa/chromium.cjs docs/title-transfer.js /workspace/scratch/w1/legacy.html /workspace/surima/index.html
+import extended 불러왔어. 지도 3칸도 복원했어.
+PASS new WS1 touch invalid / code changed / reload / backup / quota / source
+import legacy 불러왔어. 기존 지도·꾸미기 유지.
+PASS old WS1 PC invalid / code changed / reload / backup / quota / source
+w1-audio.log
+$ node docs/w1-qa/audio.mjs
+PASS muted before 0 loaded 7 loops 2
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+6 !== 7
+
+    at exercise (file:///workspace/surima/docs/w1-qa/audio.mjs:73:19)
+    at async audioPage (file:///workspace/surima/docs/w1-qa/focus.mjs:44:12)
+    at async play (file:///workspace/surima/docs/w1-qa/audio.mjs:19:15)
+    at async file:///workspace/surima/docs/w1-qa/audio.mjs:120:11 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 6,
+  expected: 7,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+w1-profiles.log
+$ node docs/w1-qa/profiles.mjs
+PASS A-pc DPR 1 double tap, walk, slots, workshop 이어하기
+PASS B-pc DPR 1 double tap, walk, slots, workshop 이어하기
+A touch AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+14 !== 11
+
+    at exercise (file:///workspace/surima/docs/w1-qa/profiles.mjs:101:22)
+    at async file:///workspace/surima/docs/w1-qa/profiles.mjs:151:12
+PASS B-touch DPR 3 double tap, walk, slots, workshop 이어하기
+PASS A-small DPR 1 double tap, walk, slots, workshop
+PASS B-small DPR 1 double tap, walk, slots, workshop
+PASS A-landscape DPR 1 double tap, walk, slots, workshop
+PASS B-landscape DPR 1 double tap, walk, slots, workshop

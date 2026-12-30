@@ -53,12 +53,14 @@ export function release(root, encoding = 'gzip') {
 }
 
 export async function serve(build, {fault, noStore = false} = {}) {
-  const log = [];
+  const log = [], responses = [];
   const use = next => { build = next; };
   const server = createServer((req, res) => {
     const name = req.url.split('?')[0].slice(1) || 'index.html';
     const file = build.files.get(name);
     log.push(name);
+    // 로딩 비교에서는 브라우저가 보고한 본문 길이를 서버 전송 기록과도 대조한다.
+    res.once('finish', () => responses.push([name,res.statusCode,res.statusCode===200 && file ? file.body.length : 0]));
     if (!file) { res.writeHead(404); res.end(); return; }
     if (fault?.({req, res, name, file})) return;
     const {headers, body} = file;
@@ -72,6 +74,6 @@ export async function serve(build, {fault, noStore = false} = {}) {
     res.end(body);
   });
   await new Promise((resolve, reject) => server.on('error', reject).listen(0, '127.0.0.1', resolve));
-  return {url: 'http://127.0.0.1:' + server.address().port + '/', log, use,
+  return {url: 'http://127.0.0.1:' + server.address().port + '/', log, responses, use,
     close() { server.close(); server.closeAllConnections(); }};
 }

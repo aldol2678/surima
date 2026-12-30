@@ -78,18 +78,21 @@ function primary(groups) {
   }
   table(['구간','성공/시도 A · B','A 중앙값 / p95 (ms)','B 중앙값 / p95 (ms)','중앙값 변화','p95 변화','판정'],times);
   table(['구간','A 본문 중앙값 / p95 (B)','B 본문 중앙값 / p95 (B)','중앙값 변화','헤더 포함 중앙값 (B)'],bytes);
+  output.push('조작 가능 시점에 포인터 잠금을 확인한 PC 회차 수다. 잠금 거부 후 자유 마우스로 이동한 경우도 이동 성공에 포함했다.','');
+  table(['PC 조건','A 잠금/성공','B 잠금/성공'],groups.filter(([key])=>key.startsWith('pc.')).map(([key,{A,B}])=>
+    [label(key),A.locked+'/'+A.ok,B.locked+'/'+B.ok]));
 }
 
 output.push('# 필드 로딩과 반복 이동 실측','',
   'A는 #81 필드, B는 W1 웹 사본이다. 모든 화살표는 A → B 순서다. 기준 시각은 탐색 시작이며 첫 이동은 실제 입력으로 위치가 바뀐 첫 필드 렌더가 끝난 시점이다. 수치는 반올림하기 전 값으로 판정한다.','',
   '## 첫 이동','',
-  '첫 방문은 본문 중앙값 25% 이상 절감, 시간 중앙값 감소, 시간 p95 악화 5% 이내를 모두 확인한다. 재방문은 시간 두 조건을 확인하고 캐시 적중으로 양쪽 본문이 0이면 변화율을 계산하지 않는다. 실패가 있는 구간은 실패로 표시한다. 시간·용량 통계에는 완료된 관측값을 쓰며 성공 건수 옆에 전체 시도 수를 기록한다.','');
+  '본문 중앙값 25% 이상 절감, 시간 중앙값 감소, 시간 p95 악화 5% 이내를 모두 확인한다. 재방문에서 양쪽 본문이 모두 0인 구간만 시간 두 조건으로 판정한다. 실패가 있는 구간은 실패로 표시한다. 시간·용량 통계에는 완료된 관측값을 쓰며 성공 건수 옆에 전체 시도 수를 기록한다.','');
 const loading=report('load','matched');
 primary(loading);
 output.push('## 시작 단계별 중앙값 (ms)','',
   '다운로드는 HTML 응답 시작부터 끝까지, 스크립트는 버튼 활성 직후 CDP ScriptDuration 누적값이다. 필드 생성은 enter 전체이고 그 안의 renderer.compile 호출 시간을 따로 표시한다. 서로 겹치는 구간을 더하지 않는다.','');
 comparison(loading,{fcp:'첫 표시',html:'다운로드',script:'스크립트',physics:'물리 준비',button:'단추 활성',scene:'필드 생성',shader:'셰이더'});
-comparison(loading,{activation:'단추 활성→클릭',begin:'beginPlay',first:'필드 첫 렌더',playing:'조작 가능',firstInput:'이동 입력',applied:'좌표 변경',delay:'입력→렌더'});
+comparison(loading,{activation:'단추 활성→클릭',begin:'beginPlay',first:'필드 첫 렌더',afterEnter:'필드 생성 완료→조작 가능',playing:'조작 가능',firstInput:'이동 입력',applied:'좌표 변경',delay:'입력→렌더'});
 output.push('## 첫 시전과 공방','',
   '누름부터는 버튼·마우스를 실제로 누른 시점, 해제부터는 게임의 release 호출, 공방 지연은 openShop 호출부터 각각 첫 렌더까지다. 최장 작업은 첫 이동 후 10초 안에 시작한 50ms 초과 작업 중 가장 긴 값이다. 시간 단위는 ms다.','');
 table(['구간','누름부터 중앙값 / p95','해제부터 중앙값 / p95','공방 지연 중앙값 / p95','최장 작업 중앙값'],loading.map(([key,c])=>

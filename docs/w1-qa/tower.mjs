@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { inputs, launch } from './browser.mjs';
 import { release, serve } from './http.mjs';
-import { enter, open, save, web } from './controlled.mjs';
+import { open, save, wait, web } from './controlled.mjs';
 
 const browser=await launch(), results=[];
 function snapshot() {
@@ -22,21 +22,27 @@ async function check(key,device) {
   const result={build:key,device};
   results.push(result);
   try {
-    await enter(p);
-    await p.evaluate(()=>{__T.prepareCircle(6);__T.frames(20);});
-    const tap=async selector=>{
-      if(device==='pc' && selector==='#field-act.on')await p.keyboard.press('e');
+    // 입장과 엘리베이터 복귀에는 브라우저의 포인터 잠금 응답이 필요하다.
+    await controls.tap('#field-btn');
+    await p.evaluate(()=>__T.frames(3));
+    await wait(p,()=>playing&&rule.field);
+    await p.evaluate(()=>{FieldView.air.hold('clear');__T.prepareCircle(6);__T.frames(20);});
+    const use=async (key,selector)=>{
+      if(device==='pc')await p.keyboard.press(key);
       else await controls.tap(selector);
       await p.evaluate(()=>__T.frames(40));
     };
-    await tap('#field-act.on');
+    await use('e','#field-act.on');
     result.enter=await p.evaluate(snapshot);
     assert.equal(result.enter.level,1);
-    await tap('#hall-lift');
-    await tap('#tower-lift[open] [data-floor="6"]');
+    await use('m','#hall-lift');
+    await wait(p,()=>FieldView.liftOpen()&&!document.pointerLockElement);
+    await use('6','#tower-lift[open] [data-floor="6"]');
+    await wait(p,()=>playing&&!FieldView.liftOpen());
+    await p.evaluate(()=>__T.frames(80));
     result.up=await p.evaluate(snapshot);
     assert.equal(result.up.level,6);
-    await tap('#hall-ui button:last-of-type');
+    await use('Backspace','#hall-ui button:last-of-type');
     await p.evaluate(()=>{__T.frames(80);__draw();});
     const before=result.back=await p.evaluate(snapshot);
     const g=before.gate;
