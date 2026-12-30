@@ -1,0 +1,18 @@
+/* 시험장 페이지에만 들어간다. 들어가기를 누르면 필드를 열고, 그 뒤에 전용 스크립트와 문양을 받는다. 받지 못해도 필드는 그대로 놀 수 있다 */
+(() => {
+  const base = document.currentScript.dataset.base || './', src = document.currentScript.dataset.src;
+  const css = document.createElement('style'); css.textContent = `
+#arc-door { position: fixed; inset: 0; z-index: 9000; display: grid; align-items: end; justify-items: start; padding: clamp(20px, 6vw, 72px); box-sizing: border-box; background: linear-gradient(200deg, rgba(18,13,10,.12), rgba(18,13,10,.86) 78%); color: #faf0dc; font: 16px/1.6 system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+body:has(#arc-door) #start-overlay :not(#sr-art):not(picture):not(source):not(img) { visibility: hidden; } /* 뒤로는 그림만 남긴다. 본편의 메뉴는 여기서 쓰지 않는다 */
+#arc-door div { max-width: 30em; } #arc-door h1 { margin: 0 0 8px; font-size: clamp(28px, 5vw, 46px); line-height: 1.18; letter-spacing: -.02em; word-break: keep-all; } #arc-door p { margin: 0 0 20px; color: rgba(250,240,220,.86); word-break: keep-all; }
+#arc-door button { font: inherit; font-size: 17px; font-weight: 700; line-height: 1; min-height: 52px; padding: 0 26px; color: #1a130d; background: #eebe68; border: 0; border-radius: 9px; cursor: pointer; } #arc-door button:disabled { opacity: .55; cursor: progress; } #arc-door button:focus-visible { outline: 3px solid #faf0dc; outline-offset: 3px; } #arc-door small { display: block; margin-top: 14px; font-size: 13px; color: rgba(250,240,220,.7); }`;
+  const door = document.createElement('div'); door.id = 'arc-door'; door.innerHTML = '<div><h1>황금 마법진 집중 포격</h1><p>땅을 겨누고 시전하면 하늘에 마법진이 열리고, 세 차례 포격 뒤에 마지막 일격이 떨어집니다.</p><button type="button" disabled>불러오는 중</button><small></small></div>';
+  const go = door.querySelector('button'), hint = door.querySelector('small'), touch = matchMedia('(pointer: coarse)').matches; hint.textContent = touch ? '시전 단추로 쏘고, 조절 단추에서 시점과 품질을 바꿉니다. 이 시험장의 저장은 본편과 따로 둡니다.' : '7 시전 · 8 중단 · 9 시점 바꾸기 · 0 멈춤. Esc를 누르면 조절판이 열립니다. 이 시험장의 저장은 본편과 따로 둡니다.';
+  document.head.append(css); document.body.append(door);
+  const ready = setInterval(() => { if (typeof physReady !== 'undefined' && physReady) { clearInterval(ready); go.disabled = false; go.textContent = '시험장 들어가기'; go.focus({ preventScroll: true }); } }, 120);
+  const script = () => new Promise((yes, no) => { if (window.GoldenLab) return yes(); const s = document.createElement('script'); s.src = src; s.onload = () => yes(); s.onerror = () => { s.remove(); no(Error('시험장을 받지 못했습니다')); }; document.head.append(s); });
+  let bar = null; const tell = (text, retry) => { if (!bar) { bar = document.createElement('div'); bar.setAttribute('role', 'status'); bar.style.cssText = 'position:fixed;z-index:9000;left:50%;bottom:24%;transform:translateX(-50%);padding:10px 16px;border-radius:8px;background:rgba(22,17,13,.88);color:#faf0dc;font:600 14px/1.5 system-ui,sans-serif;max-width:92vw'; document.body.append(bar); } bar.textContent = text; bar.style.display = text ? '' : 'none'; if (retry) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '다시 받기'; b.style.cssText = 'margin-left:12px;font:inherit;padding:6px 12px;border:0;border-radius:6px;background:#eebe68;color:#1a130d;cursor:pointer'; b.onclick = open; bar.append(b); } };
+  async function open() { tell('시험장을 여는 중'); try { await script(); tell(''); const lab = window.__lab = window.__lab || window.GoldenLab.open(base); lab.go(new URLSearchParams(location.search).get('at') || 'plain'); await lab.load().catch(() => {}); } catch (e) { tell(e.message + '. 필드는 그대로 움직일 수 있습니다', true); } }
+  window.__arcEnter = () => { enterField(); door.remove(); css.remove(); return open(); };
+  go.addEventListener('click', () => { void window.__arcEnter(); });
+})();
