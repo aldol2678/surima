@@ -20,10 +20,20 @@ function release(root) {
   assert.equal(m.format,'surima-web-v1');
   const html = read(root,'index.html'), headers = read(root,'_headers');
   assert.equal(hash(html),m.html.sha256);
+  assert.equal(html.length,m.html.bytes);
   const tag = '<script type="application/json" id="web-assets">'+JSON.stringify({version:m.version,music:m.music})+'</script>\n  ';
   const text = html.toString();
-  assert(text.includes(tag));
+  assert(text.includes(tag),'HTML 버전 또는 음악 경로 불일치');
   assert.equal(hash(text.replace(tag,'')+JSON.stringify(m.music)+headers),m.version,'버전 불일치');
+  // 목록에서 한 줄만 사라져도 열린 탭이 이후에 요청할 파일이 빠진다.
+  // 새 버전과 보관할 모든 버전에서 HTML · 키 목록 · 복사 대상을 각각 대조한다.
+  const refs = new Set(text.match(/assets\/[a-z]+\/[a-f0-9]{64}\.\w+/g));
+  const keys = new Set([m.wasm, ...Object.values(m.icons), ...Object.values(m.sounds),
+    ...Object.values(m.music), ...Object.values(m.sheets).map(([,url])=>url)]);
+  assert.deepEqual(refs, keys, 'HTML과 자산 경로 불일치');
+  assert.deepEqual(refs, new Set(Object.keys(m.files)), '복사할 파일 목록 불일치');
+  const sheets = JSON.parse(text.match(/id="sheet-data">([^<]+)</)?.[1] ?? 'null');
+  assert.deepEqual(sheets, m.sheets, '시트 키 또는 재생 시간 불일치');
   return {root, raw, m, html, headers};
 }
 
