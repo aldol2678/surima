@@ -11,6 +11,7 @@ import SHEET from './shaders/arc-sheet.glsl';
 import HALO from './shaders/arc-halo.glsl';
 import ArcInlay from './arc-inlay.ts';
 import ArcScore from './arc-score.ts';
+import ArcWarn from './arc-warn.ts';
 
 export type Rgb = readonly [number, number, number];
 /* deep·body·pale·core 빛의 네 단계, stone 벽돌의 돌빛, rim 돌의 모서리에 걸리는 하늘빛, soil 땅, dust 먼지, light 둘레를 비추는 빛 */
@@ -73,10 +74,10 @@ class Kit {
     const D = this.detail = o.detail, v3 = (): any => ({ value: new THREE.Vector3() }), v4 = (): any => ({ value: new THREE.Vector4() }), four = (n: number): any => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), field = new THREE.DataTexture(this.heights, FIELD, FIELD, THREE.RedFormat, THREE.FloatType), grain = noise(), marks = inlay();
     field.minFilter = field.magFilter = THREE.NearestFilter; field.needsUpdate = true; this.maps = [field, grain, marks];
     const U = this.u = { uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uStone: v3(), uRim: v3(), uSoil: v3(), uDust: v3(), uNoise: { value: grain }, uField: { value: field }, uInlay: { value: marks }, uFieldAt: { value: new THREE.Vector4(0, 0, 1, 0) },
-      uSpot: four(D.groups), uSpin: four(D.groups), uAct: four(D.groups), uCut: v4(), uDay: v4(), uRight: v3(), uFace: v3(), uKey: v3(), uMark: v4(), uWave: v4(), uUnder: { value: new THREE.Vector2(1, 0) }, uPit: v3(), uAt: v3(), uSpan: { value: 1 }, uHalo: v4(), uHaloK: v4() } as any;
-    this.halo = new THREE.Mesh(plain(quad()), material('halo', HALO, {}, U)); this.sheet = new THREE.Mesh(plain(grid(72, D.sheet)), material('sheet', SHEET, {}, U));
+      uSpot: four(D.groups), uSpin: four(D.groups), uAct: four(D.groups), uCut: v4(), uDay: v4(), uRight: v3(), uFace: v3(), uKey: v3(), uMark: v4(), uWave: v4(), uUnder: { value: new THREE.Vector2(1, 0) }, uPit: v3(), uAt: v3(), uSpan: { value: 1 }, uHalo: v4(), uHaloK: v4(), ...ArcWarn.own() } as any;
+    this.halo = new THREE.Mesh(plain(quad()), material('halo', ArcWarn.GLSL + HALO, {}, U)); this.sheet = new THREE.Mesh(plain(grid(72, D.sheet)), material('sheet', ArcWarn.GLSL + SHEET, {}, U));
     [this.halo, this.sheet].forEach((m, i) => { m.name = i ? 'arc-sheet' : 'arc-halo'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 20 + i; });
-    this.bricks = new Layer('brick', D.bricks, 4, box(), BRICK, { GROUPS: String(D.groups) }, U, 22, solid()); this.beams = new Layer('beam', D.beams, 4, quad(0), BEAM, {}, U, 24); this.motes = new Layer('mote', D.motes, 4, quad(), MOTE, {}, U, 25); this.flares = new Layer('flare', D.flares, 3, quad(), FLARE, {}, U, 26);
+    this.bricks = new Layer('brick', D.bricks, 4, box(), ArcWarn.GLSL + BRICK, { GROUPS: String(D.groups) }, U, 22, solid()); this.beams = new Layer('beam', D.beams, 4, quad(0), ArcWarn.GLSL + BEAM, {}, U, 24); this.motes = new Layer('mote', D.motes, 4, quad(), ArcWarn.GLSL + MOTE, {}, U, 25); this.flares = new Layer('flare', D.flares, 3, quad(), ArcWarn.GLSL + FLARE, {}, U, 26);
     this.moving = [this.beams, this.flares]; this.still = [this.bricks, this.motes]; this.layers = [...this.still, ...this.moving];
     this.group.name = 'arc'; this.group.matrixAutoUpdate = false; this.group.add(this.halo, this.sheet, ...this.layers.map(l => l.mesh));
   }

@@ -2,7 +2,7 @@
    갈래: 0 불티 1 도는 금 조각 2 흙먼지 3 밤하늘의 네모별 4 네모 길로 빨려 드는 빛 5 풀 위에 내려앉은 빛 조각 6 끝난 자리에서 늦게 피어오르는 불티 */
 #ifdef VERT
 in vec2 position; in vec4 a0, a1, a2, a3; // 처음 자리·태어난 때 / 속도(4는 모이는 자리, 5는 날아온 쪽)·사는 시간 / 크기·갈래·중력·씨앗 / 저항·맴돎·열·짙기
-out vec2 vP; out vec4 vC; flat out vec2 vK; // vC: 나이(0~1), 열, 짙기, 반짝임
+out vec2 vP; out vec3 vW; out vec4 vC; flat out vec2 vK; // vC: 나이(0~1), 열, 짙기, 반짝임
 void main() {
   float t = uT - a0.w, k = t / a1.w, s = a2.w; vP = position; vK = vec2(a2.y, s); vC = vec4(k, a3.z, a3.w, 0.0); if (t < 0.0 || k >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec3 p, v; float drag = max(a3.x, 0.01), q = (1.0 - exp(-drag * t)) / drag;
@@ -17,17 +17,18 @@ void main() {
   else if (a2.y < 1.5) { a = s * TAU + t * (3.0 + 6.0 * s) * (s < 0.5 ? 1.0 : -1.0); size *= 1.0 - k * k * k; vC.w = 0.5 + 0.5 * sin(t * 11.0 + s * 40.0); }
   else if (a2.y < 2.5) { a = s * TAU + t * (s - 0.5); size *= 0.55 + 1.5 * (1.0 - exp(-3.0 * k)); }
   else vC.w = 0.5 + 0.5 * sin(uTime * (1.4 + 2.6 * s) + s * 60.0);
-  vec3 X = (R * cos(a) + U * sin(a)) * size, Y = (-R * sin(a) + U * cos(a)) * size; gl_Position = projectionMatrix * viewMatrix * vec4(p + X * position.x + Y * position.y, 1.0);
+  if (a2.y < 1.5 || a2.y > 2.5) vC.z *= 1.0 - 0.75 * seeWarn(p); // 적의 예고를 가리는 자리에서는 옅다. 작은 조각은 가운데 한 점만 묻고, 큰 먼지는 칸마다 묻는다
+  vec3 X = (R * cos(a) + U * sin(a)) * size, Y = (-R * sin(a) + U * cos(a)) * size; vW = p + X * position.x + Y * position.y; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }
 #else
-in vec2 vP; in vec4 vC; flat in vec2 vK; uniform vec3 uDust; out vec4 color;
+in vec2 vP; in vec3 vW; in vec4 vC; flat in vec2 vK; uniform vec3 uDust; out vec4 color;
 void main() {
   float r = length(vP), k = vC.x, in1 = smoothstep(0.0, 0.08, k), fade = in1 * (1.0 - smoothstep(0.6, 1.0, k)); vec4 o = vec4(0.0); vec2 q = abs(vP); float m = max(q.x, q.y);
   if (vK.x > 5.5) { fade = in1 * (1.0 - smoothstep(0.80, 1.0, k)); o = over(o, mix(uPal[0] * 1.5, uPal[1], 0.65), pow(max(0.0, 1.0 - r), 1.7) * (0.6 + 0.25 * vC.w) * uGlow); o = over(o, heat(clamp(vC.y + 0.1 * vC.w - 0.42 * k, 0.0, 1.0)), step(m, 0.36)); } // 식으며 희다가 금빛, 호박빛이 된다
   else if (vK.x > 4.5) { fade = in1; vec2 g = abs(floor(vP * 4.5 + 0.5)); float s = g.x + g.y, arm = step(min(g.x, g.y), 0.5) * step(max(g.x, g.y), 1.0 + floor(2.99 * vC.w)); o = over(o, mix(uPal[0] * 1.6, uPal[1], 0.6), pow(max(0.0, 1.0 - r), 1.5) * (0.62 + 0.28 * vC.w) * uGlow); o = over(o, mix(uPal[1], uPal[2], 0.6), arm * (1.0 - 0.12 * s)); o = over(o, heat(clamp(0.45 + vC.y, 0.0, 1.0)), step(s, 1.5)); } // 달의 별과 같은 네모별. 밝은 풀 위에서도 빛으로 읽히게 심은 희고 둘레는 호박빛이다
   else if (vK.x < 0.5 || vK.x > 3.5) { o = over(o, mix(uPal[0] * 1.6, uPal[1], 0.7), max(0.0, 1.0 - r) * 0.55 * uGlow); o = over(o, heat(clamp(vC.y + 0.18 * vC.w - 0.5 * k, 0.0, 1.0)), step(m, 0.42)); }
   else if (vK.x < 1.5) { if (m > 0.8) discard; float side = step(vP.x + vP.y, 0.0); o = vec4(mix(mix(uPal[1], uPal[2], 0.3 + 0.6 * vC.w), uPal[0] * 1.35, side * 0.75), 1.0); o.rgb = mix(o.rgb, uPal[3], vC.y * exp(-5.0 * k) * 0.8); }
-  else if (vK.x < 2.5) { vec2 g = (floor(vP * 5.0) + 0.5) / 5.0; float n = texture(uNoise, vP * 0.23 + vK.y).r * 0.6 + texture(uNoise, vP * 0.6 - vK.y).g * 0.4, d = smoothstep(1.0, 0.2, mix(r, length(g), 0.45) + (n - 0.5) * 0.8); fade = in1 * pow(1.0 - k, 1.4); float lit = clamp(0.62 + 0.5 * (n - 0.5) - vP.y * 0.16, 0.0, 1.2); o = vec4(mix(uDust * lit, mix(uPal[1], uPal[2], 0.35), vC.y * (0.25 + 0.65 * exp(-3.5 * k))), 0.8) * d * 0.7; }
+  else if (vK.x < 2.5) { vec2 g = (floor(vP * 5.0) + 0.5) / 5.0; float n = texture(uNoise, vP * 0.23 + vK.y).r * 0.6 + texture(uNoise, vP * 0.6 - vK.y).g * 0.4, d = smoothstep(1.0, 0.2, mix(r, length(g), 0.45) + (n - 0.5) * 0.8); fade = in1 * pow(1.0 - k, 1.4); float lit = clamp(0.62 + 0.5 * (n - 0.5) - vP.y * 0.16, 0.0, 1.2); o = vec4(mix(uDust * lit, mix(uPal[1], uPal[2], 0.35), vC.y * (0.25 + 0.65 * exp(-3.5 * k))), 0.8) * d * 0.7 * (1.0 - 0.85 * min(1.0, 1.7 * seeWarn(vW))); }
   else { float lit = 0.35 + 0.65 * vC.w; vec2 g = floor(vP * 3.5 + 0.5); float s = abs(g.x) + abs(g.y); if (s > 3.0 || min(abs(g.x), abs(g.y)) > 0.5) discard; o = vec4(mix(uPal[2], uPal[3], 0.5), 1.0) * (s < 0.5 ? 1.0 : 0.62 * step(s, 1.0 + floor(2.0 * vC.w + vK.y))) * lit; }
   color = o * fade * vC.z;
 }

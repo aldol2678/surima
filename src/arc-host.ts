@@ -4,6 +4,7 @@
 import ArcCaster from './arc-caster.ts';
 import ArcGround from './arc-ground.ts';
 import ArcScore from './arc-score.ts';
+import ArcWarn from './arc-warn.ts';
 import type { Air, Lamp } from './arc-barrage.ts';
 import type { Jolt } from './arc-barrage-act.ts';
 import type { ArcPlayer, Cue, Score } from './arc-score.ts';
@@ -15,6 +16,10 @@ declare const FieldLand: any;
 export interface Show { readonly score: Score; readonly scars?: readonly Scar[]; settle?(): void; draw(t: number, time: number, o: { calm?: boolean; night?: number }): Air }
 /* night: 0~1. 시험장이 밤을 흉내 낼 때만 쓴다. eye: 화면을 그리기 직전에 시점을 바꾼다 (측면 감상). shake: 화면을 흔들어도 되는지 */
 export interface HostOptions { calm: () => boolean; night?: () => number; eye?: (dt: number) => void; shake?: () => boolean; cue?: (c: Cue, show: Show) => void; over?: (how: 'done' | 'cut') => void }
+
+/* 둘레를 누르는 어둠. 적의 예고가 놓인 땅은 덜 누른다. 화면 한 장이라 땅의 자리는 시선을 바닥 높이까지 이어 구한다 */
+const VEIL_VERT = 'varying vec3 vRay; void main() { vec4 p = inverse(projectionMatrix * viewMatrix) * vec4(position.xy, 1.0, 1.0); vRay = p.xyz / p.w - cameraPosition; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const VEIL_FRAG = ArcWarn.GLSL + 'uniform float uK, uDim; varying vec3 vRay; void main() { float dim = uDim; if (uKeepOn.x > 0.5 && vRay.y < -0.0001) { float k = onWarn(cameraPosition.xz + vRay.xz * (uKeepOn.y - cameraPosition.y) / vRay.y); dim *= 1.0 - 0.5 * k * k * k; } gl_FragColor = vec4(mix(vec3(1.0), vec3(0.33, 0.34, 0.52), uK) * mix(vec3(1.0), vec3(0.30, 0.34, 0.54), dim), 1.0); }';
 
 class Host {
   kit: ArcKitBox | null = null; show: Show | null = null; player: ArcPlayer | null = null; time = 0; off = false; private undo: (() => void)[] = []; private o: HostOptions; private frame0: any; private exit0: any; private hue: Palette; private night: any = null; private caster = ArcCaster.attach(); private trench: ArcTrench | null = null; private bed = ArcGround.bed();
@@ -44,7 +49,7 @@ class Host {
       if (!p.held) this.time += Math.min(Math.max(0, wdt), ArcScore.STRIDE) * p.rate; const cues = p.step(Math.max(0, wdt)); if (this.o.cue) for (const c of cues) this.o.cue(c, this.show);
       if (this.trench?.step(p.t)) this.show.settle?.(); air = this.show.draw(p.t, this.time, { calm: this.o.calm(), night }); if (p.state === 'done') { this.finish('done'); air = null; }
     }
-    this.bed.step(); this.caster.act = air?.act ?? null; this.shade(night, air ? air.veil : 0); this.mix(air, night); this.o.eye?.(dt); if (air?.jolt && this.o.shake?.() !== false) this.rock(air.jolt);
+    this.bed.step(); this.caster.act = air?.act ?? null; this.shade(night, air ? air.veil : 0); this.mix(air, night); if (kit) { const E = DungeonView.kit.fx.u; ArcWarn.heed(kit.u, E); if (this.night) ArcWarn.heed(this.night.material.uniforms, E); } /* 적의 예고가 놓인 자리 */ this.o.eye?.(dt); if (air?.jolt && this.o.shake?.() !== false) this.rock(air.jolt);
   }
   /* 화면을 흔든다. 카메라만 옮기고 겨누는 쪽(player)은 두므로, 흔들리는 동안에도 조준은 그대로다. 게임이 매 프레임 카메라를 새로 놓으므로 되돌릴 것은 없다 */
   private rock(j: Jolt): void { if (!j.pitch && !j.yaw && !j.roll && !j.back) return; camera.rotateY(j.yaw); camera.rotateX(j.pitch); camera.rotateZ(j.roll); camera.translateZ(j.back); camera.updateMatrixWorld(); }
@@ -65,7 +70,7 @@ class Host {
     if (k <= 0 && dim <= 0 && !this.primed) { if (this.night) this.night.visible = false; return; } this.pane();
     this.night.material.uniforms.uK.value = k; this.night.material.uniforms.uDim.value = dim * (1 - 0.7 * k); this.night.visible = true; if (this.night.parent !== scene) scene.add(this.night);
   }
-  private pane(): any { if (this.night) return this.night; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.night = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { uK: { value: 0 }, uDim: { value: 0 } }, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform float uK, uDim; void main() { gl_FragColor = vec4(mix(vec3(1.0), vec3(0.33, 0.34, 0.52), uK) * mix(vec3(1.0), vec3(0.30, 0.34, 0.54), uDim), 1.0); }' })); this.night.frustumCulled = false; this.night.renderOrder = 19; return this.night; }
+  private pane(): any { if (this.night) return this.night; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.night = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { uK: { value: 0 }, uDim: { value: 0 }, ...ArcWarn.own() }, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, vertexShader: VEIL_VERT, fragmentShader: VEIL_FRAG })); this.night.name = 'arc-veil'; this.night.frustumCulled = false; this.night.renderOrder = 19; return this.night; }
   /* 처음부터 없던 것처럼 */
   detach(): void { this.leave(); this.caster.detach(); this.kit?.dispose(); this.kit = null; FieldView.frame = this.frame0; FieldView.exit = this.exit0; }
 }

@@ -1,16 +1,16 @@
 /* 빛의 눈: 네모 칸으로 그린 반짝임. 지팡이 끝의 초승달, 달의 속불, 착탄, 마지막에 남는 그믐달, 폭심에 고이는 잉걸빛, 줄기가 꽂히는 순간 튀는 초승달 파편 */
 #ifdef VERT
 in vec2 position; in vec4 a0, a1, a2; // 자리·크기 / 갈래·세기·도는 각·씨앗 / 짙기·열·납작함·앞으로 당기는 거리
-uniform vec3 uAt; out vec2 vP; flat out vec4 vA; flat out vec2 vB; flat out float vN;
+uniform vec3 uAt; out vec2 vP; out vec3 vW; flat out vec4 vA; flat out vec2 vB; flat out float vN;
 void main() {
   vec4 v = viewMatrix * vec4(a0.xyz, 1.0); v.xyz -= normalize(v.xyz) * min(a2.w, -v.z * 0.5); vP = position; vA = a1; vB = a2.xy; vec2 p = position;
   if (a1.x > 4.5) { vec4 o = viewMatrix * vec4(uAt, 1.0); vec2 d = normalize(v.xy / max(-v.z, 0.1) - o.xy / max(-o.z, 0.1) + 1e-5); p = d * p.x + vec2(-d.y, d.x) * p.y; } // 파편은 어느 시점에서 봐도 표적에서 바깥으로 등을 돌린다
-  v.xy += p * a0.w * vec2(1.0, a2.z);
+  v.xy += p * a0.w * vec2(1.0, a2.z); vW = worldOf(v.xyz);
   vN = a1.x > 1.5 && a1.x < 2.5 ? 2.0 * floor(clamp(a0.w * 2.6, 11.0, 24.0)) + 1.0 : 23.0; // 착탄은 커져도 칸이 굵어지지 않게 잘게 나눈다
   gl_Position = a2.x > 0.002 && v.z < -0.2 ? projectionMatrix * v : vec4(2.0, 2.0, 2.0, 1.0);
 }
 #else
-in vec2 vP; flat in vec4 vA; flat in vec2 vB; flat in float vN; out vec4 color;
+in vec2 vP; in vec3 vW; flat in vec4 vA; flat in vec2 vB; flat in float vN; out vec4 color;
 void main() {
   float N = vN, e = vA.y, soft = length(vP); vec2 c = floor(vP * N * 0.5 + 0.5), q = abs(c); float r = length(c), m = max(q.x, q.y), s = q.x + q.y; vec4 o = vec4(0.0); // 가운데 칸이 (0,0)인 네모 칸
   float bloom = exp(-soft * 3.6) * smoothstep(1.0, 0.65, soft);
@@ -28,6 +28,6 @@ void main() {
   } else { // 초승달 (vA.z: 0이면 왼쪽이 찬 것, 1이면 오른쪽)
     float g = vA.z > 0.5 ? -1.0 : 1.0; vec2 u = vec2(c.x * g, c.y); float in1 = step(length(u), 6.6) * step(5.6, length(u - vec2(3.0, 1.0))); o = over(o, mix(uPal[0] * 1.4, uPal[1], 0.6), bloom * 0.75 * uGlow * e); o = over(o, heat(0.66 + vB.y + 0.16 * hash2(c)), in1);
   }
-  color = o * vB.x;
+  color = o * (vB.x * (1.0 - 0.8 * seeWarn(vW)));
 }
 #endif

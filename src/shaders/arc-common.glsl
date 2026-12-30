@@ -12,5 +12,7 @@ float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 /* 네모난 나선: 각을 돌리면 원이 아니라 네모를 따라 돈다 */
 vec2 square(float a) { vec2 d = vec2(cos(a), sin(a)); return d / max(abs(d.x), abs(d.y)); }
+/* 카메라 자리에서 본 점을 세계의 자리로. 카메라를 보는 판이 제 뒤의 땅을 물을 때 쓴다 (fx-warn.glsl의 seeWarn) */
+vec3 worldOf(vec3 v) { return cameraPosition + v * mat3(viewMatrix); }
 /* 높이 지도에서 두 줄 보간으로 읽는다 (실수 텍스처는 스스로 보간하지 못하는 기기가 있다) */
 float groundAt(vec2 p) { vec2 n = vec2(textureSize(uField, 0)) - 1.0, u = clamp((p - uFieldAt.xy) / uFieldAt.z * 0.5 + 0.5, 0.0, 1.0) * n, f = fract(u); ivec2 i = ivec2(min(floor(u), n - 1.0)); float a = texelFetch(uField, i, 0).r, b = texelFetch(uField, i + ivec2(1, 0), 0).r, c = texelFetch(uField, i + ivec2(0, 1), 0).r, d = texelFetch(uField, i + ivec2(1, 1), 0).r; return uFieldAt.w + mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
