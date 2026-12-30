@@ -30,8 +30,8 @@ void main() {
     size = smoothstep(0.0, 0.03, q) * (1.0 - z * z); hot = 1.0 - 0.75 * z; gild = 1.0;
   } else if (mode < 4.5) { // 기둥. a2.z: 솟는 동안, a3.x: 무너지는 때, a3.y: 처음의 열
     float f = min(t / a2.z, 1.0), g = f - 1.0, up = 1.0 + 3.2 * g * g * g + 2.2 * g * g, end = smoothstep(a3.x, a3.x + 0.22, uT); p = a0.xyz; p.y += (2.0 * up * (1.0 - end) - 1.0) * s.y; size = 1.0; hot = a3.y * exp(-t * 2.6) + 0.9 * end; if (end >= 1.0) return; gild = a3.z;
-  } else if (mode < 5.5) { // 파동을 타고 솟았다 가라앉는 땅. a2.y: 물마루가 닿는 때, a2.z: 높이
-    float q = t - 0.05, w = smoothstep(-0.05, 0.04, q) * (1.0 - smoothstep(0.04, 0.27, q)); if (w < 0.01) return; p = a0.xyz; p.y += w * a2.z - s.y; hot = (an.y > 0.5 ? 0.62 : 0.50) * exp(-max(q, 0.0) * 9.0); glow = 0.9 * exp(-max(q, 0.0) * 3.5);
+  } else if (mode < 5.5) { // 파동을 타고 솟았다 가라앉는 땅. a2.y: 물마루가 닿는 때, a2.z: 높이, a3.x: 밑이 꺼진 깊이
+    float q = t - 0.05, w = smoothstep(-0.05, 0.04, q) * (1.0 - smoothstep(0.04, 0.27, q)); if (w < 0.01 && (a3.x <= 0.0 || q > 0.30 || q < 0.0)) return; p = a0.xyz; p.y += w * a2.z - s.y - a3.x * smoothstep(0.06, 0.30, q); hot = (an.y > 0.5 ? 0.62 : 0.50) * exp(-max(q, 0.0) * 9.0); glow = 0.9 * exp(-max(q, 0.0) * 3.5);
   } else { // 계단. a3: 각·반지름·흩어지는 때
     float end = smoothstep(a3.z, a3.z + 0.32, uT), a = a3.x + 5.0 * (1.0 - exp(-1.4 * t)); vec3 X = uRight * cos(a) + vec3(-uRight.z, 0.0, uRight.x) * sin(a), Z = vec3(-X.z, 0.0, X.x); if (end >= 1.0) return; p = a0.xyz + X * a3.y * (1.0 + 1.6 * end * end) + vec3(0.0, 1.5 * end * k, 0.0); M = mat3(X, vec3(0.0, 1.0, 0.0), cross(X, vec3(0.0, 1.0, 0.0))) * about(ax, end * 5.0); size = smoothstep(0.0, 0.07, t) * (1.0 - end * end); hot = 0.80 * exp(-t * 7.0) + 0.6 * end; glow = 0.9; gild = 1.0;
   }

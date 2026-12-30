@@ -1,7 +1,8 @@
 /* 시험장의 조절판. 접으면 시전 단추와 열기 단추만 남는다 */
+import ArcBarrageRules from '../../../src/arc-barrage-rules.ts';
 import type { LabDesk } from './main.ts';
 
-const STAGES: [number, string][] = [[0.45, '지면 표식'], [1.2, '달 쌓기'], [1.85, '한 달을 늘어놓기'], [4.2, '세 차례 포격'], [4.55, '보름'], [5.05, '가르기'], [5.81, '그믐']];
+const STAGES: [number, string][] = [[0.45, '지면 표식'], [1.2, '달 쌓기'], [1.85, '한 달을 늘어놓기'], [4.2, '세 차례 포격'], [4.55, '보름'], [5.05, '가르기'], [6.91, '여운']];
 const CSS = `
 #arc-lab { --ink: 22,17,13; --gold: 238,190,104; --pale: 250,240,220; position: fixed; z-index: 60; left: max(14px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); width: 268px; max-height: min(86vh, 620px); overflow: auto; box-sizing: border-box; padding: 14px 16px 12px; color: rgb(var(--pale)); background: rgba(var(--ink), .88); border: 1px solid rgba(var(--gold), .34); border-radius: 10px; font: 13px/1.45 system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; pointer-events: auto; user-select: none; -webkit-user-select: none; scrollbar-width: none; touch-action: pan-y; }
 #arc-lab[hidden], #arc-quick[hidden] { display: none; }
@@ -33,7 +34,7 @@ function make(lab: LabDesk): any {
   const resume = (): void => { if (!playing) beginPlay(); }, cast = (): void => { if (lab.eye === 'self') resume(); void lab.cast(lab.eye === 'self' ? undefined : lab.last?.target); if (IS_TOUCH && innerWidth < 560) open(false); };
   const head = document.createElement('h2'); head.textContent = '황금 마법진 집중 포격'; const x = act('×', () => open(false), 'x'); x.setAttribute('aria-label', '조절판 접기');
   const main = document.createElement('div'); main.className = 'main'; const stop = act('멈춤', () => { if (!playing && lab.host.player && !lab.host.player.held) resume(); lab.hold(); }, '', '0'); main.append(act('시전', cast, 'go', '7'), stop, act('중단', () => lab.cut(), '', '8'));
-  const now = document.createElement('div'), part = document.createElement('b'), clock = document.createElement('span'), bar = document.createElement('input'); now.className = 'now'; now.append(part, clock); bar.type = 'range'; bar.min = '0'; bar.max = '5.79'; bar.step = '0.01'; bar.value = '0'; bar.setAttribute('aria-label', '연출 시각');
+  const now = document.createElement('div'), part = document.createElement('b'), clock = document.createElement('span'), bar = document.createElement('input'); now.className = 'now'; now.append(part, clock); bar.type = 'range'; bar.min = '0'; bar.max = '6.89'; bar.step = '0.01'; bar.value = '0'; bar.setAttribute('aria-label', '연출 시각');
   bar.addEventListener('input', () => { const t = +bar.value; if (!lab.host.live) void lab.cast(lab.last?.target).then(ok => { if (ok) lab.seek(t); }); else lab.seek(t); });
   const picks: Pick[] = [
     { row: '시점', at: () => lab.eye, set: id => { lab.eye = id as any; }, of: [['self', '내 시점'], ['side', '측면'], ['front', '정면'], ['high', '위']] },
@@ -45,7 +46,7 @@ function make(lab: LabDesk): any {
   const rows: [Pick, HTMLButtonElement[]][] = picks.map(p => { const r = document.createElement('div'), s = document.createElement('span'), d = document.createElement('div'); r.className = 'row'; r.setAttribute('role', 'group'); r.setAttribute('aria-label', p.row); s.textContent = p.row; const bs = p.of.map(([id, name]) => { const b = act(name, () => { p.set(id); sync(); }); b.dataset.id = id; return b; }); d.append(...bs); r.append(s, d); return [p, bs]; });
   const flips: [HTMLButtonElement, () => boolean][] = []; const flip = (name: string, get: () => boolean, set: (v: boolean) => void): HTMLButtonElement => { const b = act(name, () => { set(!get()); sync(); }); flips.push([b, get]); return b; };
   const more = document.createElement('div'); more.className = 'row'; { const s = document.createElement('span'), d = document.createElement('div'); s.textContent = '옵션'; d.append(flip('번쩍임 줄이기', () => !!Settings.get('eyes.flash'), v => Settings.set('eyes.flash', v)), flip('반복', () => lab.loop, v => { lab.loop = v; }), flip('적 비우기', () => lab.clean, v => { lab.clean = v; })); more.append(s, d); }
-  more.lastElementChild!.after((() => { const d = document.createElement('div'); d.style.marginTop = '6px'; d.append(act('성능 재기 (약 2분 20초)', () => { resume(); if (IS_TOUCH) open(false); void lab.bench().catch(() => {}); })); return d; })());
+  more.lastElementChild!.after((() => { const d = document.createElement('div'); d.style.marginTop = '6px'; d.append(act('땅 메우기', () => { resume(); lab.fill(); }), act('성능 재기 (2분 45초)', () => { resume(); if (IS_TOUCH) open(false); void lab.bench().catch(() => {}); })); return d; })());
   /* 잰 것: 재는 동안에는 한 줄, 끝나면 표와 기록 복사 */
   const sheet = document.createElement('div'), text = document.createElement('p'), log = document.createElement('div'); sheet.id = 'arc-bench'; sheet.hidden = true; sheet.setAttribute('role', 'status'); sheet.append(text, log); let kept = '';
   const report = (t: string, r: any): void => { sheet.hidden = false; text.textContent = t; sheet.dataset.done = r ? '1' : ''; kept = r ? JSON.stringify(r) : ''; sheet.dataset.log = kept; log.replaceChildren(...(r ? [act('기록 복사', () => void navigator.clipboard?.writeText(kept).catch(() => {})), act('닫기', () => { sheet.hidden = true; })] : [])); };
@@ -63,7 +64,7 @@ function make(lab: LabDesk): any {
   return {
     get wide() { return !box.hidden; }, sync, open, report, say(text: string, retry = false) { tell.textContent = text; if (retry) tell.append(act('다시 하기', () => void lab.load().catch(() => {}))); },
     /* 프레임마다. 글자는 0.25초에 한 번만 바꾼다 */
-    tick() { if (!lab.host) return; if (key() !== was) sync(); const s: any = frames++ % 15 === 0 || lab.host.player?.held ? lab.stats() : null; sum = sum * 0.92 + (lab as any).gap * 0.08; if (!s || box.hidden) return; const t = s.live ? s.t : 0; part.textContent = s.live ? STAGES.find(q => t < q[0])![1] : '대기'; clock.textContent = `${t.toFixed(2)} / 5.80초`; if (document.activeElement !== bar) bar.value = String(t); foot.textContent = `품질 ${({ low: '낮음', mid: '보통', high: '높음' } as any)[s.grade]} · 그리기 ${s.calls}회 · 광선 ${s.beams} · ${sum > 0 ? Math.round(1000 / sum) : 0}fps`; },
+    tick() { if (!lab.host) return; if (key() !== was) sync(); const s: any = frames++ % 15 === 0 || lab.host.player?.held ? lab.stats() : null; sum = sum * 0.92 + (lab as any).gap * 0.08; if (!s || box.hidden) return; const t = s.live ? s.t : 0; part.textContent = s.live ? STAGES.find(q => t < q[0])![1] : '대기'; clock.textContent = `${t.toFixed(2)} / ${ArcBarrageRules.T.end.toFixed(2)}초`; if (document.activeElement !== bar) bar.value = String(t); foot.textContent = `품질 ${({ low: '낮음', mid: '보통', high: '높음' } as any)[s.grade]} · 그리기 ${s.calls}회 · 광선 ${s.beams} · ${sum > 0 ? Math.round(1000 / sum) : 0}fps`; },
     remove() { style.remove(); box.remove(); quick.remove(); tell.remove(); sheet.remove(); document.body.classList.remove('arc-on'); },
   };
 }

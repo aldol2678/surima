@@ -20,8 +20,8 @@ export class Mason {
   trail(a: V3, b: V3, t: number, n: number, half: V3, coil: number, seed: () => number, spin: number): void { for (let i = 0; i < n; i++) this.to.put(a.x, a.y, a.z, spin, half.x, half.y, half.z, 35, 3, t, (i + (coil ? seed() : 0.5)) / n, seed(), b.x, b.y, b.z, coil); }
   /* 땅에서 솟는 기둥. at은 땅의 자리, end에 무너진다 */
   pillar(at: V3, half: V3, tile: number, t: number, span: number, end: number, hot: number, gild: number, seed: number): void { this.to.put(at.x, at.y, at.z, 0, half.x, half.y, half.z, tile, 4, t, span, seed, end, hot, gild, 0); }
-  /* 물결을 타는 땅의 칸. t: 물마루가 닿는 때 */
-  swell(at: V3, half: V3, t: number, high: number, seed: number): void { this.to.put(at.x, at.y, at.z, 0, half.x, half.y, half.z, 36, 5, t - 0.05, high, seed, 0, 0, 0, 0); }
+  /* 물결을 타는 땅의 칸. t: 물마루가 닿는 때, fall: 그 밑의 땅이 꺼진 깊이. 솟았다가 그만큼 아래로 떨어진다 */
+  swell(at: V3, half: V3, t: number, high: number, seed: number, fall = 0): void { this.to.put(at.x, at.y, at.z, 0, half.x, half.y, half.z, 36, 5, t - 0.05, high, seed, fall, 0, 0, 0); }
   /* 세로축을 감는 계단. end부터 흩어진다 */
   stair(axis: V3, half: V3, angle: number, r: number, t: number, end: number, seed: number): void { this.to.put(axis.x, axis.y, axis.z, 0, half.x, half.y, half.z, 35, 6, t, 0.1, seed, angle, r, end, 0); }
 }

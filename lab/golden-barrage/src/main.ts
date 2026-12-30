@@ -1,6 +1,7 @@
 /* 황금 마법진 집중 포격 시험장. 필드에 들어간 뒤에만 불려 온다. 겨누고, 시전하고, 멈추고, 옆에서 본다. */
 import ArcBarrage from '../../../src/arc-barrage.ts';
 import ArcBarrageRules from '../../../src/arc-barrage-rules.ts';
+import ArcGround from '../../../src/arc-ground.ts';
 import ArcHost from '../../../src/arc-host.ts';
 import ArcKit from '../../../src/arc-kit.ts';
 import type { Grade, Stage, V3 } from '../../../src/arc-barrage-rules.ts';
@@ -22,7 +23,7 @@ class Lab {
   /* took: 마지막으로 무늬를 굽고 셰이더를 엮는 데 걸린 시간(ms) */
   host: any; panel: any; grade: Grade = 'high'; pick: Grade | 'auto' = 'auto'; seed = SEED; vary = false; night = 0; nightTo = 0; eye: Eye = 'self'; place = 'plain'; clean = true; last: Stage | null = null; shown = 0; note = ''; took = 0; ready = false; wait: Promise<void> | null = null; slow: number[] = []; loop = false; rate = 1; private eyeK = 0; private orbit = 0; private gap = 0; private cost = { base: 0, cast: [] as number[] };
   constructor() {
-    this.host = ArcHost.attach({ calm: () => !!Settings.get('eyes.flash'), night: () => this.night, eye: dt => this.look(dt), over: how => this.over(how) }, ArcBarrage.HUE); this.panel = Panel.make(this);
+    this.host = ArcHost.attach({ calm: () => !!Settings.get('eyes.flash'), night: () => this.night, shake: () => !!Settings.get('eyes.shake'), eye: dt => this.look(dt), over: how => this.over(how) }, ArcBarrage.HUE); this.panel = Panel.make(this);
     addEventListener('keydown', this.key);
   }
   auto(): Grade { if (fxLow()) return 'low'; const full: Grade = IS_TOUCH ? 'mid' : gfx.particles >= 0.99 ? 'high' : 'mid', down = this.slow.length; return down >= 2 || (down === 1 && full === 'mid') ? 'low' : down === 1 ? 'mid' : full; }
@@ -39,12 +40,14 @@ class Lab {
     const a = FieldView.aimAt(); if (!a.hit) return null; const P = player.pos, dx = a.x - P.x, dz = a.z - P.z, l = Math.hypot(dx, dz) || 1, d = Math.min(REACH, Math.max(NEAR, l)), x = P.x + dx / l * d, z = P.z + dz / l * d; return { x, y: this.ground(x, z), z };
   }
   ground = (x: number, z: number): number => FieldView.low(x, z);
+  /* 그 자리에 선 풀의 높이(m). 숨는 풀숲은 허리까지, 풀밭은 땅 지도(field-land.ts)의 짙기만큼이다 */
+  grass = (x: number, z: number): number => { if (FieldRules.grassIn(x, z) > 0) return 1.1; const m = FieldLand.U.uMap.value.image, B = FieldRules.BOUNDS, i = Math.floor(x - B.x0), j = Math.floor(z - B.z0); return i < 0 || j < 0 || i >= m.width || j >= m.height ? 0 : 0.62 * m.data[(j * m.width + i) * 4 + 3] / 255; };
   async cast(at?: V3): Promise<boolean> {
     if (!FieldView.on) return false; const g = this.want(); if (!this.ready || this.grade !== g) { try { await this.load(g); } catch { return false; } if (!FieldView.on) return false; }
     const target = at ?? this.spot(); if (!target) { this.say('땅을 겨눈 다음 시전하세요'); this.shown = 1.8; return false; }
     if (this.vary) this.seed = (this.seed * 48271 + 11) % 2147483647; const P = player.pos, from = { x: P.x, y: this.ground(P.x, P.z) + 1.35, z: P.z }, v = this.eyeOf(), wall = (a: V3, b: V3): number => { const t = pieces.length ? physEngine.ray(a.x, a.y, a.z, b.x, b.y, b.z, 0.08)[0] : -1, q = FieldRules.trace(a.x, a.y, a.z, b.x, b.y, b.z, 0.08); return q >= 0 && (t < 0 || q < t) ? q : t; };
     const s = this.last = ArcBarrageRules.stage({ seed: this.seed, grade: g, from, target, view: v, ground: this.ground, wall }), tip = new THREE.Vector3(); this.say(''); this.host.cut();
-    const show: Show & { most: number } = (() => { const b = ArcBarrage.make(this.host.kit, s, { tip: () => { FieldView.tip(tip); return tip; }, ground: this.ground, sun: { x: FieldLand.SUN[0], y: FieldLand.SUN[1], z: FieldLand.SUN[2] } }); return { score: s.score, most: b.most, draw: (t, time, o) => b.draw(t, time, o) }; })();
+    const show: Show & { most: number } = (() => { const b = ArcBarrage.make(this.host.kit, s, { tip: () => { FieldView.tip(tip); return tip; }, ground: this.ground, grass: this.grass, sun: { x: FieldLand.SUN[0], y: FieldLand.SUN[1], z: FieldLand.SUN[2] } }); return { score: s.score, scars: s.scars, settle: () => b.settle(), most: b.most, draw: (t, time, o) => b.draw(t, time, o) }; })();
     this.host.begin(show); this.host.player.rate = this.rate; this.cost.cast.length = 0; HeroView.fire({ ...hero(), yaw: Math.atan2(target.x - P.x, target.z - P.z), pitch: 0.42 }); this.panel.sync(); return true;
   }
   /* 시전하는 순간의 시야: 측면에서 보고 있어도 자리는 주인공의 눈에 맞춘다 */
@@ -69,8 +72,10 @@ class Lab {
     const g = this.ground(camera.position.x, camera.position.z) + 0.8; if (camera.position.y < g) camera.position.y = g; camera.updateMatrixWorld();
   }
   go(id: string): void { const p = PLACES[id]; if (!p || !FieldView.on) return; this.cut(); this.place = id; player.pos.set(p.x, this.ground(p.x, p.z) + 1.7, p.z); player.vel.set(0, 0, 0); player.yaw = p.yaw; player.pitch = p.pitch; this.eye = 'self'; this.panel.sync(); }
+  /* 구덩이는 게임의 규칙대로 마을에 돌아갈 때까지 남는다. 시험장에서는 그 자리에서 메울 수 있다 */
+  fill(): void { this.say(ArcGround.fill() ? '땅을 메웠습니다' : '메울 구덩이가 없습니다'); this.shown = 1.6; }
   hold(on = !this.host.player?.held): void { if (this.host.player) this.host.player.held = on; this.panel.sync(); }
-  seek(t: number): void { const p = this.host.player; if (p) { p.seek(t); p.held = true; } this.panel.sync(); }
+  seek(t: number): void { const p = this.host.player; if (p) { this.host.seek(t); p.held = true; } this.panel.sync(); }
   pace(r: number): void { this.rate = r; if (this.host.player) this.host.player.rate = r; this.panel.sync(); }
   private key = (e: KeyboardEvent): void => {
     if (e.repeat || !FieldView.on || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.matches?.('input,select,textarea')) return;
