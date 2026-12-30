@@ -140,13 +140,16 @@
   }
 
   /** Browser loader: fetch + WebAssembly.instantiate, no import object needed. Throws on any failure. */
-  async function load(url) {
+  async function load(url, readBytes) {
     if (typeof WebAssembly !== 'object') throw fail('unsupported', 'WebAssembly is not available');
     let bytes, instance;
     try {
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) throw Error('HTTP ' + res.status);
-      bytes = new Uint8Array(await res.arrayBuffer());
+      if (readBytes) bytes = new Uint8Array(await readBytes(url));
+      else {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw Error('HTTP ' + res.status);
+        bytes = new Uint8Array(await res.arrayBuffer());
+      }
     } catch (e) { throw fail('load', 'fetch ' + url.slice(0, 48) + ' -> ' + e.message); }
     if (bytes.length < 8 || bytes[0] !== 0x00 || bytes[1] !== 0x61 || bytes[2] !== 0x73 || bytes[3] !== 0x6d) {
       throw fail('corrupt', url.slice(0, 48) + ' is not a WebAssembly binary');

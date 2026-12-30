@@ -1,15 +1,18 @@
 {
   "name": "wizard-sandbox",
   "private": true,
-  "description": "빌드와 시험에만 쓴다. 게임은 index.html 하나이고 여기 적힌 것은 들어가지 않는다 (docs/BUILD.md)",
+  "description": "단일 HTML 빌드, 웹 배포본 생성과 시험에 쓰는 도구 (docs/BUILD.md)",
   "engines": { "node": ">=22.18" },
   "scripts": {
     "check": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json && tsc -p tsconfig.views.json --noEmit",
     "build": "node rust-core/build.mts",
+    "build:web": "node tools/build-web.mjs --out dist/web",
     "scripts": "node rust-core/build.mts --scripts"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
+    "sharp": "0.35.5",
+    "terser": "5.51.4",
     "typescript": "7.1.2"
   }
 }

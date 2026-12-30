@@ -1,5 +1,6 @@
 /* 배경음악 세 곡. 게임이 열리고 소리가 켜진 뒤에, 지금 장면에 쓸 곡만 music/에서 받는다. 받지 못하면 음악 없이 그대로 돈다.
    음악은 방의 울림을 타지 않게 스피커로 바로 나간다. 음량 설정을 만들면 follow의 loud에 곱한다. */
+import assets from './web-assets.ts';
 export type Song = 'field' | 'battle' | 'workshop';
 export type Scene = { started: boolean; shop: boolean; mode: 'free' | 'range' | 'invasion' | 'dungeon' | 'field'; phase?: string; calm?: number };
 
@@ -25,6 +26,7 @@ const files = new Map<Song, ArrayBuffer>(), buffers = new Map<Song, AudioBuffer>
 let now: Playing | null = null, want: Song | null = null, level = 1;
 
 async function fetchSong(url: string): Promise<ArrayBuffer> {
+  if (assets.music) return assets.bytes(assets.music[url], url.endsWith('.ogg') ? 'audio/ogg' : 'audio/mp4');
   const r = await fetch(url);
   if (!r.ok || /text\/html/.test(r.headers.get('content-type') || '')) { if (r.body) r.body.cancel().catch(() => {}); throw Error(url + ' ' + r.status); } // 없는 파일 대신 첫 화면을 돌려주는 서버가 있다
   return r.arrayBuffer();
@@ -64,17 +66,17 @@ function start(ac: BaseAudioContext, song: Song, buf: AudioBuffer) {
   gain.gain.setValueAtTime(0, t); gain.gain.setTargetAtTime(g * level, t, FADE / 4); src.connect(gain); gain.connect(ac.destination); src.start(t, h + from);
   now = { song, src, gain, at: t, from };
 }
-// 자주 부른다(1초에 네 번). 곡이 준비될 때까지는 듣던 곡을 이어 간다. next: 곧 쓸 곡. 지금 곡이 나기 시작한 뒤에 미리 받는다
+// 자주 부른다(1초에 네 번). 곡이 준비될 때까지는 듣던 곡을 이어 간다. 단일 HTML만 다음 곡도 미리 받는다.
 function follow(ac: BaseAudioContext | null, song: Song | null, loud = 1, next?: Song) {
   if (!ac || ac.state !== 'running') return;
   want = song;
   if (now && now.song !== song && (!song || buffers.has(song))) stop(ac, FADE);
   if (loud !== level) { level = loud; if (now) now.gain.gain.setTargetAtTime(SONGS[now.song].gain * level, ac.currentTime, 0.15); }
-  if (!song) return;
-  if (now && now.song === song) { if (next && next !== song) void load(ac, next); return; }
+  if (!song || !loud) return;
+  if (now && now.song === song) { if (next && next !== song && !assets.enabled) void load(ac, next); return; }
   const buf = buffers.get(song); if (buf) start(ac, song, buf); else void load(ac, song);
 }
 // 화면을 떠날 때. 돌아오면 follow가 다시 튼다
 function hush(ac: BaseAudioContext | null) { if (ac) stop(ac, CUT); }
 
-export default { songOf, follow, hush, SONGS, held: () => [...buffers.keys()], source: () => now && now.src, playing: (): Song | null => (now && now.song) || null };
+export default { songOf, prepare:load, follow, hush, SONGS, held: () => [...buffers.keys()], source: () => now && now.src, playing: (): Song | null => (now && now.song) || null };
