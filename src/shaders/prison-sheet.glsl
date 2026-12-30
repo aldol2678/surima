@@ -3,10 +3,10 @@
    uFrost: 반지름, 그려진 정도, 밝기, 반짝임 / uWave: 파동 반지름, 세기, 육각 정렬(phi0), 안 씀 / uAt: 가운데, uSpan: 판의 반지름 */
 #define PI 3.14159265
 #ifdef VERT
-in vec2 position; uniform vec3 uAt; uniform float uSpan; out vec2 vM;
-void main() { float a = position.x * TAU, r = (position.y * position.y * 0.35 + position.y * 0.65) * uSpan; vec2 m = vec2(sin(a), cos(a)) * r, p = uAt.xz + m; vM = m; vec3 w = vec3(p.x, groundAt(p) + 0.07, p.y); w += normalize(cameraPosition - w) * 0.16; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }
+in vec2 position; uniform vec3 uAt; uniform float uSpan; out vec2 vM, vGo; // vGo: 세계의 xz
+void main() { float a = position.x * TAU, r = (position.y * position.y * 0.35 + position.y * 0.65) * uSpan; vec2 m = vec2(sin(a), cos(a)) * r, p = uAt.xz + m; vM = m; vGo = p; vec3 w = vec3(p.x, groundAt(p) + 0.07, p.y); w += normalize(cameraPosition - w) * 0.16; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }
 #else
-in vec2 vM; uniform vec4 uFrost, uWave; uniform float uSpan; out vec4 color;
+in vec2 vM, vGo; uniform vec4 uFrost, uWave; uniform float uSpan; out vec4 color;
 void main() {
   float R = uFrost.x, draw = uFrost.y, glow = uFrost.z, glint = uFrost.w, phi0 = uWave.z;
   float r = length(vM); if (r > uSpan) discard;
@@ -34,6 +34,6 @@ void main() {
   o = over(o, uPal[3], sp * glint * 0.80);
   /* 부서진 뒤 퍼지는 서리 파동의 테 */ float d = r - uWave.x, band = exp(-abs(d) * 0.55 / max(0.12 * R, 0.05)) * uWave.y;
   o.rgb += mix(uPal[1], uPal[2], 0.6) * band * 0.55 * uGlow; o.a = max(o.a, band * 0.35);
-  color = o * smoothstep(uSpan, uSpan * 0.88, r);
+  color = o * smoothstep(uSpan, uSpan * 0.88, r) * (1.0 - 0.82 * onWarn(vGo));
 }
 #endif

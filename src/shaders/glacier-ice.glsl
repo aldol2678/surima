@@ -41,7 +41,7 @@ void main() {
   /* 서리 알갱이 */
   float sp = step(0.985, hash1(floor(h * 26.0 + seed * 11.0) * 7.1 + floor(ang * 4.0) * 3.7)) * (0.5 + 0.5 * sin(uTime * 5.0 + seed * 90.0));
   lit += uPal[3] * sp * (0.30 + 0.40 * min(glowK, 1.0)) * (1.0 - 0.6 * uCalm);
-  float a = alpha * clamp(mix(0.72, 0.94, fres) + core * 0.10 + (1.0 - smoothstep(0.05, 0.22, ta)) * 0.10, 0.0, 1.0);
+  float a = alpha * clamp(mix(0.72, 0.94, fres) + core * 0.10 + (1.0 - smoothstep(0.05, 0.22, ta)) * 0.10, 0.0, 1.0) * (1.0 - 0.88 * seeWarn(vW));
   color = vec4(lit * a, a);
 }
 #endif

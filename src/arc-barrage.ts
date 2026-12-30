@@ -10,13 +10,9 @@ import ArcKit from './arc-kit.ts';
 import { Mason, ball } from './arc-mason.ts';
 import type { Gate, Grade, Shot, Stage, V3 } from './arc-barrage-rules.ts';
 import type { ArcKitBox, Detail, Quat } from './arc-kit.ts';
-import type { Jolt } from './arc-barrage-act.ts';
-import type { Act } from './arc-caster.ts';
+import type { Air, Lamp } from './arc-air.ts';
 
 const { smooth, out, into, settle, swell, windDown, clamp, mix } = ArcScore, { GRADES, T, leaves, lands, crest, reached, sunk } = ArcBarrageRules, { TILE } = ArcInlay, TAU = Math.PI * 2, PI = Math.PI;
-export interface Lamp { x: number; y: number; z: number; range: number; k: number }
-/* dim: 하늘과 햇빛이 어두워지는 정도(0~1), veil: 화면을 누르는 어둠(0~1), press: 눕는 풀 [x, z, 반지름, 눕는 정도, 그을음], act: 시전자의 몸짓, jolt: 화면의 울림 */
-export interface Air { lamps: Lamp[]; dim: number; veil: number; press: [number, number, number, number, number][]; act: Act | null; jolt: Jolt | null }
 
 /* 줄기가 꽂히는 순간 튀는 초승달 파편의 수. 60fps에서 두 프레임, 30fps에서 한 프레임만 온전히 밝고 0.09초 안에 사라진다 */
 const SHARDS: Record<Grade, number> = { low: 4, mid: 6, high: 8 }, FLASH = 0.026, GLINT = 0.09;

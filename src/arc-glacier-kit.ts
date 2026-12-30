@@ -9,11 +9,12 @@ import MIST from './shaders/glacier-mist.glsl';
 import SPARK from './shaders/glacier-spark.glsl';
 import GLOW from './shaders/glacier-glow.glsl';
 import ArcScore from './arc-score.ts';
+import ArcWarn from './arc-warn.ts';
 
 export type Rgb = readonly [number, number, number];
-export interface Palette { deep: Rgb; body: Rgb; pale: Rgb; core: Rgb; light: Rgb }
+export interface Palette { deep: Rgb; body: Rgb; pale: Rgb; core: Rgb; light: Rgb; veil: Rgb } // veil: 화면을 누르는 어둠의 빛깔
 /* 빙하의 빛깔: 짙은 물빛 → 푸른 얼음 → 연한 서리 → 흰 심. light는 마법이 주변을 비추는 빛 */
-export const GLACIER: Palette = { deep: [0.22, 0.48, 0.72], body: [0.42, 0.72, 0.92], pale: [0.84, 0.96, 1], core: [1, 1, 1], light: [0.52, 0.80, 1] };
+export const GLACIER: Palette = { deep: [0.22, 0.48, 0.72], body: [0.42, 0.72, 0.92], pale: [0.84, 0.96, 1], core: [1, 1, 1], light: [0.52, 0.80, 1], veil: [0.34, 0.48, 0.58] };
 export interface Detail { ice: number; shard: number; crack: number; mist: number; spark: number; glow: number }
 export type Quat = readonly [number, number, number, number];
 interface Base { position: Float32Array; normal?: Float32Array; size: number; index: number[] }
@@ -27,7 +28,7 @@ export class Layer {
     this.cap = cap; this.stride = vecs * 4; this.data = new Float32Array(cap * this.stride);
     const g = this.geo = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(base.position, base.size)); if (base.normal) g.setAttribute('normal', new THREE.BufferAttribute(base.normal, 3)); g.setIndex(base.index); g.boundingSphere = new THREE.Sphere();
     this.buffer = new THREE.InstancedInterleavedBuffer(this.data, this.stride); this.buffer.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < vecs; i++) g.setAttribute('a' + i, new THREE.InterleavedBufferAttribute(this.buffer, 4, i * 4));
-    g.instanceCount = 0; this.mesh = new THREE.Mesh(g, new THREE.RawShaderMaterial({ name: 'glacier-' + name, glslVersion: THREE.GLSL3, uniforms, vertexShader: '#define VERT\n' + COMMON + source, fragmentShader: COMMON + source, ...look }));
+    g.instanceCount = 0; this.mesh = new THREE.Mesh(g, new THREE.RawShaderMaterial({ name: 'glacier-' + name, glslVersion: THREE.GLSL3, uniforms, vertexShader: '#define VERT\n' + COMMON + ArcWarn.GLSL + source, fragmentShader: COMMON + ArcWarn.GLSL + source, ...look }));
     this.mesh.name = 'glacier-' + name; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.visible = false; this.mesh.renderOrder = order;
   }
   begin(): void { this.n = 0; }
@@ -73,7 +74,7 @@ class GlacierKit {
   readonly ice: Layer; readonly shard: Layer; readonly crack: Layer; readonly mist: Layer; readonly spark: Layer; readonly glow: Layer; readonly layers: Layer[];
   constructor(o: { detail: Detail }) {
     const D = this.detail = o.detail, v3 = (): any => ({ value: new THREE.Vector3() }), grain = noise(); this.maps = [grain];
-    const U = this.u = { uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uCalm: { value: 0 }, uTwilight: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uAmb: v3(), uLit: v3(), uKeyDir: v3(), uNoise: { value: grain } } as any;
+    const U = this.u = { uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uCalm: { value: 0 }, uTwilight: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uAmb: v3(), uLit: v3(), uKeyDir: v3(), uNoise: { value: grain }, ...ArcWarn.own() } as any;
     this.crack = new Layer('crack', D.crack, 4, ribbon(), CRACK, U, 21, premul(false));
     this.ice = new Layer('ice', D.ice, 4, crystal(), ICE, U, 22, premul(true));
     this.shard = new Layer('shard', D.shard, 4, diamond(), SHARD, U, 23, premul(false));

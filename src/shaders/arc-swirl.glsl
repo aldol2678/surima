@@ -51,7 +51,7 @@ void main() {
   float facing = dot(vN, V);
   I *= mix(0.62, 1.0, smoothstep(-0.35, 0.35, facing));
   I *= 0.82 + 0.36 * fres;
-  float alpha = clamp(I * 0.52, 0.0, 0.97) * fade;
+  float alpha = clamp(I * 0.52, 0.0, 0.97) * fade * (1.0 - 0.7 * seeWarn(vW));
   vec3 col = mix(uPal[1], uPal[2], clamp(I * 0.70 + fres * 0.30, 0.0, 1.0));
   col = mix(col, uPal[3], clamp(I * 1.20 - 0.70, 0.0, 1.0));
   col = mix(uPal[0] * 1.05, col, clamp(0.30 + I * 1.35, 0.0, 1.0));

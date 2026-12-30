@@ -35,13 +35,14 @@ void main() {
   float vein = 1.0 - smoothstep(0.0, 0.015 + px * 1.2, dV);
   float ringD = abs(fract(rr * 2.3 - wig * 0.8 + seed * 4.0) - 0.5) / 2.3, ring = 1.0 - smoothstep(0.0, 0.012 + px * 1.2, ringD);
   float web = clamp(vein * (0.55 + 0.60 * ring) + ring * 0.22, 0.0, 1.0);
+  /* 얼음 속의 뿌연 결 */ float frostN = smoothstep(0.42, 0.72, n1 * 0.7 + n2 * 0.3);
   float grow = clamp(rr * 1.42 + 0.26 * n1 - 0.05, 0.0, 1.4), ck = smoothstep(crack * 1.42 + 0.03, crack * 1.42 - 0.08, grow) * step(0.03, crack);
   float crackK = clamp(web * ck * 1.2, 0.0, 1.0);
-  /* 색 */ vec3 ice1 = mix(uPal[0], uPal[1], clamp(0.20 + 0.45 * key + 0.35 * fres, 0.0, 1.0));
+  /* 색 */ vec3 ice1 = mix(uPal[0], uPal[1], clamp(0.42 + 0.45 * key + 0.35 * fres, 0.0, 1.0));
   ice1 = mix(ice1, uPal[1], side * 0.30); ice1 = mix(ice1, uPal[2], clamp(fres * 0.50 + rimL * 0.72 + foldL * 0.35, 0.0, 1.0));
   vec3 frost = mix(uPal[2], uPal[3], 0.72 + 0.28 * pulse);
   ice1 = mix(ice1, frost, clamp(crackK * 0.95 + lip * 0.70, 0.0, 1.0));
-  float a = (0.025 + 0.17 * fres + 0.72 * rimL + 0.14 * foldL + 0.06 * side + 0.85 * crackK + 0.50 * lip) * strength * vis;
+  float a = min(0.96, 0.13 + 0.12 * (1.0 - uv.y) + 0.30 * fres + 0.62 * rimL + 0.24 * foldL + 0.13 * side + 0.14 * frostN + 0.75 * crackK + 0.50 * lip) * strength * vis * (1.0 - 0.7 * seeWarn(vW));
   if (a < 0.004) discard;
   vec3 c = ice1 * (0.78 + 0.40 * key + 0.55 * crackK + 0.55 * lip + 0.35 * pulse) * uGlow;
   color = vec4(c * a, a);

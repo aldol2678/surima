@@ -3,11 +3,10 @@
 import ArcScore from './arc-score.ts';
 import ArcBarrageRules from './arc-barrage-rules.ts';
 import type { Stage } from './arc-barrage-rules.ts';
+import type { Jolt } from './arc-air.ts';
 import type { Act, Arm } from './arc-caster.ts';
 
 const { smooth, settle, swell, clamp, mix } = ArcScore, { T, lands } = ArcBarrageRules, TAU = Math.PI * 2, SIDE = [1, -1, 0];
-/* 화면의 울림. pitch·yaw·roll 라디안, back 뒤로 밀리는 거리(m) */
-export interface Jolt { pitch: number; yaw: number; roll: number; back: number }
 const toward = (a: Arm, b: Arm, k: number): Arm => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
 
 /* 폭풍이 시전자에게 닿는 때 */

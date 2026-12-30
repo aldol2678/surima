@@ -1,12 +1,16 @@
 /* 빙옥(氷獄) · 봉인 사슬의 규칙: 언제, 어디서, 어디로. 화면을 모른다.
    "빙옥에 가두는 봉인"이다. 지팡이를 쥔 채 한 팔을 뻗어 봉인을 지휘하면, 하늘에서 여섯 자루의 거대한 얼음 창이 대각선으로 꽂혀 얼어붙은 땅을 빙 둘러 박힌다(땅은 파지 않는다).
    창 사이로 서리 결정 사슬이 팽팽하게 당겨지고, 얇은 결정면이 지면의 서리 원 위에 각진 결정 감옥을 이룬다. 면에 거미줄 균열이 번지고 숨이 멎은 뒤,
-   감옥은 다이아 파편과 소용돌이치는 찬 안개로 바깥을 향해 부서진다. 땅의 서리 원은 그대로 남는다.
-   악보(시각)와 자리(배치)를 시드 하나로 만든다. 그림은 src/arc-prison.ts가 그린다. */
+   감옥은 다이아 파편과 소용돌이치는 찬 안개로 바깥을 향해 부서진다. 땅의 서리 원과 파편은 조금 더 남았다가 가장자리부터 녹는다.
+   악보(시각)와 자리(배치)를 시드 하나로 만든다. 그림은 src/arc-prison.ts가 그린다.
+   감옥의 크기는 조준(src/arc-aim.ts)의 radius 하나로 정한다. 화면의 크기나 겨눈 거리를 묻지 않으므로 어느 기기에서 보든 같은 자리에 같은 크기로 선다.
+   hold는 감옥이 다 닫힌 뒤 부서지기까지다. 늘어나면 갇혀 있는 동안이 길어지고, 균열은 늘 부서지기 조금 전에 번진다. */
+import ArcAim from './arc-aim.ts';
 import ArcScore from './arc-score.ts';
+import type { Aim, Ground, Limits, V3 } from './arc-aim.ts';
 import type { Score } from './arc-score.ts';
 
-export interface V3 { x: number; y: number; z: number }
+export type { V3 };
 export type Quat = readonly [number, number, number, number];
 export type Grade = 'low' | 'mid' | 'high';
 
@@ -27,8 +31,16 @@ export const T = {
   crack0: 2.55, crack1: 3.92,
   hush: 3.92, shatter: 4.18,
   day0: 5.10, day1: 6.10,
-  end: 6.5,
+  melt: 5.55, end: 6.5,
 } as const;
+/* 감옥이 다 닫히는 때: 지붕의 마지막 세모가 다 자란 때 */
+export const CLOSED = T.roof0 + 5 * T.cageGap + T.roofRise;
+export type Times = { readonly [K in keyof typeof T]: K extends 'hits' ? readonly number[] : number };
+/* 받을 수 있는 조준. 이 밖의 값은 가장 가까운 끝으로 옮긴다 */
+export const LIMITS: Limits = { radius: [2, 14], hold: [0.5, 8] };
+export function times(hold: number): Times { const by = hold - (T.shatter - CLOSED); return { ...T, crack0: T.crack0 + Math.max(0, by), crack1: T.crack1 + by, hush: T.hush + by, shatter: T.shatter + by, day0: T.day0 + by, day1: T.day1 + by, melt: T.melt + by, end: T.end + by }; }
+/* 이 반지름에서 창·파편·안개가 지금의 크기다 */
+const SIZE = 6.1;
 
 /* 파편의 날아가는 결. 그림도 같은 값을 쓴다 */
 export const DRAG = 1.15, GRAV = 16;
@@ -59,17 +71,18 @@ export interface Pane { i: number; a0: V3; a1: V3; t0: V3; t1: V3; seed: number;
 /* 부서져 나오는 다이아 조각 */
 export interface Shard { p0: V3; q0: Quat; v0: V3; axis: V3; spin: number; size: V3; seed: number; land: number; rest: V3 }
 export interface Stage {
-  seed: number; grade: Grade; from: V3; target: V3; right: V3; ahead: V3; dist: number; k: number; R: number; high: number; phi0: number;
+  seed: number; grade: Grade; T: Times; by: number; from: V3; target: V3; right: V3; ahead: V3; dist: number; k: number; R: number; phi0: number; // by: 판정이 사는 시간 때문에 부서짐이 밀린 만큼(초)
   apex: V3; wallH: number; topR: number; spears: Spear[]; chains: Chain[]; panes: Pane[]; shards: Shard[]; score: Score;
 }
-export interface View { fov: number; aspect: number; pitch: number; eye: V3 }
+/* 여기가 얼어 보이는 곳인가: 땅의 서리 원 안 */
+export const covers = (S: Stage, x: number, z: number): boolean => Math.hypot(x - S.target.x, z - S.target.z) <= S.R;
 
-function compose(spears: Spear[], chains: Chain[], panes: Pane[]): Score {
+function compose(T: Times, spears: Spear[], chains: Chain[], panes: Pane[]): Score {
   const cues: { t: number; name: string; i?: number }[] = [{ t: 0, name: 'begin' }, { t: T.command, name: 'command' }];
   spears.forEach((s, i) => { cues.push({ t: s.hit - s.flight, name: 'launch', i }, { t: s.hit, name: 'hit', i }); });
   chains.forEach((c, i) => { cues.push({ t: c.t0, name: 'chain', i }); });
   panes.forEach(p => { cues.push({ t: p.open, name: p.roof ? 'roof' : 'wall', i: p.i }); });
-  cues.push({ t: T.crack0, name: 'crack' }, { t: T.hush, name: 'hush' }, { t: T.shatter, name: 'shatter' }, { t: T.day0, name: 'day' }, { t: T.end, name: 'end' });
+  cues.push({ t: T.crack0, name: 'crack' }, { t: T.hush, name: 'hush' }, { t: T.shatter, name: 'shatter' }, { t: T.day0, name: 'day' }, { t: T.melt, name: 'melt' }, { t: T.end, name: 'end' });
   return ArcScore.compose({
     length: T.end,
     spans: { command: [0, T.command], volley: [T.command, T.hits[5]!], bind: [T.hits[5]!, T.crack0], crack: [T.crack0, T.hush], hush: [T.hush, T.shatter], shatter: [T.shatter, T.day0], day: [T.day0, T.end] },
@@ -77,13 +90,9 @@ function compose(spears: Spear[], chains: Chain[], panes: Pane[]): Score {
   });
 }
 
-export function stage(o: { seed: number; grade: Grade; from: V3; target: V3; view: View; ground: (x: number, z: number) => number }): Stage {
-  const { from, target, view, ground } = o, G = GRADES[o.grade];
-  const fx = target.x - from.x, fz = target.z - from.z, dist = Math.hypot(fx, fz), ahead: V3 = dist > 0.01 ? { x: fx / dist, y: 0, z: fz / dist } : { x: 0, y: 0, z: 1 }, right: V3 = { x: -ahead.z, y: 0, z: ahead.x };
-  const eye = view.eye, reach = Math.max(4, Math.hypot(target.x - eye.x, target.z - eye.z)), vert = view.fov * Math.PI / 360, side = Math.tan(vert) * view.aspect, tall = view.aspect < 1, pitch = clamp(view.pitch, -0.3, 0.2);
-  const k = clamp(dist / 24, 0.55, 1.25), top = eye.y + Math.tan(pitch + vert * (tall ? 0.8 : 1)) * reach - target.y;
-  /* 얼어붙는 땅의 반지름: 화면의 시야에 맞춘다. 땅에 깔리는 마법이라 조금 크게 잡는다 */
-  const R = Math.min(side * (tall ? 0.54 : 0.25), tall ? 0.20 : 0.21) * reach, high = clamp(top - R * 1.1, Math.max(R * 1.25, 4.6 * k), 15 * k);
+export function stage(o: { seed: number; grade: Grade; aim: Aim; ground: Ground }): Stage {
+  const { ground } = o, aim = ArcAim.check(o.aim, LIMITS), { from, at: target } = aim, G = GRADES[o.grade], T = times(aim.hold);
+  const dist = Math.hypot(target.x - from.x, target.z - from.z), ahead = ArcAim.ahead(aim.yaw), right = ArcAim.rightOf(ahead), R = aim.radius, k = clamp(R / SIZE, 0.4, 1.4);
   const phi0 = 0.78 + (o.seed % 7) * 0.035, Rg = R * 1.00, rng = ArcScore.rng(o.seed, 1);
   const UA = { x: 0, y: 1, z: 0 }, refZ = { x: 0, y: 0, z: 1 };
   const Rb = R * 0.94, Rt = R * 0.56, wallH = R * 1.12, outT = (18.5 + 2.0 * rng()) * deg, Ha2 = R * 1.50;
@@ -96,7 +105,7 @@ export function stage(o: { seed: number; grade: Grade; from: V3; target: V3; vie
     const skew = (1.5 + 1.5 * rng()) * deg * sgn;
     const dir = unit({ x: rdir.x * Math.tan(outT) + tdir.x * Math.tan(skew), y: 1, z: rdir.z * Math.tan(outT) + tdir.z * Math.tan(skew) });
     const Y = dir, X = unit(cross(Y, refZ)), Z = cross(X, Y), q = basis(X, Y, Z);
-    const len = clamp(R * (2.35 + 0.40 * rng()), R * 2.0, Math.max(R * 2.6, high * 1.7)), rad = R * (0.080 + 0.025 * rng());
+    const len = R * (2.32 + 0.32 * rng()), rad = R * (0.080 + 0.025 * rng());
     const nb = G.blocks, blen = len / nb, blocks: Block[] = [];
     for (let j = 0; j < nb; j++) {
       const u = (j + 0.5) / nb, s = -0.05 * len + u * len * 1.02, prof = Math.max(0.16, Math.round(Math.pow(1 - u, 1.30) * 8.4) / 8.4);
@@ -175,12 +184,14 @@ export function stage(o: { seed: number; grade: Grade; from: V3; target: V3; vie
     b.frag = { v0, axis: unit({ x: Rf() - 0.5, y: Rf() - 0.5, z: Rf() - 0.5 }), spin: 5 + 10 * Rf(), land, rest };
   }
 
-  return { seed: o.seed, grade: o.grade, from, target, right, ahead, dist, k, R, high, phi0, apex, wallH, topR: Rt, spears, chains, panes, shards, score: compose(spears, chains, panes) };
+  return { seed: o.seed, grade: o.grade, T, by: T.shatter - ArcPrisonRules.T.shatter, from, target, right, ahead, dist, k, R, phi0, apex, wallH, topR: Rt, spears, chains, panes, shards, score: compose(T, spears, chains, panes) };
 }
 
-/* 부서진 뒤 땅의 서리 파동이 퍼지는 반지름(m)과 세기. 서로의 역이다 */
-export const waveAt = (t: number, k: number): number => 15.5 * k * ArcScore.out((t - T.shatter) / 1.05, 2.2);
-export const waveK = (t: number): number => Math.pow(clamp(1 - (t - T.shatter) / 1.05, 0, 1), 1.25);
+/* 부서진 지 sh초 뒤 땅의 서리 파동이 퍼지는 반지름(m)과 세기. 서로의 역이다 */
+export const waveAt = (sh: number, k: number): number => 15.5 * k * ArcScore.out(sh / 1.05, 2.2);
+export const waveK = (sh: number): number => Math.pow(clamp(1 - sh / 1.05, 0, 1), 1.25);
+/* 남은 것이 녹는 정도(0~1). 끝나기 조금 전에 다 녹는다: 끝에서 뚝 끊기지 않는다. late(0~1)가 큰 조각일수록 늦게 녹기 시작한다 */
+export const thaw = (S: Stage, t: number, late = 0): number => ArcScore.smooth(S.T.melt + 0.35 * late, S.T.end - 0.10 - 0.20 * (1 - late), t);
 
 /* 품질별 그릇의 크기. 시험장이 도구 상자를 만들 때 쓴다 */
 export function detail(grade: Grade): { blocks: number; links: number; panes: number; roof: number; shards: number; motes: number; flares: number; sheet: number } {
@@ -188,5 +199,5 @@ export function detail(grade: Grade): { blocks: number; links: number; panes: nu
   return { blocks: 6 * G.blocks, links: 9 * G.links, panes: 6, roof: 6, shards: G.fshards + G.dshards, motes: G.motes, flares: G.flares, sheet: G.sheet };
 }
 
-const ArcPrisonRules = { GRADES, T, DRAG, GRAV, stage, detail, waveAt, waveK, basis, mul, axisQ, rotv, cross, unit };
+const ArcPrisonRules = { GRADES, T, CLOSED, LIMITS, times, covers, thaw, DRAG, GRAV, stage, detail, waveAt, waveK, basis, mul, axisQ, rotv, cross, unit };
 export default ArcPrisonRules;

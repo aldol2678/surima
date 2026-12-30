@@ -10,16 +10,9 @@ import ArcGlacierRules from './arc-glacier-rules.ts';
 import { qmul } from './arc-glacier-rules.ts';
 import type { Grade, Quat, Shard, Stage, V3 } from './arc-glacier-rules.ts';
 import type { ArcGlacierKitBox } from './arc-glacier-kit.ts';
-import type { Jolt } from './arc-glacier-act.ts';
-import type { Act } from './arc-caster.ts';
+import type { Air, Lamp } from './arc-air.ts';
 
-const { smooth, out, into, settle, swell, clamp, mix } = ArcScore, { T, tau, frostRadius, fly } = ArcGlacierRules, TAU = Math.PI * 2;
-export interface Lamp { x: number; y: number; z: number; range: number; k: number }
-/* 땅·풀에 덧쓰는 서리: xy 찌른 자리, r 얼어붙는 테두리의 반지름(m), k 세기 */
-export interface FrostSpec { x: number; z: number; r: number; k: number }
-/* dim: 하늘과 햇빛이 어두워지는 정도(0~1), veil: 화면을 누르는 어둠(0~1), twilight: 북극 황혼의 정도(0~1),
-   frost: 땅·풀에 덧쓰는 서리, act: 시전자의 몸짓, jolt: 화면의 울림 */
-export interface Air { lamps: Lamp[]; dim: number; veil: number; twilight: number; frost: FrostSpec | null; act: Act | null; jolt: Jolt | null }
+const { smooth, out, into, settle, swell, clamp, mix } = ArcScore, { tau, frost, fly } = ArcGlacierRules;
 
 const axisAngle = (ax: V3, a: number): Quat => { const l = Math.hypot(ax.x, ax.y, ax.z) || 1, s = Math.sin(a / 2) / l; return [ax.x * s, ax.y * s, ax.z * s, Math.cos(a / 2)]; };
 function rot(q: Quat, v: V3): V3 { // 사원수로 벡터를 돌린다
@@ -34,11 +27,11 @@ class Glacier {
   }
   /* time: 흐르는 결의 시각(초). calm: 눈 보호 (번쩍임을 줄인다), night: 밤이라 어두운 정도 */
   draw(t: number, time: number, o: { calm?: boolean; night?: number } = {}): Air {
-    const S = this.stage, K = this.kit, U = K.u, calm = !!o.calm, m = tau(t), endFade = 1 - smooth(T.end - 0.42, T.end - 0.05, m), night = o.night || 0;
+    const S = this.stage, K = this.kit, U = K.u, T = S.T, calm = !!o.calm, m = tau(t), last = tau(T.end), endFade = 1 - smooth(last - 0.62, last - 0.05, m), size = S.size;
     /* 북극 황혼: 찌르기 전에 하늘이 서늘하게 가라앉고, 능선이 부서진 뒤 1초에 걸쳐 낮으로 돌아온다 */
     const tw = smooth(0.04, 1.10, m) * (1 - smooth(T.day0, T.day1, m));
     K.light(tw, calm, this.sun); U.uT.value = m; U.uTime.value = time; K.begin();
-    if (t >= T.end) { K.clear(); return { lamps: [], dim: 0, veil: 0, twilight: 0, frost: null, act: null, jolt: null }; }
+    if (t >= T.end) { K.clear(); return { lamps: [], dim: 0, veil: 0, press: [], act: null, jolt: null }; }
     const soft = calm ? 0.55 : 1;
 
     /* ---- 1. 서리 균열: 찌른 자리에서 달려 나가고, 지나간 자리에는 식어 가는 빛줄기가 남는다 ---- */
@@ -60,9 +53,9 @@ class Glacier {
     const glowBurst = swell(m - T.burst, 0.05, 0.08, 0.75);
     for (const c of S.crystals) {
       if (c.kind === 2) {
-        const q = (m - c.delay) / c.rise; if (q <= 0) continue;
-        const f = settle(clamp(q, 0, 1), 1.6), off = c.len * (f - 1.05), twinkle = 0.5 + 0.5 * Math.max(0, Math.sin(time * (1.5 + c.fold * 2.4) + c.seed * 40));
-        K.ice.put(c.base.x + c.dir.x * off, c.base.y + c.dir.y * off, c.base.z + c.dir.z * off, c.seed, c.wide, c.len, c.wide * c.deep * 1.5, 0, c.quat[0], c.quat[1], c.quat[2], c.quat[3], 0.15 + 0.30 * (1 - clamp(q, 0, 1)), 1, 0.50 + 0.50 * twinkle, 2);
+        const q = (m - c.delay) / c.rise, gone = smooth(c.melt, c.melt + 0.36, m); if (q <= 0 || gone >= 1) continue;
+        const f = settle(clamp(q, 0, 1), 1.6) * (1 - 0.92 * gone), off = c.len * (f - 1.05), twinkle = 0.5 + 0.5 * Math.max(0, Math.sin(time * (1.5 + c.fold * 2.4) + c.seed * 40));
+        K.ice.put(c.base.x + c.dir.x * off, c.base.y + c.dir.y * off, c.base.z + c.dir.z * off, c.seed, c.wide, c.len, c.wide * c.deep * 1.5, 0, c.quat[0], c.quat[1], c.quat[2], c.quat[3], 0.15 + 0.30 * (1 - clamp(q, 0, 1)), 1 - gone * gone, 0.50 + 0.50 * twinkle, 2);
         continue;
       }
       const start = T.erupt + c.delay; if (m <= start) continue;
@@ -71,7 +64,7 @@ class Glacier {
       const fall = f * ef, off = c.len * (fall - 1.05), jit = (1 - clamp(q, 0, 1)) * 0.06 * Math.sin(time * 36 + c.seed * 50);
       const wob = { x: c.base.x + c.dir.x * off + this.stage.right.x * jit, y: c.base.y + c.dir.y * off, z: c.base.z + c.dir.z * off + this.stage.right.z * jit };
       const qq = eb > 0 ? qmul(axisAngle(S.ahead, 0.85 * into(eb, 2) + 0.10 * Math.sin(c.seed * 20)), c.quat) : c.quat;
-      const hot = (0.32 * Math.exp(-Math.max(0, m - start - c.rise) * 1.7) + 0.55 * glowBurst + 0.30 * eb) * soft;
+      const hot = (0.32 * Math.exp(-Math.max(0, m - start - c.rise) * 1.7) + 0.26 * glowBurst + 0.26 * eb) * soft;
       const kind0 = c.kind === 0 ? 1 : 0.86;
       K.ice.put(wob.x, wob.y, wob.z, c.seed, c.wide, c.len, c.wide * c.deep, 0, qq[0], qq[1], qq[2], qq[3], clamp(hot, 0, 1), 1 - eb * eb, kind0, c.kind);
       if (c.kind === 0 && q > 0.55 && eb < 0.25) { // 기둥 끝마다 잠깐씩 반짝이는 서리
@@ -116,21 +109,19 @@ class Glacier {
     /* ---- 6. 빛의 눈: 지팡이 끝, 찌르는 섬광, 균열 머리, 능선 끝, 터지는 순간의 별 ---- */
     const tip = this.tip(), riseK = swell(m - 0.02, 0.18, 0.20, 0.22) * (1 - smooth(T.hit - 0.03, T.hit + 0.02, m));
     if (riseK > 0.02 && m < T.hit) K.glow.put(tip.x, tip.y + 0.1, tip.z, 0.55 * settle(clamp((m - 0.02) / 0.35, 0, 1), 1.6) * (1 + 0.1 * Math.sin(time * 26)), 0, riseK * (0.8 + 0.35 * Math.sin(time * 30)) * soft, 0.5, 0.3);
-    const qh = t - T.hit; if (qh > 0 && qh < 0.42) { const e = Math.exp(-qh * 8.5) * soft; K.glow.put(S.impact.x, S.impact.y + 0.45, S.impact.z, 2.4 * settle(clamp(qh / 0.08, 0, 1), 2.2), 1, e * 1.4, 0.85, 0.3); K.glow.put(S.impact.x, S.impact.y + 0.3, S.impact.z, 5.5 * settle(clamp(qh / 0.12, 0, 1), 1.8), 0, e * 0.85, 0.5, 0.6); }
+    const qh = t - T.hit; if (qh > 0 && qh < 0.42) { const e = Math.exp(-qh * 8.5) * soft; K.glow.put(S.impact.x, S.impact.y + 0.45, S.impact.z, 2.4 * settle(clamp(qh / 0.08, 0, 1), 2.2), 1, e * 1.15, 0.85, 0.3); K.glow.put(S.impact.x, S.impact.y + 0.3, S.impact.z, 4.6 * settle(clamp(qh / 0.12, 0, 1), 1.8), 0, e * 0.45, 0.5, 0.6); }
     for (const tp of tips) K.glow.put(tp.x, tp.y + 0.06, tp.z, tp.r * (1.1 + 0.2 * Math.sin(time * 30 + tp.seed * 30)), 0, 1.1 * soft, 0.9, tp.seed);
     for (const cr of crest) K.glow.put(cr.x, cr.y, cr.z, 0.62, 0, cr.I * 1.15 * soft, 0.75, cr.seed);
-    const qb = m - T.burst; if (qb > 0 && qb < 0.95) { const e = Math.exp(-qb * 5.2) * soft, cx = S.eruption.x + S.tiltU.x * 2.6, cy = S.eruption.y + S.tiltU.y * 2.6, cz = S.eruption.z + S.tiltU.z * 2.6; K.glow.put(cx, cy, cz, 3.4 * settle(clamp(qb / 0.10, 0, 1), 2.2), 1, e * 1.15, 0.9, 0.7); K.glow.put(cx, cy, cz, 7.4 * settle(clamp(qb / 0.16, 0, 1), 1.6), 0, e * 0.75, 0.55, 0.2); }
+    const qb = m - T.burst; if (qb > 0 && qb < 0.95) { const e = Math.exp(-qb * 5.2) * soft, lift = 2.6 * size, cx = S.eruption.x + S.tiltU.x * lift, cy = S.eruption.y + S.tiltU.y * lift, cz = S.eruption.z + S.tiltU.z * lift; K.glow.put(cx, cy, cz, 2.6 * size * settle(clamp(qb / 0.10, 0, 1), 2.2), 1, e * 0.72, 0.9, 0.7); K.glow.put(cx, cy, cz, 5.2 * size * settle(clamp(qb / 0.16, 0, 1), 1.6), 0, e * 0.30, 0.55, 0.2); } // 뒤에서 번지는 흰빛은 낮게: 결정의 모서리가 먼저 읽힌다
     K.end();
 
     /* ---- 7. 세계에 주는 것: 빛, 어둠, 땅·풀의 서리, 몸짓, 울림 ---- */
     const lamps: Lamp[] = [], hitK = qh > 0 ? Math.exp(-qh * 5.5) : 0, rise = smooth(T.erupt, T.peak, m), life = 1 - smooth(T.break1 - 0.15, T.day1, m), gl = glowBurst;
-    lamps.push({ x: S.impact.x, y: S.impact.y + 0.7, z: S.impact.z, range: 18, k: (hitK * 3.6 + 1.3 * tw * smooth(T.hit, T.spread, m)) * (1 - smooth(T.day0, T.day1, m)) * soft });
-    lamps.push({ x: S.eruption.x + S.right.x * 1.1, y: S.eruption.y + 2.4, z: S.eruption.z + S.right.z * 1.1, range: 36, k: (0.7 + 3.2 * rise + 2.4 * gl) * life * soft });
-    lamps.push({ x: S.from.x + S.ahead.x * 1.2, y: S.from.y + 1.6, z: S.from.z + S.ahead.z * 1.2, range: 16, k: (1.6 * riseK + hitK * 1.8) * (1 - smooth(T.day0, T.day1, m)) * soft });
-    const fr = frostRadius(m);
+    lamps.push({ x: S.impact.x, y: S.impact.y + 0.7, z: S.impact.z, range: 18, k: (hitK * 2.0 + 1.3 * tw * smooth(T.hit, T.spread, m)) * (1 - smooth(T.day0, T.day1, m)) * soft });
+    lamps.push({ x: S.eruption.x + S.right.x * 1.1 * size, y: S.eruption.y + 2.4 * size, z: S.eruption.z + S.right.z * 1.1 * size, range: 36, k: (0.6 + 2.5 * rise + 1.2 * gl) * life * soft });
+    lamps.push({ x: S.from.x + S.ahead.x * 1.2, y: S.from.y + 1.6, z: S.from.z + S.ahead.z * 1.2, range: 16, k: (1.6 * riseK + hitK * 1.0) * (1 - smooth(T.day0, T.day1, m)) * soft });
     return {
-      lamps, dim: 0.82 * tw * (1 - 0.10 * gl), veil: 0.64 * tw, twilight: tw,
-      frost: m > T.hit ? { x: S.impact.x, z: S.impact.z, r: fr, k: smooth(0, 0.05, m - T.hit) * (1 - 0.10 * smooth(T.last, T.end + 0.3, m)) } : null,
+      lamps, dim: 0.82 * tw * (1 - 0.10 * gl), veil: 0.64 * tw, press: [], frost: frost(S, m),
       act: ArcGlacierAct.act(S, t), jolt: ArcGlacierAct.jolt(S, t),
     };
   }

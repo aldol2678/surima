@@ -30,7 +30,7 @@ void main() {
   /* 반짝임: 돌 때마다 날이 해를 받아 번쩍인다 */
   float tw = pow(max(0.0, sin(uTime * (2.6 + 5.0 * seed) + seed * 47.0)), 12.0) * 1.35 + pow(max(0.0, dot(reflect(-v, n), uKeyDir)), 18.0) * 1.6;
   lit += uPal[3] * tw * (0.55 + 0.75 * glowK) * (1.0 - 0.55 * uCalm);
-  float a = alpha * clamp(0.62 + 0.30 * fres + 0.20 * inner, 0.0, 1.0);
+  float a = alpha * clamp(0.62 + 0.30 * fres + 0.20 * inner, 0.0, 1.0) * (1.0 - 0.7 * seeWarn(vW));
   color = vec4(lit * a, a);
 }
 #endif

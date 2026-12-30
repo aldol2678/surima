@@ -14,6 +14,7 @@ import ICE_SHARD from './shaders/arc-ice.glsl';
 import ROAD from './shaders/arc-road.glsl';
 import ArcInlay from './arc-inlay.ts';
 import ArcScore from './arc-score.ts';
+import ArcWarn from './arc-warn.ts';
 
 export type Rgb = readonly [number, number, number];
 /* deep·body·pale·core 빛의 네 단계, stone 벽돌의 돌빛, rim 돌의 모서리에 걸리는 하늘빛, soil 땅, dust 먼지, light 둘레를 비추는 빛 */
@@ -60,7 +61,6 @@ function box(): Base {
 function grid(nx: number, ny: number): Base {
   const position = new Float32Array((nx + 1) * (ny + 1) * 2), index: number[] = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const k = (j * (nx + 1) + i) * 2; position[k] = i / nx; position[k + 1] = j / ny; if (i < nx && j < ny) { const a = j * (nx + 1) + i; index.push(a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1); } } return { position, size: 2, index };
 }
-/* 이어 붙는 잡음. 채널마다 다른 결. 128×128이면 충분하다 (셰이더가 여러 크기로 겹쳐 읽는다) */
 /* 얼음 가시: 밑이 넓고 다섯 사면이 좁혀지며 끝이 뾰족하다. 밑면 y=0, 끝 y=1, 반너비 1 (arc-ice.glsl) */
 function shard(): Base {
   const position: number[] = [], normal: number[] = [], index: number[] = [], SIDES = 5;
@@ -77,6 +77,7 @@ function roadBase(): Base & { apos: Float32Array } {
   for (let j = 0; j <= ROAD_V; j++) for (let i = 0; i <= ROAD_U; i++) { const k = j * (ROAD_U + 1) + i; position[k * 2] = i / ROAD_U; position[k * 2 + 1] = j / ROAD_V * 2 - 1; if (i < ROAD_U && j < ROAD_V) { const a = k; index.push(a, a + 1, a + ROAD_U + 2, a, a + ROAD_U + 2, a + ROAD_U + 1); } }
   return { position, size: 2, index, apos };
 }
+/* 이어 붙는 잡음. 채널마다 다른 결. 128×128이면 충분하다 (셰이더가 여러 크기로 겹쳐 읽는다) */
 function noise(): any {
   const N = 128, R = ArcScore.rng(4177), px = new Uint8Array(N * N * 4);
   for (let c = 0; c < 4; c++) { const v = new Float32Array(N * N); let amp = 1; for (let cells = 4; cells <= 64; cells *= 2, amp *= 0.56) { const g = Float32Array.from({ length: cells * cells }, R), s = cells / N; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x * s, w = y * s, i = Math.floor(u), j = Math.floor(w), fu = u - i, fw = w - j, a = fu * fu * (3 - 2 * fu), b = fw * fw * (3 - 2 * fw), q = (p: number, r: number): number => g[(r % cells) * cells + p % cells]!; v[y * N + x]! += amp * ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b); } } let lo = 1e9, hi = -1e9; for (const x of v) { lo = Math.min(lo, x); hi = Math.max(hi, x); } for (let i = 0; i < v.length; i++) px[i * 4 + c] = Math.round((v[i]! - lo) / (hi - lo) * 255); }
@@ -86,7 +87,7 @@ function noise(): any {
 function inlay(): any { const s = ArcInlay.bake(), t = new THREE.DataTexture(s.px, s.w, s.h, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; }
 
 class Kit {
-  readonly group = new THREE.Group(); readonly detail: Detail; readonly u: any; readonly bricks: Layer; readonly beams: Layer; readonly flares: Layer; readonly motes: Layer; readonly ice: Layer; readonly sheet: any; readonly halo: any; readonly swirl: any; readonly road: any; readonly roadAt: any; readonly maps: any[]; private heights = new Float32Array(FIELD * FIELD);
+  readonly group = new THREE.Group(); readonly detail: Detail; readonly u: any; readonly bricks: Layer; readonly beams: Layer; readonly flares: Layer; readonly motes: Layer; readonly sheet: any; readonly halo: any; /* 눈보라의 것. detail.ice를 준 상자에만 있다 */ readonly ice: Layer | null = null; readonly swirl: any = null; readonly road: any = null; private roadAt: any = null; private readonly plates: any[]; readonly maps: any[]; private heights = new Float32Array(FIELD * FIELD);
   /* 매 프레임 채우는 층과, 시작할 때 한 번만 채우는 층. 뒤의 것은 제 시간(from~to)에만 보인다 */
   private readonly moving: Layer[]; readonly still: Layer[]; readonly layers: Layer[];
   constructor(o: { detail: Detail }) {
@@ -94,35 +95,34 @@ class Kit {
     field.minFilter = field.magFilter = THREE.NearestFilter; field.needsUpdate = true; this.maps = [field, grain, marks];
     const U = this.u = { uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uStone: v3(), uRim: v3(), uSoil: v3(), uDust: v3(), uNoise: { value: grain }, uField: { value: field }, uInlay: { value: marks }, uFieldAt: { value: new THREE.Vector4(0, 0, 1, 0) },
       uSpot: four(D.groups), uSpin: four(D.groups), uAct: four(D.groups), uCut: v4(), uDay: v4(), uRight: v3(), uFace: v3(), uKey: v3(), uMark: v4(), uWave: v4(), uUnder: { value: new THREE.Vector2(1, 0) }, uPit: v3(), uAt: v3(), uSpan: { value: 1 }, uHalo: v4(), uHaloK: v4(),
-      uAxisO: v3(), uAxisD: v3(), uAxisX: v3(), uAxisY: v3(), uFunnel: v4(), uFront: v4(), uSwirlK: v4(), uRoadK: v4(), uIceK: v4() } as any;
+      uAxisO: v3(), uAxisD: v3(), uAxisX: v3(), uAxisY: v3(), uFunnel: v4(), uFront: v4(), uSwirlK: v4(), uRoad: v4(), uRoadK: v4(), uIceK: v4(), ...ArcWarn.own() } as any;
     this.halo = new THREE.Mesh(plain(quad()), material('halo', HALO, {}, U)); this.sheet = new THREE.Mesh(plain(grid(72, D.sheet)), material('sheet', SHEET, {}, U));
     [this.halo, this.sheet].forEach((m, i) => { m.name = i ? 'arc-sheet' : 'arc-halo'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 20 + i; });
-    const rb = roadBase(), rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rb.position, 2)); this.roadAt = new THREE.BufferAttribute(rb.apos, 3); this.roadAt.setUsage(THREE.DynamicDrawUsage); rg.setAttribute('aPos', this.roadAt); rg.setIndex(rb.index); rg.boundingSphere = new THREE.Sphere(); this.road = new THREE.Mesh(rg, material('road', ROAD, {}, U));
-    this.swirl = new THREE.Mesh(plain(grid(64, 80)), material('swirl', SWIRL, {}, U));
-    [this.road, this.swirl].forEach((m, i) => { m.name = i ? 'arc-swirl' : 'arc-road'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = i ? 23 : 20; });
+    this.plates = [this.halo, this.sheet]; if (D.ice) { const rb = roadBase(), rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rb.position, 2)); this.roadAt = new THREE.BufferAttribute(rb.apos, 3); this.roadAt.setUsage(THREE.DynamicDrawUsage); rg.setAttribute('aPos', this.roadAt); rg.setIndex(rb.index); rg.boundingSphere = new THREE.Sphere(); this.road = new THREE.Mesh(rg, material('road', ArcWarn.GLSL + ROAD, {}, U));
+      this.swirl = new THREE.Mesh(plain(grid(64, 80)), material('swirl', ArcWarn.GLSL + SWIRL, {}, U)); this.ice = new Layer('ice', D.ice, 4, shard(), ArcWarn.GLSL + ICE_SHARD, {}, U, 23); this.plates.push(this.road, this.swirl);
+      [this.road, this.swirl].forEach((m, i) => { m.name = i ? 'arc-swirl' : 'arc-road'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = i ? 23 : 20; }); }
     this.bricks = new Layer('brick', D.bricks, 4, box(), BRICK, { GROUPS: String(D.groups) }, U, 22, solid()); this.beams = new Layer('beam', D.beams, 4, quad(0), BEAM, {}, U, 24); this.motes = new Layer('mote', D.motes, 4, quad(), MOTE, {}, U, 25); this.flares = new Layer('flare', D.flares, 3, quad(), FLARE, {}, U, 26);
-    this.ice = new Layer('ice', Math.max(1, D.ice ?? 0), 4, shard(), ICE_SHARD, {}, U, 23);
-    this.moving = [this.beams, this.flares]; this.still = [this.bricks, this.motes, this.ice]; this.layers = [...this.still, ...this.moving];
-    this.group.name = 'arc'; this.group.matrixAutoUpdate = false; this.group.add(this.halo, this.sheet, this.road, this.swirl, ...this.layers.map(l => l.mesh));
+    this.moving = [this.beams, this.flares]; this.still = [this.bricks, this.motes, ...(this.ice ? [this.ice] : [])]; this.layers = [...this.still, ...this.moving];
+    this.group.name = 'arc'; this.group.matrixAutoUpdate = false; this.group.add(...this.plates, ...this.layers.map(l => l.mesh));
   }
   /* 얼어붙은 길의 자리를 채운다: 무리 (u, v) 격자의 세계 자리(m) */
   setRoad(fill: (u: number, v: number, out: Float32Array, at: number) => void): void { const A = this.roadAt.array as Float32Array; for (let j = 0; j <= ROAD_V; j++) for (let i = 0; i <= ROAD_U; i++) fill(i / ROAD_U, j / ROAD_V * 2 - 1, A, (j * (ROAD_U + 1) + i) * 3); this.roadAt.needsUpdate = true; }
-  static get roadGrid(): [number, number] { return [ROAD_U, ROAD_V]; }
   play(t: number): void { for (const l of this.still) l.mesh.visible = l.n > 0 && t >= l.from && t < l.to; }
   paint(p: Palette): void { const U = this.u; [p.deep, p.body, p.pale, p.core].forEach((c, i) => U.uPal.value[i].set(...c)); U.uStone.value.set(...p.stone); U.uRim.value.set(...p.rim); U.uSoil.value.set(...p.soil); U.uDust.value.set(...p.dust); }
   /* 무리 하나의 자리와 상태. turn: 달이 차오른 각(라디안, 0이 보름). 달이 아니면 null */
   pose(g: number, at: Vec, size: number, q: Quat, turn: number | null, hot: number, gap: number, gild: number): void { const U = this.u; U.uSpot.value[g].set(at.x, at.y, at.z, size); U.uSpin.value[g].set(...q); U.uAct.value[g].set(turn ?? -99, hot, gap, gild); }
   /* 둘레의 땅 높이를 읽어 둔다. 시전할 때 한 번 */
   survey(x: number, z: number, half: number, ground: (x: number, z: number) => number): void { const base = ground(x, z), H = this.heights; for (let j = 0; j < FIELD; j++) for (let i = 0; i < FIELD; i++) H[j * FIELD + i] = ground(x + (i / (FIELD - 1) * 2 - 1) * half, z + (j / (FIELD - 1) * 2 - 1) * half) - base; this.u.uField.value.needsUpdate = true; this.u.uFieldAt.value.set(x, z, half, base); }
-  begin(): void { for (const l of this.moving) l.begin(); this.halo.visible = this.sheet.visible = this.swirl.visible = this.road.visible = false; }
+  private show(on: boolean): void { for (const m of this.plates) m.visible = on; }
+  begin(): void { for (const l of this.moving) l.begin(); this.show(false); }
   end(): void { for (const l of this.moving) l.end(); }
   /* 층마다 빈 조각 하나를 그리게 둔다. 화면 밖에 접혀 보이지 않지만, 그림 장치는 이때 층의 채비를 마친다 (Safari는 옮긴 셰이더도 처음 그릴 때 한 번 더 엮는다) */
-  prime(): void { this.u.uT.value = -1; this.u.uSwirlK.value.x = 0; this.u.uRoadK.value.y = 0; const none = new Array(16).fill(0); for (const l of this.layers) { l.begin(); l.put(...none.slice(0, l.stride)); l.end(); } this.halo.visible = this.sheet.visible = this.swirl.visible = this.road.visible = true; }
+  prime(): void { this.u.uT.value = -1; this.u.uSwirlK.value.x = 0; this.u.uRoadK.value.y = 0; const none = new Array(16).fill(0); for (const l of this.layers) { l.begin(); l.put(...none.slice(0, l.stride)); l.end(); } this.show(true); }
   /* 아무것도 그리지 않는다. 버리지는 않는다 */
-  clear(): void { for (const l of this.layers) { l.begin(); l.end(); } this.halo.visible = this.sheet.visible = this.swirl.visible = this.road.visible = false; }
+  clear(): void { for (const l of this.layers) { l.begin(); l.end(); } this.show(false); }
   /* 지금 그리는 것의 수. 0이면 화면에 남은 것이 없다 */
-  live(): { calls: number; items: number } { const on = this.layers.filter(l => l.mesh.visible); return { calls: on.length + (this.halo.visible ? 1 : 0) + (this.sheet.visible ? 1 : 0) + (this.swirl.visible ? 1 : 0) + (this.road.visible ? 1 : 0), items: on.reduce((n, l) => n + l.n, 0) }; }
-  dispose(): void { this.group.removeFromParent(); for (const l of this.layers) l.dispose(); for (const m of [this.halo, this.sheet, this.swirl, this.road]) { m.geometry.dispose(); m.material.dispose(); } for (const t of this.maps) t.dispose(); }
+  live(): { calls: number; items: number } { const on = this.layers.filter(l => l.mesh.visible); return { calls: on.length + this.plates.filter(m => m.visible).length, items: on.reduce((n, l) => n + l.n, 0) }; }
+  dispose(): void { this.group.removeFromParent(); for (const l of this.layers) l.dispose(); for (const m of this.plates) { m.geometry.dispose(); m.material.dispose(); } for (const t of this.maps) t.dispose(); }
 }
 function plain(b: Base): any { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.position, b.size)); g.setIndex(b.index); g.boundingSphere = new THREE.Sphere(); return g; }
 

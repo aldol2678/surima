@@ -11,7 +11,7 @@ void main() {
   float t = uT - a2.x;
   float grow = 0.0;
   if (t > 0.0) { float g = clamp(t / uIceK.z, 0.0, 1.0); grow = 1.0 - pow(1.0 - g, 2.6) + 0.20 * sin(3.14159 * g) * (1.0 - g); }
-  float out0 = uIceK.x + a3.x * uIceK.y; float die = 1.0 - smoothstep(out0, out0 + 0.34, uT);
+  float out0 = uIceK.x + a3.x * uIceK.y; float die = (1.0 - smoothstep(out0, out0 + 0.34, uT)) * (1.0 - 0.7 * onWarn(a0.xz)); // 예고 위의 가시는 줄여서 비킨다
   if (grow <= 0.001 || die <= 0.001) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   mat3 M = rotY(a1.y) * rotX(a1.z) * rotZ(a1.w);
   float sxz = (0.55 + 0.45 * grow) * (0.35 + 0.65 * die), sy = grow * die;

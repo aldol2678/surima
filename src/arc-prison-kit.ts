@@ -9,6 +9,7 @@ import MOTE from './shaders/arc-mote.glsl';
 import FLARE from './shaders/arc-flare.glsl';
 import { Layer } from './arc-kit.ts';
 import ArcScore from './arc-score.ts';
+import ArcWarn from './arc-warn.ts';
 import type { Palette } from './arc-kit.ts';
 
 export interface Detail { blocks: number; links: number; panes: number; roof: number; shards: number; motes: number; flares: number; sheet: number }
@@ -84,16 +85,16 @@ export class PrisonKit {
     this.maps = [field, grain, marks];
     const U = this.u = {
       uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uStone: v3(), uRim: v3(), uSoil: v3(), uDust: v3(), uNoise: { value: grain }, uField: { value: field }, uInlay: { value: marks }, uFieldAt: { value: new THREE.Vector4(0, 0, 1, 0) },
-      uKey: v3(), uDay: v4(), uFrost: v4(), uWave: v4(), uAt: v3(), uSpan: { value: 1 },
+      uKey: v3(), uDay: v4(), uFrost: v4(), uWave: v4(), uAt: v3(), uSpan: { value: 1 }, ...ArcWarn.own(),
     } as any;
-    this.sheet = new THREE.Mesh(plain(gridSheet(72, D.sheet)), material('sheet', SHEET, {}, U));
+    this.sheet = new THREE.Mesh(plain(gridSheet(72, D.sheet)), material('sheet', ArcWarn.GLSL + SHEET, {}, U));
     this.sheet.name = 'prison-sheet'; this.sheet.frustumCulled = false; this.sheet.matrixAutoUpdate = false; this.sheet.visible = false; this.sheet.renderOrder = 20;
-    this.panes = new Layer('prison-pane', D.panes, 5, paneQuad(), PANE, {}, U, 21);
-    this.roof = new Layer('prison-roof', D.roof, 5, triBase(), PANE, {}, U, 21.5);
-    this.links = new Layer('prison-link', D.links, 4, linkBase(), CRYSTAL, {}, U, 22.5);
-    this.spears = new Layer('prison-spear', D.blocks, 4, boxBase(), CRYSTAL, {}, U, 23);
-    this.shards = new Layer('prison-shard', D.shards, 4, diamondBase(), CRYSTAL, {}, U, 24);
-    this.motes = new Layer('prison-mote', D.motes, 4, quad(), MOTE, {}, U, 25);
+    this.panes = new Layer('prison-pane', D.panes, 5, paneQuad(), ArcWarn.GLSL + PANE, {}, U, 21);
+    this.roof = new Layer('prison-roof', D.roof, 5, triBase(), ArcWarn.GLSL + PANE, {}, U, 21.5);
+    this.links = new Layer('prison-link', D.links, 4, linkBase(), ArcWarn.GLSL + CRYSTAL, {}, U, 22.5);
+    this.spears = new Layer('prison-spear', D.blocks, 4, boxBase(), ArcWarn.GLSL + CRYSTAL, {}, U, 23);
+    this.shards = new Layer('prison-shard', D.shards, 4, diamondBase(), ArcWarn.GLSL + CRYSTAL, {}, U, 24);
+    this.motes = new Layer('prison-mote', D.motes, 4, quad(), MOTE, { HAZE_NEAR: '9.0' }, U, 25);
     this.flares = new Layer('prison-flare', D.flares, 3, quad(), FLARE, {}, U, 26);
     this.moving = [this.panes, this.roof, this.links, this.spears, this.shards, this.flares]; this.still = [this.motes]; this.layers = [...this.still, ...this.moving];
     this.group.name = 'prison'; this.group.matrixAutoUpdate = false; this.group.add(this.sheet, ...this.layers.map(l => l.mesh));
