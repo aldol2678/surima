@@ -9,7 +9,7 @@ node lab/ice-glacier/tools/build.mts          # lab/ice-glacier/dist (커밋하�
 npx http-server lab/ice-glacier/dist          # 아무 정적 서버나 된다. /vfx/ 를 연다
 ```
 
-`?at=plain|tower|ruin|wood`, `?grade=low|mid|high`.
+`?at=plain|tower|ruin|wood`, `?grade=low|mid|high`. 조준·반경·지속시간·판정 테두리·적 두기와 시험은 [`lab/ice-shared/README.md`](../ice-shared/README.md)에 있습니다.
 
 | | PC | 폰 |
 | --- | --- | --- |
@@ -21,6 +21,8 @@ npx http-server lab/ice-glacier/dist          # 아무 정적 서버나 된다. 
 
 ## 연출 (6.5초)
 
+판정이 사는 시간(`hold`)이 1초일 때의 시각입니다. 늘리면 무너지는 때부터 뒤가 통째로 밀립니다. 서리와 균열은 겨눈 자리를 두른 판정 원 안에만 보입니다.
+
 | 때(초) | 보이는 것 |
 | --- | --- |
 | 0.00 ~ 0.43 | 지팡이를 머리 위로 들어 올린다. 지팡이 끝에 서리 빛이 맺히고 하늘이 북극 황혼으로 가라앉는다 |
@@ -31,8 +33,7 @@ npx http-server lab/ice-glacier/dist          # 아무 정적 서버나 된다. 
 | 2.42 ~ 3.28 | 능선이 서 있는 동안 떠 있는 다이아와 튀는 파편, 안개가 이어진다 |
 | 3.28 ~ 3.98 | 능선이 금이 가며 무너지고 파편·안개가 다시 퍼진다 |
 | 4.02 ~ 5.02 | **1.00초에 걸쳐 낮으로** 돌아온다 (dim·veil·해·어둠 유니폼 동시 보간) |
-| 5.02 ~ 6.30 | **잔광**: 낮이 된 풀 위에 떨어진 다이아 파편과 풀 위 서리 결정이 반짝이고, 균열은 푸른 빛줄기로 남는다. 마지막 파편이 6.3초까지 산다 |
-| 6.30 ~ 6.50 | 여운 |
+| 5.02 ~ 6.50 | **녹기**: 떨어진 다이아 파편이 반짝이는 동안, 5.10초부터 서리가 가장자리에서 안으로 녹아 들어간다. 끝나는 순간에는 풀과 땅이 이미 제 빛깔이다 |
 
 ## 짜임
 
@@ -42,9 +43,8 @@ npx http-server lab/ice-glacier/dist          # 아무 정적 서버나 된다. 
 | `src/arc-glacier.ts` | 그림. 시각만 보고 여섯 층에 인스턴스를 채운다 |
 | `src/arc-glacier-kit.ts` | 도구 상자: 층(`crack`·`ice`·`shard`·`mist`·`spark`·`glow`), 육각 결정·다이아 기하, 잡음, 황혼에 따른 빛 |
 | `src/arc-glacier-act.ts` | 손맛: 시전자 몸짓(들어 올리기 → 내리찍기 → 가리키기)과 화면 울림 |
-| `src/arc-glacier-host.ts` | 필드에 얹기: 게임의 빛·어둠·화면 어둠, 서리 유니폼 |
-| `src/arc-glacier-frost.ts` | 게임의 땅·풀·들꽃 셰이더에 `uFrost`를 덧달아 서리로 물들인다(원본 재질은 새로 엮기만 한다) |
+| `src/arc-host.ts`, `src/arc-frost.ts` | 필드에 얹기와 땅의 서리. 다른 마법과 함께 쓴다 |
 | `src/shaders/glacier-*.glsl` | 빙하 결정·다이아·균열 띠·안개·불티·빛의 눈 |
 | `lab/ice-glacier/` | 시험장: 조절판, 여는 화면, 빌드 |
 
-기존 `src/arc-barrage*.ts`·`src/arc-kit.ts`·`index.html`은 한 글자도 고치지 않았다.
+본편 `index.html`은 한 글자도 고치지 않았다.

@@ -1,6 +1,6 @@
 # 빙옥 · 봉인 사슬 시험장 (빙결 2)
 
-《수리마》 본편(`index.html`) 필드 위에서 빙결 2번 — **빙옥(氷獄) · 봉인 사슬** — 을 시험하는 로컬 시험장입니다. PR #85(`f43914c`)의 Arc 마법 틀과 공용 셰이더 문법(`arc-common.glsl`, `arc-mote.glsl`, `arc-flare.glsl`, `arc-score.ts`, `arc-caster.ts`)만 빌려 쓰고, 황금 포격 파일(`arc-kit.ts`, `arc-inlay.ts`, `arc-brick.glsl` 등)은 고치지 않았습니다.
+《수리마》 본편(`index.html`) 필드 위에서 빙결 2번 — **빙옥(氷獄) · 봉인 사슬** — 을 시험하는 로컬 시험장입니다. PR #85의 Arc 마법 틀(`arc-host.ts`, `arc-score.ts`, `arc-caster.ts`)과 공용 셰이더 문법(`arc-common.glsl`, `arc-mote.glsl`, `arc-flare.glsl`)을 함께 씁니다.
 
 ## 열어 보기
 
@@ -19,9 +19,11 @@ npx http-server lab/ice-prison/dist          # 아무 정적 서버나 된다. /
 | 조절판 | Esc 또는 조절 단추 | 조절 단추 |
 | 나가기 | Esc → 게임의 나가기 | 메뉴 → 나가기 |
 
-`?at=plain|tower|ruin|wood`, `?grade=low|mid|high`로 자리와 품질을 고른다.
+`?at=plain|tower|ruin|wood`, `?grade=low|mid|high`로 자리와 품질을 고른다. 조준·반경·지속시간·판정 테두리·적 두기와 시험은 [`lab/ice-shared/README.md`](../ice-shared/README.md)에 있습니다.
 
 ## 연출 (6.5초)
+
+판정이 사는 시간(`hold`)이 1.22초일 때의 시각입니다. 늘리면 균열이 번지고 부서지는 때가 통째로 밀립니다. 감옥의 반지름이 곧 판정 반경입니다.
 
 | 때(초) | 보이는 것 |
 | --- | --- |
@@ -31,7 +33,7 @@ npx http-server lab/ice-prison/dist          # 아무 정적 서버나 된다. /
 | 1.86 ~ 2.95 | 얇은 결정면(벽 6 + 지붕 세모 6)이 지면의 서리 원 위에 각진 육각 감옥을 이룸 |
 | 2.55 ~ 3.92 | 면에 거미줄 균열이 갈래 핏줄과 잔금으로 번짐 |
 | 3.92 ~ 4.18 | 숨이 멎음(히트스톱) — 가늘게 떨다가 |
-| 4.18 ~ 6.5 | 감옥·사슬·창이 다이아 조각 150개와 소용돌이치는 찬 안개로 부서져 바깥으로 튐. 5.10~6.10초에 1.0초 동안 낮으로 돌아오고, 얼어붙은 서리 원과 내려앉은 다이아 조각·반짝임이 6.5초까지 남음 |
+| 4.18 ~ 6.5 | 감옥·사슬·창이 다이아 조각 150개와 소용돌이치는 찬 안개로 부서져 바깥으로 튐. 5.10~6.10초에 1.0초 동안 낮으로 돌아오고, 얼어붙은 서리 원은 5.55초부터 자란 길을 되짚어 녹고, 내려앉은 다이아 조각·반짝임은 6.5초 전에 하나씩 꺼짐 |
 
 ## 파일
 
@@ -41,7 +43,7 @@ npx http-server lab/ice-prison/dist          # 아무 정적 서버나 된다. /
 | `src/arc-prison-act.ts` | 몸짓(`Act`: 한 팔 지휘·지팡이)과 화면 울림(`Jolt`) |
 | `src/arc-prison-kit.ts` | 층 7개의 도구 상자(`PrisonKit`)와 `ICE` 팔레트 |
 | `src/arc-prison.ts` | 그림(`draw(t)`) — 창 벽돌·사슬 고리·결정면·다이아 파편·입자·빛의 눈·서리 원 |
-| `src/arc-prison-host.ts` | 필드에 얹는 자리(`ArcPrisonHost`). `arc-host.ts`처럼 `FieldView.frame`을 감쌈 |
+| `src/arc-host.ts` | 필드에 얹는 자리. 다른 마법과 함께 쓴다 |
 | `src/shaders/prison-crystal.glsl` | 반투명 빙정(창 벽돌·사슬 고리·다이아 파편 공용) |
 | `src/shaders/prison-pane.glsl` | 결정면(벽 네모·지붕 세모, 자라남·접힘·균열) |
 | `src/shaders/prison-sheet.glsl` | 얼어붙은 땅 한 장(서리 원·파동) |
