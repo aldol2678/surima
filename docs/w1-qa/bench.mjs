@@ -11,7 +11,7 @@ import { trace, totals } from './network.mjs';
 const require = createRequire(import.meta.url);
 const save = require('../../workshop-rules.js').fresh();
 save.mats.stone = 42;
-const {BASE, WEB='dist/web', OUT, N='1', DEVICES='pc,touch', CASES='new,resume', ONLY, CACHE='both', PRESET, FROM='1', POLICY='matched'} = process.env;
+const {BASE, WEB='dist/web', OUT, N='1', DEVICES='pc,touch', CASES='new,resume', ONLY, CACHE='both', PRESET, FROM='1', POLICY='matched', ENCODING='gzip'} = process.env;
 assert(['matched','no-store'].includes(POLICY));
 assert(!ONLY || ONLY==='A' || ONLY==='B');
 assert(!PRESET || ['low','medium','high'].includes(PRESET));
@@ -21,7 +21,7 @@ const revision = path => execFileSync('git',['-C',path,'rev-parse','HEAD'],{enco
 const builds = {};
 const bandwidth = {offline:false,latency:80,downloadThroughput:1250000,uploadThroughput:375000};
 for (const key of ONLY ? [ONLY] : ['A','B']) {
-  const build = release(key === 'A' ? BASE : WEB);
+  const build = release(key === 'A' ? BASE : WEB,ENCODING);
   const server = await serve(build,{noStore:POLICY==='no-store'});
   builds[key] = {server, html:build.html, sha:revision(key === 'A' ? BASE : '.')};
 }
@@ -137,7 +137,7 @@ try {
       const ctx = await browser.newContext(profile(device));
       try {
         const common = {round,device,adventure,order,build:key,sha:build.sha,html:build.html,
-          chromium:browser.version(),node:process.version,seed:11,bandwidth,policy:POLICY};
+          chromium:browser.version(),node:process.version,seed:11,bandwidth,policy:POLICY,encoding:ENCODING};
         await visit(ctx,build,{...common,cache:'cold'});
         if (CACHE === 'both') {
           // 같은 프로필의 HTTP 캐시는 유지하고, 시험 저장만 같은 시점으로 되돌린다.

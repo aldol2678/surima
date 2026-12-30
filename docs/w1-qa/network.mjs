@@ -1,4 +1,4 @@
-// 요청 시각은 문서 요청 기준 CDP 단조 시계. 헤더를 포함한 실제 수신량과 압축 본문을 분리한다.
+// 요청 시각은 NavigationStart 기준 CDP 단조 시계. 헤더를 포함한 실제 수신량과 압축 본문을 분리한다.
 export async function trace(cdp, server) {
   const requests = new Map();
   let zero;
@@ -25,6 +25,10 @@ export async function trace(cdp, server) {
     q.status ??= r.status;
     q.cached ||= r.fromDiskCache || r.fromPrefetchCache || false;
     q.size = Number(r.headers['Content-Length'] ?? r.headers['content-length']);
+    if (q.path === 'index.html') {
+      q.encoding = r.headers['Content-Encoding'] ?? r.headers['content-encoding'];
+      q.policy = r.headers['Cache-Control'] ?? r.headers['cache-control'];
+    }
   });
   cdp.on('Network.loadingFinished', ({requestId:id,timestamp,encodedDataLength}) => {
     const q = requests.get(id);

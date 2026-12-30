@@ -41,6 +41,11 @@ export function inputs(page, cdp, device) {
   };
   return {
     tap,
+    async doubleTap({x,y}) {
+      if (!mobile) return page.mouse.click(x,y,{clickCount:2});
+      // 같은 CDP 세션으로 순서대로 전송한다. 느린 화면의 처리 완료가 두 탭을 갈라놓지 않게 한다.
+      await Promise.all([finger('touchStart',x,y),finger('touchEnd'),finger('touchStart',x,y),finger('touchEnd')]);
+    },
     async walk(direction = 1, joy) {
       if (!mobile) return page.keyboard.down(direction === 1 ? 'w' : 's');
       const {x,y} = joy || await centre('#joystick');

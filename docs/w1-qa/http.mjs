@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { gzipSync } from 'node:zlib';
+import { constants, gzipSync, zstdCompressSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 
 export const sha = data => createHash('sha256').update(data).digest('hex');
@@ -12,26 +12,28 @@ export const types = {
   webp: 'image/webp', ogg: 'audio/ogg', m4a: 'audio/mp4', mp3: 'audio/mpeg'
 };
 
-export function entry(name, raw) {
+export function entry(name, raw, encoding = 'gzip') {
   const ext = name.split('.').pop();
   const zip = ['html', 'wasm', 'json'].includes(ext);
-  const body = zip ? gzipSync(raw, {level: 6}) : raw;
+  assert(['gzip','zstd'].includes(encoding));
+  const body = !zip ? raw : encoding === 'gzip' ? gzipSync(raw, {level: 6})
+    : zstdCompressSync(raw,{params:{[constants.ZSTD_c_compressionLevel]:3}});
   const headers = {
     'Content-Type': types[ext],
     'Content-Length': body.length,
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': name.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
     'ETag': '"' + sha(body) + '"',
-    ...(zip && {'Content-Encoding': 'gzip'})
+    ...(zip && {'Content-Encoding': encoding})
   };
   return {raw, headers, body};
 }
 
-export function release(root) {
+export function release(root, encoding = 'gzip') {
   const web = existsSync(join(root, 'manifest.json'));
   const files = new Map();
   function add(name) {
-    files.set(name,entry(name,readFileSync(join(root,name))));
+    files.set(name,entry(name,readFileSync(join(root,name)),encoding));
   }
   add('index.html');
   if (web) {
