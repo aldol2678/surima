@@ -1,0 +1,21 @@
+https://surima.aldol.app/
+HTTP/2 200
+date: Wed, 30 Dec 2026 00:36:22 GMT
+content-type: text/html; charset=utf-8
+cache-control: no-store
+x-surima-edition: field
+x-surima-revision: 0cb353a8c1d55cca29ab1ddcc2013b8b4f1d09ad
+content-encoding: zstd
+SHA-256 after HTTP decompression
+86431fc66ec9ec2170f377f4d54df47bc71b826a022edc1e2781b5388f72b62b  surima.aldol.app/index.html
+Local reference
+0cb353a8c1d55cca29ab1ddcc2013b8b4f1d09ad
+86431fc66ec9ec2170f377f4d54df47bc71b826a022edc1e2781b5388f72b62b  index.html
+3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5  house.wasm
+cmp index.html exit 0
+PR #82
+53cb9de8ab200dfc1e34cc20ef2d2797803ffef4
+packet baseline.json and local output
+6028a43b204f294c1c80a0673740e8d360bc993795bc12257b0376d25d95f96c  ../packet/docs/world-expansion/baseline.json
+6028a43b204f294c1c80a0673740e8d360bc993795bc12257b0376d25d95f96c  docs/w1-qa/evidence/baseline.json
+cmp baseline.json exit 0
