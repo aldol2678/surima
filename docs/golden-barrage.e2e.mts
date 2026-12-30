@@ -51,6 +51,11 @@ test('A2 다섯 장면이 악보대로 나온다: 1.60 부채, 2.90 포격, 4.40
   const p = await open(); await enter(p); const got: any[] = []; for (const t of [1.6, 2.9, 4.4, 4.8]) got.push({ ...await to(p, t), span: await p.evaluate(() => { const q = (window as any).__lab.host.player; return ['seal', 'fan', 'volley', 'gather', 'final', 'fade'].find(n => q.span(n) > 0 && q.span(n) < 1); }) });
   assert.deepEqual(got.map(g => g.span), ['fan', 'volley', 'gather', 'final']); assert.ok(got[1].beams >= 3); assert.equal(got[2].beams, 0); assert.ok(got.every(g => g.calls >= 4 && g.calls <= 6 /* 층이 여섯이고 층마다 한 번만 그린다 */), '그리기 ' + got.map(g => g.calls)); const end = await to(p, 5.9); assert.deepEqual([end.live, end.items, end.undo, end.waiting], [false, 0, 0, 0]); await clean(p); await p.context().close();
 });
+test('첫 시전 전에 그림 장치의 채비가 끝나 있다: 처음 시전해도 프로그램·지오메트리·텍스처가 늘지 않고, 기다리는 동안 화면에 남는 것이 없다', async () => {
+  const p = await open(); await enter(p); const r = await p.evaluate(async () => {
+    const w = window as any, L = w.__lab, size = (): number[] => [renderer.info.programs!.length, renderer.info.memory.geometries, renderer.info.memory.textures]; for (let i = 0; i < 8; i++) { w.__frame(); w.__draw(); } const idle = L.host.kit.live(), was = size(); await L.cast(); while (L.host.live) { w.__frame(); w.__frame(); w.__frame(); w.__draw(); } return { idle, was, now: size() };
+  }); assert.deepEqual(r.idle, { calls: 0, items: 0 }); assert.deepEqual(r.now, r.was); await clean(p); await p.context().close();
+});
 test('A3 하늘을 겨누면 시작하지 않는다. 시전한 뒤 걷고 돌아도 표적과 문양은 제자리다. 엄폐물 뒤로 뚫지 않는다', async () => {
   const p = await open(); await enter(p, { place: 'ruin' }); const r = await p.evaluate(async () => {
     const w = window as any, L = w.__lab; player.pitch = 0.9; w.__run(3); const sky = await L.cast(), say = document.querySelector('#arc-say')!.textContent, none = L.host.live; player.pitch = -0.05; w.__run(3); const ok = await L.cast(); const s = L.last, was = JSON.stringify([s.target, s.seal, s.gates.map((g: any) => g.at)]), P = { x: player.pos.x, z: player.pos.z }, where = () => [0, 1, 5].flatMap(i => { const a = L.host.kit.u.uSpot.value[i]; return [a.x, a.z]; }) /* 큰 달, 룬 고리, 첫 작은 달 */;

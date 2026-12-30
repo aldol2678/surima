@@ -88,6 +88,8 @@ class Kit {
   survey(x: number, z: number, half: number, ground: (x: number, z: number) => number): void { const base = ground(x, z), H = this.heights; for (let j = 0; j < FIELD; j++) for (let i = 0; i < FIELD; i++) H[j * FIELD + i] = ground(x + (i / (FIELD - 1) * 2 - 1) * half, z + (j / (FIELD - 1) * 2 - 1) * half) - base; this.u.uField.value.needsUpdate = true; this.u.uFieldAt.value.set(x, z, half, base); }
   begin(): void { for (const l of this.moving) l.begin(); this.halo.visible = this.sheet.visible = false; }
   end(): void { for (const l of this.moving) l.end(); }
+  /* 층마다 빈 조각 하나를 그리게 둔다. 화면 밖에 접혀 보이지 않지만, 그림 장치는 이때 층의 채비를 마친다 (Safari는 옮긴 셰이더도 처음 그릴 때 한 번 더 엮는다) */
+  prime(): void { this.u.uT.value = -1; const none = new Array(16).fill(0); for (const l of this.layers) { l.begin(); l.put(...none.slice(0, l.stride)); l.end(); } this.halo.visible = this.sheet.visible = true; }
   /* 아무것도 그리지 않는다. 버리지는 않는다 */
   clear(): void { for (const l of this.layers) { l.begin(); l.end(); } this.halo.visible = this.sheet.visible = false; }
   /* 지금 그리는 것의 수. 0이면 화면에 남은 것이 없다 */
