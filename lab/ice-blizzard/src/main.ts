@@ -9,6 +9,7 @@ import type { Grade, Stage, V3 } from '../../../src/arc-blizzard-rules.ts';
 import type { Show } from '../../../src/arc-host.ts';
 import AimDesk from '../../ice-shared/aim-desk.ts';
 import type { AimDeskSeat } from '../../ice-shared/aim-desk.ts';
+import Bench from '../../ice-shared/bench.ts';
 import Panel from './panel.ts';
 
 declare const FieldLand: any;
@@ -75,6 +76,8 @@ class Lab {
     if (e.repeat || !FieldView.on || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.matches?.('input,select,textarea')) return;
     const act: Record<string, () => void> = { Digit7: () => void this.cast(), Digit8: () => this.cut(), Digit9: () => { const all = Object.keys(EYES) as Eye[]; this.eye = all[(all.indexOf(this.eye) + 1) % all.length]!; this.panel.sync(); }, Digit0: () => this.hold() }; const f = act[e.code]; if (f) { e.preventDefault(); e.stopImmediatePropagation(); f(); }
   };
+  /* 주소에 ?bench=low|mid|high가 있으면 성능을 잰다 */
+  bench(): void { Bench.ask(this, true); }
   /* 지금 살아 있는 것: 시험과 표시가 함께 읽는다 */
   stats(): object { const k = this.host.kit, p = this.host.player, s = this.last; return { live: this.host.live, state: p ? p.state : 'none', t: p ? p.t : 0, waiting: p ? p.waiting : 0, held: !!p?.held, ...(k ? k.live() : { calls: 0, items: 0 }), ice: k ? k.ice.n : 0, frost: ArcFrost.get().state(), trouble: this.host.trouble, motes: k ? k.motes.n : 0, most: this.host.show?.most ?? 0, swirl: !!k?.swirl.visible, road: !!k?.road.visible, grade: this.grade, gap: this.gap, memory: { ...renderer.info.memory }, undo: this.host.undo.length }; }
   leave(): void { removeEventListener('keydown', this.key); this.host.detach(); this.aim.wipe(); this.panel.remove(); }
