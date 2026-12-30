@@ -1,23 +1,20 @@
-/* 광선. 두 점을 잇는 원기둥을 카메라를 보는 판 하나로 그린다. 둥근 면의 각을 되짚어 결을 감으므로 가까이서도 납작해 보이지 않는다 */
+/* 달빛 기둥. 단면이 네모난 빛이다. 카메라를 보는 판 하나에, 비틀린 네모기둥의 두 면과 세 모서리를 셈해 그린다. 면에는 네모 조각이 흘러내린다 */
 #ifdef VERT
-in vec2 position; in vec4 a0, a1, a2, a3; // 시작·반지름 / 끝·씨앗 / 머리·꼬리(0~1)·세기·갈래(0 가는 것, 1 굵은 것) / 번짐(반지름의 배)·짙기·열·풀어진 정도
+in vec2 position; in vec4 a0, a1, a2, a3; // 시작·반 너비 / 끝·씨앗 / 머리·꼬리(0~1)·세기·갈래(0 가는 것, 1 굵은 것) / 번짐(너비의 배)·짙기·비튼 각·풀어진 정도
 out vec2 vX; out float vLen; flat out vec4 vA, vB; flat out float vS;
 void main() {
-  vec3 d = a1.xyz - a0.xyz; float L = length(d); d /= max(L, 0.001); float l0 = a2.y * L, l1 = a2.x * L, e = a0.w * a3.x, l = mix(l0 - e, l1 + e, position.y); vec3 c = a0.xyz + d * l, v = c - cameraPosition; vec3 s = cross(d, v); float q = length(s); s = q > 0.001 ? s / q : vec3(1.0, 0.0, 0.0);
-  vX = vec2(position.x * a3.x, (l - l0) / a0.w); vLen = (l1 - l0) / a0.w; vA = a2; vB = a3; vS = a1.w;
-  gl_Position = a3.y > 0.002 && l1 > l0 ? projectionMatrix * viewMatrix * vec4(c + s * position.x * e, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+  vec3 d = a1.xyz - a0.xyz; float L = length(d); d /= max(L, 0.001); float l0 = a2.y * L, l1 = a2.x * L, e = a0.w * a3.x, l = mix(l0 - e * 0.5, l1 + e * 0.5, position.y); vec3 c = a0.xyz + d * l, v = c - cameraPosition, s = cross(d, v); float q = length(s); s = q > 0.001 ? s / q : vec3(1.0, 0.0, 0.0);
+  vX = vec2(position.x * a3.x, (l - l0) / a0.w); vLen = (l1 - l0) / a0.w; vA = a2; vB = a3; vS = a1.w; gl_Position = a3.y > 0.002 && l1 > l0 ? projectionMatrix * viewMatrix * vec4(c + s * position.x * e, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }
 #else
 in vec2 vX; in float vLen; flat in vec4 vA, vB; flat in float vS; out vec4 color;
 void main() {
-  float end = max(max(-vX.y, vX.y - vLen), 0.0), big = vA.w, l = vX.y, x = vX.x / (mix(1.0, clamp((vLen - l) / 9.0, 0.12, 1.0), step(vA.x, 0.999) * (1.0 - big)) * mix(1.0, clamp(l / 16.0, 0.1, 1.0), step(0.004, vA.y) * (1.0 - big))); // 뻗어 가는 머리는 창끝처럼, 떠나온 꼬리는 바늘처럼 뾰족하다
-  float side = asin(clamp(x * 0.92, -1.0, 1.0)) / 3.1416, run = uTime * mix(5.5, 3.4, big), k = mix(0.045, 0.085, big); // 둥근 면의 각
-  vec4 a = texture(uNoise, vec2(side * 0.5 + vS + l * k * 0.35, l * k - run * 0.32)), b = texture(uNoise, vec2(side * 1.3 - vS - l * k * 0.6, l * k * 2.3 - run * 0.7));
-  float n = a.r * 0.6 + b.g * 0.4, r = length(vec2(x, end * 0.8)) + (n - 0.5) * mix(0.34, 0.16, big) * (1.0 + vB.w * 2.4), fray = 1.0 - smoothstep(0.0, 0.32, vB.w * 1.25 - n * 0.9);
-  float body = smoothstep(1.04, mix(0.74, 0.30, big), r) * fray, core = smoothstep(mix(0.56, 0.72, big), mix(0.2, 0.10, big), r + (b.r - 0.5) * mix(0.14, 0.3, big)) * fray, halo = exp(-max(0.0, r - 0.55) * mix(1.25, 0.95, big)) * smoothstep(vB.x, vB.x * 0.45, length(vec2(x, end)));
-  float streak = big * smoothstep(0.52, 0.8, texture(uNoise, vec2(side * 3.0 + vS, l * 0.018 - run * 0.10)).r) * smoothstep(1.0, 0.3, r); float coil = big * smoothstep(0.72, 0.98, sin(side * TAU + l * 1.35 - run * 2.6 + vS * 9.0) * 0.5 + 0.5) * smoothstep(0.25, 0.7, abs(x)); // 굵은 광선에는 감아 내려가는 줄이 보인다
-  float e = vA.z; vec4 o = vec4(0.0); o = over(o, mix(uPal[0] * 1.35, uPal[1], 0.5 + 0.3 * halo) * (0.75 + 0.4 * e), halo * halo * (0.55 + 0.2 * e) * uGlow * (0.35 + 0.65 * fray));
-  o = over(o, mix(uPal[0] * 1.25, uPal[1], smoothstep(1.0, 0.55, r) * (0.65 + 0.5 * n)), body * min(1.0, e * 1.2)); o = over(o, mix(uPal[1], uPal[2], 0.35 + 0.65 * n), smoothstep(0.86, 0.45, r) * fray * min(1.0, e)); o = over(o, uPal[2], coil * body * 0.7); o = over(o, heat(clamp(0.78 + 0.2 * n + vB.z, 0.0, 1.0)), core * min(1.0, e * 1.3));
-  o.rgb += uPal[2] * streak * 0.22 * e * fray; color = o * vB.y;
+  float big = vA.w, th = mod(vB.z + 0.7854, 1.5708) - 0.7854, x0 = sin(th), x1 = cos(th), x = vX.x, l = vX.y, right = step(x0, x), wide = right > 0.5 ? x1 - x0 : x0 + x1, f = right > 0.5 ? (x - x0) / max(wide, 0.001) : (x + x1) / max(wide, 0.001), px = fwidth(x) * 1.2; // 앞 모서리 x0, 바깥 모서리 ±x1
+  float n = mix(2.0, 5.0, big), cell = mix(1.1, 0.44, big), col = floor(clamp(f, 0.0, 0.999) * n) + right * 17.0, run = uTime * mix(9.0, 15.0, big), h0 = hash1(col * 3.1 + vS * 50.0), row = floor(l / cell + run * (0.7 + 0.6 * h0)), h = hash2(vec2(col + vS * 37.0, row));
+  float ends = step(0.0, l - h0 * mix(2.4, 0.0, big) * step(0.004, vA.y)) * step(l, vLen - h0 * mix(2.2, 3.0, big) * step(vA.x, 0.999)), inside = (1.0 - smoothstep(x1 - px, x1 + px * 0.2, abs(x))) * ends * step(vB.w * 1.12 - 0.06, hash2(vec2(col * 1.7 + vS, floor(l / cell)))); // 머리와 꼬리는 칸마다 길이가 달라 계단처럼 끝난다
+  float tone = 0.62 + 0.38 * (right > 0.5 ? cos(th + 0.7854) : cos(th - 0.7854)), rim = max(smoothstep(0.10 + px, 0.03, x1 - abs(x)), smoothstep(0.07 + px, 0.015, abs(x - x0))), over_ = max(0.0, abs(x) - x1), past = max(max(-l, l - vLen), 0.0), glow = exp(-(over_ + past) * mix(2.3, 1.5, big)) * smoothstep(vB.x, vB.x * 0.35, abs(x) + past);
+  float e = vA.z; vec4 o = vec4(0.0); o = over(o, mix(uPal[0] * 1.35, uPal[1], 0.35 + 0.5 * glow), glow * glow * 0.62 * uGlow * min(1.0, e) * (1.0 - 0.7 * vB.w));
+  vec3 body = heat(clamp(mix(0.50, 0.80, big) * tone + (h - 0.35) * mix(0.42, 0.26, big) + 0.12, 0.0, 1.0)); body = mix(body, uPal[3], rim * 0.75); body = mix(body, uPal[3], big * smoothstep(0.75, 0.0, abs(x)) * 0.55 * (1.0 - vB.w)); o = over(o, body, inside * min(1.0, e * 1.3) * mix(0.96, 0.98, big));
+  color = o * vB.y;
 }
 #endif

@@ -19,9 +19,9 @@ class Host {
     FieldView.exit = () => { this.leave(); this.exit0(); }; // 필드를 떠날 때 장면이 통째로 바뀐다. 그 전에 내 것을 뗀다
   }
   /* 도구 상자를 바꿔 단다. 앞의 것은 버린다 */
-  equip(kit: ArcKitBox): void { this.cut(); this.kit?.dispose(); this.kit = kit; const s = FieldLand.SUN; kit.paint(this.hue, { x: s[0], y: s[1], z: s[2] }); if (FieldView.on) scene.add(kit.group); }
+  equip(kit: ArcKitBox): void { this.cut(); this.kit?.dispose(); this.kit = kit; kit.paint(this.hue); if (FieldView.on) scene.add(kit.group); }
   /* 미리 엮어 둔다: 첫 시전에서 셰이더를 기다리지 않게 */
-  async warm(): Promise<void> { const k = this.kit; if (!k) return; for (const u of ['uSeal', 'uRunes', 'uNoise', 'uField']) renderer.initTexture(k.u[u].value); await renderer.compileAsync(k.group, camera, scene); }
+  async warm(): Promise<void> { const k = this.kit; if (!k) return; for (const m of k.maps) renderer.initTexture(m); await renderer.compileAsync(k.group, camera, scene); }
   begin(show: Show): void { this.cut(); this.at.x = player.pos.x; this.at.z = player.pos.z; this.show = show; this.player = ArcScore.play(show.score); }
   get live(): boolean { return !!this.show; }
   cut(): void { if (this.show) this.finish('cut'); }
@@ -53,7 +53,7 @@ class Host {
   /* 둘레를 어둡게: 게임이 다 그린 화면에 어둠을 곱한다. 내 빛은 그 위에 그려진다. 밤 흉내도 같은 판이 맡는다 */
   private shade(k: number, dim = 0): void {
     if (k <= 0 && dim <= 0) { if (this.night) this.night.visible = false; return; }
-    if (!this.night) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.night = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { uK: { value: 0 }, uDim: { value: 0 } }, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform float uK, uDim; void main() { gl_FragColor = vec4(mix(vec3(1.0), vec3(0.33, 0.34, 0.52), uK) * mix(vec3(1.0), vec3(0.40, 0.38, 0.50), uDim), 1.0); }' })); this.night.frustumCulled = false; this.night.renderOrder = 19; }
+    if (!this.night) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.night = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { uK: { value: 0 }, uDim: { value: 0 } }, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform float uK, uDim; void main() { gl_FragColor = vec4(mix(vec3(1.0), vec3(0.33, 0.34, 0.52), uK) * mix(vec3(1.0), vec3(0.30, 0.34, 0.54), uDim), 1.0); }' })); this.night.frustumCulled = false; this.night.renderOrder = 19; }
     this.night.material.uniforms.uK.value = k; this.night.material.uniforms.uDim.value = dim * (1 - 0.7 * k); this.night.visible = true; if (this.night.parent !== scene) scene.add(this.night);
   }
   /* 처음부터 없던 것처럼 */

@@ -8,6 +8,7 @@ import type { Show } from '../../../src/arc-host.ts';
 import Bench from './bench.ts';
 import Panel from './panel.ts';
 
+declare const FieldLand: any;
 const NEAR = 9, REACH = 42, SEED = 1230;
 /* 시험 자리: 서는 곳, 보는 쪽 */
 const PLACES: Record<string, { name: string; x: number; z: number; yaw: number; pitch: number }> = {
@@ -18,21 +19,19 @@ type Eye = 'self' | 'side' | 'front' | 'high';
 const EYES: Record<Eye, string> = { self: '내 시점', side: '측면', front: '정면', high: '위에서' };
 
 class Lab {
-  /* took: 마지막으로 자산을 받고 셰이더를 엮는 데 걸린 시간(ms) */
-  base: string; host: any; panel: any; textures = new Map<number, { seal: any; runes: any }>(); grade: Grade = 'high'; pick: Grade | 'auto' = 'auto'; seed = SEED; vary = false; night = 0; nightTo = 0; eye: Eye = 'self'; place = 'plain'; clean = true; last: Stage | null = null; shown = 0; note = ''; took = 0; ready = false; wait: Promise<void> | null = null; slow: number[] = []; loop = false; rate = 1; private eyeK = 0; private orbit = 0; private gap = 0; private cost = { base: 0, cast: [] as number[] };
-  constructor(base: string) {
-    this.base = base; this.host = ArcHost.attach({ calm: () => !!Settings.get('eyes.flash'), night: () => this.night, eye: dt => this.look(dt), over: how => this.over(how) }, ArcBarrage.GOLD); this.panel = Panel.make(this);
+  /* took: 마지막으로 무늬를 굽고 셰이더를 엮는 데 걸린 시간(ms) */
+  host: any; panel: any; grade: Grade = 'high'; pick: Grade | 'auto' = 'auto'; seed = SEED; vary = false; night = 0; nightTo = 0; eye: Eye = 'self'; place = 'plain'; clean = true; last: Stage | null = null; shown = 0; note = ''; took = 0; ready = false; wait: Promise<void> | null = null; slow: number[] = []; loop = false; rate = 1; private eyeK = 0; private orbit = 0; private gap = 0; private cost = { base: 0, cast: [] as number[] };
+  constructor() {
+    this.host = ArcHost.attach({ calm: () => !!Settings.get('eyes.flash'), night: () => this.night, eye: dt => this.look(dt), over: how => this.over(how) }, ArcBarrage.HUE); this.panel = Panel.make(this);
     addEventListener('keydown', this.key);
   }
   auto(): Grade { if (fxLow()) return 'low'; const full: Grade = IS_TOUCH ? 'mid' : gfx.particles >= 0.99 ? 'high' : 'mid', down = this.slow.length; return down >= 2 || (down === 1 && full === 'mid') ? 'low' : down === 1 ? 'mid' : full; }
   want(): Grade { return this.pick === 'auto' ? this.auto() : this.pick; }
-  /* 자산을 받고 도구 상자를 만든다. 실패해도 필드는 그대로 놀 수 있고, 다시 받을 수 있다 */
+  /* 도구 상자를 만들고 셰이더를 엮는다. 받을 그림은 없다: 무늬까지 그 자리에서 굽는다. 실패해도 필드는 그대로 놀 수 있고, 다시 할 수 있다 */
   async load(grade = this.want()): Promise<void> {
     if (this.wait) await this.wait.catch(() => {}); if (this.ready && this.grade === grade && this.host.kit) return;
-    this.wait = (async () => { this.ready = false; const t0 = performance.now(); this.say('마법진을 불러오는 중'); const art = ArcBarrageRules.GRADES[grade].art, sharp = Math.min(grade === 'low' ? 2 : 8, renderer.capabilities.getMaxAnisotropy()), got = await Promise.allSettled([ArcKit.load(`${this.base}seal-${art}.png`, false, sharp), ArcKit.load(`${this.base}runes-${art}.png`, true, sharp)]);
-      if (got.some(g => g.status === 'rejected')) { for (const g of got) if (g.status === 'fulfilled') g.value.dispose(); throw Error('마법진을 받지 못했습니다'); } const [seal, runes] = got.map(g => (g as PromiseFulfilledResult<any>).value);
-      this.host.equip(ArcKit.make({ seal, runes, detail: ArcBarrage.detail(grade) })); this.grade = grade; await this.host.warm(); this.took = performance.now() - t0; this.ready = true; this.say(''); })();
-    try { await this.wait; } catch (e) { this.ready = false; console.warn(e); this.say('마법진을 받지 못했습니다. 필드는 그대로 움직일 수 있습니다', true); throw e; } finally { this.wait = null; this.panel.sync(); }
+    this.wait = (async () => { this.ready = false; const t0 = performance.now(); this.say('마법을 준비하는 중'); this.host.equip(ArcKit.make({ detail: ArcBarrage.detail(grade) })); this.grade = grade; await this.host.warm(); this.took = performance.now() - t0; this.ready = true; this.say(''); })();
+    try { await this.wait; } catch (e) { this.ready = false; console.warn(e); this.say('마법을 준비하지 못했습니다. 필드는 그대로 움직일 수 있습니다', true); throw e; } finally { this.wait = null; this.panel.sync(); }
   }
   say(text: string, retry = false): void { this.note = text; this.panel.say(text, retry); }
   /* 겨눈 땅. 하늘이나 너무 먼 곳이면 없다 */
@@ -45,7 +44,7 @@ class Lab {
     const target = at ?? this.spot(); if (!target) { this.say('땅을 겨눈 다음 시전하세요'); this.shown = 1.8; return false; }
     if (this.vary) this.seed = (this.seed * 48271 + 11) % 2147483647; const P = player.pos, from = { x: P.x, y: this.ground(P.x, P.z) + 1.35, z: P.z }, v = this.eyeOf(), wall = (a: V3, b: V3): number => { const t = pieces.length ? physEngine.ray(a.x, a.y, a.z, b.x, b.y, b.z, 0.08)[0] : -1, q = FieldRules.trace(a.x, a.y, a.z, b.x, b.y, b.z, 0.08); return q >= 0 && (t < 0 || q < t) ? q : t; };
     const s = this.last = ArcBarrageRules.stage({ seed: this.seed, grade: g, from, target, view: v, ground: this.ground, wall }), tip = new THREE.Vector3(); this.say(''); this.host.cut();
-    const show: Show & { most: number } = (() => { const b = ArcBarrage.make(this.host.kit, s, { tip: () => { FieldView.tip(tip); return tip; }, ground: this.ground }); return { score: s.score, most: b.most, draw: (t, time, o) => b.draw(t, time, o) }; })();
+    const show: Show & { most: number } = (() => { const b = ArcBarrage.make(this.host.kit, s, { tip: () => { FieldView.tip(tip); return tip; }, ground: this.ground, sun: { x: FieldLand.SUN[0], y: FieldLand.SUN[1], z: FieldLand.SUN[2] } }); return { score: s.score, most: b.most, draw: (t, time, o) => b.draw(t, time, o) }; })();
     this.host.begin(show); this.host.player.rate = this.rate; this.cost.cast.length = 0; HeroView.fire({ ...hero(), yaw: Math.atan2(target.x - P.x, target.z - P.z), pitch: 0.42 }); this.panel.sync(); return true;
   }
   /* 시전하는 순간의 시야: 측면에서 보고 있어도 자리는 주인공의 눈에 맞춘다 */
@@ -88,6 +87,6 @@ class Lab {
 }
 function fxLow(): boolean { return gfx.particles < 0.5; }
 function hero(): object { return { x: player.pos.x, y: player.pos.y - 1.7, z: player.pos.z, vx: 0, vz: 0, vy: 0, ground: true, high: 0, charging: false, charge: 0 }; }
-const GoldenLab = { PLACES, EYES, open: (base: string): Lab => new Lab(base) };
+const GoldenLab = { PLACES, EYES, open: (): Lab => new Lab() };
 export type LabDesk = Lab;
 export default GoldenLab;

@@ -1,7 +1,7 @@
 /* 시험장의 조절판. 접으면 시전 단추와 열기 단추만 남는다 */
 import type { LabDesk } from './main.ts';
 
-const STAGES: [number, string][] = [[0.45, '지면 표식'], [1.2, '큰 마법진'], [1.85, '포문 전개'], [4.2, '연속 포격'], [4.55, '응축'], [5.05, '최종 일격'], [5.81, '잔광']];
+const STAGES: [number, string][] = [[0.45, '지면 표식'], [1.2, '달 쌓기'], [1.85, '한 달을 늘어놓기'], [4.2, '세 차례 포격'], [4.55, '보름'], [5.05, '가르기'], [5.81, '그믐']];
 const CSS = `
 #arc-lab { --ink: 22,17,13; --gold: 238,190,104; --pale: 250,240,220; position: fixed; z-index: 60; left: max(14px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); width: 268px; max-height: min(86vh, 620px); overflow: auto; box-sizing: border-box; padding: 14px 16px 12px; color: rgb(var(--pale)); background: rgba(var(--ink), .88); border: 1px solid rgba(var(--gold), .34); border-radius: 10px; font: 13px/1.45 system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; pointer-events: auto; user-select: none; -webkit-user-select: none; scrollbar-width: none; touch-action: pan-y; }
 #arc-lab[hidden], #arc-quick[hidden] { display: none; }
@@ -61,7 +61,7 @@ function make(lab: LabDesk): any {
   }
   const key = (): string => `${playing}|${lab.eye}|${lab.host.live}|${lab.pick}|${on}`;
   return {
-    get wide() { return !box.hidden; }, sync, open, report, say(text: string, retry = false) { tell.textContent = text; if (retry) tell.append(act('다시 받기', () => void lab.load().catch(() => {}))); },
+    get wide() { return !box.hidden; }, sync, open, report, say(text: string, retry = false) { tell.textContent = text; if (retry) tell.append(act('다시 하기', () => void lab.load().catch(() => {}))); },
     /* 프레임마다. 글자는 0.25초에 한 번만 바꾼다 */
     tick() { if (!lab.host) return; if (key() !== was) sync(); const s: any = frames++ % 15 === 0 || lab.host.player?.held ? lab.stats() : null; sum = sum * 0.92 + (lab as any).gap * 0.08; if (!s || box.hidden) return; const t = s.live ? s.t : 0; part.textContent = s.live ? STAGES.find(q => t < q[0])![1] : '대기'; clock.textContent = `${t.toFixed(2)} / 5.80초`; if (document.activeElement !== bar) bar.value = String(t); foot.textContent = `품질 ${({ low: '낮음', mid: '보통', high: '높음' } as any)[s.grade]} · 그리기 ${s.calls}회 · 광선 ${s.beams} · ${sum > 0 ? Math.round(1000 / sum) : 0}fps`; },
     remove() { style.remove(); box.remove(); quick.remove(); tell.remove(); sheet.remove(); document.body.classList.remove('arc-on'); },
