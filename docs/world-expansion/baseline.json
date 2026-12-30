@@ -1,0 +1,43 @@
+{
+  "source": "0cb353a8c1d55cca29ab1ddcc2013b8b4f1d09ad",
+  "htmlSHA256": "86431fc66ec9ec2170f377f4d54df47bc71b826a022edc1e2781b5388f72b62b",
+  "wasmSHA256": "3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5",
+  "bytes": {
+    "raw": 11655343,
+    "gzip6": 6366152,
+    "hypotheticalHtmlGzip6": 4059025,
+    "webpBytes": 2301734
+  },
+  "sheets": 234,
+  "terrainBounds": {
+    "x0": -120,
+    "z0": -120,
+    "x1": 120,
+    "z1": 640
+  },
+  "tile": 40,
+  "regionSampleM2": {
+    "meadow": 30959,
+    "forest": 2265,
+    "valley": 21128
+  },
+  "interiorCells": 62,
+  "candidates": 114,
+  "all": {
+    "meshes": 109,
+    "calls": 240345,
+    "unique": 132805
+  },
+  "start5x5": {
+    "meshes": 25,
+    "calls": 55125,
+    "unique": 30805
+  },
+  "packs": 18,
+  "sites": 8,
+  "routeGrid": [
+    106,
+    345
+  ],
+  "reachableM2": 50416
+}
