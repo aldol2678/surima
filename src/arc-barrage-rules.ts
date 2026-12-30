@@ -6,20 +6,23 @@ import type { Rng, Score } from './arc-score.ts';
 export interface V3 { x: number; y: number; z: number }
 export type Grade = 'low' | 'mid' | 'high';
 /* 품질. gates 보조 문양, beams 한꺼번에 보이는 광선, motes 살아 있는 입자. 기획서의 상한 안이다 (높음의 문양은 32까지 되지만 24가 덜 겹치고 하나하나 또렷하다).
+   lances 큰 광선 사이를 메우며 쏟아지는 가는 창의 수, rings 창 하나가 남기는 고리의 수
    depth 글자의 두께를 만드는 겹, ribbon 나선 띠, art 문양의 크기, hoops 후프의 수, cloud 구름의 결 */
-export const GRADES: Record<Grade, { gates: number; beams: number; motes: number; depth: number; ribbon: number; art: 1024 | 2048; hoops: number; cloud: number; sheet: number }> = {
-  low: { gates: 6, beams: 4, motes: 100, depth: 0, ribbon: 0, art: 1024, hoops: 2, cloud: 1, sheet: 28 },
-  mid: { gates: 16, beams: 12, motes: 400, depth: 2, ribbon: 1, art: 2048, hoops: 3, cloud: 2, sheet: 44 },
-  high: { gates: 24, beams: 24, motes: 1200, depth: 4, ribbon: 2, art: 2048, hoops: 4, cloud: 2, sheet: 64 },
+export const GRADES: Record<Grade, { gates: number; beams: number; motes: number; lances: number; rings: number; depth: number; ribbon: number; art: 1024 | 2048; hoops: number; cloud: number; sheet: number }> = {
+  low: { gates: 6, beams: 4, motes: 100, lances: 64, rings: 0.4, depth: 0, ribbon: 0, art: 1024, hoops: 2, cloud: 1, sheet: 28 },
+  mid: { gates: 16, beams: 12, motes: 400, lances: 190, rings: 0.9, depth: 2, ribbon: 1, art: 2048, hoops: 3, cloud: 2, sheet: 44 },
+  high: { gates: 24, beams: 24, motes: 1200, lances: 400, rings: 1.35, depth: 4, ribbon: 2, art: 2048, hoops: 4, cloud: 2, sheet: 64 },
 };
 /* 장면의 시각(초). 기획서의 구간 */
 export const T = { mark: 0.45, seal: 1.2, fan: 1.85, volleys: [1.85, 2.6, 3.35], close: 4.2, fire: 4.55, spent: 5.05, end: 5.8, charge: 0.16, beam: 0.3 } as const;
 
 export interface Gate { i: number; side: -1 | 1; tier: 0 | 1 | 2; at: V3; n: V3; rest: V3; r: number; open: number; spin: number; seed: number }
 export interface Shot { i: number; gate: number; volley: number; t: number; hit: V3; wall: boolean; seed: number } // wall: 가는 길에 막혀 땅이 아니라 벽에 닿았다
+/* 가는 창. from에서 떠나 fly초 뒤에 hit에 꽂히고 stay초 동안 남는다. gate가 -1이면 큰 문양이, -2이면 하늘이 쏜 것이다 */
+export interface Lance { t: number; from: V3; hit: V3; fly: number; stay: number; gate: number; volley: number; wall: boolean; seed: number }
 export interface Stage {
   seed: number; grade: Grade; from: V3; target: V3; right: V3; ahead: V3; dist: number; k: number;
-  seal: { at: V3; r: number; tilt: number; high: number }; gates: Gate[]; shots: Shot[]; score: Score;
+  seal: { at: V3; r: number; tilt: number; high: number }; gates: Gate[]; shots: Shot[]; lances: Lance[]; score: Score;
 }
 export interface View { fov: number; aspect: number; pitch: number; eye: V3 }
 
@@ -53,7 +56,8 @@ export function stage(o: { seed: number; grade: Grade; from: V3; target: V3; vie
     });
   }
   const shots = aim(o.seed, G.beams, gates, target, right, ahead, k, o.ground, o.wall);
-  return { seed: o.seed, grade: o.grade, from, target, right, ahead, dist, k, seal, gates, shots, score: compose(shots, gates) };
+  const lances = rain(o.seed, G.lances, gates, seal, from, target, right, ahead, k, o.ground, o.wall);
+  return { seed: o.seed, grade: o.grade, from, target, right, ahead, dist, k, seal, gates, shots, lances, score: compose(shots, gates) };
 }
 
 /* 세 차례의 포격: 왼쪽, 오른쪽, 그리고 양쪽이 함께. 표적 둘레를 조여 들어간다.
@@ -68,6 +72,25 @@ function aim(seed: number, most: number, gates: Gate[], target: V3, right: V3, a
       out.push({ i: out.length, gate: g.i, volley: v, t: t0 + j * gap, hit, wall: stop, seed: R() });
     }
   });
+  return out;
+}
+/* 큰 광선 사이를 메우며 쏟아지는 창의 비. 세 차례의 결은 그대로 둔다: 차례마다 처음에 몰리고 뒤로 갈수록 성기며(응축하는 동안의 고요를 위해 마지막 것은 4.35초 전에 모두 꽂힌다), 왼쪽·오른쪽·온 하늘로 번갈아 기운다.
+   열에 일곱은 시전자의 머리 위 높은 하늘에서 태어나 비스듬히 넘어간다: 내 시점에서는 화면 위에서 표적으로 빨려 들고, 옆에서 보면 큰 빗금이 된다. 나머지는 포문과 큰 문양이 쏜다.
+   늦게 꽂힌 창은 마지막 일격까지 땅에 남아 있다가 함께 터진다 */
+function rain(seed: number, count: number, gates: Gate[], seal: Stage['seal'], base: V3, target: V3, right: V3, ahead: V3, k: number, ground: (x: number, z: number) => number, wall?: (a: V3, b: V3) => number): Lance[] {
+  const R = ArcScore.rng(seed, 4), out: Lance[] = [], n: V3 = { x: -ahead.x * Math.cos(seal.tilt), y: -Math.sin(seal.tilt), z: -ahead.z * Math.cos(seal.tilt) }, Y: V3 = { x: ahead.x * Math.sin(seal.tilt), y: -Math.cos(seal.tilt), z: ahead.z * Math.sin(seal.tilt) };
+  T.volleys.forEach((t0, v) => {
+    const many = v < 2 ? Math.round(count * (v ? 0.29 : 0.26)) : count - out.length, wing = gates.filter(g => v === 2 || g.side === (v ? 1 : -1)), wide = [6.6, 6.0, 5.4][v]! * k, lean = [-1, 1, 0][v]!;
+    for (let j = 0; j < many; j++) {
+      const t = t0 + 0.03 + (v < 2 ? 0.62 : 0.5) * Math.pow((j + R()) / many, 1.3), pick = R(), sky = pick < 0.7, own = !sky && pick < 0.8, g = wing[Math.floor(R() * wing.length)]!, a = R() * TAU, d = own ? seal.r * (0.2 + 0.72 * Math.sqrt(R())) : g.r * 0.6 * Math.sqrt(R()), p = own ? seal.at : muzzle(g), ex = Math.cos(a) * d, ey = Math.sin(a) * d;
+      const from = sky ? ((): V3 => { const s = (lean * 5.5 + (R() * 2 - 1) * (v === 2 ? 11 : 7)) * k, h = (10.5 + 5.5 * R() - 0.22 * Math.abs(s / k)) * k, b = (-1.5 + 8 * R()) * k; return { x: base.x + ahead.x * b + right.x * s, y: base.y + h, z: base.z + ahead.z * b + right.z * s }; })() : own ? { x: p.x + right.x * ex + Y.x * ey + n.x * 0.3, y: p.y + Y.y * ey + n.y * 0.3, z: p.z + right.z * ex + Y.z * ey + n.z * 0.3 } : { x: p.x + right.x * ex, y: p.y + ey, z: p.z + right.z * ex }, b = R() * TAU, e = wide * Math.sqrt(0.02 + 0.98 * R()), x = target.x + right.x * Math.cos(b) * e + ahead.x * Math.sin(b) * e, z = target.z + right.z * Math.cos(b) * e + ahead.z * Math.sin(b) * e;
+      out.push({ t, from, hit: { x, y: ground(x, z), z }, fly: 0.9 + 0.25 * R(), stay: R(), gate: sky ? -2 : own ? -1 : g.i, volley: v, wall: false, seed: R() });
+    }
+  });
+  /* 길이 막혔는지 살핀다. 수백 개를 다 살피면 시전하는 순간 멈칫하므로, 다섯에 하나를 먼저 보고 막힌 것이 있을 때만 모두 본다 */
+  const block = (q: Lance): boolean => { const { from: a, hit: b } = q, w = wall!(a, { x: b.x, y: b.y + 0.15, z: b.z }); if (w >= 0 && w < 0.995) { q.wall = true; b.x = mix(a.x, b.x, w); b.y = mix(a.y, b.y + 0.15, w); b.z = mix(a.z, b.z, w); } return q.wall; };
+  if (wall) { const first = out.filter((_, i) => i % 5 === 0).map(block).includes(true); if (first) out.forEach((q, i) => { if (i % 5) block(q); }); }
+  for (const q of out) { q.fly = clamp(Math.hypot(q.hit.x - q.from.x, q.hit.y - q.from.y, q.hit.z - q.from.z) / (58 * k) * q.fly, 0.08, 0.44); const left = T.fire + 0.05 - q.t - q.fly; q.stay = left < 1.35 ? left + 0.16 * q.stay : 0.8 + 0.6 * q.stay; }
   return out;
 }
 /* 광선이 나오는 자리: 포문의 조금 앞 */
@@ -86,5 +109,8 @@ function compose(shots: Shot[], gates: Gate[]): Score {
 /* 지금 보이는 광선의 수 (검사와 표시에 쓴다) */
 export const flying = (s: Stage, t: number): number => s.shots.filter(q => t >= leaves(q) && t < leaves(q) + T.beam).length;
 
-const ArcBarrageRules = { GRADES, T, stage, leaves, lands, flying, muzzle };
+/* 지금 날고 있는 가는 창의 수 */
+export const raining = (s: Stage, t: number): number => s.lances.filter(q => t >= q.t && t < q.t + q.fly).length;
+
+const ArcBarrageRules = { GRADES, T, stage, leaves, lands, flying, raining, muzzle };
 export default ArcBarrageRules;

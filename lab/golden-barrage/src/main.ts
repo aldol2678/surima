@@ -5,6 +5,7 @@ import ArcHost from '../../../src/arc-host.ts';
 import ArcKit from '../../../src/arc-kit.ts';
 import type { Grade, Stage, V3 } from '../../../src/arc-barrage-rules.ts';
 import type { Show } from '../../../src/arc-host.ts';
+import Bench from './bench.ts';
 import Panel from './panel.ts';
 
 const NEAR = 9, REACH = 42, SEED = 1230;
@@ -17,7 +18,8 @@ type Eye = 'self' | 'side' | 'front' | 'high';
 const EYES: Record<Eye, string> = { self: '내 시점', side: '측면', front: '정면', high: '위에서' };
 
 class Lab {
-  base: string; host: any; panel: any; textures = new Map<number, { seal: any; runes: any }>(); grade: Grade = 'high'; pick: Grade | 'auto' = 'auto'; seed = SEED; vary = false; night = 0; nightTo = 0; eye: Eye = 'self'; place = 'plain'; clean = true; last: Stage | null = null; shown = 0; note = ''; ready = false; wait: Promise<void> | null = null; slow: number[] = []; loop = false; rate = 1; private eyeK = 0; private orbit = 0; private gap = 0; private cost = { base: 0, cast: [] as number[] };
+  /* took: 마지막으로 자산을 받고 셰이더를 엮는 데 걸린 시간(ms) */
+  base: string; host: any; panel: any; textures = new Map<number, { seal: any; runes: any }>(); grade: Grade = 'high'; pick: Grade | 'auto' = 'auto'; seed = SEED; vary = false; night = 0; nightTo = 0; eye: Eye = 'self'; place = 'plain'; clean = true; last: Stage | null = null; shown = 0; note = ''; took = 0; ready = false; wait: Promise<void> | null = null; slow: number[] = []; loop = false; rate = 1; private eyeK = 0; private orbit = 0; private gap = 0; private cost = { base: 0, cast: [] as number[] };
   constructor(base: string) {
     this.base = base; this.host = ArcHost.attach({ calm: () => !!Settings.get('eyes.flash'), night: () => this.night, eye: dt => this.look(dt), over: how => this.over(how) }, ArcBarrage.GOLD); this.panel = Panel.make(this);
     addEventListener('keydown', this.key);
@@ -27,9 +29,9 @@ class Lab {
   /* 자산을 받고 도구 상자를 만든다. 실패해도 필드는 그대로 놀 수 있고, 다시 받을 수 있다 */
   async load(grade = this.want()): Promise<void> {
     if (this.wait) await this.wait.catch(() => {}); if (this.ready && this.grade === grade && this.host.kit) return;
-    this.wait = (async () => { this.ready = false; this.say('마법진을 불러오는 중'); const art = ArcBarrageRules.GRADES[grade].art, sharp = Math.min(grade === 'low' ? 2 : 8, renderer.capabilities.getMaxAnisotropy()), got = await Promise.allSettled([ArcKit.load(`${this.base}seal-${art}.png`, false, sharp), ArcKit.load(`${this.base}runes-${art}.png`, true, sharp)]);
+    this.wait = (async () => { this.ready = false; const t0 = performance.now(); this.say('마법진을 불러오는 중'); const art = ArcBarrageRules.GRADES[grade].art, sharp = Math.min(grade === 'low' ? 2 : 8, renderer.capabilities.getMaxAnisotropy()), got = await Promise.allSettled([ArcKit.load(`${this.base}seal-${art}.png`, false, sharp), ArcKit.load(`${this.base}runes-${art}.png`, true, sharp)]);
       if (got.some(g => g.status === 'rejected')) { for (const g of got) if (g.status === 'fulfilled') g.value.dispose(); throw Error('마법진을 받지 못했습니다'); } const [seal, runes] = got.map(g => (g as PromiseFulfilledResult<any>).value);
-      this.host.equip(ArcKit.make({ seal, runes, detail: ArcBarrage.detail(grade) })); this.grade = grade; await this.host.warm(); this.ready = true; this.say(''); })();
+      this.host.equip(ArcKit.make({ seal, runes, detail: ArcBarrage.detail(grade) })); this.grade = grade; await this.host.warm(); this.took = performance.now() - t0; this.ready = true; this.say(''); })();
     try { await this.wait; } catch (e) { this.ready = false; console.warn(e); this.say('마법진을 받지 못했습니다. 필드는 그대로 움직일 수 있습니다', true); throw e; } finally { this.wait = null; this.panel.sync(); }
   }
   say(text: string, retry = false): void { this.note = text; this.panel.say(text, retry); }
@@ -75,6 +77,11 @@ class Lab {
     if (e.repeat || !FieldView.on || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.matches?.('input,select,textarea')) return;
     const act: Record<string, () => void> = { Digit7: () => void this.cast(), Digit8: () => this.cut(), Digit9: () => { const all = Object.keys(EYES) as Eye[]; this.eye = all[(all.indexOf(this.eye) + 1) % all.length]!; this.panel.sync(); }, Digit0: () => this.hold() }; const f = act[e.code]; if (f) { e.preventDefault(); e.stopImmediatePropagation(); f(); }
   };
+  /* 기기에서 재는 성능 비교. 끝나면 표를 띄우고 기록을 돌려준다 */
+  benching: Promise<any> | null = null;
+  bench(grade: Grade = this.want(), pairs = 10, cap = 0): Promise<any> {
+    return this.benching ??= (async () => { try { const r = await Bench.run(this, grade, pairs, t => this.panel.report(t, null), cap); this.panel.report(Bench.show(r), r); return r; } catch (e) { this.panel.report(`재지 못했습니다: ${(e as Error).message}`, {}); throw e; } finally { this.benching = null; } })();
+  }
   /* 지금 살아 있는 것: 시험과 표시가 함께 읽는다 */
   stats(): object { const k = this.host.kit, p = this.host.player, s = this.last; return { live: this.host.live, state: p ? p.state : 'none', t: p ? p.t : 0, waiting: p ? p.waiting : 0, held: !!p?.held, ...(k ? k.live() : { calls: 0, items: 0 }), beams: p && s ? ArcBarrageRules.flying(s, p.t) : 0, motes: this.host.show?.most ?? 0, grade: this.grade, gap: this.gap, memory: { ...renderer.info.memory }, undo: this.host.undo.length }; }
   leave(): void { removeEventListener('keydown', this.key); this.host.detach(); this.panel.remove(); }

@@ -36,6 +36,17 @@ test('품질 상한: 보조 문양 6/16/32, 한꺼번에 보이는 광선 4/12/2
     assert.ok(s.shots.filter(q => q.volley === 0).every(q => s.gates[q.gate]!.side < 0)); assert.ok(s.shots.filter(q => q.volley === 1).every(q => s.gates[q.gate]!.side > 0)); assert.ok(s.shots.every(q => R.leaves(q) + R.T.beam < R.T.fire), '최종 일격 전에 모두 그친다'); assert.ok(s.gates.every(g => g.open >= R.T.seal && g.open + 0.36 <= R.T.fan + 0.2));
   }
 });
+test('창의 비: 세 차례의 결을 따르고, 한꺼번에 나는 수에 상한이 있으며, 최종 일격 전에 모두 꽂힌다', () => {
+  /* 한꺼번에 나는 수는 가장 큰 차례(전체의 45%)를 넘을 수 없다 */
+  for (const grade of GRADES) for (const view of [PC, PHONE]) for (const dist of [9, 24, 42]) for (let seed = 1; seed <= 6; seed++) {
+    const s = make(grade, { seed, dist, view }); assert.equal(s.lances.length, R.GRADES[grade].lances); const cap = Math.ceil(R.GRADES[grade].lances * 0.45); let most = 0, quiet = 0; for (let t = 0; t < 5.8; t += 1 / 60) { const n = R.raining(s, t); most = Math.max(most, n); if (t > 2 && t < 3.9 && !n) quiet++; if (t < R.T.fan || t > 4.35) assert.equal(n, 0); } assert.ok(most <= cap, `${grade} ${most}`); assert.ok(most >= cap * 0.4, `${grade} 비가 성기다 ${most}`); if (grade !== 'low') assert.ok(quiet < 20, `${grade} 끊긴다 ${quiet}`);
+    for (const q of s.lances) { assert.ok(q.t + q.fly < 4.35); assert.ok(q.stay > 0 && q.t + q.fly + q.stay < R.T.fire + 0.3, '박힌 창도 마지막 일격과 함께 사라진다'); assert.ok(q.from.y > q.hit.y); assert.ok(Math.hypot(q.hit.x - s.target.x, q.hit.z - s.target.z) < 7 * s.k); }
+    const lean = (v: number): number => { const l = s.lances.filter(q => q.volley === v && q.gate === -2); return l.reduce((a, q) => a + (q.from.x - s.target.x) * s.right.x + (q.from.z - s.target.z) * s.right.z, 0) / l.length; }; assert.ok(lean(0) < 0 && lean(1) > 0, '왼쪽 하늘에서, 이어서 오른쪽 하늘에서');
+  }
+});
+test('창의 비: 막힌 것이 하나도 없으면 다섯에 하나만 살피고, 있으면 모두 살핀다', () => {
+  let n = 0; const s = make('high', { wall: () => { n++; return -1; } }); assert.equal(n - s.shots.length, Math.ceil(s.lances.length / 5)); n = 0; const b = make('high', { wall: () => { n++; return 0.5; } }); assert.equal(n - b.shots.length, b.lances.length); assert.ok(b.lances.every(q => q.wall && q.hit.y > 0));
+});
 test('같은 시드는 언제나 같은 자리와 시각이다. 시드가 다르면 다르다', () => { for (const g of GRADES) { assert.deepEqual(make(g, { seed: 7 }), make(g, { seed: 7 })); assert.notDeepEqual(make(g, { seed: 7 }).shots, make(g, { seed: 8 }).shots); } });
 test('구도: 큰 문양과 포문이 시전하는 순간의 화면 안에 있고, 표적의 앞을 가리지 않는다', () => {
   for (const [name, view] of [['PC', PC], ['폰', PHONE]] as const) for (const grade of GRADES) for (const dist of [14, 24, 36]) {
@@ -45,7 +56,7 @@ test('구도: 큰 문양과 포문이 시전하는 순간의 화면 안에 있�
   }
 });
 test('경사와 엄폐: 포문은 땅 위에 뜨고, 착탄은 땅 높이를 따른다. 막히면 벽에서 멈춘다', () => {
-  const slope = (x: number, z: number): number => 0.35 * z + 0.2 * x, s = make('high', { ground: slope }); for (const g of s.gates) assert.ok(g.at.y - g.r * 0.85 > slope(g.at.x, g.at.z)); for (const q of s.shots) assert.ok(Math.abs(q.hit.y - slope(q.hit.x, q.hit.z)) < 1e-9 && !q.wall);
+  const slope = (x: number, z: number): number => 0.35 * z + 0.2 * x, s = make('high', { ground: slope }); for (const g of s.gates) assert.ok(g.at.y - g.r * 0.85 > slope(g.at.x, g.at.z)); for (const q of [...s.shots, ...s.lances]) assert.ok(Math.abs(q.hit.y - slope(q.hit.x, q.hit.z)) < 1e-9 && !q.wall);
   const blocked = make('high', { wall: () => 0.5 }); for (const q of blocked.shots) { const a = R.muzzle(blocked.gates[q.gate]!); assert.ok(q.wall); assert.ok(Math.hypot(q.hit.x - a.x, q.hit.z - a.z) < 14); assert.ok(q.hit.y > 0); }
 });
 test('시험장 빌드: 본편은 바이트까지 같고, 시험장의 코드와 자산은 vfx 폴더에만 있다', () => {

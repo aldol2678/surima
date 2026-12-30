@@ -12,7 +12,7 @@ export interface Lamp { x: number; y: number; z: number; range: number; k: numbe
 /* dim: 하늘과 햇빛이 어두워지는 정도(0~1), veil: 화면을 누르는 어둠(0~1), press: 눕는 풀 [x, z, 반지름, 눕는 정도, 그을음] */
 export interface Air { lamps: Lamp[]; dim: number; veil: number; press: [number, number, number, number, number][] }
 
-function detail(grade: Grade): Detail { const G = GRADES[grade]; return { depth: G.depth, cloud: G.cloud, seals: G.gates * 3 + 8, hoops: G.hoops + 6, beams: G.beams + 3, ribbons: 8 + G.ribbon * 26, flares: G.beams * 2 + 16, decals: G.beams * 2 + 2, motes: G.motes * 4, sheet: G.sheet }; }
+function detail(grade: Grade): Detail { const G = GRADES[grade]; return { depth: G.depth, cloud: G.cloud, seals: G.gates * 3 + 8, hoops: G.hoops + 8, beams: G.beams + 3, ribbons: 8 + G.ribbon * 26, flares: G.beams * 2 + 16, decals: G.beams * 2 + 2, motes: G.motes * 4, lances: G.lances, rings: Math.ceil(G.lances * (G.rings + 1.3)) + 90, sheet: G.sheet }; }
 
 const add = (a: V3, b: V3, k: number): V3 => ({ x: a.x + b.x * k, y: a.y + b.y * k, z: a.z + b.z * k }), cross = (a: V3, b: V3): V3 => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x }), unit = (v: V3): V3 => { const l = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / l, y: v.y / l, z: v.z / l }; };
 type Quat = [number, number, number, number];
@@ -33,7 +33,7 @@ class Barrage {
   readonly most: number;
   constructor(kit: ArcKitBox, stage: Stage, o: { tip: () => V3; ground: (x: number, z: number) => number }) {
     this.kit = kit; this.stage = stage; this.tip = o.tip; this.fired = stage.gates.map(g => stage.shots.filter(s => s.gate === g.i)); this.rung = GRADES[stage.grade].ribbon;
-    kit.survey(stage.target.x, stage.target.z, 21 * stage.k, o.ground); this.most = this.sow();
+    kit.survey(stage.target.x, stage.target.z, 21 * stage.k, o.ground); this.most = this.sow(); this.pour();
   }
   /* 돌아가는 바퀴: 멈칫하며 정렬했다가, 포격 때마다 한 칸씩 넘어간다 */
   private wheel(t: number, notch: number): number { let a = windDown(t - T.mark, T.seal - 0.06 - T.mark, 2.6, 0.12); for (const v of T.volleys) if (t > v - 0.1) a += notch * settle((t - v + 0.1) / 0.42, 1.8); return a + (t > T.close ? 2.2 * into((t - T.close) / 0.9, 2) : 0) + (t > T.fire ? 3.2 * out((t - T.fire) / 1.1, 2) : 0); }
@@ -43,7 +43,7 @@ class Barrage {
   /* time: 흐르는 결의 시각(초). calm: 눈 보호 (번쩍임과 번짐을 줄인다), night: 밤이라 어두운 정도 */
   draw(t: number, time: number, o: { calm?: boolean; night?: number } = {}): Air {
     const K = this.kit, S = this.stage, U = K.u, k = S.k, calm = o.calm ? 1 : 0, soft = calm ? 0.55 : 1, up: V3 = { x: 0, y: 1, z: 0 }, beat = this.beat(t), fin = t - T.fire;
-    U.uT.value = t; U.uTime.value = time; U.uGlow.value = (1 - 0.35 * (o.night || 0)) * (calm ? 0.72 : 1); K.begin(); K.motes.mesh.visible = K.motes.n > 0 && t < T.end;
+    U.uT.value = t; U.uTime.value = time; U.uSurge.value = smooth(T.close - 0.1, T.fire, t); U.uGlow.value = (1 - 0.35 * (o.night || 0)) * (calm ? 0.72 : 1); K.begin(); K.play(t);
     if (t >= T.end) { K.clear(); return { lamps: [], dim: 0, veil: 0, press: [] }; }
     const R = S.seal.r, H = S.seal.high, born = smooth(T.mark, T.seal, t), gone = clamp((t - 5.04) / 0.72, 0, 1), form = smooth(3.92, 4.46, t), lock = swell(t - (T.seal - 0.06), 0.05, 0.03, 0.4), kick = fin > 0 ? Math.exp(-fin * 5) : 0;
 
@@ -77,8 +77,8 @@ class Barrage {
     const core = smooth(T.close - 0.12, T.fire - 0.1, t) * (1 - smooth(T.fire, T.fire + 0.06, t)); if (core > 0.01) { const hush = 1 - 0.62 * smooth(T.fire - 0.11, T.fire, t); K.flares.put(throat.x, throat.y, throat.z, 2.5 * k * core * hush, 1, 1, 0, 0.4, 1, 0.02, 1, 0.6); K.flares.put(throat.x, throat.y, throat.z, 4.6 * k * core * hush, 0, 0.7 * core, time * 0.5, 0.2, 0.8, 0, 1, 0.5); }
     /* ---- 마지막 일격: 가장 밝은 흰색은 여기에만 쓴다 ---- */
     if (fin > 0 && fin < 1) {
-      const w = (2 * settle(fin / 0.09, 3) + 0.07 * Math.sin(time * 61)) * k * (1 - 0.86 * smooth(0.36, 0.66, fin)), head = out(fin / 0.055, 1.4), a = add(c, up, 24 * k), loose = smooth(0.36, 0.95, fin); K.beams.put(a.x, a.y, a.z, Math.max(0.04, w), S.target.x, S.target.y - 0.1, S.target.z, 0.61, head, 0, 1.25, 1, 4.6 - 1.2 * calm, 1 - smooth(0.6, 0.98, fin), 0.06, loose); // 풀어지며 실낱만 남는다
-      for (let i = 0; i < 3 + this.rung * 2; i++) { const s = i * 0.022, h = out((fin - s) / 0.2, 1.5), q = into((fin - 0.16 - s) / 0.75, 1.7); if (fin < s) continue; K.ribbons.put(c.x, c.y, c.z, 0.5 * k, S.target.x, S.target.y + 0.2, S.target.z, (1.7 + 0.25 * i) * k, 2.3 + 0.35 * (i % 3), i * TAU / 5 + fin * 5, 0.15 * k, i * 0.17, h, q, 1, 0.14, 0, 0, 0, (0.45 + 0.9 * out(fin / 0.9)) * k); }
+      const w = (1.75 * settle(fin / 0.09, 3) + 0.07 * Math.sin(time * 61)) * k * (1 - 0.86 * smooth(0.36, 0.66, fin)), head = out(fin / 0.055, 1.4), a = add(c, up, 24 * k), loose = smooth(0.36, 0.95, fin); K.beams.put(a.x, a.y, a.z, Math.max(0.04, w), S.target.x, S.target.y - 0.1, S.target.z, 0.61, head, 0, 1.25, 1, 4.6 - 1.2 * calm, 1 - smooth(0.6, 0.98, fin), 0.06, loose); // 풀어지며 실낱만 남는다
+      { const top = add(c, up, 9 * k); for (let i = 0; i < 3 + this.rung; i++) { const s = i * 0.03, h = out((fin - s) / 0.24, 1.4), q = into((fin - 0.2 - s) / 0.55, 1.4); if (fin < s || q >= 1) continue; K.ribbons.put(top.x, top.y, top.z, (1.5 + 0.35 * (i % 2)) * k, S.target.x, S.target.y + 0.2, S.target.z, (1.9 + 0.4 * (i % 3)) * k, (2.5 + 0.45 * (i % 3)) * (i % 2 ? -1 : 1), i * TAU / 3 + fin * 7, (0.34 - 0.05 * i) * k, i * 0.17, h, q, 1 - smooth(0.34, 0.66, fin), 0.22, 0, 0, 0, 0.5 * out(fin / 0.9) * k); } } // 기둥을 감는 두 방향의 나선
       for (let i = 0; i < 3; i++) { const u = clamp((fin - i * 0.05) / 0.26, 0, 1), f = clamp((fin - 0.24 - i * 0.05) / 0.45, 0, 1); if (u <= 0 || f >= 1) continue; const y = mix(H * 0.8, 0.35 + i * 0.55, out(u, 1.6)), p = add(S.target, up, y); K.hoops.put(p.x, p.y, p.z, (2.1 + i * 0.75) * k * (1 + 1.5 * out(f, 2)), ...facing({ x: 0, y: -1, z: 0 }, X), 0.2 * k, time * 0.3 + i * 0.3, i % 2, 1, 1.5 - f, 1 - f * f, 0.15, f * 0.9); } // 광선을 타고 내려와 땅에서 벌어지는 고리
       const g = Math.exp(-fin * 6.5); K.flares.put(S.target.x, S.target.y + 1.1 * k, S.target.z, 9 * k * (0.72 + 0.4 * out(fin / 0.2)), 3, g * soft, 0.26, 0.5, 1 - smooth(0.2, 0.5, fin), 0.04, 0.72, 1.4); K.flares.put(c.x, c.y - 0.4, c.z, 4.6 * k, 0, g * soft, time, 0.7, 1 - smooth(0.25, 0.6, fin), 0, 1, 0.8);
     }
@@ -86,14 +86,15 @@ class Barrage {
     /* ---- 땅 한 장: 표식, 금, 파동 ---- */
     { const seen = smooth(0, T.mark, t), burn = fin > 0 ? Math.max(0, 1 - fin * 7) : 1, m = (0.72 + 0.25 * beat + 0.55 * form + 0.6 * swell(t - T.mark + 0.06, 0.06, 0.04, 0.3)) * burn, wave = fin > 0.02 ? 17.5 * k * out((fin - 0.02) / 1.15, 2.6) : 0, span = 19 * k; U.uAt.value.set(S.target.x, S.target.y, S.target.z); U.uSpan.value = span; U.uMark.value.set(4.7 * k * (1 + 0.06 * Math.sin(form * Math.PI)), seen, m, 0.25 * t + 1.4 * form); U.uCrack.value.set(7.2 * k, Math.max(0, fin - 0.03), fin > 0.03 ? 1 - smooth(0.85, 1.22, fin) : 0, 0); U.uWave.value.set(wave, fin > 0.02 ? Math.pow(clamp(1 - (fin - 0.02) / 1.12, 0, 1), 1.1) : 0, 0.5 * k, 0); K.sheet.visible = seen > 0;
       if (fin > 0.02) for (let i = 0; i < (this.rung ? 2 : 1); i++) { const f = fin - i * 0.09, u = clamp((f - 0.02) / 1.05, 0, 1), r = i ? 9.5 * k * out(u, 2.4) : wave; if (f > 0.03 && u < 1) K.hoops.put(S.target.x, S.target.y, S.target.z, r, 0, 0, 0, 1, (i ? 1.7 : 2.7) * k * (0.35 + 0.65 * out(f / 0.25)) * (1 - 0.55 * u), i * 0.37, 2, 1, 1.1, Math.pow(1 - u, 1.25) * (calm ? 0.65 : 1), 0, 0); } // 빛의 장막
+      if (this.rung && fin > 0 && fin < 0.75) K.hoops.put(S.target.x, S.target.y, S.target.z, (3.4 + 1.6 * out(fin / 0.6)) * k, 0, 0, 0, 1, 11 * k * out(fin / 0.12), 0.61, 2, 1, 1.15, Math.pow(1 - fin / 0.75, 1.3) * (calm ? 0.6 : 1), 0, 0); // 기둥 둘레로 치솟는 빛의 휘장
       for (const s of S.shots) { const h = t - lands(s); if (this.rung && s.volley === 2 && s.i % 6 === 0 && h > 0 && h < 0.5 && !s.wall) K.hoops.put(s.hit.x, s.hit.y, s.hit.z, 3.2 * k * out(h / 0.5, 2.4), 0, 0, 0, 1, 0.8 * k * (1 - h), s.seed, 2, 1, 1, Math.pow(1 - h / 0.5, 1.4), 0, 0); } }
     K.end();
 
     /* ---- 세계에 주는 것 ---- */
-    const lamps: Lamp[] = [], hue = born * (1 - gone), dark = 0.8 * smooth(0.25, 1.4, t) + 0.2 * smooth(T.close, T.fire, t), back = 1 - smooth(4.9, 5.72, t), push = 1 - 0.55 * kick;
+    const lamps: Lamp[] = [], hue = born * (1 - gone), dark = 0.8 * smooth(0.25, 1.4, t) + 0.2 * smooth(T.close, T.fire, t), back = 1 - smooth(4.9, 5.72, t), push = 1 - 0.2 * kick;
     lamps.push({ x: S.target.x - S.ahead.x * R * 0.5, y: S.target.y + H * 0.62, z: S.target.z - S.ahead.z * R * 0.5, range: 40 * k, k: (2.2 + 1.8 * beat + 2.6 * form) * hue }); lamps.push({ x: S.target.x, y: S.target.y + 2.4 * k, z: S.target.z, range: (18 + 24 * swell(fin, 0.05, 0.3, 0.7)) * k, k: (1.6 * smooth(0, T.mark, t) * (1 - gone) + 5 * beat * soft + 2 * form * (1 - gone) + 10 * swell(fin, 0.05, 0.16, 0.85) * soft) });
     { const m = add(S.from, S.ahead, S.dist * 0.42); lamps.push({ x: m.x, y: S.target.y + 4.5 * k, z: m.z, range: 20 * k, k: (1.6 + 1.6 * beat) * smooth(T.seal, T.fan, t) * (1 - smooth(T.close, T.fire, t)) + 2 * pull * (t < T.seal ? 1 : 0) }); }
-    const ease = 1 - smooth(5.2, 5.78, t); return { lamps, dim: dark * back * push, veil: dark * back * (1 - 0.9 * swell(fin, 0.05, 0.3, 0.6) * soft), press: [[S.target.x, S.target.z, (4.9 + 3.4 * out(fin / 0.4) * (fin > 0 ? 1 : 0)) * k, 0.94 * smooth(0.05, T.mark, t) * ease, 0.75 * smooth(0, 0.12, fin) * ease]] };
+    const ease = 1 - smooth(5.2, 5.78, t); return { lamps, dim: dark * back * push, veil: dark * back * (1 - 0.3 * swell(fin, 0.05, 0.12, 0.5) * soft), press: [[S.target.x, S.target.z, (4.9 + 3.4 * out(fin / 0.4) * (fin > 0 ? 1 : 0)) * k, 0.94 * smooth(0.05, T.mark, t) * ease, 0.75 * smooth(0, 0.12, fin) * ease]] };
   }
 
   private gate(g: Gate, t: number, time: number, soft: number, throat: V3): void {
@@ -108,11 +109,28 @@ class Barrage {
     if (end > 0 && this.rung) K.ribbons.put(p.x, p.y, p.z, 0.2, throat.x, throat.y, throat.z, 0.1, 1.2 * g.side, g.seed * 6, 0.09, g.seed, out(end * 1.2, 1.4), into(end, 1.6), 0.9, 0.12, 0, 1.6, 0, 0.6);
   }
   private shot(s: Shot, t: number, k: number, soft: number): void {
-    const K = this.kit, S = this.stage, q = t - leaves(s); if (q <= 0 || q > 1.15) return; const g = S.gates[s.gate]!, a = muzzle(g), r = (0.15 * k + 0.1 * g.r) * (s.volley === 2 ? 1.12 : 1);
-    if (q < T.beam) K.beams.put(a.x, a.y, a.z, r * settle(q / 0.07, 2.4) * (1 - 0.8 * into(q / T.beam, 2.5)), s.hit.x, s.hit.y, s.hit.z, s.seed, out(q / 0.045, 1.2), smooth(T.beam * 0.62, T.beam, q) * 0.9, 1.1, 0, 6.5, 1, 0, smooth(T.beam * 0.55, T.beam, q));
+    const K = this.kit, S = this.stage, q = t - leaves(s); if (q <= 0 || q > 1.15) return; const g = S.gates[s.gate]!, a = muzzle(g), r = (0.13 * k + 0.08 * g.r) * (s.volley === 2 ? 1.12 : 1);
+    if (q < T.beam) K.beams.put(a.x, a.y, a.z, r * settle(q / 0.07, 2.4) * (1 - 0.8 * into(q / T.beam, 2.5)), s.hit.x, s.hit.y, s.hit.z, s.seed, out(q / 0.085, 1.15), into((q - 0.07) / (T.beam - 0.07), 1.6) * 0.96, 1.1, 0, 6.5, 1, 0, smooth(T.beam * 0.55, T.beam, q));
     if (this.rung) for (let i = 0; i < this.rung; i++) { const h = out(q / 0.1, 1.3), z = into((q - 0.1) / 0.52, 1.5); if (z < 1) K.ribbons.put(a.x, a.y, a.z, 0.16 * k, s.hit.x, s.hit.y + 0.1, s.hit.z, 0.1 * k, 2.6 * g.side, s.seed * 20 + i * Math.PI + q * 5, 0.075 * k, s.seed + i * 0.5, h, z, 0.92, 0.02, 0, 0, 0, (0.22 + 0.55 * q) * k); }
     const h = t - lands(s); if (h <= 0) return; const e = Math.exp(-h * 9); if (e > 0.04) K.flares.put(s.hit.x, s.hit.y + 0.5 * k, s.hit.z, 2.7 * k * (0.7 + 0.5 * out(h / 0.14)), 3, e, s.seed * 6, s.seed, Math.min(1, e * 1.5) * soft, 0, 0.8, 0.5);
     if (!s.wall) K.decals.put(s.hit.x, s.hit.y, s.hit.z, 1.75 * k * (0.85 + 0.3 * s.seed), h, 1.05, s.seed, 1);
+  }
+
+  /* 창과 고리를 올려 보낸다. 고리는 금빛 사이에서 은백으로 갈라진다: 창이 지나간 자리에 꿰이고, 꽂힌 자리에서 땅으로 번진다 */
+  private pour(): void {
+    const S = this.stage, G = GRADES[S.grade], k = S.k, R = ArcScore.rng(S.seed, 5), L = this.kit.lances, Q = this.kit.rings, up: V3 = { x: 0, y: 1, z: 0 }; L.begin(); Q.begin(); L.from = T.fan; L.to = T.fire + 0.35; Q.from = T.seal - 0.1; Q.to = T.end;
+    const ring = (p: V3, z: V3, t: number, life: number, r0: number, r1: number, wide: number, alpha: number, drift = 0, gold = 0): void => { Q.put(p.x, p.y, p.z, t, z.x, z.y, z.z, life, r0 * k, r1 * k, wide * k, R(), alpha, 0, drift * k, gold); }, ripple = (p: V3, t: number, life: number, r0: number, r1: number, wide: number, alpha: number, gold = 0): void => { Q.put(p.x, p.y, p.z, t, 0, 1, 0, life, r0 * k, r1 * k, wide * k, R(), alpha, 1, 0, gold); };
+    const along = (a: V3, b: V3, u: number): V3 => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), z: mix(a.z, b.z, u) }), dir = (a: V3, b: V3): V3 => unit(add(b, a, -1));
+    for (const q of S.lances) {
+      const big = 0.75 + 0.6 * R(); L.put(q.from.x, q.from.y, q.from.z, q.t, q.hit.x, q.hit.y, q.hit.z, q.fly, 0.15 * k * big, q.wall ? 0.1 : q.stay, q.seed, (1.6 + 2.4 * R()) * k, (8 + 7 * R()) * k, 1, 0.04, q.wall ? 0 : 1);
+      if (q.gate === -2) ring(add(q.from, dir(q.from, q.hit), 0.6 * k), dir(q.from, q.hit), q.t - 0.07, 0.5 + 0.2 * R(), 0.35, 1.1 + 1.0 * R(), 0.17, 0.95, -0.4); // 하늘을 뚫고 나온 자리
+      let n = G.rings + R(); for (let u = 0.14 + 0.2 * R(); n >= 1; n--, u += 0.22 + 0.25 * R()) if (u < 0.92) ring(along(q.from, q.hit, u), dir(q.from, q.hit), q.t + q.fly * u, 0.42 + 0.32 * R(), 0.15, 0.6 + 1.1 * R() * R(), 0.12, 0.8, -0.5); if (!q.wall && R() < 0.34) ripple(q.hit, q.t + q.fly, 0.5 + 0.2 * R(), 0.2, 1.1 + 1.1 * R(), 0.09, 0.7);
+    }
+    for (const s of S.shots) { const a = muzzle(S.gates[s.gate]!), n = this.rung ? 3 : 1; for (let i = 0; i < n; i++) { const u = 0.1 + 0.25 * i + 0.1 * R(); ring(along(a, s.hit, u), dir(a, s.hit), leaves(s) + 0.1 * u, 0.6 + 0.2 * R(), 0.3, 1.9 - 0.4 * i, 0.13, 0.95, -0.6); } }
+    /* 마지막 일격: 기둥에 꿰인 큰 고리들이 위에서 아래로 차례로 벌어지고, 땅에서는 흰 물결 둘이 달려 나간다 */
+    const H = S.seal.high; for (let i = 0; i < (this.rung ? 6 : 3); i++) { const u = 1 - (i + 0.4) / (this.rung ? 6 : 3); ring(add(S.target, up, H * (0.12 + 0.8 * u)), unit({ x: (R() - 0.5) * 0.5, y: 1, z: (R() - 0.5) * 0.5 }), T.fire + 0.02 + 0.035 * i, 0.8 + 0.25 * R(), 1.2, 2.6 + 1.9 * (1 - u) + 0.8 * R(), 0.15, 1, -0.8); }
+    ripple(S.target, T.fire + 0.05, 1.05, 1.5, 15.5, 0.55, 1); ripple(S.target, T.fire + 0.16, 0.95, 1.2, 10.5, 0.2, 0.8); ring(S.seal.at, unit({ x: -S.ahead.x * Math.cos(S.seal.tilt), y: -Math.sin(S.seal.tilt), z: -S.ahead.z * Math.cos(S.seal.tilt) }), T.seal - 0.04, 0.8, S.seal.r / k, 1.75 * S.seal.r / k, 0.1, 0.9);
+    L.end(); Q.end();
   }
 
   /* 입자를 심는다. 시각과 자리가 모두 정해져 있어 한 번만 올려 보낸다. 상한을 넘으면 고르게 솎는다 */
@@ -126,7 +144,7 @@ class Barrage {
     for (const g of S.gates) burst({ x: g.at.x, y: g.at.y - 0.2, z: g.at.z }, g.open + 0.04, many(12), 1.3, 0.9, g.r * 0.9, 0, [0.3, 0.6], [0.02, 0.035], -1, 1.5, 0.6, 0.9);
     for (const s of S.shots) { const g = S.gates[s.gate]!, h = lands(s); suck(add(g.at, g.n, 0.3 * g.r), s.t - 0.05, 0.08, many(9), 0.5 * k, 1.5 * k, 0.9 * k, [0.12, 0.2], 0.03 * k); burst(s.hit, h, many(17), 8 * k, 11 * k, 0.4, 0, [0.25, 0.75], [0.03, 0.075], -17, 1.3, 0.95, 1, 0, 0.12); burst(s.hit, h, many(6), 3 * k, 6.2 * k, 0.3, 1, [0.6, 1.05], [0.05, 0.1], -10, 0.9, 0.5, 1); burst(s.hit, h, many(5), 2 * k, 1.7 * k, 0.5, 2, [0.6, 1.1], [0.5, 0.95], -0.5, 1.9, 0.8, 0.5); }
     const heart = add(S.target, { x: 0, y: 1, z: 0 }, S.seal.high * 0.36); suck(heart, T.close - 0.34, 0.5, many(420), 3.4 * k, 10.5 * k, 4.2 * k, [0.26, 0.5], 0.06 * k);
-    const f = T.fire + 0.05; burst(S.target, f, many(300), 21 * k, 19 * k, 1.9 * k, 0, [0.35, 1.15], [0.03, 0.1], -19, 1.5, 1, 1, 0, 0.42); burst(S.target, f, many(190), 11 * k, 17 * k, 1.9 * k, 1, [0.8, 1.2], [0.05, 0.17], -11, 1.1, 0.6, 1, 1, 0.3); for (let i = 0; i < many(90); i++) { const w = R() * TAU, d = a(2, 3.4) * k, s = a(5, 17) * k; mote(2, f + a(0.02, 0.2), { x: S.target.x + Math.cos(w) * d, y: S.target.y + a(0.1, 0.5), z: S.target.z + Math.sin(w) * d }, { x: Math.cos(w) * s, y: a(0.3, 2.6) * k, z: Math.sin(w) * s }, a(0.75, 1.18), a(0.8, 2) * k, -0.4, 2, 0, 0.75, 0.42); } // 먼지는 파동을 뒤따라 밖으로 눕는다
+    const f = T.fire + 0.05; burst(S.target, f, many(300), 21 * k, 19 * k, 1.9 * k, 0, [0.35, 1.15], [0.03, 0.1], -19, 1.5, 1, 1, 0, 0.42); burst(S.target, f, many(190), 11 * k, 17 * k, 1.9 * k, 1, [0.8, 1.2], [0.05, 0.17], -11, 1.1, 0.6, 1, 1, 0.3); for (let i = 0; i < many(130); i++) { const w = R() * TAU, d = a(1.6, 3.4) * k, s = a(5, 17) * k; mote(2, f + a(0.02, 0.2), { x: S.target.x + Math.cos(w) * d, y: S.target.y + a(0.1, 0.5), z: S.target.z + Math.sin(w) * d }, { x: Math.cos(w) * s, y: a(0.3, 2.6) * k, z: Math.sin(w) * s }, a(0.75, 1.18), a(0.9, 2.5) * k, -0.4, 2, 0, 0.95, 0.5); } // 먼지는 파동을 뒤따라 밖으로 눕는다
     for (let i = 0; i < many(70); i++) { const w = R() * TAU, d = S.seal.r * a(0.3, 1.1); mote(3, a(4.75, 5.12), { x: S.target.x + Math.cos(w) * d, y: S.target.y + S.seal.high * a(0.55, 1.02), z: S.target.z + Math.sin(w) * d }, { x: Math.cos(w) * 1.4, y: a(-0.6, 0.9), z: Math.sin(w) * 1.4 }, a(0.45, 0.68), a(0.16, 0.3) * k, 0.5, 0.8, 0.6, 0.6, 1); } // 문양에서 떨어져 나오는 룬
     for (let i = 0; i < many(150); i++) { const w = R() * TAU, d = S.seal.r * a(0.35, 1.45), t = a(4.95, 5.3); mote(1, t, { x: S.target.x + Math.cos(w) * d, y: S.target.y + S.seal.high * a(0.35, 1.05), z: S.target.z + Math.sin(w) * d }, { x: Math.cos(w) * a(0.5, 2.6), y: a(-1.6, 0.5), z: Math.sin(w) * a(0.5, 2.6) }, a(0.55, 0.85), a(0.11, 0.27) * k, -2.2, 0.7, 1.2, 0.8, 1); } // 삭은 문양이 금박으로 흩날린다. 여운이 끝까지 빈 하늘이 되지 않게
     for (let i = 0; i < many(110); i++) { const w = R() * TAU, d = a(0.4, 3.2) * k; mote(0, a(4.75, 5.25), { x: S.target.x + Math.cos(w) * d, y: S.target.y + 0.1, z: S.target.z + Math.sin(w) * d }, { x: Math.cos(w) * 0.6, y: a(1.6, 5.4), z: Math.sin(w) * 0.6 }, a(0.4, 0.55), a(0.03, 0.055) * k, 0.8, 0.9, 1.1, 0.8, 0.95); } // 금에서 올라오는 불티

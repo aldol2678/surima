@@ -44,7 +44,7 @@ class Host {
   /* 게임의 유니폼에 덧쓴다. 빛은 셋뿐이라 게임의 것과 내 것을 한데 놓고 센 것부터 고른다 */
   private mix(air: Air | null, night: number): void {
     if (!air && night <= 0) return; const U = FieldLand.U, K = DungeonView.kit, D = K.U, E = K.fx.u, dim = air ? air.dim : 0;
-    this.keep(U.uGloom); this.keepAll([U.uSun.value]); U.uGloom.value = Math.max(U.uGloom.value, 0.62 * dim, 0.5 * night); U.uSun.value.multiplyScalar((1 - 0.5 * dim) * (1 - 0.88 * night));
+    this.keep(U.uGloom); this.keepAll([U.uSun.value]); U.uGloom.value = Math.max(U.uGloom.value, 0.86 * dim, 0.5 * night); U.uSun.value.multiplyScalar((1 - 0.62 * dim) * (1 - 0.88 * night));
     if (!air) return; const L = D.uL.value, C = D.uLc.value, gain = 1 + 0.15 * night, c = this.hue.light, all: { v: any; c: any; k: number }[] = []; this.keepAll(L); this.keepAll(C); this.keepAll(E.uL.value); this.keepAll(E.uLc.value);
     for (let i = 1; i < 4; i++) { const k = Math.max(C[i].x, C[i].y, C[i].z); if (k > 0.01) all.push({ v: L[i].clone(), c: C[i].clone(), k }); } for (const l of air.lamps as Lamp[]) if (l.k > 0.01) { const k = l.k * gain; all.push({ v: new THREE.Vector4(l.x, l.y, l.z, l.range), c: new THREE.Vector3(c[0] * k, c[1] * c[1] * k * 1.2, c[2] * c[2] * k * 1.6), k }); }
     all.sort((a, b) => b.k - a.k); for (let i = 1; i < 4; i++) { const q = all[i - 1]; if (q) { L[i].copy(q.v); C[i].copy(q.c); } else C[i].set(0, 0, 0); } for (let i = 0; i < 4; i++) { E.uL.value[i].copy(L[i]); E.uLc.value[i].copy(C[i]); }
@@ -53,7 +53,7 @@ class Host {
   /* 둘레를 어둡게: 게임이 다 그린 화면에 어둠을 곱한다. 내 빛은 그 위에 그려진다. 밤 흉내도 같은 판이 맡는다 */
   private shade(k: number, dim = 0): void {
     if (k <= 0 && dim <= 0) { if (this.night) this.night.visible = false; return; }
-    if (!this.night) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.night = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { uK: { value: 0 }, uDim: { value: 0 } }, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform float uK, uDim; void main() { gl_FragColor = vec4(mix(vec3(1.0), vec3(0.33, 0.34, 0.52), uK) * mix(vec3(1.0), vec3(0.60, 0.57, 0.68), uDim), 1.0); }' })); this.night.frustumCulled = false; this.night.renderOrder = 19; }
+    if (!this.night) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.night = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { uK: { value: 0 }, uDim: { value: 0 } }, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform float uK, uDim; void main() { gl_FragColor = vec4(mix(vec3(1.0), vec3(0.33, 0.34, 0.52), uK) * mix(vec3(1.0), vec3(0.40, 0.38, 0.50), uDim), 1.0); }' })); this.night.frustumCulled = false; this.night.renderOrder = 19; }
     this.night.material.uniforms.uK.value = k; this.night.material.uniforms.uDim.value = dim * (1 - 0.7 * k); this.night.visible = true; if (this.night.parent !== scene) scene.add(this.night);
   }
   /* 처음부터 없던 것처럼 */

@@ -1,11 +1,13 @@
-/* 큰 마법을 그리는 층: 문양 원판, 룬 후프, 광선, 나선 띠, 빛의 눈, 입자, 땅의 자국, 땅 한 장, 구름.
-   층마다 그리기 호출이 하나다. 입자는 시작할 때 한 번만 올려 보내고, 나머지는 보이는 것만 매 프레임 채운다.
+/* 큰 마법을 그리는 층: 문양 원판, 룬 후프, 광선, 빛의 창, 공기의 고리, 나선 띠, 빛의 눈, 입자, 땅의 자국, 땅 한 장, 구름.
+   층마다 그리기 호출이 하나다. 창과 고리와 입자는 시작할 때 한 번만 올려 보내고(still), 나머지는 보이는 것만 매 프레임 채운다.
    원소를 모른다: 색은 팔레트 네 단계, 문양은 텍스처의 칸으로 정한다. 뇌전 폭풍이나 해일은 팔레트와 부르는 차례만 바꾸면 된다.
    재질과 텍스처는 이 도구 상자의 것이라 시전 하나가 끝났다고 버리지 않는다. dispose()가 한 번에 모두 버린다. */
 import COMMON from './shaders/arc-common.glsl';
 import SEAL from './shaders/arc-seal.glsl';
 import HOOP from './shaders/arc-hoop.glsl';
 import BEAM from './shaders/arc-beam.glsl';
+import LANCE from './shaders/arc-lance.glsl';
+import RING from './shaders/arc-ring.glsl';
 import RIBBON from './shaders/arc-ribbon.glsl';
 import FLARE from './shaders/arc-flare.glsl';
 import MOTE from './shaders/arc-mote.glsl';
@@ -15,9 +17,9 @@ import CLOUD from './shaders/arc-cloud.glsl';
 import ArcScore from './arc-score.ts';
 
 export type Rgb = readonly [number, number, number];
-export interface Palette { deep: Rgb; body: Rgb; pale: Rgb; core: Rgb; dust: Rgb; shade: Rgb; light: Rgb }
-export const GOLD: Palette = { deep: [0.44, 0.17, 0.02], body: [1, 0.61, 0.12], pale: [1, 0.85, 0.46], core: [1, 0.965, 0.86], dust: [0.74, 0.60, 0.42], shade: [0.20, 0.175, 0.215], light: [1, 0.62, 0.22] };
-export interface Detail { depth: number; cloud: number; seals: number; hoops: number; beams: number; ribbons: number; flares: number; decals: number; motes: number; sheet: number }
+export interface Palette { deep: Rgb; body: Rgb; pale: Rgb; core: Rgb; dust: Rgb; shade: Rgb; light: Rgb; mist: Rgb }
+export const GOLD: Palette = { deep: [0.44, 0.17, 0.02], body: [1, 0.61, 0.12], pale: [1, 0.85, 0.46], core: [1, 0.965, 0.86], dust: [0.74, 0.60, 0.42], shade: [0.20, 0.175, 0.215], light: [1, 0.62, 0.22], mist: [0.76, 0.81, 0.95] };
+export interface Detail { depth: number; cloud: number; seals: number; hoops: number; beams: number; ribbons: number; flares: number; decals: number; motes: number; lances: number; rings: number; sheet: number }
 interface Vec { x: number; y: number; z: number }
 
 const FIELD = 48; // 높이 지도의 한 변(점)
@@ -25,7 +27,7 @@ const premul = (): object => ({ transparent: true, depthWrite: false, depthTest:
 
 /* 같은 모양을 여러 번 그리는 층. begin → put(...) → end */
 class Layer {
-  readonly mesh: any; readonly data: Float32Array; readonly stride: number; readonly cap: number; n = 0; private buffer: any; private geo: any;
+  readonly mesh: any; readonly data: Float32Array; readonly stride: number; readonly cap: number; n = 0; from = 0; to = Infinity; private buffer: any; private geo: any;
   constructor(name: string, cap: number, vecs: number, base: { position: Float32Array; size: number; index: number[] }, source: string, defines: Record<string, string>, uniforms: object, order: number) {
     this.cap = cap; this.stride = vecs * 4; this.data = new Float32Array(cap * this.stride);
     const g = this.geo = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(base.position, base.size)); g.setIndex(base.index); g.boundingSphere = new THREE.Sphere(); // 화면 밖을 가리지 않으므로 재지 않는다 (자리가 2성분이라 재면 NaN이 된다)
@@ -57,27 +59,30 @@ function noise(): any {
 
 class Kit {
   readonly group = new THREE.Group(); readonly detail: Detail;
-  readonly u: any; readonly seals: Layer; readonly hoops: Layer; readonly beams: Layer; readonly ribbons: Layer; readonly flares: Layer; readonly decals: Layer; readonly motes: Layer; readonly sheet: any; readonly cloud: any;
+  readonly u: any; readonly seals: Layer; readonly hoops: Layer; readonly beams: Layer; readonly ribbons: Layer; readonly flares: Layer; readonly decals: Layer; readonly motes: Layer; readonly lances: Layer; readonly rings: Layer; readonly sheet: any; readonly cloud: any;
   private owned: any[]; private heights = new Float32Array(FIELD * FIELD);
   constructor(o: { seal: any; runes: any; detail: Detail }) {
     const D = this.detail = o.detail, v3 = (): any => ({ value: new THREE.Vector3() }), v4 = (): any => ({ value: new THREE.Vector4() }), field = new THREE.DataTexture(this.heights, FIELD, FIELD, THREE.RedFormat, THREE.FloatType), grain = noise();
     field.minFilter = field.magFilter = THREE.NearestFilter; field.needsUpdate = true; this.owned = [field, grain, o.seal, o.runes];
-    const U = this.u = { uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uDust: v3(), uShade: v3(), uSun: v3(), uNoise: { value: grain }, uField: { value: field }, uFieldAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uSeal: { value: o.seal }, uRunes: { value: o.runes },
+    const U = this.u = { uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uDust: v3(), uMist: v3(), uSurge: { value: 0 }, uShade: v3(), uSun: v3(), uNoise: { value: grain }, uField: { value: field }, uFieldAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uSeal: { value: o.seal }, uRunes: { value: o.runes },
       uMark: v4(), uCrack: v4(), uWave: v4(), uAt: v3(), uSpan: { value: 1 }, uRoom: { value: 1 }, uCloud: v4(), uTurn: v4() } as any;
     const cloudU = { ...U, uAt: v4() }; const deep = { DEPTH: String(D.depth) };
     this.cloud = new THREE.Mesh(plain(grid(24, 24, -1, 1, -1, 1)), material('cloud', CLOUD, { LAYERS: String(D.cloud) }, cloudU)); this.sheet = new THREE.Mesh(plain(grid(72, D.sheet, 0, 1, 0, 1)), material('sheet', SHEET, {}, U)); this.sheet.material.side = THREE.DoubleSide;
     [this.cloud, this.sheet].forEach((m, i) => { m.name = i ? 'arc-sheet' : 'arc-cloud'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 20 + i; });
     this.decals = new Layer('decal', D.decals, 2, grid(8, 8, -1, 1, -1, 1), DECAL, {}, U, 22); this.hoops = new Layer('hoop', D.hoops, 4, grid(96, 1, 0, 1, -1, 1), HOOP, {}, U, 23); this.seals = new Layer('seal', D.seals, 5, quad(true), SEAL, deep, U, 24);
-    this.ribbons = new Layer('ribbon', D.ribbons, 5, grid(1, 48, -1, 1, 0, 1), RIBBON, {}, U, 25); this.beams = new Layer('beam', D.beams, 4, quad(false, 0), BEAM, {}, U, 26); this.motes = new Layer('mote', D.motes, 4, quad(), MOTE, {}, U, 27); this.flares = new Layer('flare', D.flares, 3, quad(), FLARE, {}, U, 28);
+    this.ribbons = new Layer('ribbon', D.ribbons, 5, grid(1, 72, -1, 1, 0, 1), RIBBON, {}, U, 27); this.beams = new Layer('beam', D.beams, 4, quad(false, 0), BEAM, {}, U, 26); this.lances = new Layer('lance', D.lances, 4, quad(false, 0), LANCE, {}, U, 25.5); this.rings = new Layer('ring', D.rings, 4, grid(D.sheet, 1, 0, 1, -1, 1), RING, {}, U, 25); this.motes = new Layer('mote', D.motes, 4, quad(), MOTE, {}, U, 27.5); this.flares = new Layer('flare', D.flares, 3, quad(), FLARE, {}, U, 28);
+    this.moving = [this.decals, this.hoops, this.seals, this.ribbons, this.beams, this.flares]; this.still = [this.rings, this.lances, this.motes]; this.layers = [...this.moving, ...this.still];
     this.group.name = 'arc'; this.group.matrixAutoUpdate = false; this.group.add(this.cloud, this.sheet, ...this.layers.map(l => l.mesh));
   }
-  get layers(): Layer[] { return [this.decals, this.hoops, this.seals, this.ribbons, this.beams, this.motes, this.flares]; }
+  /* 매 프레임 채우는 층과, 시작할 때 한 번만 채우는 층. 뒤의 것은 제 시간(from~to)에만 보인다 */
+  private readonly moving: Layer[]; readonly still: Layer[]; readonly layers: Layer[];
+  play(t: number): void { for (const l of this.still) l.mesh.visible = l.n > 0 && t >= l.from && t < l.to; }
   /* 색과 햇빛의 방향 */
-  paint(p: Palette, sun: Vec): void { const U = this.u; [p.deep, p.body, p.pale, p.core].forEach((c, i) => U.uPal.value[i].set(...c)); U.uDust.value.set(...p.dust); U.uShade.value.set(...p.shade); U.uSun.value.set(sun.x, sun.y, sun.z).normalize(); }
+  paint(p: Palette, sun: Vec): void { const U = this.u; [p.deep, p.body, p.pale, p.core].forEach((c, i) => U.uPal.value[i].set(...c)); U.uDust.value.set(...p.dust); U.uMist.value.set(...p.mist); U.uShade.value.set(...p.shade); U.uSun.value.set(sun.x, sun.y, sun.z).normalize(); }
   /* 둘레의 땅 높이를 읽어 둔다. 시전할 때 한 번 */
   survey(x: number, z: number, half: number, ground: (x: number, z: number) => number): void { const base = ground(x, z), H = this.heights; for (let j = 0; j < FIELD; j++) for (let i = 0; i < FIELD; i++) H[j * FIELD + i] = ground(x + (i / (FIELD - 1) * 2 - 1) * half, z + (j / (FIELD - 1) * 2 - 1) * half) - base; this.u.uField.value.needsUpdate = true; this.u.uFieldAt.value.set(x, z, half, base); }
-  begin(): void { for (const l of this.layers) if (l !== this.motes) l.begin(); this.cloud.visible = this.sheet.visible = false; }
-  end(): void { for (const l of this.layers) if (l !== this.motes) l.end(); }
+  begin(): void { for (const l of this.moving) l.begin(); this.cloud.visible = this.sheet.visible = false; }
+  end(): void { for (const l of this.moving) l.end(); }
   /* 아무것도 그리지 않는다. 버리지는 않는다 */
   clear(): void { for (const l of this.layers) { l.begin(); l.end(); } this.cloud.visible = this.sheet.visible = false; }
   /* 지금 그리는 것의 수. 0이면 화면에 남은 것이 없다 */

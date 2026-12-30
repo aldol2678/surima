@@ -1,5 +1,5 @@
 /* 황금 마법진 집중 포격 시험장을 실제 게임 페이지에서 확인한다: node docs/golden-barrage.e2e.mts [이름 일부]
-   기획서의 인수 조건 A1~A6을 본다. A7은 시험장이 게임에 건 것을 모두 풀었는지까지 보고, 이어지는 마법은 기존 화면 시험이 맡는다. */
+   기획서의 인수 조건 A1~A6을 본다. A8은 재는 도구가 도는지만 본다(기기의 값은 기기에서 잰다). A7은 시험장이 게임에 건 것을 모두 풀었는지까지 보고, 이어지는 마법은 기존 화면 시험이 맡는다. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -18,12 +18,12 @@ const browser: any = await B.launch();
 const PC = { vp: { width: 640, height: 360 } }, PORT = { vp: { width: 390, height: 844 }, touch: true }, LAND = { vp: { width: 844, height: 390 }, touch: true };
 async function open(o: any = {}, where = 'vfx/', context?: any): Promise<any> {
   const c = context ?? await browser.newContext({ viewport: o.vp ?? PC.vp, hasTouch: !!o.touch, isMobile: !!o.touch }), p = await c.newPage(); p.logs = []; p.on('pageerror', (e: Error) => p.logs.push('pageerror: ' + e.message)); p.on('console', (m: any) => { if (/error|warning/.test(m.type()) && !/GPU stall|GL Driver|KHR_parallel/.test(m.text())) p.logs.push(m.text().slice(0, 600)); });
-  await p.addInitScript((gfx: any) => {
-    const w = window as any; w.AudioContext = w.webkitAudioContext = undefined; for (const pre of ['', 'surima:golden-barrage:']) if (!localStorage.getItem(pre + 'wizard-sandbox:gfx:v1')) localStorage.setItem(pre + 'wizard-sandbox:gfx:v1', JSON.stringify(gfx)); document.addEventListener('mousemove', e => { if (e.isTrusted) e.stopImmediatePropagation(); }, true); w.setInterval = () => 0;
+  await p.addInitScript(([gfx, real]: any) => {
+    const w = window as any; w.AudioContext = w.webkitAudioContext = undefined; for (const pre of ['', 'surima:golden-barrage:']) if (!localStorage.getItem(pre + 'wizard-sandbox:gfx:v1')) localStorage.setItem(pre + 'wizard-sandbox:gfx:v1', JSON.stringify(gfx)); document.addEventListener('mousemove', e => { if (e.isTrusted) e.stopImmediatePropagation(); }, true); if (real) return; w.setInterval = () => 0;
     let vt = 1000, q: any[] = [], s = 7; performance.now = () => vt; w.requestAnimationFrame = (f: any) => { q.push(f); return q.length; }; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     w.__draw = () => { vt += 1000 / 60; const c = q; q = []; lastRenderTs = 0; shadowDirty = true; lastShadowT = -1e9; c.forEach(f => f(vt)); }; w.__frame = (ms: number) => { vt += ms > 0 ? ms : 1000 / 60; const c = q; q = []; lastRenderTs = 1e15; c.forEach(f => f(vt)); }; w.__run = (n: number, ms = 0) => { for (let i = 0; i < n; i++) w.__frame(ms); };
-  }, o.gfx ?? { v: 1, preset: 'custom', shadows: false, particles: 1, resolution: 1, fpsCap: 60 });
-  p.setDefaultTimeout(90000); p.setDefaultNavigationTimeout(90000); await p.goto(URL0 + where); await p.waitForFunction(() => typeof physReady !== 'undefined' && physReady, null, { polling: 50 }); return p;
+  }, [o.gfx ?? { v: 1, preset: 'custom', shadows: false, particles: 1, resolution: 1, fpsCap: 60 }, !!o.real]);
+  p.setDefaultTimeout(90000); p.setDefaultNavigationTimeout(90000); await p.goto(URL0 + where); if (!o.raw) await p.waitForFunction(() => typeof physReady !== 'undefined' && physReady, null, { polling: 50 }); return p;
 }
 /* 시험장에 들어가 품질과 자리를 고른다 */
 async function enter(p: any, o: any = {}): Promise<void> {
@@ -47,7 +47,7 @@ test('A1 문양을 받지 못하면 필드는 그대로 움직이고, 다시 받
 });
 test('A2 다섯 장면이 악보대로 나온다: 1.60 부채, 2.90 포격, 4.40 응축, 4.80 최종, 5.80 끝', async () => {
   const p = await open(); await enter(p); const got: any[] = []; for (const t of [1.6, 2.9, 4.4, 4.8]) got.push({ ...await to(p, t), span: await p.evaluate(() => { const q = (window as any).__lab.host.player; return ['seal', 'fan', 'volley', 'gather', 'final', 'fade'].find(n => q.span(n) > 0 && q.span(n) < 1); }) });
-  assert.deepEqual(got.map(g => g.span), ['fan', 'volley', 'gather', 'final']); assert.ok(got[1].beams >= 3); assert.equal(got[2].beams, 0); assert.ok(got.every(g => g.calls >= 5 && g.calls <= 10), '그리기 ' + got.map(g => g.calls)); const end = await to(p, 5.9); assert.deepEqual([end.live, end.items, end.undo, end.waiting], [false, 0, 0, 0]); await clean(p); await p.context().close();
+  assert.deepEqual(got.map(g => g.span), ['fan', 'volley', 'gather', 'final']); assert.ok(got[1].beams >= 3); assert.equal(got[2].beams, 0); assert.ok(got.every(g => g.calls >= 5 && g.calls <= 11 /* 층이 열하나이고 층마다 한 번만 그린다 */), '그리기 ' + got.map(g => g.calls)); const end = await to(p, 5.9); assert.deepEqual([end.live, end.items, end.undo, end.waiting], [false, 0, 0, 0]); await clean(p); await p.context().close();
 });
 test('A3 하늘을 겨누면 시작하지 않는다. 시전한 뒤 걷고 돌아도 표적과 문양은 제자리다. 엄폐물 뒤로 뚫지 않는다', async () => {
   const p = await open(); await enter(p, { place: 'ruin' }); const r = await p.evaluate(async () => {
@@ -97,7 +97,15 @@ for (const [name, view] of [['세로', PORT], ['가로', LAND]] as [string, any]
   assert.ok(r.size.length === 2 && r.size.every((s: number[]) => s[0]! >= 44 && s[1]! >= 44), JSON.stringify(r.size)); assert.deepEqual(r.hit, []); await p.tap('#arc-quick .go'); assert.equal(await p.evaluate(async () => { for (let i = 0; i < 40 && !(window as any).__lab.host.live; i++) await new Promise(f => setTimeout(f, 25)); (window as any).__run(5); return (window as any).__lab.host.live; }), true); await p.tap('#arc-quick button:nth-child(2)'); assert.ok(await p.isVisible('#arc-lab')); await p.tap('#arc-lab .x'); assert.ok(!await p.isVisible('#arc-lab')); await clean(p); await p.context().close();
 });
 
+test('본편이 뜨지 못하면 여는 화면이 물러나 본편의 오류 글이 보인다', async () => {
+  const c = await browser.newContext({ viewport: PC.vp }); await c.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); const p = await open({ real: true, raw: true }, 'vfx/', c); await p.waitForFunction(() => !document.querySelector('#arc-door'), null, { polling: 100 }); assert.ok(await p.isVisible('#error-box')); assert.ok((await p.textContent('#error-box')).length > 5); await c.close();
+});
+test('A8 성능 재기: 단추를 누른 진짜 시계에서 끈 것과 켠 것을 번갈아 재고, 표와 기록을 남긴 뒤 설정을 돌려놓는다', async () => {
+  const p = await open({ vp: { width: 320, height: 480 }, touch: true, real: true, gfx: { v: 1, preset: 'low' } }, 'vfx/?bench=low&pairs=1'); await p.waitForSelector('#arc-door button:not([disabled])'); await p.tap('#arc-door button'); await p.waitForSelector('#arc-bench[data-done="1"]', { timeout: 80000 }); const r = JSON.parse(await p.getAttribute('#arc-bench', 'data-log')), t = await p.textContent('#arc-bench p');
+  assert.equal(r.grade, 'low'); assert.equal(r.hidden, false); for (const k of ['off', 'on']) assert.ok(r[k].n === 1 && r[k].frames > 5 && r[k].mid > 0 && r[k].p95 >= r[k].mid, JSON.stringify(r[k])); assert.ok(r.on.calls > r.off.calls); assert.match(t, /연출 끔.*\n연출 켬.*\n변화/); assert.deepEqual(await p.evaluate(() => { const L = (window as any).__lab; return [L.host.off, L.host.live, L.pick, gfx.fpsCap]; }), [false, false, 'auto', 30]); console.log('   ' + t.replace(/\n/g, '\n   ')); await clean(p); await p.context().close();
+});
+
 /* 서로 기대지 않는 판은 셋씩, 긴 것부터 함께 돌린다. A1은 요청을 세므로 혼자 돈다 */
 const want = process.argv[2] ?? '', list = CASES.filter(([n]) => n.includes(want)); let bad = 0, ran = 0; const one = async ([name, f]: [string, () => Promise<void>]): Promise<void> => { const t = Date.now(); try { ran++; await f(); console.log(`통과 ${name} (${((Date.now() - t) / 1000).toFixed(1)}초)`); } catch (e: any) { bad++; console.log(`실패 ${name}\n${e.stack ?? e}`); } };
-for (const c of list.filter(([n]) => n.startsWith('A1'))) await one(c); const rest = list.filter(([n]) => !n.startsWith('A1')).sort(([a], [b]) => +/^A[56]/.test(b) - +/^A[56]/.test(a)); await Promise.all([0, 1, 2].map(async () => { for (let c = rest.shift(); c; c = rest.shift()) await one(c); }));
+for (const c of list.filter(([n]) => n.startsWith('A1'))) await one(c); const rest = list.filter(([n]) => !n.startsWith('A1')).sort(([a], [b]) => +/^A[568]/.test(b) - +/^A[568]/.test(a)); await Promise.all([0, 1, 2].map(async () => { for (let c = rest.shift(); c; c = rest.shift()) await one(c); }));
 await browser.close(); server.close(); fs.rmSync(DIR, { recursive: true, force: true }); if (ran !== list.length || !ran) { bad++; console.log(`고른 ${list.length}개 가운데 ${ran}개만 돌았다`); } console.log(bad ? `실패 ${bad}` : `모두 통과 ${ran}`); process.exit(bad ? 1 : 0);
