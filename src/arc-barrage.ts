@@ -18,10 +18,12 @@ export interface Lamp { x: number; y: number; z: number; range: number; k: numbe
 /* dim: 하늘과 햇빛이 어두워지는 정도(0~1), veil: 화면을 누르는 어둠(0~1), press: 눕는 풀 [x, z, 반지름, 눕는 정도, 그을음], act: 시전자의 몸짓, jolt: 화면의 울림 */
 export interface Air { lamps: Lamp[]; dim: number; veil: number; press: [number, number, number, number, number][]; act: Act | null; jolt: Jolt | null }
 
+/* 줄기가 꽂히는 순간 튀는 초승달 파편의 수. 60fps에서 두 프레임, 30fps에서 한 프레임만 온전히 밝고 0.09초 안에 사라진다 */
+const SHARDS: Record<Grade, number> = { low: 4, mid: 6, high: 8 }, FLASH = 0.026, GLINT = 0.09;
 /* 무리의 번호: 큰 달, 룬 고리, 맞물려 도는 두 네모 틀, 달을 비스듬히 두르는 성벽 띠. 그 뒤로 작은 달들 */
 const G = { moon: 0, runes: 1, left: 2, right: 3, belt: 4, orb: 5 } as const;
 const HOOPS = [G.runes, G.belt, G.left, G.right]; // 품질이 낮으면 앞에서부터만 쌓는다
-function detail(grade: Grade): Detail { const D = GRADES[grade]; return { bricks: ball(D.moon).length + 210 + D.gates * ball(D.orb).length + D.beams * 3 * (D.shards * 2 + 5) + (D.wave * 2 + 1) ** 2 + D.stairs + 60, groups: G.orb + D.gates, beams: D.beams + 3, flares: D.beams * 2 + 14, motes: D.motes * 4, sheet: D.sheet }; }
+function detail(grade: Grade): Detail { const D = GRADES[grade]; return { bricks: ball(D.moon).length + 210 + D.gates * ball(D.orb).length + D.beams * 3 * (D.shards * 2 + 5) + (D.wave * 2 + 1) ** 2 + D.stairs + 60, groups: G.orb + D.gates, beams: D.beams + 3, flares: D.beams * 2 + 14 + SHARDS[grade], motes: D.motes * 4, sheet: D.sheet }; }
 
 const add = (a: V3, b: V3, k: number): V3 => ({ x: a.x + b.x * k, y: a.y + b.y * k, z: a.z + b.z * k }), cross = (a: V3, b: V3): V3 => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x }), unit = (v: V3): V3 => { const l = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / l, y: v.y / l, z: v.z / l }; }, UP: V3 = { x: 0, y: 1, z: 0 };
 /* 세 축에서 사원수로 */
@@ -63,6 +65,7 @@ class Barrage {
     const K = this.kit, S = this.stage, U = K.u, k = S.k, calm = o.calm ? 1 : 0, soft = calm ? 0.55 : 1, night = o.night || 0, beat = this.beat(t), fin = t - T.fire;
     U.uT.value = t; U.uTime.value = time; U.uGlow.value = (1 - 0.35 * night) * (calm ? 0.72 : 1); K.begin(); K.play(t);
     if (t >= T.end) { K.clear(); return { lamps: [], dim: 0, veil: 0, press: [], act: null, jolt: null }; }
+    if (t >= T.rest) { K.end(); return { lamps: [], dim: 0, veil: 0, press: [], act: null, jolt: null }; } // 다 끝난 구덩이 위로 불티 몇 개만 더 피어오른다. 세계에 주는 것은 없다
     const R = S.seal.r, born = smooth(T.mark, T.seal, t), gone = clamp((t - 5.04) / 0.72, 0, 1), form = smooth(3.96, 4.42, t), lock = swell(t - (T.seal - 0.06), 0.05, 0.03, 0.4), kick = fin > 0 ? Math.exp(-fin * 5) : 0, hush = smooth(T.close, T.fire - 0.1, t), breath = fin > 0 ? 0 : smooth(T.fire - 0.22, T.fire - 0.12, t), dark = 0.8 * smooth(0.25, 1.4, t) + 0.2 * smooth(T.close, T.fire, t), back = 1 - smooth(5.1, T.day, t);
     U.uDay.value.set((1 - 0.5 * night) * (1 - 0.22 * dark * back) * (1 - 0.5 * breath) /* 긋기 직전에 숨을 멈추듯 가라앉아, 흰 줄이 또렷하다 */, 0.10 + 0.10 * beat, 0, 0); U.uRight.value.set(S.right.x, 0, S.right.z); U.uFace.value.set(S.seal.n.x, S.seal.n.y, S.seal.n.z); U.uKey.value.set(this.key.x, this.key.y, this.key.z); U.uCut.value.set(T.fire, 2.6 * k, 0, k);
 
@@ -90,6 +93,13 @@ class Barrage {
     if (fin > 0 && fin < 1) {
       const wide = 1.75 * settle(fin / 0.09, 2.4) * k * (1 - 0.72 * smooth(0.40, 0.74, fin)); K.beams.put(top.x, top.y, top.z, Math.max(0.04, wide), S.target.x, this.floor - 0.2, S.target.z, 0.61, 1, 0, 1.3, 1, 3.6 - calm, 1 - smooth(0.8, 0.98, fin), 0.35 + fin * 1.6, smooth(0.34, 0.92, fin));
       const g = Math.exp(-fin * 5.5); K.flares.put(S.target.x, S.target.y + 0.9 * k, S.target.z, 8.4 * k, 2, g * soft, 0, 0.5, 1 - smooth(0.25, 0.55, fin), 0.04, 0.8, 1.4); K.flares.put(c.x, c.y, c.z, 5.4 * k, 2, g * soft, 0, 0.7, 1 - smooth(0.2, 0.5, fin), 0, 1, 1.2);
+    }
+    /* ---- 꽂히는 순간: 초승달 파편이 한 번 번쩍 튄다. 등은 바깥을 본다. 달과 빛기둥이 밝은 가운데 위는 비우고 어두운 양옆으로 벌려, 하나하나가 초승달로 읽힌다 ---- */
+    if (fin > 0 && fin < GLINT) {
+      const r = ArcScore.rng(S.seed, 11), n = SHARDS[S.grade], q = clamp((fin - FLASH) / (GLINT - FLASH), 0, 1), glow = Math.pow(1 - q, 3) * (calm ? 0.5 : 1), far = 0.80 + 0.20 * out(fin / 0.07), half = n / 2; for (let i = 0; i < n; i++) {
+        const s = r(), j = i >> 1, big = (j + i) % 2, a = mix(0.10, 1.02, (j + 0.25 + 0.5 * r()) / half), d = (big ? 9.0 : 6.3 + 0.5 * j) * k * far, x = Math.cos(a) * d * (i % 2 ? 1 : -1), y = 0.4 * k + Math.sin(a) * d, z = -(0.6 + 1.2 * s) * k;
+        K.flares.put(S.target.x + S.right.x * x + S.ahead.x * z, S.target.y + y, S.target.z + S.right.z * x + S.ahead.z * z, (big ? 1.9 : 1.0) * (0.9 + 0.2 * s) * k * (1 - 0.35 * q), 5, 1 - q, s, s, glow, 0.34 * (1 - q), 1, 1.0);
+      }
     }
     /* ---- 다 쏟고 남은 그믐달. 잠깐 떠 있다 꺼진다 ---- */
     { const warm = smooth(4.85, 5.25, t) * (1 - smooth(5.5, 6.35, t)); if (warm > 0.01) K.flares.put(S.target.x, S.target.y + 0.9 * k, S.target.z, 9.5 * k, 4, warm, 0, 0.6, warm, 0, 0.30, 1.6); } // 하늘이 밝아지는 동안에도 폭심은 아직 뜨겁다
@@ -124,7 +134,7 @@ class Barrage {
 
   /* 벽돌을 모두 놓는다. 떠난 자리는 땅이다: 표적 둘레의 땅에서 떨어져 나와 네모 길을 감아 오른다 */
   private build(ground: (x: number, z: number) => number): void {
-    const S = this.stage, D = GRADES[S.grade], k = S.k, r = ArcScore.rng(S.seed, 5), L = this.kit.bricks, M = new Mason(L), R = S.seal.r, a = (lo: number, hi: number): number => lo + (hi - lo) * r(), v = (x: number, y: number, z: number): V3 => ({ x, y, z }), cube = (h: number): V3 => ({ x: h, y: h, z: h }); L.begin(); L.from = 0; L.to = T.end;
+    const S = this.stage, D = GRADES[S.grade], k = S.k, r = ArcScore.rng(S.seed, 5), L = this.kit.bricks, M = new Mason(L), R = S.seal.r, a = (lo: number, hi: number): number => lo + (hi - lo) * r(), v = (x: number, y: number, z: number): V3 => ({ x, y, z }), cube = (h: number): V3 => ({ x: h, y: h, z: h }); L.begin(); L.from = 0; L.to = T.rest;
     const spot = (x: number, z: number, y = 0): V3 => { const px = S.target.x + S.right.x * x + S.ahead.x * z, pz = S.target.z + S.right.z * x + S.ahead.z * z; return { x: px, y: ground(px, pz) + y, z: pz }; }, soil = (near: number, far: number): V3 => { const w = r() * TAU, d = a(near, far) * k; return spot(Math.cos(w) * d, Math.sin(w) * d, -0.3); };
     /* 큰 달: 아래에서 위로 쌓인다 */
     const mr = 0.55 * R, cell = mr / (D.moon + 0.5); for (const [x, y, z] of ball(D.moon)) { const u = (y / D.moon + 1) / 2, span = a(0.36, 0.5), land = mix(0.72, T.seal - 0.05, u) - 0.05 * r(); M.stack({ group: G.moon, home: v(x * cell, y * cell, z * cell), half: cube(cell * 0.5), tile: TILE.rock, t: Math.max(0.2, land - span), span, seed: r(), from: soil(2.2, 6.5), turns: a(0.5, 1.1) }); }
@@ -153,7 +163,7 @@ class Barrage {
   /* 입자를 심는다. 시각과 자리가 모두 정해져 있어 한 번만 올려 보낸다. 상한을 넘으면 고르게 솎는다 */
   private sow(): number {
     const S = this.stage, D = GRADES[S.grade], k = S.k, R = ArcScore.rng(S.seed, 3), room = D.motes / 1200, all: number[][] = [], a = (lo: number, hi: number): number => lo + (hi - lo) * R(), many = (n: number): number => Math.max(1, Math.round(n * room)), t0 = this.tip();
-    const mote = (kind: number, t: number, p: V3, v: V3, life: number, size: number, g: number, drag: number, sway: number, hot: number, alpha: number): void => { all.push([p.x, p.y, p.z, t, v.x, v.y, v.z, Math.min(life, T.end - 0.02 - t), size, kind, g, R(), drag, sway, hot, alpha]); };
+    const mote = (kind: number, t: number, p: V3, v: V3, life: number, size: number, g: number, drag: number, sway: number, hot: number, alpha: number): void => { all.push([p.x, p.y, p.z, t, v.x, v.y, v.z, Math.min(life, T.rest - 0.02 - t), size, kind, g, R(), drag, sway, hot, alpha]); };
     const burst = (at: V3, t: number, n: number, out1: number, lift: number, far: number, kind: number, life: [number, number], size: [number, number], g: number, drag: number, hot: number, alpha: number, sway = 0, late = 0.05): void => { for (let i = 0; i < n; i++) { const w = R() * TAU, d = Math.sqrt(R()), s = 0.12 + 1.05 * Math.pow(R(), 1.7), h = 0.1 + 1.0 * Math.pow(R(), 1.5); mote(kind, t + a(0, 1) * a(0, late), { x: at.x + Math.cos(w) * d * far, y: at.y + a(0.05, 0.3), z: at.z + Math.sin(w) * d * far }, { x: Math.cos(w) * out1 * s, y: lift * h, z: Math.sin(w) * out1 * s }, a(...life), a(...size) * k, g, drag, sway, hot, alpha); } };
     const suck = (to: V3, t: number, span: number, n: number, near: number, far: number, flat: number, life: [number, number], size: number): void => { for (let i = 0; i < n; i++) { const w = R() * TAU, d = a(near, far), h = a(-1, 1) * flat; mote(4, t + R() * span, { x: to.x + Math.cos(w) * d, y: Math.max(to.y + h, S.target.y + 0.15), z: to.z + Math.sin(w) * d }, to, a(...life), size * a(0.7, 1.3), 0, 0, a(1.6, 3.4) * (R() < 0.85 ? 1 : -1), 0.7, 0.95); } };
     /* 네모별: 어스름이 깔린 하늘에 돋는다 */
@@ -167,9 +177,12 @@ class Barrage {
     for (let i = 0; i < many(240); i++) { const w = R() * TAU, d = S.seal.r * a(0.1, 1.2), t = a(4.75, 5.25); mote(i % 3 ? 1 : 0, t, { x: S.target.x + Math.cos(w) * d, y: S.target.y + S.seal.high * a(0.35, 1.15), z: S.target.z + Math.sin(w) * d }, { x: Math.cos(w) * a(0.5, 2.6), y: a(-2.4, 0.2), z: Math.sin(w) * a(0.5, 2.6) }, a(0.55, 0.9), a(0.07, 0.17) * k, -3, 0.7, 0.8, 0.7, 1); } // 부서진 달의 가루
     /* 파동이 지나간 풀 위에 내려앉는 빛 조각. 물마루가 닿을 때 떨어져 나와, 다른 것이 모두 사라진 뒤에도 풀과 함께 흔들리다가 하나씩 꺼진다. 셋 중 둘은 시전자 쪽에 앉고, 몇은 폭풍에 실려 그 앞까지 날아온다 */
     const back = Math.atan2(-S.ahead.z, -S.ahead.x), few = Math.round(56 * Math.sqrt(room)), reach = Math.max(17, 0.84 * S.dist / k); for (let i = 0; i < few; i++) { const w = i % 3 ? back + (i % 2 ? 1 : -1) * 1.9 * Math.pow(R(), 1.5) : R() * TAU, d = (i % 3 ? mix(4, reach, Math.pow((i + 0.6) / few, 0.62)) : 15 * Math.sqrt((i + 0.6) / few)) * k, x = S.target.x + Math.cos(w) * d, z = S.target.z + Math.sin(w) * d, t = reached(Math.min(d, 15 * k), k) + Math.max(0, d - 15 * k) / 45 + a(0, 0.10), top = this.grass(x, z), off = 5.95 + 0.93 * Math.pow(R(), 0.8); mote(5, t, { x, y: this.ground(x, z) + top * a(0.86, 1.12) + 0.10, z }, { x: a(-0.8, 0.8), y: a(1.0, 2.6), z: a(-0.8, 0.8) }, off - t, a(0.17, 0.32) * Math.max(0.8, k), 0, 0, 0, a(0.45, 0.75), 1); }
-    /* 상한: 겹치는 수를 세어 넘는 만큼 고르게 덜어 낸다 */
+    /* 다 끝난 구덩이 위로 늦게 피어오르는 것: 금빛 불티 셋과 옅은 먼지 두 가닥. 수를 품질로 줄이지 않는다. 자리의 흐름(R)을 건드리지 않게 제 난수를 쓴다 */
+    { const r = ArcScore.rng(S.seed, 12), b = (lo: number, hi: number): number => lo + (hi - lo) * r(), turn = r() < 0.5 ? -1 : 1, rise = (kind: number, t: number, x: number, up: number, life: number, size: number, sway: number, hot: number, alpha: number): void => { const z = b(-1.6, 1.0) * k; all.push([S.target.x + S.right.x * x + S.ahead.x * z, S.target.y - 1.3, S.target.z + S.right.z * x + S.ahead.z * z, t, 0, up, 0, Math.min(life, T.end - 0.02 - t), size, kind, 0, r(), 0.12, sway, hot, alpha]); };
+      [6.12, 6.46, 6.80].forEach((t, i) => rise(6, t, turn * ([-2.4, 2.9, 0.3][i]! + b(-0.5, 0.5)) * k, b(2.3, 2.9), b(1.8, 2.0), 0.2 * k, b(0.8, 1.3), 0.95, 1)); [6.05, 6.45].forEach((t, i) => rise(2, t, turn * (i ? 1.7 : -1.2) * k, b(1.1, 1.4), 1.95, b(1.9, 2.3) * k, 0.3, 0, 0.85)); }
+    /* 상한: 겹치는 수를 세어 넘는 만큼 고르게 덜어 낸다. 풀 위의 조각과 늦은 불티는 덜지 않는다 */
     let live = all.filter(m => m[7]! > 0.06); const peak = (list: number[][]): number => { const e = list.flatMap(m => [[m[3]!, 1], [m[3]! + m[7]!, -1]]).sort((x, y) => x[0]! - y[0]! || x[1]! - y[1]!); let n = 0, top = 0; for (const [, d] of e) { n += d!; top = Math.max(top, n); } return top; };
-    let top = peak(live); for (let turn = 0; top > D.motes && turn < 8; turn++) { const keep = D.motes / top * 0.985; live = live.filter((m, i) => m[9] === 5 || (i * 0.618034) % 1 < keep); top = peak(live); }
+    let top = peak(live); for (let turn = 0; top > D.motes && turn < 8; turn++) { const keep = D.motes / top * 0.985; live = live.filter((m, i) => m[9]! >= 5 || m[3]! > 5.9 || (i * 0.618034) % 1 < keep); top = peak(live); }
     live.sort((x, y) => (y[9] === 2 ? 1 : 0) - (x[9] === 2 ? 1 : 0)); const M = this.kit.motes; M.begin(); for (const m of live) { if (m[9] === 5) { const base = this.ground(m[0]!, m[2]!); this.perch.push({ i: M.n, base, lift: m[1]! - base }); } M.put(...m); } M.end(); return top;
   }
 }

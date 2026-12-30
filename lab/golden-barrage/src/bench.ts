@@ -1,9 +1,9 @@
-/* 기기에서 재는 성능 비교 (기획서 A8). 연출만 끈 한 차례(6.9초)와 켠 한 차례를 번갈아 재고, 실제로 그린 프레임 사이의 간격을 모은다.
+/* 기기에서 재는 성능 비교 (기획서 A8). 연출만 끈 한 차례(6.9초)와 켠 한 차례를 번갈아 재고, 실제로 그린 프레임 사이의 간격을 모은다. 그 뒤로 1.5초 더 피어오르는 불티는 그릴 것이 한 번뿐이라 넣지 않는다 (넣으면 평균이 좋아 보인다).
    첫 시전의 지연은 따로 적고, 예열 세 번은 셈에 넣지 않는다. 순서와 발열의 영향은 앞뒤 절반의 대조군을 견줘 본다. */
 import ArcBarrageRules from '../../../src/arc-barrage-rules.ts';
 import type { LabDesk } from './main.ts';
 
-const SPAN = ArcBarrageRules.T.end, REST = 0.35, WARM = 3;
+const SPAN = ArcBarrageRules.T.rest, REST = 0.35, WARM = 3;
 export interface Side { n: number; frames: number; mid: number; p95: number; slow: number; calls: number }
 const pick = (q: number[], k: number): number => q.length ? q[Math.min(q.length - 1, Math.floor(q.length * k))]! : 0, r2 = (v: number): number => Math.round(v * 100) / 100;
 function sum(runs: number[][], calls: number): Side { const q = runs.flat().sort((a, b) => a - b); return { n: runs.length, frames: q.length, mid: r2(pick(q, 0.5)), p95: r2(pick(q, 0.95)), slow: r2(q.length ? q.filter(v => v > 50).length / q.length * 100 : 0), calls }; }

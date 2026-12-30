@@ -28,8 +28,8 @@ test('악보: 멈춤은 시간을 쌓지 않고, 중단하면 남은 신호가 �
   const p = S.play(make('mid').score); while (p.t < 2) p.step(1 / 60); p.held = true; const t = p.t; for (let i = 0; i < 100; i++) assert.equal(p.step(1 / 60).length, 0); assert.equal(p.t, t); p.held = false; p.step(0); assert.equal(p.t, t); assert.ok(p.waiting > 0);
   p.cut(); assert.equal(p.waiting, 0); assert.equal(p.live, false); for (let i = 0; i < 400; i++) assert.equal(p.step(1 / 60).length, 0); p.seek(3); assert.equal(p.state, 'cut');
 });
-test('장면의 시각: 큰 문양 1.20초, 부채 1.85초, 응축 4.20초, 최종 4.55초, 하늘이 밝아지는 때 6.30초, 끝 6.90초', () => {
-  const s = make('high').score; assert.equal(s.length, 6.9); assert.equal(R.T.day, 6.3); assert.deepEqual([s.spans.seal![1], s.spans.fan![1], s.spans.volley![1], s.spans.gather![1], s.spans.final![1]], [1.2, 1.85, 4.2, 4.55, 5.05]); assert.equal(s.cues.filter(c => c.name === 'final').length, 1); assert.equal(s.cues.filter(c => c.name === 'quake').length, 1);
+test('장면의 시각: 큰 문양 1.20초, 부채 1.85초, 응축 4.20초, 최종 4.55초, 하늘이 밝아지는 때 6.30초, 여운의 끝 6.90초, 늦은 불티의 끝 8.40초', () => {
+  const s = make('high').score; assert.equal(s.length, 8.4); assert.equal(R.T.day, 6.3); assert.deepEqual([s.spans.fade, s.spans.embers], [[5.05, 6.9], [6.9, 8.4]]); assert.ok(R.T.end - R.T.rest >= 1 && R.T.end - R.T.rest <= 2, '불티만 1~2초 더'); assert.deepEqual([s.spans.seal![1], s.spans.fan![1], s.spans.volley![1], s.spans.gather![1], s.spans.final![1]], [1.2, 1.85, 4.2, 4.55, 5.05]); assert.equal(s.cues.filter(c => c.name === 'final').length, 1); assert.equal(s.cues.filter(c => c.name === 'quake').length, 1);
 });
 test('품질 상한: 보조 문양 6/16/32, 한꺼번에 보이는 광선 4/12/24, 입자 100/400/1200. 세 차례의 포격은 어느 품질에서나 남는다', () => {
   const cap = { low: [6, 4], mid: [16, 12], high: [32, 24] };
@@ -57,7 +57,7 @@ test('파동: 가른 뒤에 한 번만 밖으로 번지고, 물마루가 닿는 
 test('몸짓: 갈라지기 직전에 웅크리고 갈라지는 순간 치켜든다. 폭풍은 한 박자 늦게 닿고, 갑자기 튀거나 끝에 남는 것이 없다', () => {
   const s = make('high'), F = R.T.fire, at = (t: number): ReturnType<typeof Act.act> => Act.act(s, t), low = at(F - 0.08), high = at(F + 0.25); assert.ok(high.hand[1] > low.hand[1] + 0.5 && high.staff[1] > 0.95); assert.ok(low.lean > 0.05 && at(F + Act.REACH + 0.12).lean < -0.08, '앞으로 웅크렸다가 뒤로 밀린다'); assert.ok(at(F).gust <= 0 && at(F + Act.REACH + 0.06).gust > 8);
   const flat = (t: number): number[] => { const a = at(t); return [a.hold, ...a.hand, ...a.staff, a.brace, a.charge, a.up, a.lean]; }; let was = flat(0); for (let t = 0; t < R.T.end; t += 1 / 240) { const now = flat(t); assert.ok(now.every(Number.isFinite)); now.forEach((v, i) => assert.ok(Math.abs(v - was[i]!) < 0.13, `${t.toFixed(2)}초에 ${i}번째 값이 ${(v - was[i]!).toFixed(2)} 튄다`)); was = now; }
-  for (const t of [0, R.T.end - 0.3, R.T.end]) { const a = at(t); assert.deepEqual([a.hold, a.brace], [0, 0]); assert.ok(Math.abs(a.gust) < 0.05 && Math.abs(a.sway) < 0.05 && Math.abs(a.lean) < 0.01, `${t}초에 바람이 남는다`); }
+  for (const t of [0, R.T.rest - 0.3, R.T.rest, R.T.end]) { const a = at(t); assert.deepEqual([a.hold, a.brace], [0, 0]); assert.ok(Math.abs(a.gust) < 0.05 && Math.abs(a.sway) < 0.05 && Math.abs(a.lean) < 0.01, `${t}초에 바람이 남는다`); }
 });
 test('울림: 포격은 거의 느껴지지 않을 만큼, 가르는 순간은 1도 안쪽으로 한 번 흔들리고 1초 남짓에 멎는다. 가르기 직전에는 숨을 죽인다', () => {
   for (const grade of GRADES) for (const dist of [9, 24, 42]) { const s = make(grade, { dist }), size = (t: number): number => { const j = Act.jolt(s, t); return Math.max(Math.abs(j.pitch), Math.abs(j.yaw), Math.abs(j.roll)); }; let shots = 0, last = 0; for (let t = 0; t < R.T.fire; t += 1 / 240) shots = Math.max(shots, size(t)); for (let t = R.T.fire; t < R.T.end; t += 1 / 240) last = Math.max(last, size(t));

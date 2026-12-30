@@ -2,7 +2,7 @@
 import ArcBarrageRules from '../../../src/arc-barrage-rules.ts';
 import type { LabDesk } from './main.ts';
 
-const STAGES: [number, string][] = [[0.45, '지면 표식'], [1.2, '달 쌓기'], [1.85, '한 달을 늘어놓기'], [4.2, '세 차례 포격'], [4.55, '보름'], [5.05, '가르기'], [6.91, '여운']];
+const STAGES: [number, string][] = [[0.45, '지면 표식'], [1.2, '달 쌓기'], [1.85, '한 달을 늘어놓기'], [4.2, '세 차례 포격'], [4.55, '보름'], [5.05, '가르기'], [6.91, '여운'], [8.41, '불티']];
 const CSS = `
 #arc-lab { --ink: 22,17,13; --gold: 238,190,104; --pale: 250,240,220; position: fixed; z-index: 60; left: max(14px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); width: 268px; max-height: min(86vh, 620px); overflow: auto; box-sizing: border-box; padding: 14px 16px 12px; color: rgb(var(--pale)); background: rgba(var(--ink), .88); border: 1px solid rgba(var(--gold), .34); border-radius: 10px; font: 13px/1.45 system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; pointer-events: auto; user-select: none; -webkit-user-select: none; scrollbar-width: none; touch-action: pan-y; }
 #arc-lab[hidden], #arc-quick[hidden] { display: none; }
@@ -34,7 +34,7 @@ function make(lab: LabDesk): any {
   const resume = (): void => { if (!playing) beginPlay(); }, cast = (): void => { if (lab.eye === 'self') resume(); void lab.cast(lab.eye === 'self' ? undefined : lab.last?.target); if (IS_TOUCH && innerWidth < 560) open(false); };
   const head = document.createElement('h2'); head.textContent = '황금 마법진 집중 포격'; const x = act('×', () => open(false), 'x'); x.setAttribute('aria-label', '조절판 접기');
   const main = document.createElement('div'); main.className = 'main'; const stop = act('멈춤', () => { if (!playing && lab.host.player && !lab.host.player.held) resume(); lab.hold(); }, '', '0'); main.append(act('시전', cast, 'go', '7'), stop, act('중단', () => lab.cut(), '', '8'));
-  const now = document.createElement('div'), part = document.createElement('b'), clock = document.createElement('span'), bar = document.createElement('input'); now.className = 'now'; now.append(part, clock); bar.type = 'range'; bar.min = '0'; bar.max = '6.89'; bar.step = '0.01'; bar.value = '0'; bar.setAttribute('aria-label', '연출 시각');
+  const now = document.createElement('div'), part = document.createElement('b'), clock = document.createElement('span'), bar = document.createElement('input'); now.className = 'now'; now.append(part, clock); bar.type = 'range'; bar.min = '0'; bar.max = '8.39'; bar.step = '0.01'; bar.value = '0'; bar.setAttribute('aria-label', '연출 시각');
   bar.addEventListener('input', () => { const t = +bar.value; if (!lab.host.live) void lab.cast(lab.last?.target).then(ok => { if (ok) lab.seek(t); }); else lab.seek(t); });
   const picks: Pick[] = [
     { row: '시점', at: () => lab.eye, set: id => { lab.eye = id as any; }, of: [['self', '내 시점'], ['side', '측면'], ['front', '정면'], ['high', '위']] },

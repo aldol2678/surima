@@ -16,7 +16,7 @@ export const GRADES: Record<Grade, { gates: number; beams: number; motes: number
   high: { gates: 10, beams: 24, motes: 1200, moon: 7, orb: 2.3, hoops: 4, shards: 15, wave: 13, stairs: 44, sheet: 64 },
 };
 /* 장면의 시각(초). 5.05까지는 기획서의 구간이다. 그 뒤로 하늘은 day까지 천천히 밝아지고, 풀 위의 빛 조각은 end까지 하나씩 꺼진다 */
-export const T = { mark: 0.45, seal: 1.2, fan: 1.85, volleys: [1.85, 2.6, 3.35], close: 4.2, fire: 4.55, spent: 5.05, day: 6.3, end: 6.9, charge: 0.16, beam: 0.3 } as const;
+export const T = { mark: 0.45, seal: 1.2, fan: 1.85, volleys: [1.85, 2.6, 3.35], close: 4.2, fire: 4.55, spent: 5.05, day: 6.3, rest: 6.9, end: 8.4, charge: 0.16, beam: 0.3 } as const;
 
 /* turn: 그 달의 모습. 0 그믐에서 차올라 0.5 보름, 1 다시 그믐. 왼쪽에서 오른쪽으로 한 달이 흐른다 */
 export interface Gate { i: number; side: -1 | 1; at: V3; n: V3; r: number; open: number; turn: number; seed: number }
@@ -89,7 +89,7 @@ export function sunk(scars: readonly Scar[], x: number, z: number): number {
 function compose(shots: Shot[], gates: Gate[]): Score {
   return ArcScore.compose({
     length: T.end,
-    spans: { mark: [0, T.mark], seal: [T.mark, T.seal], fan: [T.seal, T.fan], volley: [T.fan, T.close], gather: [T.close, T.fire], final: [T.fire, T.spent], fade: [T.spent, T.end] },
+    spans: { mark: [0, T.mark], seal: [T.mark, T.seal], fan: [T.seal, T.fan], volley: [T.fan, T.close], gather: [T.close, T.fire], final: [T.fire, T.spent], fade: [T.spent, T.rest], embers: [T.rest, T.end] },
     cues: [{ t: 0, name: 'begin' }, { t: T.mark, name: 'seal' }, { t: T.seal - 0.04, name: 'lock' }, ...gates.map(g => ({ t: g.open, name: 'gate', i: g.i })), ...shots.flatMap(s => [{ t: leaves(s), name: 'fire', i: s.i }, { t: lands(s), name: 'hit', i: s.i }]), { t: T.close, name: 'gather' }, { t: T.fire, name: 'final' }, { t: T.fire + 0.05, name: 'quake' }, { t: T.spent, name: 'spent' }],
   });
 }
