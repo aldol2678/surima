@@ -3071,12 +3071,14 @@
        마우스를 움직이면 시점이 돌고, 화면 가장자리에 대면 계속 돌고, 화면을 누를 때마다 다시 붙잡아 본다. */
     let freeMouse = false, wantPlay = false, lockTry = 0, edgeX = 0, edgeY = 0;
     const steering = () => locked || freeMouse && playing;
-    function lockPointer() {
-      if (IS_TOUCH) return;
-      lockTry = performance.now(); if (!canvas.requestPointerLock) { lockRefused(); return; }
-      let r; try { r = canvas.requestPointerLock(); } catch (e) { lockRefused(); return; }
+    function requestLock() {
+      lockTry = performance.now();
+      if (!canvas.requestPointerLock) return false;
+      let r; try { r = canvas.requestPointerLock(); } catch (e) { return false; }
       if (r && r.catch) r.catch(lockRefused); // 새 브라우저는 약속으로, 옛 브라우저는 pointerlockerror로 알린다. 둘 다 와도 한 번만 듣는다
+      return true;
     }
+    function lockPointer() { if (!IS_TOUCH && !requestLock()) lockRefused(); }
     function lockRefused() {
       if (!wantPlay || locked) return;
       wantPlay = false; if (shop.open || Journey.busy || resultShown || !physReady) return;
@@ -3095,7 +3097,7 @@
       }
       freePause();
     });
-    function beginPlay(from) {
+    function beginPlay(from, entryLock) {
       if (!physReady || (!modesPreview && !rule.field)) return;
       audio();
       if (IS_TOUCH) {
@@ -3108,7 +3110,9 @@
           clearTimeout(labReturnTimer);
           labReturnTimer = setTimeout(lockRefused, 1500);
         }
-        wantPlay = true; lockPointer(); // 클릭의 사용자 동작이 유효할 때 바로 요청한다
+        wantPlay = true;
+        if (entryLock === undefined) lockPointer();
+        else if (!entryLock) lockRefused(); // 필드가 준비된 뒤에만 자유 마우스를 켠다
       }
     }
     if (modesPreview) document.getElementById('start-btn').addEventListener('click', () => {
@@ -3122,7 +3126,7 @@
       if (IS_TOUCH) return;
       locked = document.pointerLockElement === canvas;
       // 포커스를 잃어 일시정지된 뒤 도착한 응답으로 게임을 재개하지 않는다.
-      if (locked && !wantPlay && !playing && !pauseOverlay.classList.contains('hidden')) {
+      if (locked && !wantPlay && !playing && (!started || !pauseOverlay.classList.contains('hidden'))) {
         locked = false; document.exitPointerLock(); return;
       }
       if (!locked && labReturnTimer) wantPlay = false;
@@ -4892,6 +4896,8 @@
         root.removeAttribute('aria-busy'); art.inert = top.inert = false; primary.disabled = !physReady;
       }
       function fail() {
+        wantPlay = false;
+        if (document.pointerLockElement === canvas) document.exitPointerLock();
         pending = false; root.removeAttribute('aria-busy'); status.textContent = '모험을 시작하지 못했어요.';
         stage.textContent = '기존 기록을 유지하고 다시 시도해 주세요.'; progress.hidden = true; retry.hidden = false; retry.focus();
       }
@@ -4920,16 +4926,20 @@
           if (!physReady) { fail(); return; }
           try {
             const fresh = primary.textContent === '새로운 모험';
+            const lab = new URLSearchParams(location.search).get('runes') === '1';
+            // 느린 기기에서 동기 필드 생성 중 클릭의 사용자 활성화가 만료될 수 있다.
+            // 잠금만 먼저 요청한다. 응답 이벤트는 아래 동기 작업이 끝난 다음 도착한다.
+            const entryLock = IS_TOUCH || lab ? undefined : requestLock();
             if (!FieldView.enter()) { fail(); return; }
             if (fresh) {
               const problem = RuneField.newAdventure();
               if (problem) FieldView.tell(problem, 3);
             }
             progress.value = 2; stage.textContent = '2 / 2 · 준비 완료';
-            if (new URLSearchParams(location.search).get('runes') === '1') {
+            if (lab) {
               started = true; root.classList.add('hidden'); RuneLab.open('entry'); return;
             }
-            beginPlay();
+            beginPlay(null, entryLock);
             // Pointer-lock can be rejected by the browser; preserve the existing free-mouse fallback.
             if (!IS_TOUCH) setTimeout(() => { if (pending && generation === id && wantPlay && !locked) lockRefused(); }, 1500);
           } catch (err) { console.error('Field entry failed', err); fail(); }
