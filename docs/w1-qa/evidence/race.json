@@ -92,7 +92,7 @@
     "evictions": 0,
     "disposed": 0,
     "retries": 0,
-    "cache": 12,
+    "cache": 13,
     "loading": 0,
     "equipped": [],
     "missing": [],
@@ -108,7 +108,8 @@
       "steam-hit",
       "lava-charge",
       "lava-bolt",
-      "lava-hit"
+      "lava-hit",
+      "cloud-bolt"
     ],
     "active": [],
     "pending": 0,

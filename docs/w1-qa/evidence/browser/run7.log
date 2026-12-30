@@ -1,0 +1,131 @@
+UTC 2026-12-30 · run7
+게임 b057a2058e87fe12b424241e01b742e2d3b10c83 · Chromium 156.0.8078.79 · Mesa llvmpipe · Xvfb
+기준 0cb353a8c1d55cca29ab1ddcc2013b8b4f1d09ad · HTML 86431fc66ec9ec2170f377f4d54df47bc71b826a022edc1e2781b5388f72b62b
+단일 HTML 4dae295477ab366f9aec1606c0badabf23edf99e415c218d39efcc2d0c53a0d7
+웹 HTML 6877636ad05254cd7900b2f00e2e6fefe3e2a43f0fb98784ace7ded4df79ff6d
+로컬 서버와 격리 프로필. 명령의 /workspace/scratch/w1은 시험용 임시 디렉터리.
+
+02:00:11 START title-field.js
+$ node --require ./docs/w1-qa/chromium.cjs docs/title-field.js
+PASS touch field start
+PASS village workshop and return
+PASS title and guide re-entry
+PASS same-origin saves after reload: preview 17, field 42
+PASS PC field start
+PASS field movement
+PASS pause menu focus, size and equipment shortcut
+02:03:14 EXIT 0 title-field.js
+
+02:03:14 START w1-audio
+$ node docs/w1-qa/audio.mjs
+PASS muted before 0 loaded 7 loops 2
+PASS on before 7 loaded 7 loops 2
+02:04:19 EXIT 0 w1-audio
+
+02:04:19 START w1-optional
+$ node docs/w1-qa/optional.mjs
+PASS invalid decoded image, bad immutable cache, optional icon and sound, walk and cast
+02:04:47 EXIT 0 w1-optional
+
+02:04:47 START w1-tower
+$ node docs/w1-qa/tower.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: #hall-ui button:last-of-type not visible
+    at centre (file:///workspace/surima/docs/w1-qa/browser.mjs:32:5)
+    at async Object.tap (file:///workspace/surima/docs/w1-qa/browser.mjs:36:28)
+    at async tap (file:///workspace/surima/docs/w1-qa/tower.mjs:29:12)
+    at async check (file:///workspace/surima/docs/w1-qa/tower.mjs:39:5)
+    at async file:///workspace/surima/docs/w1-qa/tower.mjs:60:5 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+02:05:13 EXIT 1 w1-tower
+
+02:05:13 START w1-profiles
+$ node docs/w1-qa/profiles.mjs
+PASS A-pc DPR 1 double tap, walk, slots, workshop 이어하기
+PASS B-pc DPR 1 double tap, walk, slots, workshop 이어하기
+PASS A-touch DPR 3 double tap, walk, slots, workshop 이어하기
+PASS B-touch DPR 3 double tap, walk, slots, workshop 이어하기
+PASS A-small DPR 1 double tap, walk, slots, workshop
+PASS B-small DPR 1 double tap, walk, slots, workshop
+PASS A-landscape DPR 1 double tap, walk, slots, workshop
+PASS B-landscape DPR 1 double tap, walk, slots, workshop
+02:08:58 EXIT 0 w1-profiles
+
+02:08:58 START w1-pointer
+$ node docs/w1-qa/pointer.mjs
+PASS single normal locked true freeMouse false [{"name":"button","ms":0,"active":true,"focused":true,"locked":false},{"name":"request","ms":718,"active":true,"focused":true,"locked":false},{"name":"enter","ms":718,"active":true,"focused":true,"locked":false},{"name":"entered","ms":6470,"active":false,"focused":true,"locked":false},{"name":"fulfilled","ms":6648,"active":true,"focused":true,"locked":true},{"name":"pointerlockchange","ms":10043,"active":true,"focused":true,"locked":true}]
+PASS single failed locked false freeMouse false [{"name":"button","ms":0,"active":true,"focused":true,"locked":false},{"name":"request","ms":633,"active":true,"focused":true,"locked":false},{"name":"enter","ms":633,"active":true,"focused":true,"locked":false},{"name":"entered","ms":633,"active":true,"focused":true,"locked":false},{"name":"fulfilled","ms":661,"active":true,"focused":true,"locked":true},{"name":"pointerlockchange","ms":666,"active":true,"focused":true,"locked":true},{"name":"pointerlockchange","ms":666,"active":true,"focused":true,"locked":false}]
+PASS single lab locked false freeMouse false [{"name":"button","ms":0,"active":true,"focused":true,"locked":false},{"name":"enter","ms":336,"active":true,"focused":true,"locked":false},{"name":"entered","ms":6560,"active":false,"focused":true,"locked":false}]
+PASS single denied locked false freeMouse true [{"name":"button","ms":0,"active":true,"focused":true,"locked":false},{"name":"request","ms":533,"active":true,"focused":true,"locked":false},{"name":"enter","ms":535,"active":true,"focused":true,"locked":false},{"name":"entered","ms":7589,"active":false,"focused":true,"locked":false},{"name":"denied","ms":7589,"active":false,"focused":true,"locked":false,"error":"NotAllowedError"}]
+PASS single throw locked false freeMouse true [{"name":"button","ms":0,"active":true,"focused":true,"locked":false},{"name":"request","ms":691,"active":true,"focused":true,"locked":false},{"name":"enter","ms":691,"active":true,"focused":true,"locked":false},{"name":"entered","ms":9170,"active":false,"focused":true,"locked":false}]
+PASS web normal locked true freeMouse false [{"name":"button","ms":0,"active":true,"focused":true,"locked":false},{"name":"request","ms":539,"active":true,"focused":true,"locked":false},{"name":"enter","ms":541,"active":true,"focused":true,"locked":false},{"name":"entered","ms":8914,"active":false,"focused":true,"locked":false},{"name":"fulfilled","ms":14900,"active":true,"focused":true,"locked":true},{"name":"pointerlockchange","ms":24670,"active":false,"focused":true,"locked":true}]
+PASS web failed locked false freeMouse false [{"name":"button","ms":0,"active":true,"focused":true,"locked":false},{"name":"request","ms":491,"active":true,"focused":true,"locked":false},{"name":"enter","ms":491,"active":true,"focused":true,"locked":false},{"name":"entered","ms":491,"active":true,"focused":true,"locked":false},{"name":"fulfilled","ms":667,"active":true,"focused":true,"locked":true},{"name":"pointerlockchange","ms":888,"active":true,"focused":true,"locked":true},{"name":"pointerlockchange","ms":1326,"active":true,"focused":true,"locked":false}]
+PASS web lab locked false freeMouse false [{"name":"button","ms":0,"active":true,"focused":true,"locked":false},{"name":"enter","ms":610,"active":true,"focused":true,"locked":false},{"name":"entered","ms":8484,"active":false,"focused":true,"locked":false}]
+PASS web denied locked false freeMouse true [{"name":"button","ms":0,"active":true,"focused":true,"locked":false},{"name":"request","ms":558,"active":true,"focused":true,"locked":false},{"name":"enter","ms":559,"active":true,"focused":true,"locked":false},{"name":"entered","ms":7218,"active":false,"focused":true,"locked":false},{"name":"denied","ms":7220,"active":false,"focused":true,"locked":false,"error":"NotAllowedError"}]
+PASS web throw locked false freeMouse true [{"name":"button","ms":1,"active":true,"focused":true,"locked":false},{"name":"request","ms":707,"active":true,"focused":true,"locked":false},{"name":"enter","ms":709,"active":true,"focused":true,"locked":false},{"name":"entered","ms":7750,"active":false,"focused":true,"locked":false}]
+02:17:26 EXIT 0 w1-pointer
+
+02:17:26 START w1-transfer
+$ node docs/w1-qa/transfer.mjs
+PASS pc field → web → field, WS1, invalid, confirmation, reload, source
+PASS touch field → web → field, WS1, invalid, confirmation, reload, source
+02:19:20 EXIT 0 w1-transfer
+
+02:19:20 START w1-combat
+$ node docs/w1-qa/combat.mjs
+base {"initial":{"hp":1000,"mana":60.50000000000001,"active":[]},"spent":10,"projectile":{"at":0,"base":1,"layers":1},"fly":["fire-bolt"],"damage":{"frame":9,"amount":59.38765733082141,"at":0.15000000000000346},"hit":["burn","fire-hit"],"warning":1,"radius":1.15,"impacts":1}
+web {"initial":{"hp":1000,"mana":60.50000000000001,"active":["fire-charge"]},"spent":10,"projectile":{"at":0,"base":1,"layers":1},"fly":["fire-bolt"],"damage":{"frame":9,"amount":59.38765733082141,"at":0.15000000000000346},"hit":["burn","fire-hit"],"warning":1,"radius":1.15,"impacts":1}
+fault {"initial":{"hp":1000,"mana":60.50000000000001,"active":[]},"spent":10,"projectile":{"at":0,"base":1,"layers":1},"fly":[],"damage":{"frame":9,"amount":59.38765733082141,"at":0.15000000000000346},"hit":["burn"],"warning":1,"radius":1.15,"impacts":1}
+PASS damage, warning, time, fallback, limits and disposal
+02:21:11 EXIT 0 w1-combat
+
+02:21:11 START w1-race
+$ node docs/w1-qa/race.mjs
+PASS 4+4 slots, pending switch, scene exit 24
+02:21:37 EXIT 0 w1-race
+
+02:21:37 START w1-recovery
+$ node docs/w1-qa/recovery.mjs
+PASS WASM 404 button retry, save intact
+PASS WASM mime button retry, save intact
+PASS WASM html button retry, save intact
+PASS WASM corrupt button retry, save intact
+PASS WASM timeout button retry, save intact
+PASS retained hashes across two tabs, rollback to same-commit single HTML
+02:23:37 EXIT 0 w1-recovery
+
+02:23:37 START title-transfer.js
+$ node --require ./docs/w1-qa/chromium.cjs docs/title-transfer.js /workspace/scratch/w1/legacy.html /workspace/surima/index.html
+import extended 불러왔어. 지도 3칸도 복원했어.
+PASS new WS1 touch invalid / code changed / reload / backup / quota / source
+import legacy 불러왔어. 기존 지도·꾸미기 유지.
+PASS old WS1 PC invalid / code changed / reload / backup / quota / source
+02:25:40 EXIT 0 title-transfer.js
+
+02:25:40 START title-modes.js
+$ node --require ./docs/w1-qa/chromium.cjs docs/title-modes.js
+PASS sr-hunt field
+PASS den-btn dungeon
+PASS start-btn free
+PASS invade-btn invasion
+PASS shop-btn shop
+02:26:57 EXIT 0 title-modes.js
+
+02:26:57 START title-renewal.js
+$ node --require ./docs/w1-qa/chromium.cjs docs/title-renewal.js
+PASS 1280 720 layout, settings/guide/transfer, real entry stage, repeat, save/reload, failure/retry
+PASS 390 844 layout, settings/guide/transfer, real entry stage, repeat, save/reload, failure/retry
+PASS 320 568 layout, settings/guide/transfer, real entry stage, repeat, save/reload, failure/retry
+PASS 568 320 layout, settings/guide/transfer, real entry stage, repeat, save/reload, failure/retry
+02:32:12 EXIT 0 title-renewal.js

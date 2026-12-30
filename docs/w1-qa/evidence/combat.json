@@ -302,15 +302,15 @@
     },
     "logs": [
       "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:35663/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp' with comp",
-      "Fetch API cannot load http://127.0.0.1:35663/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp. SRI's integrity checks failed.",
-      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:35663/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp' with comp",
-      "Fetch API cannot load http://127.0.0.1:35663/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp. SRI's integrity checks failed.",
+      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:39259/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp' with comp",
+      "Fetch API cannot load http://127.0.0.1:39259/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp. SRI's integrity checks failed.",
+      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:39259/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp' with comp",
+      "Fetch API cannot load http://127.0.0.1:39259/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp. SRI's integrity checks failed.",
       "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:35663/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp' with comp",
-      "Fetch API cannot load http://127.0.0.1:35663/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp. SRI's integrity checks failed.",
-      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:35663/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp' with comp",
-      "Fetch API cannot load http://127.0.0.1:35663/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp. SRI's integrity checks failed."
+      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:39259/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp' with comp",
+      "Fetch API cannot load http://127.0.0.1:39259/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp. SRI's integrity checks failed.",
+      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:39259/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp' with comp",
+      "Fetch API cannot load http://127.0.0.1:39259/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp. SRI's integrity checks failed."
     ]
   }
 }

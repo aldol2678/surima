@@ -99,13 +99,13 @@
   "tabs": {
     "versions": [
       {
-        "version": "bf4d74ad14d6e5425c1433c3ba53e3b816c1e3806575fbd3f8d5501fe2fd81b9",
+        "version": "2275ce9c7a6771dcee6db5cc0b765e76ad78b72101c29fe240f687922ee59d5b",
         "sheets": 234,
         "web": true,
         "label": "이어하기"
       },
       {
-        "version": "bfdd386cff3423f993c0293390534cf937cd17ae81748f5513221f7acd3d3ab4",
+        "version": "97dd39b1e804d32c631e714edf01e9640871f25b351218f2aa12ef76c9e0826f",
         "sheets": 234,
         "web": true,
         "label": "이어하기"
@@ -119,7 +119,7 @@
     ],
     "oldDuringNew": "assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp",
     "newAfterRollback": "assets/sheets/c2024ae4dd500dbef583c2090400728fdcab5562a2f756dfabdd0f6c445aca2e.webp",
-    "rollback": "ecfdd13015f297f4d7b6201b984eaf41253c111985b16ca54605d2b0dab3854e",
+    "rollback": "4dae295477ab366f9aec1606c0badabf23edf99e415c218d39efcc2d0c53a0d7",
     "recovered": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
     "errors": [],
     "requests": [

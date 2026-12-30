@@ -2,7 +2,7 @@
 
 [#82 인계 패킷](https://github.com/aldol2678/surima/tree/53cb9de8ab200dfc1e34cc20ef2d2797803ffef4/docs/world-expansion) · [구현 Draft #83](https://github.com/aldol2678/surima/pull/83) · [빌드·복구](../BUILD.md)
 
-[기준·빌드·기존 규칙과 시간 초과 분석](RULES.md) · [화면 비교](SCREENS.md) · [예비 검수와 수정 내역](evidence/preflight/README.md)
+[기준·빌드·기존 규칙과 시간 초과 분석](RULES.md) · [브라우저 회귀](REGRESSION.md) · [화면 비교](SCREENS.md) · [주문·음향·장애와 복구](ASSETS.md) · [예비 검수와 수정 내역](evidence/preflight/README.md)
 
 ## 재현 환경
 
@@ -48,6 +48,7 @@ for t in combat race recovery audio optional profiles tower transfer; do
   w1_browser "docs/w1-qa/$t.mjs"
 done
 CASES=single,web VARIANTS=normal,failed,lab,denied,throw w1_browser docs/w1-qa/pointer.mjs
+w1_browser docs/w1-qa/returns.mjs
 mkdir -p "$RESULTS/sheets"
 w1_browser --require ./docs/w1-qa/web-suite.cjs docs/sheets.e2e.js "$RESULTS/sheets"
 w1_browser --require ./docs/w1-qa/web-suite.cjs docs/m45-field.e2e.cjs

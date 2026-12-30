@@ -48,3 +48,25 @@ A는 운영 HTML과 같은 필드 `0cb353a`, B는 `b057a20`의 웹 사본이다.
 | ![A 가로 공방](evidence/screens/A-landscape-shop.jpg) | ![B 가로 공방](evidence/screens/B-landscape-shop.jpg) |
 
 이 비교는 화면·입력 검사다. 프레임을 제어하는 시험용 봇을 사용했으므로 로딩 시간 표본과 분리했다. Galaxy S24 실기기는 미실행이다.
+
+## 웹 빌드의 불 탄 시트
+
+같은 프레임의 기본 3D 효과와 시트가 더해진 화면을 비교했다. 왼쪽의 `old`는 시트 레이어만 숨긴 상태다. 오른쪽의 `next`는 같은 웹 빌드의 정상 렌더다. [측정 로그](evidence/browser/run8.log)에서 RGB 채널별 차이의 절댓값 합이 20보다 큰 픽셀을 센다. GPU 동기 읽기를 수행한 이 검사는 시간 표본에서 제외했다.
+
+| 구간 | 기본 3D | 3D와 시트 | 달라진 픽셀 (390×844 / 1100×660) |
+|---|---|---|---:|
+| 모으기 | ![모으기 기본](evidence/screens/effects/390-charge-old.png) | ![모으기 시트](evidence/screens/effects/390-charge-next.png) | 244 / 1,410 |
+| 날아가는 불 탄 | ![발사 기본](evidence/screens/effects/390-fly-old.png) | ![발사 시트](evidence/screens/effects/390-fly-next.png) | 271 / 676 |
+| 착탄 | ![착탄 기본](evidence/screens/effects/390-hit-old.png) | ![착탄 시트](evidence/screens/effects/390-hit-next.png) | 753 / 1,572 |
+
+## M4 예약 주문과 M5 지면 효과
+
+웹에서 [기존 필드 시험](../m45-field.e2e.cjs)을 실행한 장면이다. P1은 물 발사 뒤 12틱에 번개를 예약 발사해 뇌우 반응을 한 번 일으킨다. P6은 36틱에 전도 효과가 세 대상을 맞힌다.
+
+| PC · P1 뇌우 | 터치 · P6 전도 |
+|---|---|
+| ![PC 물과 번개](evidence/screens/effects/field-pc-P1-after.jpg) | ![터치 전도](evidence/screens/effects/field-touch-P6-after.jpg) |
+
+P1~P6의 마력 지출은 29, 28, 43, 29, 18, 14였다. P2에서 252틱 뒤에 발사한 얼음은 잔흔 반응 없이 결빙만 남겼다. 몬스터 좌표·남은 체력·소모·틱·지면 만료까지 포함한 결과 JSON 네 벌은 모두 같았다. D07~D11 및 D13 결과도 [실행 로그](evidence/browser/run8.log)에서 네 번 일치한다.
+
+[단일 HTML PC](evidence/m45/single-pc.json) · [단일 HTML 터치](evidence/m45/single-touch.json) · [웹 PC](evidence/m45/web-pc.json) · [웹 터치](evidence/m45/web-touch.json)
