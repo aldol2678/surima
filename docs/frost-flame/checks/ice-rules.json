@@ -1,0 +1,50 @@
+{
+  "stages": [
+    {
+      "grade": "low",
+      "glacierTicks": [
+        143,
+        205
+      ],
+      "prisonClosed": 2.9549999999999996,
+      "prisonShatter": 4.18,
+      "blizzardEnd": 3.7,
+      "end": [
+        6.5,
+        6.5,
+        6.5
+      ]
+    },
+    {
+      "grade": "mid",
+      "glacierTicks": [
+        143,
+        205
+      ],
+      "prisonClosed": 2.9549999999999996,
+      "prisonShatter": 4.18,
+      "blizzardEnd": 3.7,
+      "end": [
+        6.5,
+        6.5,
+        6.5
+      ]
+    },
+    {
+      "grade": "high",
+      "glacierTicks": [
+        143,
+        205
+      ],
+      "prisonClosed": 2.9549999999999996,
+      "prisonShatter": 4.18,
+      "blizzardEnd": 3.7,
+      "end": [
+        6.5,
+        6.5,
+        6.5
+      ]
+    }
+  ],
+  "probes": 122715
+}
