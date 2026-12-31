@@ -53,6 +53,8 @@ function named(s: Spell) {
   if (!s.damage || s.form === 'self') p.struct = 0;
   if (s.form === 'shower' || s.form === 'self' || s.form === 'target')
     p.radius = [2.5, s.circle >= 9 ? 10 : 5 + s.circle * .35];
+  // 마지막 유성: 완전히 충전하면 14 m. 겨눈 자리는 쏠 때 정해지고 4초 뒤에 한 번 떨어진다 (알돌, 2026-12-31). 땅은 dig-rules.ts의 crater
+  if (s.id === 's148') { p.radius = [2.5, 11.5]; p.fall = 4; p.crater = true; }
   if (s.form === 'bolt' && ['lightning','luck','gravity'].includes(el)) p.homing = true;
   if (s.form === 'blade' && ['wind','glass','ink'].includes(el)) p.pierce = true;
   if (el === 'star' || el === 'size') p.lift += 4;
