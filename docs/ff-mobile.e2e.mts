@@ -38,6 +38,8 @@ async function test(mode:string,id:number,peak:number) {
       set(fox,2.5,132,.38);fox.ax=2.1;fox.az=130.7;
     };
     pose(false);__T.frames(3);__draw();
+    const warm=Vfx.fx.group.getObjectByName('flame');
+    if(warm&&(warm.visible||warm.geometry.instanceCount))throw Error('화염 첫 그리기 뒤 빈 도형 잔류');
     const slots=[...document.querySelectorAll<HTMLElement>('#craftbar .cslot')].slice(0,4);
     const slot=loadout.findIndex(s=>s.ff===id);
     if(!slots[slot])throw Error('시전 칸 없음 '+id);

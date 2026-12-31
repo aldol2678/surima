@@ -49,6 +49,18 @@ function batch(engine: Engine) {
   material.forceSinglePass = true;
   mesh.name = 'flame'; mesh.frustumCulled = mesh.matrixAutoUpdate = mesh.visible = false;
   mesh.renderOrder = 4;
+  // compile()만 호출하면 첫 폭발을 그릴 때 속성·유니폼 조회가 몰린다.
+  // 새 버퍼의 첫 인스턴스는 폭과 길이가 모두 0이다. 한 번만 제출하고 바로 숨긴다.
+  // 그리기 전에 시전했거나 취소했다면 flush()가 실제 상태를 우선한다.
+  let priming = true;
+  geo.instanceCount = 1;
+  mesh.visible = true;
+  mesh.onAfterRender = () => {
+    if (!priming) return;
+    priming = false;
+    geo.instanceCount = 0;
+    mesh.visible = false;
+  };
   engine.group.add(mesh);
   let n = 0;
   function add(p: Point, y: number, mode: number, u: number, v: number, w: number, width: number,
@@ -302,6 +314,7 @@ function batch(engine: Engine) {
     }
   }
   function flush() {
+    priming = false;
     geo.instanceCount = n;
     mesh.visible = n > 0;
     if (n) {
