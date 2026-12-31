@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { release, serve } from './http.mjs';
 import { inputs, launch, profile, seed11, sizes } from './browser.mjs';
+import { pcEntryProbe } from './pc-entry.mjs';
 import { observe, sample } from './observe.mjs';
 import { checkResponses, trace, totals } from './network.mjs';
 const require = createRequire(import.meta.url);
@@ -18,10 +19,13 @@ assert(!PRESET || ['low','medium','high'].includes(PRESET));
 assert(Number.isSafeInteger(+N) && +N>=1 && Number.isSafeInteger(+FROM) && +FROM>=1);
 assert(BASE && OUT && !existsSync(OUT), 'Set BASE to a clean field worktree and OUT to a new .jsonl file');
 const revision = path => execFileSync('git',['-C',path,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const pcEntry = process.env.PC_ENTRY === '1';
+if (pcEntry) assert(DEVICES === 'pc' && existsSync(BASE + '/dist/web/manifest.json'), 'PC_ENTRY requires DEVICES=pc and a previous web build');
+const reference = pcEntry ? BASE + '/dist/web' : BASE;
 const builds = {};
 const bandwidth = {offline:false,latency:80,downloadThroughput:1250000,uploadThroughput:375000};
 for (const key of ONLY ? [ONLY] : ['A','B']) {
-  const build = release(key === 'A' ? BASE : WEB,ENCODING);
+  const build = release(key === 'A' ? reference : WEB,ENCODING);
   const server = await serve(build,{noStore:POLICY==='no-store'});
   builds[key] = {server, html:build.html, sha:revision(key === 'A' ? BASE : '.')};
 }
@@ -34,6 +38,7 @@ async function visit(ctx, build, row) {
   await cdp.send('Network.emulateNetworkConditions', bandwidth);
   await page.addInitScript(seed11);
   await page.addInitScript(observe,{save:row.adventure === 'resume' ? save : null, preset:PRESET});
+  if (pcEntry) await page.addInitScript(pcEntryProbe);
   const events = Object.fromEntries(['button','playing','moved','cast','workshop'].map(e=>[e,Promise.withResolvers()]));
   await page.exposeFunction('w1Signal', raw => {
     const {event,data} = JSON.parse(raw);
@@ -100,6 +105,13 @@ async function visit(ctx, build, row) {
     row.responses = server.responses.slice(offset);
     const at = time => totals(row.requests,time);
     row.transfer = {move:at(m.moved), ten:at(m.moved+10000), cast:at(m.castRender), shop:at(m.workshop), end:at(m.end)};
+    if (pcEntry) {
+      assert.equal(m.pcEntry.early,0);
+      for (const [frame,time] of [[m.pcEntry.move,m.moved],[m.pcEntry.cast,m.castRender]]) {
+        assert(frame.calls > 0 && frame.triangles > 0);
+        assert(frame.start <= time && time <= frame.submitted && frame.submitted <= frame.finished);
+      }
+    }
     assert.equal(m.label, row.adventure === 'new' ? '새로운 모험' : '이어하기');
     assert(m.fcp && m.physReady && m.trusted && m.clicks === 1 && m.enters === 1);
     assert(row.device==='pc' ? ['locked','free'].includes(m.control) : m.control==='touch');
