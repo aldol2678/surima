@@ -25,7 +25,7 @@ const N: usize = (SIDE * SIDE) as usize;
 const ROCK: i32 = -52;
 /// 쌓을 수 있는 한계. 얼마까지 쌓을지는 부르는 쪽이 `Dig::most`로 이보다 낮게 정한다
 pub const HIGH: i32 = 2 * UNIT;
-/// 팔 수 있는 한계(m). 얼마까지 팔지는 부르는 쪽이 `Dig::most`로 정한다: 보통 주문은 1.25, 9서클 유성은 11 (src/dig-rules.ts)
+/// 팔 수 있는 한계(m). 얼마까지 팔지는 부르는 쪽이 `Dig::most`로 정한다: 보통 주문은 1.25, 9서클 유성과 바닥 없는 밤은 11 (src/dig-rules.ts)
 const DEPTH: f64 = 13.0;
 /// 파낸 흙이 만드는 둔덕의 한계
 const RIM_TOP: i32 = 24;
@@ -72,6 +72,10 @@ pub struct Dig {
     /// 풀이 눕거나 사라진 정도(0~1)와 반지름
     pub worn: f64,
     pub worn_r: f64,
+    /// 점마다의 고르지 않음(`grain`) 없이 자로 잰 듯 매끈하게 판다
+    pub smooth: bool,
+    /// 구덩이의 가장자리에 두르는 둑의 높이(m). 마루는 반지름 `r`에 서고 안쪽은 구덩이로, 바깥은 `r`의 4/3배까지 흘러내린다. 거듭해도 이보다 높아지지 않는다
+    pub lip: f64,
 }
 
 /// 파지 않는 둥근 자리: 가운데 x, z와 반지름(m)
@@ -129,6 +133,19 @@ struct Patch {
     was: Vec<Dot>,
     lock: Vec<bool>,
 }
+impl Dot {
+    /// 둑: 지금 높이 h에 up만큼 쌓되 up보다 높아지지는 않는다. 이미 더 높은 데는 두고, 깊은 데를 메워 올리지도 않는다
+    fn heap(&mut self, h: i32, up: i32) {
+        let to = h.max((h + up).min(up));
+        if to > h {
+            self.h = to as i16;
+            self.worn = (self.worn as i32 + (to - h) * 90).min(255) as u8;
+            if to - h >= 2 {
+                self.kind = DIRT;
+            }
+        }
+    }
+}
 impl Patch {
     fn spot(&self, k: usize) -> (i32, i32) {
         (self.i0 + k as i32 % self.w, self.j0 + k as i32 / self.w)
@@ -145,6 +162,7 @@ impl Patch {
         let most = (d.most.clamp(0.0, DEPTH) * UNIT as f64).round() as i32;
         let level = |v: f64| (v.clamp(0.0, 1.0) * 255.0).round() as i64;
         let (soot, worn, share) = (level(d.soot), level(d.worn), level(d.rim));
+        let (lip, foot) = ((d.lip.clamp(0.0, 2.0) * UNIT as f64).round() as i64, r * 4 / 3);
         let (mut dug, mut ring, mut weight) = (0i64, Vec::new(), 0i64);
         for k in 0..self.dots.len() {
             let ((i, j), d2) = (self.spot(k), dist2(a, b, self.point(k)));
@@ -161,6 +179,11 @@ impl Patch {
             }
             let (w, h) = (bowl(d2, r), o.h as i32);
             if w == 0 {
+                if lip > 0 && d2 < foot * foot {
+                    // 마루에서 바깥으로: 제곱으로 낮아져 발치가 매끈하게 땅에 닿는다
+                    let q = (foot * foot - d2) * 1024 / (foot * foot - r * r);
+                    o.heap(h, (lip * q * q / (1024 * 1024)) as i32);
+                }
                 if share > 0 && deep > 0 && d2 < outer * outer && h < RIM_TOP {
                     let q = (outer * outer - d2) * 1024 / (outer * outer - r * r);
                     ring.push((k, q));
@@ -168,7 +191,12 @@ impl Patch {
                 }
                 continue;
             }
-            let by = (deep * w * (920 + grain(i, j) * 208 / 255) / (1024 * 1024)) as i32;
+            let rough = if d.smooth { 1024 } else { 920 + grain(i, j) * 208 / 255 };
+            let by = if lip > 0 { ((deep + lip) * w * rough / (1024 * 1024) - lip) as i32 } else { (deep * w * rough / (1024 * 1024)) as i32 };
+            if lip > 0 && by <= 0 {
+                o.heap(h, -by); // 그릇의 비탈이 본디 땅보다 높은 데: 둑의 안쪽
+                continue;
+            }
             if by == 0 {
                 continue;
             }
@@ -524,7 +552,7 @@ mod tests {
             let (lx, lz) = ((g.next() - 0.5) * 4.0, (g.next() - 0.5) * 4.0);
             let line = if g.next() < 0.3 { 1.0 } else { 0.0 };
             let kind = (g.next() * 5.0).floor() as u8;
-            let d = Dig { a: [x, z], b: [x + lx * line, z + lz * line], r, deep, most: 1.25, rim: g.next(), kind, soot: g.next(), soot_r: r * 1.4, worn: g.next(), worn_r: r * 1.6 };
+            let d = Dig { a: [x, z], b: [x + lx * line, z + lz * line], r, deep, most: 1.25, rim: g.next(), kind, soot: g.next(), soot_r: r * 1.4, worn: g.next(), worn_r: r * 1.6, smooth: false, lip: 0.0 };
             land.dig(&d, keep);
         }
     }
@@ -726,7 +754,7 @@ mod tests {
 
     /// 9서클 유성의 분화구. src/dig-rules.ts의 `crater`가 완전히 충전했을 때 주는 값과 같다
     fn crater(at: [f64; 2]) -> Dig {
-        Dig { a: at, b: at, r: 14.0, deep: 12.25, most: 11.0, rim: 0.05, kind: GRASS, soot: 1.0, soot_r: 19.0, worn: 1.0, worn_r: 21.0 }
+        Dig { a: at, b: at, r: 14.0, deep: 12.25, most: 11.0, rim: 0.05, kind: GRASS, soot: 1.0, soot_r: 19.0, worn: 1.0, worn_r: 21.0, smooth: false, lip: 0.0 }
     }
 
     #[test]
@@ -748,24 +776,64 @@ mod tests {
         assert!(lo == -11 * UNIT as i16 && l.steepest() <= STEEP, "{lo} {}", l.steepest());
     }
 
+    /// 9서클 바닥 없는 밤이 삼킨 자리. src/dig-rules.ts의 `bowl`이 완전히 충전했을 때 주는 값과 같다
+    fn bowl_of_night(at: [f64; 2]) -> Dig {
+        Dig { a: at, b: at, r: 14.0, deep: 11.0, most: 11.0, kind: GRASS, worn: 1.0, worn_r: 14.28, smooth: true, lip: 2.0, ..Dig::default() }
+    }
+
     #[test]
-    fn everyone_walks_out_of_the_meteor_crater() {
-        use crate::walls::{Walker, walk};
+    fn a_swallowed_night_leaves_a_smooth_bowl_eleven_deep_inside_a_bank() {
         let mut l = Land::default();
-        l.dig(&crater([0.0, 0.0]), &[[8.0, 0.0, 1.2], [-3.0, -9.0, 0.8]]); // 안에 바위 둘이 서 있어 그 둘레에 둑이 남은 구덩이
+        l.dig(&bowl_of_night([3.0, -2.0]), &[]);
+        let y = |r: f64, a: f64| l.height(3.0 + r * a.sin(), -2.0 + r * a.cos());
+        assert_eq!(y(0.0, 0.0), -11.0);
+        // 어느 쪽으로 재도 같은 그릇이고, 가운데로 갈수록 끊임없이 깊어진다
+        for k in 0..32 {
+            let a = k as f64 * std::f64::consts::PI / 16.0;
+            for i in 0..56 {
+                let r = i as f64 * 0.25;
+                let want = 2.0 - 13.0 * (1.0 - (r / 14.0) * (r / 14.0));
+                assert!((y(r, a) - want).abs() < 0.08, "{r} {a}: {} {want}", y(r, a));
+                assert!(y(r, a) < y(r + 0.25, a) + 1.5 / UNIT as f64);
+            }
+            // 둑의 마루는 판정 반지름 14 m에 2 m 높이로 서고, 바깥으로 끊임없이 낮아져 18.7 m에서 본디 땅이 된다
+            assert!((1.7..=2.0).contains(&y(14.0, a)) && y(18.9, a) == 0.0, "{a}: {} {}", y(14.0, a), y(18.9, a));
+            for i in 58..76 {
+                assert!(y(i as f64 * 0.25, a) <= y(i as f64 * 0.25 - 0.25, a) + 1.5 / UNIT as f64);
+            }
+        }
         assert!(l.steepest() <= STEEP);
-        // 주인공, 그리고 몸이 가장 큰 우두머리(반지름 1.7)
-        for who in [Walker { r: 0.35, h: 1.8, step: 0.45 }, Walker { r: 1.7 * 0.95, h: 6.0, step: 0.45 }] {
-            for k in 0..16 {
-                let (s, c) = (k as f64 * std::f64::consts::FRAC_PI_8).sin_cos();
-                let mut p = [0.0, l.height(0.0, 0.0), 0.0];
-                assert!(p[1] < -10.9);
-                for _ in 0..400 {
-                    let o = walk(&[], &l, p, [s * 0.1, -0.05, c * 0.1], Walker { ..who });
-                    assert!(o.p[1] >= l.height(o.p[0], o.p[2]) - 1e-9);
-                    p = o.p;
+        // 거듭 삼켜도 11 m보다 깊어지지 않고 무너지지 않는다. 유성의 분화구 위에서도 같다
+        for k in 0..4 {
+            l.dig(&bowl_of_night([3.0 + 2.0 * k as f64, -2.0]), &[]);
+        }
+        l.dig(&crater([10.0, 3.0]), &[]);
+        l.dig(&bowl_of_night([9.0, 1.0]), &[]);
+        let all = || l.chunks.values().flat_map(|c| c.iter()).map(|o| o.h);
+        let (lo, hi) = (all().min().unwrap(), all().max().unwrap());
+        assert!(lo == -11 * UNIT as i16 && hi <= 2 * UNIT as i16 && l.steepest() <= STEEP, "{lo} {hi} {}", l.steepest());
+    }
+
+    #[test]
+    fn everyone_walks_out_of_the_big_holes() {
+        use crate::walls::{Walker, walk};
+        for hole in [crater([0.0, 0.0]), bowl_of_night([0.0, 0.0])] {
+            let mut l = Land::default();
+            l.dig(&hole, &[[8.0, 0.0, 1.2], [-3.0, -9.0, 0.8]]); // 안에 바위 둘이 서 있어 그 둘레에 둑이 남은 구덩이
+            assert!(l.steepest() <= STEEP);
+            // 주인공, 그리고 몸이 가장 큰 우두머리(반지름 1.7)
+            for who in [Walker { r: 0.35, h: 1.8, step: 0.45 }, Walker { r: 1.7 * 0.95, h: 6.0, step: 0.45 }] {
+                for k in 0..16 {
+                    let (s, c) = (k as f64 * std::f64::consts::FRAC_PI_8).sin_cos();
+                    let mut p = [0.0, l.height(0.0, 0.0), 0.0];
+                    assert!(p[1] < -10.9);
+                    for _ in 0..400 {
+                        let o = walk(&[], &l, p, [s * 0.1, -0.05, c * 0.1], Walker { ..who });
+                        assert!(o.p[1] >= l.height(o.p[0], o.p[2]) - 1e-9);
+                        p = o.p;
+                    }
+                    assert!(p[0].hypot(p[2]) > 39.0 && p[1].abs() < 0.4, "{k}: {p:?}");
                 }
-                assert!(p[0].hypot(p[2]) > 39.0 && p[1].abs() < 0.4, "{k}: {p:?}");
             }
         }
     }
