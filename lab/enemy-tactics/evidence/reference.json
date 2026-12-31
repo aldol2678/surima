@@ -1,0 +1,83 @@
+{
+  "mode": "node-practice",
+  "attackers": 2,
+  "firstGap": 0.7,
+  "terrainLimit": 48,
+  "roster": [
+    {
+      "id": "001",
+      "key": "isle-001",
+      "name": "물꼬리 도롱뇽",
+      "region": "valley",
+      "skill": "weave",
+      "hp": 78,
+      "speed": 4.6,
+      "radius": 0.58,
+      "damage": 10,
+      "windup": 0.8,
+      "rest": 1.4,
+      "hits": 1,
+      "leash": 19
+    },
+    {
+      "id": "029",
+      "key": "isle-029",
+      "name": "수렁망둑",
+      "region": "wetland",
+      "skill": "hop",
+      "hp": 108,
+      "speed": 3.9,
+      "radius": 0.63,
+      "damage": 15,
+      "windup": 0.85,
+      "rest": 1.45,
+      "hits": 1,
+      "leash": 19
+    },
+    {
+      "id": "057",
+      "key": "isle-057",
+      "name": "이끼빗새우",
+      "region": "wetland",
+      "skill": "cover",
+      "hp": 122,
+      "speed": 3.3,
+      "radius": 0.64,
+      "damage": 14,
+      "windup": 0.98,
+      "rest": 1.6,
+      "hits": 1,
+      "leash": 19
+    },
+    {
+      "id": "031",
+      "key": "isle-031",
+      "name": "서판물나방",
+      "region": "wetland",
+      "skill": "veil",
+      "hp": 96,
+      "speed": 3.2,
+      "radius": 0.66,
+      "damage": 12,
+      "windup": 1.22,
+      "rest": 1.8,
+      "hits": 1,
+      "leash": 19
+    },
+    {
+      "id": "058",
+      "key": "isle-058",
+      "name": "석환멍게",
+      "region": "wetland",
+      "skill": "jet",
+      "hp": 182,
+      "speed": 0,
+      "radius": 0.92,
+      "damage": 12,
+      "windup": 1.4,
+      "rest": 2.25,
+      "hits": 3,
+      "leash": 19
+    }
+  ]
+}

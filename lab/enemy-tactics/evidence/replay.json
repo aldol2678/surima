@@ -1,0 +1,319 @@
+{
+  "build": "enemy-3 / 0cb353a8",
+  "rows": 360,
+  "hz": [
+    30,
+    60,
+    120
+  ],
+  "matches": 360,
+  "failed": [],
+  "hot": [
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 11,
+      "smart": false,
+      "warn": 743,
+      "aim": [
+        -2.467,
+        81
+      ],
+      "atLock": "dry",
+      "land": 829,
+      "actual": [
+        -2.446,
+        81
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 11,
+      "smart": false,
+      "warn": 1789,
+      "aim": [
+        -2.903,
+        81
+      ],
+      "atLock": "dry",
+      "land": 1875,
+      "actual": [
+        -2.87,
+        81
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 12,
+      "smart": true,
+      "warn": 576,
+      "aim": [
+        -2.009,
+        81
+      ],
+      "atLock": "dry",
+      "land": 662,
+      "actual": [
+        -2.049,
+        80.999
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 17,
+      "smart": true,
+      "warn": 1986,
+      "aim": [
+        2.677,
+        81
+      ],
+      "atLock": "dry",
+      "land": 2072,
+      "actual": [
+        2.694,
+        81
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 18,
+      "smart": false,
+      "warn": 1205,
+      "aim": [
+        -2.707,
+        81
+      ],
+      "atLock": "dry",
+      "land": 1291,
+      "actual": [
+        -2.736,
+        80.999
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 24,
+      "smart": true,
+      "warn": 583,
+      "aim": [
+        -1.956,
+        81
+      ],
+      "atLock": "dry",
+      "land": 669,
+      "actual": [
+        -1.936,
+        80.999
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 28,
+      "smart": false,
+      "warn": 2213,
+      "aim": [
+        1.731,
+        81
+      ],
+      "atLock": "dry",
+      "land": 2299,
+      "actual": [
+        1.757,
+        81
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 28,
+      "smart": true,
+      "warn": 2070,
+      "aim": [
+        2.814,
+        81
+      ],
+      "atLock": "dry",
+      "land": 2156,
+      "actual": [
+        2.816,
+        80.992
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 30,
+      "smart": false,
+      "warn": 742,
+      "aim": [
+        2.351,
+        81
+      ],
+      "atLock": "dry",
+      "land": 828,
+      "actual": [
+        2.33,
+        81
+      ]
+    },
+    {
+      "index": 1,
+      "style": "정지",
+      "seed": 14,
+      "smart": true,
+      "warn": 373,
+      "aim": [
+        -1.43,
+        81
+      ],
+      "atLock": "dry",
+      "land": 459,
+      "actual": [
+        -1.437,
+        80.992
+      ]
+    },
+    {
+      "index": 1,
+      "style": "횡이동",
+      "seed": 11,
+      "smart": true,
+      "warn": 1787,
+      "aim": [
+        -1.308,
+        81
+      ],
+      "atLock": "dry",
+      "land": 1873,
+      "actual": [
+        -1.296,
+        81
+      ]
+    },
+    {
+      "index": 1,
+      "style": "횡이동",
+      "seed": 28,
+      "smart": false,
+      "warn": 2087,
+      "aim": [
+        0.885,
+        81
+      ],
+      "atLock": "dry",
+      "land": 2173,
+      "actual": [
+        1.01,
+        81
+      ]
+    },
+    {
+      "index": 1,
+      "style": "횡이동",
+      "seed": 29,
+      "smart": false,
+      "warn": 2028,
+      "aim": [
+        2.89,
+        81
+      ],
+      "atLock": "dry",
+      "land": 2114,
+      "actual": [
+        2.869,
+        81
+      ]
+    },
+    {
+      "index": 1,
+      "style": "시야 끊기",
+      "seed": 12,
+      "smart": true,
+      "warn": 629,
+      "aim": [
+        -2.08,
+        81
+      ],
+      "atLock": "dry",
+      "land": 715,
+      "actual": [
+        -2.245,
+        80.997
+      ]
+    },
+    {
+      "index": 1,
+      "style": "시야 끊기",
+      "seed": 14,
+      "smart": false,
+      "warn": 1568,
+      "aim": [
+        -2.184,
+        81
+      ],
+      "atLock": "dry",
+      "land": 1654,
+      "actual": [
+        -2.149,
+        81
+      ]
+    },
+    {
+      "index": 1,
+      "style": "시야 끊기",
+      "seed": 26,
+      "smart": false,
+      "warn": 425,
+      "aim": [
+        -2.692,
+        81
+      ],
+      "atLock": "dry",
+      "land": 511,
+      "actual": [
+        -2.675,
+        80.999
+      ]
+    },
+    {
+      "index": 2,
+      "style": "횡이동",
+      "seed": 21,
+      "smart": true,
+      "warn": 841,
+      "aim": [
+        -0.941,
+        81
+      ],
+      "atLock": "dry",
+      "land": 927,
+      "actual": [
+        -1.116,
+        81
+      ]
+    },
+    {
+      "index": 2,
+      "style": "횡이동",
+      "seed": 23,
+      "smart": true,
+      "warn": 712,
+      "aim": [
+        -3.127,
+        81
+      ],
+      "atLock": "dry",
+      "land": 798,
+      "actual": [
+        -2.947,
+        80.992
+      ]
+    }
+  ]
+}

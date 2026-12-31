@@ -1,0 +1,44 @@
+2026-12-31 · Windows · Node v24.24.0 · npm 11.6.2 · LF checkout
+base 0cb353a8c1d55cca29ab1ddcc2013b8b4f1d09ad
+packet 8ba7df6168de132be6742a51195d4795e915898e
+ci = npm ci --no-audit --no-fund
+embedded = buildScripts() byte compare with index.html / house.wasm (no Rust compilation)
+check = npm run check
+suite = node docs/<suite>.test.mts
+diff = git diff --check
+probe = node packet/probe.mjs vs reference.json
+exit code 0 = success
+
+[base]
+ci=0
+scripts 91 91 mismatch [] wasm true
+embedded=0
+check=0
+42가지 확인. 실패 없음
+enemy-sense=0
+20가지 확인
+bestiary=0
+무리 편성 1280 회 확인 · 첫 타 비교 가능 198 회(3마리) 329 회(2마리)
+bestiary-packs=0
+모두 확인 29가지
+field=0
+terrain=0
+diff=0
+probe=0
+
+[candidate]
+ci=0
+scripts 91 91 mismatch [] wasm true
+embedded=0
+check=0
+42가지 확인. 실패 없음
+enemy-sense=0
+20가지 확인
+bestiary=0
+무리 편성 1280 회 확인 · 첫 타 비교 가능 198 회(3마리) 329 회(2마리)
+bestiary-packs=0
+모두 확인 29가지
+field=0
+terrain=0
+diff=0
+probe=0

@@ -1,0 +1,987 @@
+{
+  "build": "enemy-3 / 0cb353a8",
+  "C01": {
+    "pass": true,
+    "detail": {
+      "hashes": [
+        {
+          "index": 0,
+          "style": 0,
+          "before": "705cc954",
+          "after": "705cc954",
+          "ticks": 1013
+        },
+        {
+          "index": 0,
+          "style": 1,
+          "before": "d0eb7214",
+          "after": "d0eb7214",
+          "ticks": 3600
+        },
+        {
+          "index": 0,
+          "style": 2,
+          "before": "f817b695",
+          "after": "f817b695",
+          "ticks": 1536
+        },
+        {
+          "index": 1,
+          "style": 0,
+          "before": "16e89eb0",
+          "after": "16e89eb0",
+          "ticks": 814
+        },
+        {
+          "index": 1,
+          "style": 1,
+          "before": "f739e792",
+          "after": "f739e792",
+          "ticks": 3600
+        },
+        {
+          "index": 1,
+          "style": 2,
+          "before": "e4fa4efa",
+          "after": "e4fa4efa",
+          "ticks": 1368
+        },
+        {
+          "index": 2,
+          "style": 0,
+          "before": "deab6bbc",
+          "after": "deab6bbc",
+          "ticks": 986
+        },
+        {
+          "index": 2,
+          "style": 1,
+          "before": "10a6397e",
+          "after": "10a6397e",
+          "ticks": 3424
+        },
+        {
+          "index": 2,
+          "style": 2,
+          "before": "478a3066",
+          "after": "478a3066",
+          "ticks": 2278
+        }
+      ],
+      "changes": [
+        [
+          "function walk(f, x, z, speed, dt) {",
+          "function walk(f, x, z, speed, dt) {\n    if (f.plan && f.act !== 'rest') {\n      if (!f.plan.go) return;\n      ({x,z} = f.plan.go);\n      if (Math.hypot(x-f.x,z-f.z) < .12) return;\n    }"
+        ],
+        [
+          "face(f, me.x, me.z, a === 'guard' ? 1.3 : 6, dt);",
+          "const plan = f.plan;\n    if (plan) {\n      const gaze = plan.aim || plan.go;\n      if (gaze) face(f, gaze.x, gaze.z, 6, dt);\n    } else face(f, me.x, me.z, a === 'guard' ? 1.3 : 6, dt);"
+        ],
+        [
+          "if (a === 'bound' && d < far && t < .45)",
+          "if (plan) walk(f, f.x, f.z, k.speed, dt);\n    else if (a === 'bound' && d < far && t < .45)"
+        ],
+        [
+          "if (d <= far && t >= .55 && !lost(f)",
+          "if ((!plan || plan.attack) && d <= far && t >= .55 && !lost(f)"
+        ],
+        [
+          "f.face = yaw();\n                    f.n++;",
+          "f.face = plan ? Math.atan2(plan.aim.x-f.x, plan.aim.z-f.z) : yaw();\n                    f.n++;"
+        ],
+        [
+          "wind(f, { ax: me.x, az: me.z, len: length, move: a });",
+          "wind(f, { ax: plan ? plan.aim.x : me.x, az: plan ? plan.aim.z : me.z, len: length, move: a });"
+        ],
+        [
+          "speed / Math.max(2, toMe(f)), r: .39",
+          "speed / Math.max(2, f.lab ? Math.hypot(f.ax-f.x,f.az-f.z) : toMe(f)), r: .39"
+        ],
+        [
+          "walk(f, 2 * f.x - me.x, 2 * f.z - me.z, k.speed * 1.65, dt);",
+          "walk(f, 2 * f.x - (f.lab ? (f.ax ?? f.x) : me.x), 2 * f.z - (f.lab ? (f.az ?? f.z) : me.z), k.speed * 1.65, dt);"
+        ]
+      ]
+    }
+  },
+  "C02": {
+    "pass": true,
+    "detail": {
+      "mode": "node-practice",
+      "attackers": 2,
+      "firstGap": 0.7,
+      "terrainLimit": 48,
+      "roster": [
+        {
+          "id": "001",
+          "key": "isle-001",
+          "name": "물꼬리 도롱뇽",
+          "region": "valley",
+          "skill": "weave",
+          "hp": 78,
+          "speed": 4.6,
+          "radius": 0.58,
+          "damage": 10,
+          "windup": 0.8,
+          "rest": 1.4,
+          "hits": 1,
+          "leash": 19
+        },
+        {
+          "id": "029",
+          "key": "isle-029",
+          "name": "수렁망둑",
+          "region": "wetland",
+          "skill": "hop",
+          "hp": 108,
+          "speed": 3.9,
+          "radius": 0.63,
+          "damage": 15,
+          "windup": 0.85,
+          "rest": 1.45,
+          "hits": 1,
+          "leash": 19
+        },
+        {
+          "id": "057",
+          "key": "isle-057",
+          "name": "이끼빗새우",
+          "region": "wetland",
+          "skill": "cover",
+          "hp": 122,
+          "speed": 3.3,
+          "radius": 0.64,
+          "damage": 14,
+          "windup": 0.98,
+          "rest": 1.6,
+          "hits": 1,
+          "leash": 19
+        },
+        {
+          "id": "031",
+          "key": "isle-031",
+          "name": "서판물나방",
+          "region": "wetland",
+          "skill": "veil",
+          "hp": 96,
+          "speed": 3.2,
+          "radius": 0.66,
+          "damage": 12,
+          "windup": 1.22,
+          "rest": 1.8,
+          "hits": 1,
+          "leash": 19
+        },
+        {
+          "id": "058",
+          "key": "isle-058",
+          "name": "석환멍게",
+          "region": "wetland",
+          "skill": "jet",
+          "hp": 182,
+          "speed": 0,
+          "radius": 0.92,
+          "damage": 12,
+          "windup": 1.4,
+          "rest": 2.25,
+          "hits": 3,
+          "leash": 19
+        }
+      ]
+    }
+  },
+  "C03": {
+    "pass": true,
+    "detail": {
+      "flank": 87,
+      "target": {
+        "x": -5.392567549918811,
+        "z": 78.64021590279177
+      },
+      "retreat": 89,
+      "back": 131,
+      "attack": 194
+    }
+  },
+  "C04": {
+    "pass": true,
+    "detail": {
+      "warn": 119,
+      "locked": {
+        "x": 1.751244922780715e-16,
+        "z": 79.57
+      },
+      "land": 205,
+      "at": [
+        0,
+        79.596
+      ],
+      "hero": [
+        8.027,
+        81
+      ],
+      "closedGate": [
+        0,
+        74.321
+      ]
+    }
+  },
+  "C05": {
+    "pass": true,
+    "detail": {
+      "at": 121,
+      "power": 0.32,
+      "exposed": 1.35,
+      "afterRemoval": "잔해로 이동"
+    }
+  },
+  "C06": {
+    "pass": true,
+    "detail": {
+      "offScreen": 0,
+      "blocked": 0,
+      "warn": 119,
+      "shoot": 193,
+      "hero": [
+        6.907,
+        81
+      ],
+      "hits": 0
+    }
+  },
+  "C07": {
+    "pass": true,
+    "detail": {
+      "start": {
+        "x": 0.00811093405354768,
+        "z": 72.02096248576417
+      },
+      "warn": 119,
+      "angle": -0.0009033186279215115,
+      "shots": [
+        [
+          203,
+          -0.39999999999999997
+        ],
+        [
+          225,
+          0
+        ],
+        [
+          247,
+          0.39999999999999997
+        ]
+      ],
+      "exit": [
+        7.747,
+        81
+      ],
+      "leash": "back"
+    }
+  },
+  "C08": {
+    "pass": true,
+    "detail": [
+      {
+        "id": "001",
+        "hiddenX": [
+          -5,
+          5
+        ],
+        "identical": 19,
+        "first": {
+          "tick": 101,
+          "type": "decision",
+          "id": 1,
+          "observation": {
+            "tick": 101,
+            "id": 1,
+            "self": {
+              "x": 0.007141372191436524,
+              "z": 73.09429538118574
+            },
+            "skill": "weave",
+            "age": 0.2333333333333333,
+            "seen": false,
+            "casting": false,
+            "sample": null,
+            "returning": false,
+            "spot": {
+              "x": 0,
+              "z": 81
+            },
+            "home": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "mates": [],
+            "covered": false,
+            "exposed": false,
+            "radius": 0.58,
+            "leash": 19,
+            "hpRatio": 1
+          },
+          "go": null,
+          "aim": false,
+          "attack": false,
+          "reason": "통로 대기",
+          "target": {
+            "x": 0,
+            "z": 81
+          },
+          "candidates": [],
+          "count": 26
+        },
+        "last": {
+          "tick": 209,
+          "type": "decision",
+          "id": 1,
+          "observation": {
+            "tick": 209,
+            "id": 1,
+            "self": {
+              "x": 0.007972425216103253,
+              "z": 72.17429575653868
+            },
+            "skill": "weave",
+            "age": 2.033333333333331,
+            "seen": false,
+            "casting": false,
+            "sample": null,
+            "returning": false,
+            "spot": {
+              "x": 0,
+              "z": 81
+            },
+            "home": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "mates": [],
+            "covered": false,
+            "exposed": false,
+            "radius": 0.58,
+            "leash": 19,
+            "hpRatio": 1
+          },
+          "go": null,
+          "aim": false,
+          "attack": false,
+          "reason": "통로 대기",
+          "target": {
+            "x": 0,
+            "z": 81
+          },
+          "candidates": [],
+          "count": 26
+        }
+      },
+      {
+        "id": "029",
+        "hiddenX": [
+          -5,
+          5
+        ],
+        "identical": 19,
+        "first": {
+          "tick": 101,
+          "type": "decision",
+          "id": 1,
+          "observation": {
+            "tick": 101,
+            "id": 1,
+            "self": {
+              "x": 0.007288914213931689,
+              "z": 72.93096211449132
+            },
+            "skill": "hop",
+            "age": 0.2333333333333333,
+            "seen": false,
+            "casting": false,
+            "sample": null,
+            "returning": false,
+            "spot": {
+              "x": 0,
+              "z": 81
+            },
+            "home": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "mates": [],
+            "covered": false,
+            "exposed": false,
+            "radius": 0.63,
+            "leash": 19,
+            "hpRatio": 1
+          },
+          "go": null,
+          "aim": false,
+          "attack": false,
+          "reason": "통로 대기",
+          "target": {
+            "x": 0,
+            "z": 81
+          },
+          "candidates": [],
+          "count": 26
+        },
+        "last": {
+          "tick": 209,
+          "type": "decision",
+          "id": 1,
+          "observation": {
+            "tick": 209,
+            "id": 1,
+            "self": {
+              "x": 0.007993502647888227,
+              "z": 72.1509624327252
+            },
+            "skill": "hop",
+            "age": 2.033333333333331,
+            "seen": false,
+            "casting": false,
+            "sample": null,
+            "returning": false,
+            "spot": {
+              "x": 0,
+              "z": 81
+            },
+            "home": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "mates": [],
+            "covered": false,
+            "exposed": false,
+            "radius": 0.63,
+            "leash": 19,
+            "hpRatio": 1
+          },
+          "go": null,
+          "aim": false,
+          "attack": false,
+          "reason": "통로 대기",
+          "target": {
+            "x": 0,
+            "z": 81
+          },
+          "candidates": [],
+          "count": 26
+        }
+      },
+      {
+        "id": "057",
+        "hiddenX": [
+          -5,
+          5
+        ],
+        "identical": 19,
+        "first": {
+          "tick": 101,
+          "type": "decision",
+          "id": 1,
+          "observation": {
+            "tick": 101,
+            "id": 1,
+            "self": {
+              "x": -0.7232348422035528,
+              "z": 72.26186361807963
+            },
+            "skill": "cover",
+            "age": 0.2333333333333333,
+            "seen": false,
+            "casting": false,
+            "sample": null,
+            "returning": false,
+            "spot": {
+              "x": 0,
+              "z": 81
+            },
+            "home": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "mates": [],
+            "covered": false,
+            "exposed": false,
+            "radius": 0.64,
+            "leash": 19,
+            "hpRatio": 1
+          },
+          "go": null,
+          "aim": false,
+          "attack": false,
+          "reason": "통로 대기",
+          "target": {
+            "x": 0,
+            "z": 81
+          },
+          "candidates": [],
+          "count": 26
+        },
+        "last": {
+          "tick": 209,
+          "type": "decision",
+          "id": 1,
+          "observation": {
+            "tick": 209,
+            "id": 1,
+            "self": {
+              "x": -0.09636703398316684,
+              "z": 72.05537693323781
+            },
+            "skill": "cover",
+            "age": 2.033333333333331,
+            "seen": false,
+            "casting": false,
+            "sample": null,
+            "returning": false,
+            "spot": {
+              "x": 0,
+              "z": 81
+            },
+            "home": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "mates": [],
+            "covered": false,
+            "exposed": false,
+            "radius": 0.64,
+            "leash": 19,
+            "hpRatio": 1
+          },
+          "go": null,
+          "aim": false,
+          "attack": false,
+          "reason": "통로 대기",
+          "target": {
+            "x": 0,
+            "z": 81
+          },
+          "candidates": [],
+          "count": 26
+        }
+      },
+      {
+        "id": "031",
+        "hiddenX": [
+          -5,
+          5
+        ],
+        "identical": 19,
+        "first": {
+          "tick": 101,
+          "type": "decision",
+          "id": 1,
+          "observation": {
+            "tick": 101,
+            "id": 1,
+            "self": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "skill": "veil",
+            "age": 0.2333333333333333,
+            "seen": false,
+            "casting": false,
+            "sample": null,
+            "returning": false,
+            "spot": {
+              "x": 0,
+              "z": 81
+            },
+            "home": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "mates": [],
+            "covered": false,
+            "exposed": false,
+            "radius": 0.66,
+            "leash": 19,
+            "hpRatio": 1
+          },
+          "go": null,
+          "aim": false,
+          "attack": false,
+          "reason": "통로 대기",
+          "target": {
+            "x": 0,
+            "z": 81
+          },
+          "candidates": [],
+          "count": 26
+        },
+        "last": {
+          "tick": 209,
+          "type": "decision",
+          "id": 1,
+          "observation": {
+            "tick": 209,
+            "id": 1,
+            "self": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "skill": "veil",
+            "age": 2.033333333333331,
+            "seen": false,
+            "casting": false,
+            "sample": null,
+            "returning": false,
+            "spot": {
+              "x": 0,
+              "z": 81
+            },
+            "home": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "mates": [],
+            "covered": false,
+            "exposed": false,
+            "radius": 0.66,
+            "leash": 19,
+            "hpRatio": 1
+          },
+          "go": null,
+          "aim": false,
+          "attack": false,
+          "reason": "통로 대기",
+          "target": {
+            "x": 0,
+            "z": 81
+          },
+          "candidates": [],
+          "count": 26
+        }
+      },
+      {
+        "id": "058",
+        "hiddenX": [
+          -5,
+          5
+        ],
+        "identical": 19,
+        "first": {
+          "tick": 101,
+          "type": "decision",
+          "id": 1,
+          "observation": {
+            "tick": 101,
+            "id": 1,
+            "self": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "skill": "jet",
+            "age": 0.2333333333333333,
+            "seen": false,
+            "casting": false,
+            "sample": null,
+            "returning": false,
+            "spot": {
+              "x": 0,
+              "z": 81
+            },
+            "home": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "mates": [],
+            "covered": false,
+            "exposed": false,
+            "radius": 0.92,
+            "leash": 19,
+            "hpRatio": 1
+          },
+          "go": null,
+          "aim": false,
+          "attack": false,
+          "reason": "마지막 단서 수색",
+          "target": null,
+          "candidates": [],
+          "count": 0
+        },
+        "last": {
+          "tick": 209,
+          "type": "decision",
+          "id": 1,
+          "observation": {
+            "tick": 209,
+            "id": 1,
+            "self": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "skill": "jet",
+            "age": 2.033333333333331,
+            "seen": false,
+            "casting": false,
+            "sample": null,
+            "returning": false,
+            "spot": {
+              "x": 0,
+              "z": 81
+            },
+            "home": {
+              "x": 0.00811093405354768,
+              "z": 72.02096248576417
+            },
+            "mates": [],
+            "covered": false,
+            "exposed": false,
+            "radius": 0.92,
+            "leash": 19,
+            "hpRatio": 1
+          },
+          "go": null,
+          "aim": false,
+          "attack": false,
+          "reason": "마지막 단서 수색",
+          "target": null,
+          "candidates": [],
+          "count": 0
+        }
+      }
+    ]
+  },
+  "C09": {
+    "pass": true,
+    "detail": {
+      "peak": 2,
+      "first": [
+        [
+          4,
+          3.9033333333333315
+        ],
+        [
+          5,
+          4.616666666666663
+        ],
+        [
+          1,
+          5.332810489886102
+        ],
+        [
+          2,
+          6.216666666666655
+        ],
+        [
+          3,
+          7.329999999999985
+        ]
+      ],
+      "signals": 5,
+      "reservations": 4,
+      "cancelled": 7,
+      "afterLoss": 0
+    }
+  },
+  "C10": {
+    "pass": true,
+    "detail": {
+      "fireUntil": 262,
+      "iceUntil": 382,
+      "skidDistance": 0.03954301164569726,
+      "recovered": 221,
+      "miss": 231,
+      "home": 893
+    }
+  },
+  "C12": {
+    "pass": true,
+    "detail": {
+      "hz": [
+        30,
+        60,
+        120,
+        60
+      ],
+      "hashes": [
+        {
+          "index": 0,
+          "smart": false,
+          "values": [
+            "09993a2b",
+            "09993a2b",
+            "09993a2b",
+            "09993a2b"
+          ]
+        },
+        {
+          "index": 1,
+          "smart": false,
+          "values": [
+            "407f3e21",
+            "407f3e21",
+            "407f3e21",
+            "407f3e21"
+          ]
+        },
+        {
+          "index": 2,
+          "smart": false,
+          "values": [
+            "59ddbbb9",
+            "59ddbbb9",
+            "59ddbbb9",
+            "59ddbbb9"
+          ]
+        },
+        {
+          "index": 0,
+          "smart": true,
+          "values": [
+            "82229cb0",
+            "82229cb0",
+            "82229cb0",
+            "82229cb0"
+          ]
+        },
+        {
+          "index": 1,
+          "smart": true,
+          "values": [
+            "613d424c",
+            "613d424c",
+            "613d424c",
+            "613d424c"
+          ]
+        },
+        {
+          "index": 2,
+          "smart": true,
+          "values": [
+            "e83803fd",
+            "e83803fd",
+            "e83803fd",
+            "e83803fd"
+          ]
+        }
+      ],
+      "matrix": 360
+    }
+  },
+  "C13": {
+    "pass": true,
+    "detail": {
+      "runs": 360,
+      "duels": 30,
+      "stalls": [
+        {
+          "index": 2,
+          "style": "정지",
+          "seed": 16,
+          "stalls": [
+            {
+              "tick": 295,
+              "id": "057",
+              "at": [
+                1.878,
+                74.176
+              ],
+              "goal": [
+                1.18,
+                74.18
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "style": "정지",
+          "seed": 28,
+          "stalls": [
+            {
+              "tick": 293,
+              "id": "057",
+              "at": [
+                1.977,
+                74.176
+              ],
+              "goal": [
+                1.18,
+                74.18
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "C14": {
+    "pass": true,
+    "detail": {
+      "1": {
+        "samples": 320,
+        "ms": {
+          "p50": 0.016000000000019554,
+          "p95": 0.37000000000000455,
+          "max": 10.019000000000005
+        },
+        "candidates": {
+          "p50": 0,
+          "p95": 28,
+          "max": 28
+        },
+        "cancelled": 0,
+        "starts": [
+          "0,1,1,0,0,0,0,0"
+        ],
+        "runs": 11,
+        "hashes": [
+          "b82dd3ab"
+        ]
+      },
+      "5": {
+        "samples": 2940,
+        "ms": {
+          "p50": 0.015499999999974534,
+          "p95": 0.13760000000002037,
+          "max": 2.0325000000000273
+        },
+        "candidates": {
+          "p50": 3,
+          "p95": 29,
+          "max": 33
+        },
+        "cancelled": 500,
+        "starts": [
+          "0,5,5,0,0,0,0,0"
+        ],
+        "runs": 11,
+        "hashes": [
+          "a64ffd88"
+        ]
+      },
+      "10": {
+        "samples": 7420,
+        "ms": {
+          "p50": 0.015100000000074942,
+          "p95": 0.10369999999988977,
+          "max": 1.8730000000000473
+        },
+        "candidates": {
+          "p50": 5,
+          "p95": 29,
+          "max": 33
+        },
+        "cancelled": 1010,
+        "starts": [
+          "0,10,10,0,0,0,0,0"
+        ],
+        "runs": 11,
+        "hashes": [
+          "d32f1bc7"
+        ]
+      },
+      "build": "enemy-3 / 0cb353a8",
+      "node": "v24.24.0",
+      "os": "win32",
+      "cpu": "12th Gen Intel(R) Core(TM) i5-12400F"
+    }
+  }
+}
