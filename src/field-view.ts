@@ -230,6 +230,11 @@ const FieldView = (() => {
     const d = uu * vv - uv * uv || 1, gu = (uy * vv - vy * uv) / d, gv = (vy * uu - uy * uv) / d; let y = -1e9; for (const p of q) y = Math.max(y, p[2] - gu * p[0] - gv * p[1]); return [y, gu, gv];
   }
   view.low = low;
+  // 그 자리에서 눈에 보이는 가장 낮은 높이. 깊은 구덩이의 바닥이 앞쪽 둘레에 가리면, 가려지지 않는 데까지 올린다(가리는 땅보다 높이 올리지는 않는다)
+  view.seen = (x, z) => {
+    const y = low(x, z); if (!varied()) return y; const c = camera.position; let up = y, top = y;
+    for (let i = 4; i < 32; i++) { const s = i / 32, g = low(c.x + (x - c.x) * s, c.z + (z - c.z) * s); top = Math.max(top, g); up = Math.max(up, c.y + (g - c.y) / s); } return Math.min(up, top);
+  };
   const RAISED = 3000, SLOTS = 5, TALL = 6; let rain: Rain | null = null; // RAISED: 세운 돌기둥의 구조물 번호. 셋까지 서고, 넷째를 세우면 가장 오래된 것이 넘어가니 자리는 다섯
   const raised: { parts: any[]; on: boolean; gone: number }[] = [];
   const cracked = (x, y, z) => { chips(x, y, z, 12, 5); for (let i = 0; i < 3; i++) hiss(2400, 700, 0.05, 0.3, { at: { x, z }, w: i * 0.05, type: 'bandpass', q: 4 }); };

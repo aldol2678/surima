@@ -59,6 +59,18 @@ test('구덩이 너머와 바닥을 겨눈 대로 겨누고, 적의 예고는 �
   console.log('      겨눈 곳과의 거리 ' + r.aim.map((a: number[]) => a[0].toFixed(2) + '/' + a[2].toFixed(2)).join(' · ') + ' m, 예고가 땅에서 뜬 높이 ' + r.marks.map((m: number[]) => m[1].toFixed(2)).join(' · ') + ' m'); assert.equal(r.deep, 11); for (const [d, y, q] of r.aim) assert.ok(d < 0.6 && Math.abs(y) < 0.12 && q < 0.6, JSON.stringify(r.aim)); for (const [d, up] of r.marks) assert.ok(d < 0.1 && up < 0.9, JSON.stringify(r.marks)); assert.deepEqual(r.home, [false, 0, 0, 0]);
 });
 
+test('다음에 놓을 자리의 표시가 땅을 뚫고 발치에 비치지 않는다. 바닥이 보이면 바닥에 놓인다', PC, async (p) => {
+  await enter(p);
+  const r = await p.evaluate(() => {
+    only('none'); at(8, 174); __T.frames(3); const flat = (): number => craftKit.mark.position.y, before = (__T.aim(8, 0, 196), __T.frames(2), flat()), s = fire(8, 196); fall(() => 0); step(60, () => 0); const out: any = { before, deep: E.deep, rows: [] };
+    for (const [back, to] of [[22, 0], [18, 0], [15, 6], [15, 0], [12, 0], [3, 3]] as const) { at(s[0], s[1] - back); const x = s[0], z = s[1] + to; for (let i = 0; i < 12; i++) { const e = camera.position; player.yaw = Math.atan2(e.x - x, e.z - z); player.pitch = Math.atan2(back > 14 ? -e.y : V.low(x, z) - e.y, Math.hypot(x - e.x, z - e.z)); __frame(); }
+      const m = craftKit.mark, e = camera.position, q = m.position, floor = V.low(q.x, q.z); let gap = 1e9; for (let i = 8; i < 100; i++) { const k = i / 100, y = e.y + (q.y - e.y) * k; gap = Math.min(gap, y - V.low(e.x + (q.x - e.x) * k, e.z + (q.z - e.z) * k)); } out.rows.push({ back, on: m.visible, up: q.y - 0.12 - floor, gap, y: q.y }); }
+    return out;
+  });
+  console.log('      ' + r.rows.map((o: any) => `${o.back} m 뒤: 높이 ${o.y.toFixed(1)}(바닥에서 ${o.up.toFixed(1)}), 시선과 땅 사이 ${o.gap.toFixed(2)}`).join(' · ')); assert.equal(r.deep, 11); assert.ok(Math.abs(r.before - 0.12) < 0.02, '평지 ' + r.before);
+  for (const o of r.rows) { assert.ok(o.on); assert.ok(o.gap > -0.25, `${o.back} m 뒤에서 표시가 땅에 ${-o.gap} m 가렸다`); assert.ok(o.y < 0.7, `${o.back} m 뒤에서 너무 높이 떴다 ${o.y}`); } assert.ok(r.rows[0].up > 1, '가려진 바닥에 그대로 있다'); assert.ok(r.rows.at(-1).up < 0.05, '보이는 바닥에서 떴다 ' + r.rows.at(-1).up);
+});
+
 test('유성만 바뀌었다. 다른 9서클 주문은 반지름도 때도 전과 같다', PC, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => { const g = Growth.state(), slots = g.bookSlots.slice(), have = Growth.available, out: any = {}; Growth.available = () => Growth.data.spells; try { for (const s of Growth.data.spells) if (s.circle === 9) { g.bookSlots[0] = s.id; const q = GrowthMagic.hooks.compile(0, null); out[s.id] = [q.radius, q.damage, q.fall || 0, !!q.crater]; } } finally { Growth.available = have; g.bookSlots.splice(0, 4, ...slots); } return out; });
