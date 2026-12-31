@@ -44,12 +44,12 @@ for (const [name, opt, calm] of WAYS) test(`${name}: 구멍의 고리와 방출�
   assert.equal(r.grade, calm ? 'low' : 'high'); assert.ok(r.most <= r.cap + 7 && r.lost === 0 && r.calls <= 10, `${r.most} ${r.lost} ${r.calls}`); steady(r); assert.ok(r.ring > 0.08, `고리 ${r.ring}`); assert.ok(r.glow > 0.4, `방출 ${r.glow}`); if (calm) assert.ok(r.white < 0.15, `눈 보호의 하얀 화면 ${r.white}`);
 });
 
-/* 판정 반지름은 14 m다. 그 안에 서면 시전자는 꺼지는 땅과 함께 내려가고, 둘레의 표식과 둑과 물결이 렌즈 앞을 지난다. 멀리서만 재면 이 번쩍임을 놓친다 */
-for (const [name, opt, calm, d, vp] of [['12 m, 높음', HIGH, false, 12, [320, 180]], ['10 m, 높음', HIGH, false, 10, [320, 180]], ['10 m, 낮음+눈 보호', LOW, true, 10, [320, 180]], ['12 m, 낮음, 세로 화면', LOW, false, 12, [180, 320]]] as [string, any, boolean, number, number[]][]) test(`반지름 안(${name})에 서 있어도 1초에 세 번 넘게 번쩍이지 않는다`, { ...opt, vp: { width: vp[0], height: vp[1] } }, async (p) => {
-  await ready(p); const r = await p.evaluate(([calm, d]: [boolean, number]) => {
-    Settings.set('eyes.flash', calm); at(8, 196 - d); __T.frames(30); fire(8, 196); until(3.4); const rows: number[][] = []; let white = 0, glow = 0, before = 0; while (H.live && now() < 5.7) { V.field.hp = 100; const g = light(shot(), 32, 18, 1); rows.push(g.c); white = Math.max(white, g.white); if (now() < 4.49) before = Math.max(before, ...g.c); else glow = Math.max(glow, ...g.c); }
+/* 판정 반지름은 14 m다. 그 안에 서면 시전자는 꺼지는 땅과 함께 내려가고, 둘레의 표식과 둑과 물결이 렌즈 앞을 지난다. 멀리서만 재면 이 번쩍임을 놓친다. 가만히 서면 7 m까지 끌려 들어가고, 걸어서는 구멍 밑까지 간다. 거기서는 도는 고리와 나선이 화면을 채우므로 흡입부터 본다 */
+for (const [name, opt, calm, d, vp, from] of [['12 m, 높음', HIGH, false, 12, [320, 180], 3.4], ['10 m, 높음', HIGH, false, 10, [320, 180], 3.4], ['10 m, 낮음+눈 보호', LOW, true, 10, [320, 180], 3.4], ['12 m, 낮음, 세로 화면', LOW, false, 12, [180, 320], 3.4], ['구멍 밑 1 m, 높음', HIGH, false, 1, [320, 180], 2.2]] as [string, any, boolean, number, number[], number][]) test(`반지름 안(${name})에 서 있어도 1초에 세 번 넘게 번쩍이지 않는다`, { ...opt, vp: { width: vp[0], height: vp[1] } }, async (p) => {
+  await ready(p); const r = await p.evaluate(([calm, d, from]: [boolean, number, number]) => {
+    Settings.set('eyes.flash', calm); at(8, 196 - d); __T.frames(30); fire(8, 196); until(from); const rows: number[][] = []; let white = 0, glow = 0, before = 0; while (H.live && now() < 5.7) { V.field.hp = 100; const g = light(shot(), 32, 18, 1); rows.push(g.c); white = Math.max(white, g.white); if (now() < 4.49) before = Math.max(before, ...g.c); else glow = Math.max(glow, ...g.c); }
     Settings.set('eyes.flash', false); return { ...flicker(rows), white, glow, before, frames: rows.length };
-  }, [calm, d]); console.log(`      ${FLASH(r)} (${r.frames}장면), 방출 ${(100 * r.glow).toFixed(0)}%`); steady(r); assert.ok(r.frames > 130 && r.glow > 0.5 && r.glow > r.before, `방출 ${r.glow} ${r.before}`);
+  }, [calm, d, from]); console.log(`      ${FLASH(r)} (${r.frames}장면), 방출 ${(100 * r.glow).toFixed(0)}%`); steady(r); assert.ok(r.frames > 130 && r.glow > 0.5 && r.glow > r.before, `방출 ${r.glow} ${r.before}`);
 });
 
 test('코앞 6 m에 열어도 화면의 절반 넘게 하얘지지 않는다. 눈 보호에서는 거의 하얘지지 않는다', { ...HIGH, vp: { width: 320, height: 180 } }, async (p) => {

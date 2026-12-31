@@ -64,6 +64,9 @@ void main() {
   }
   if (mode < 3.5 || mode > 5.5) size *= 1.0 - 0.75 * min(1.0, 2.0 * seeWarn(p)); // 날리는 조각은 예고 앞에서 작아진다
   if (a1.w > 36.5 || mode > 6.5) size *= smoothstep(2.0, 9.0, length(p - cameraPosition) - 2.0 * max(s.x, s.z)); // 큰 파편이 눈앞을 가로막지 않는다
+#ifdef NIGHT
+  if (a1.w > 37.5) size *= mix(1.0, smoothstep(5.0, 13.0, length(p - cameraPosition)), smoothstep(1.4, 2.4, uT - uNight.y)) * mix(0.45, 1.0, smoothstep(0.60, 0.80, length(cameraPosition.xz - uHole.xz) / uNight.x)); // 한가운데까지 들어선 렌즈 앞에서는 작게. 여운에 늦게 떨어지는 흙은 렌즈 가까이에서 더 작다. 환해진 비탈 앞을 검은 덩이가 줄지어 지나면 번쩍임이 된다
+#endif
   vec3 w = p + M * (position * s * size), n = M * normal, eye = normalize(cameraPosition - w); vec3 r = reflect(-eye, n);
   float key = max(dot(n, uKey), 0.0);
 #ifdef NIGHT

@@ -41,6 +41,8 @@ const NIGHT: Palette = { deep: [0.135, 0.045, 0.40], body: [0.42, 0.33, 1], pale
 
 /* 판정 반지름 안에 선 시전자에게 충격파와, 땅과 하늘을 밝히는 빛을 눅이는 정도 */
 const NEAR = [0.5, 0.4] as const;
+/* 카메라가 구멍에 더 가까울 때 고리와 나선의 밝기의 몫, 그 자리(판정 반지름의 배, 안과 밖). 가만히 끌려 들어간 자리(반지름의 절반, 카메라는 0.86배)에서는 닿지 않는다 */
+const DEEP = [0.55, 0.60, 0.80] as const;
 
 class Night {
   readonly stage: Stage; readonly most: number; private kit: ArcKitBox; private o: Seat; private key: V3; private base: number | null = null;
@@ -56,8 +58,9 @@ class Night {
     U.uT.value = t; U.uTime.value = time; U.uGlow.value = calm ? 0.66 : 1; K.paint(NIGHT); K.begin(); K.play(t); if (t >= T.end) { K.clear(); return none; } if (t >= T.rest) { K.end(); return none; }
     /* dusk 하늘이 저문 정도, pull 끌림이 세진 정도, press 압축의 깊이, home 삼킨 별이 돌아온 정도, back 아직 밤인 정도 */
     const dusk = smooth(0, 0.42, t), pull = smooth(T.pull - 0.15, T.shut - 0.2, t), press = smooth(T.shut - 0.08, T.shut + 0.32, t) * (fin < 0 ? 1 : 0), home = fin > 0 ? out(fin / (T.home - T.burst), 2.4) : 0, back = 1 - smooth(T.home + 0.2, T.day, t), burst = swell(fin + 0.012, 0.012, 0.09, 0.80), g = gape(t);
-    const near = 1 - smooth(1.2 * r, 1.6 * r, Math.hypot(camera.position.x - S.target.x, camera.position.z - S.target.z)), hush = mix(1, NEAR[0], near), dull = mix(1, NEAR[1], near); // 판정 반지름 안에 서 있으면 꺼지는 땅과 둑이 렌즈 앞을 지난다. 그 뒤가 너무 밝으면 가렸다 열릴 때마다 번쩍인다
-    U.uHole.value.set(S.hole.x, S.hole.y, S.hole.z, S.hole.r * g); U.uNight.value.set(r, T.burst, press, whirl(t)); U.uPress.value.set(tight(t), (0.62 * smooth(0.1, 0.7, t) + 0.30 * pull + 0.55 * press) * mix(1, 0.8, calm), disk(t), burst * mix(1, 0.62, calm));
+    const off = Math.hypot(camera.position.x - S.target.x, camera.position.z - S.target.z), deep = 1 - smooth(DEEP[1] * r, DEEP[2] * r, off), calmIn = mix(1, DEEP[0], deep); // 한가운데까지 걸어 들어가면 도는 고리와 나선이 화면을 채운다. 가라앉히지 않으면 돌 때마다 번쩍인다
+    const near = 1 - smooth(1.2 * r, 1.6 * r, off), hush = mix(1, NEAR[0], near) * mix(1, 0.5, deep), dull = mix(1, NEAR[1], near); // 판정 반지름 안에 서 있으면 꺼지는 땅과 둑이 렌즈 앞을 지난다. 그 뒤가 너무 밝으면 가렸다 열릴 때마다 번쩍인다
+    U.uHole.value.set(S.hole.x, S.hole.y, S.hole.z, S.hole.r * g); U.uNight.value.set(r, T.burst, press, whirl(t)); U.uPress.value.set(tight(t), (0.62 * smooth(0.1, 0.7, t) + 0.30 * pull + 0.55 * press) * mix(1, 0.8, calm) * calmIn * mix(1, 0.4, deep * press), disk(t), burst * mix(1, 0.62, calm));
     { const a = 0.24 + 0.05 * Math.sin(time * 0.7), b = 0.13 * Math.cos(time * 0.53), n = unit(add(add({ x: 0, y: 1, z: 0 }, S.ahead, -a), S.right, b)); U.uTilt.value.set(n.x, n.y, n.z); } // 고리의 판은 시전자 쪽으로 조금 기울어 천천히 비틀거린다
 
     /* ---- 하늘: 저물고, 구멍 쪽부터 검어지고, 별이 하나씩 꺼지며 끌려간다. 압축에서는 별 하나 없다. 터지면 삼킨 별이 쏟아져 제자리로 돌아간다 ---- */
@@ -66,7 +69,7 @@ class Night {
 
     /* ---- 땅 ---- */
     const base = this.base ?? S.target.y, held = 0.42 + 0.58 * smooth(T.pull - 0.5, T.pull, t); U.uAt.value.set(S.target.x, base, S.target.z); U.uSpan.value = 1.36 * r;
-    if (fin < 0) { U.uGround.value.set(0.80 * smooth(0.2, 1.2, t) + 0.14 * press, (0.55 * smooth(0.35, 1.0, t) + 0.50 * pull) * (1 - 0.80 * press), smooth(1.25, T.shut, t) * (1 - 0.30 * press), smooth(0.15, 0.6, t) * held * (1 - 0.42 * press)); U.uShock.value.set(0, 0, 0, base); }
+    if (fin < 0) { U.uGround.value.set(0.80 * smooth(0.2, 1.2, t) + 0.14 * press, (0.55 * smooth(0.35, 1.0, t) + 0.50 * pull) * (1 - 0.80 * press) * calmIn, smooth(1.25, T.shut, t) * (1 - 0.30 * press), smooth(0.15, 0.6, t) * held * (1 - 0.42 * press)); U.uShock.value.set(0, 0, 0, base); }
     else { U.uGround.value.set(0, 0, 0, 0.75 * (1 - smooth(0.35, 0.9, fin))); U.uShock.value.set(crest(t, r), Math.pow(clamp(1 - fin / 0.85, 0, 1), 1.3) * mix(1.1, 0.7, calm) * hush, smooth(0.25, 0.7, fin) * (1 - smooth(6.6, T.day + 0.3, t)), base); }
     M.whirl.visible = t > 0.1; M.hole.visible = (fin < 0 ? g > 0.004 : U.uPress.value.w > 0.003); M.hole.material.depthTest = fin < 0 || fin > 0.2 || near < 0.5; // 가까이서 터지면 처음 0.2초는 눈부심이다. 렌즈를 스치는 둑과 지팡이가 흰빛을 가렸다 열지 않는다
     { const e = fin > 0 ? 1 - smooth(0.16, 0.62, fin) : 0; U.uShell.value.set(crest(t, r), e * mix(1, 0.6, calm) * hush, smooth(0.2, 0.62, fin), 0); M.shell.visible = e > 0.003; }

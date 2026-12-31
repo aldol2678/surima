@@ -18,6 +18,7 @@ void main() {
   else { p = a0.xyz + a1.xyz * q + vec3(0.0, 0.5 * a2.z * t * t, 0.0); v = a1.xyz * exp(-drag * t) + vec3(0.0, a2.z * t, 0.0); if (a3.y != 0.0 && a2.y < 2.5) p.xz += vec2(sin(s * 40.0 + a3.y * t * 3.1), cos(s * 71.0 + a3.y * t * 2.6)) * 0.35 * a3.y * min(t, 1.0); if (a2.y < 2.5) { float low = groundAt(p.xz) + (a2.y > 1.5 ? a2.x * 0.35 : a2.x); p.y = max(p.y, low); } }
   vec3 view = p - cameraPosition; float far = length(view), size = a2.x * (a2.y > 2.5 && a2.y < 3.5 ? 1.0 : smoothstep(0.8, 3.0, far)), a = 0.0; vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), U = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
 #ifdef NIGHT
+  if (a2.y < 1.5) size *= mix(0.4, 1.0, smoothstep(0.60, 0.80, length(cameraPosition.xz - uHole.xz) / uNight.x)); // 한가운데까지 들어선 렌즈에는 불티가 쏟아진다
   if (a2.y > 7.5) { a = s * TAU + t * (4.0 + 5.0 * s); size *= smoothstep(0.0, 0.10, k) * (1.0 - 0.7 * k * k); vC.w = 0.5 + 0.5 * sin(t * 13.0 + s * 40.0); } else
 #endif
   if (a2.y > 6.5) { size = max(size, far * 0.0055 / projectionMatrix[1][1]); vC.w = 0.5 + 0.5 * sin(uTime * (1.4 + 2.6 * s) + s * 60.0); }

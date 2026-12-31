@@ -14,7 +14,8 @@ void main() {
   else if (a1.x < 1.5) { q = uNight.w * (1.0 + 0.5 * a1.w) - a2.w * (1.0 - s); on = smoothstep(0.0, 0.6, t) * smoothstep(life, life - 0.05, t); }
   else { q = max(t - a2.w * (1.0 - s), 0.0); on = pow(1.0 - t / life, 1.3); }
   vec3 p = path(q), e = path(q + 0.012) - path(q - 0.012), v = cameraPosition - p, side = cross(e, v); float far = length(v), l = length(side); if (l < 1e-6) return; float w = max(a1.z * mix(0.25, 1.0, s) * (a1.x < 0.5 ? mix(1.0, 0.45, q / life) : 1.0), far * 0.0011 / projectionMatrix[1][1] * 2.0);
-  vW = p + side / l * w * (position.y * 2.0 - 1.0); vX = vec2(s, position.y * 2.0 - 1.0); vA = vec2(on * smoothstep(1.5, 5.0, far), a1.w); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+  vW = p + side / l * w * (position.y * 2.0 - 1.0); vX = vec2(s, position.y * 2.0 - 1.0); vA = vec2(on * smoothstep(1.5, 5.0, far) * (a1.x < 1.5 ? mix(0.35, 1.0, smoothstep(0.60, 0.80, length(cameraPosition.xz - uHole.xz) / uNight.x)) : 1.0), a1.w); // 한가운데까지 들어선 렌즈는 빛줄기가 쉴 새 없이 스친다
+  gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }
 #else
 in vec2 vX; in vec3 vW; flat in vec2 vA; out vec4 color;
