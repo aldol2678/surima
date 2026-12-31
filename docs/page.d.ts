@@ -20,5 +20,5 @@ declare const site: any, run1: any; // world-dig.e2e.mts가 페이지에 심는 
 declare const WeatherRules: any, WeatherView: any; // 오늘의 날씨 (src/weather-rules.ts, src/weather-view.ts)
 declare const Evidence: any, EvidenceRules: any, X: any, act: any, press: any, board: any, stone: any, stand: any, watch: any, got: any, kept: any, solve: any, trip: any, tick: any, projectiles: any[], heard: any; // evidence.e2e.mts가 페이지에 심는 것
 declare const GiantRules: any, GiantView: any, G: any, wake: any, win: any, until: any, dim: any, end: any; // 이끼거인 (src/giant-rules.ts, src/giant-view.ts)과 giant.e2e.mts가 페이지에 심는 것
-declare const GrowthMagic: any, log: any[], clock: number, step: any, fall: any, pin: any, boss: any; // meteor.bots.mts가 페이지에 심는 것
+declare const GrowthMagic: any, log: any[], clock: number, step: any, fall: any, pin: any, boss: any, pass: any; // meteor.bots.mts와 night.e2e.mts가 페이지에 심는 것
 declare const ArcCast: any, ArcVoice: any, ArcMeteorRules: any, Music: any, H: any, now: any, shot: any, light: any, look: any, crafts: any[]; // 큰 마법(src/arc-*.ts)과 arc-meteor.e2e.mts가 페이지에 심는 것

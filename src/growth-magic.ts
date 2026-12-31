@@ -1,5 +1,6 @@
 import gear from './equipment-magic.ts';
 import Rules from './growth-rules.ts';
+import Night from './night-rules.ts';
 /* 마법서는 공방의 탄도·벽·충돌 처리를 그대로 쓴다. 적 대상의 피해와 보조 효과만 따로 싣는다. */
 type Spell = (typeof import('./growth.json'))['spells'][number];
 const looks: Record<string, string> = {
@@ -55,6 +56,8 @@ function named(s: Spell) {
     p.radius = [2.5, s.circle >= 9 ? 10 : 5 + s.circle * .35];
   // 마지막 유성: 완전히 충전하면 14 m. 겨눈 자리는 쏠 때 정해지고 4초 뒤에 한 번 떨어진다 (알돌, 2026-12-31). 땅은 dig-rules.ts의 crater, 그림은 arc-cast.ts의 meteor
   if (s.id === 's148') { p.radius = [2.5, 11.5]; p.fall = 4; p.crater = true; p.arc = 'meteor'; }
+  // 바닥 없는 밤: 한 번에 터지지 않고 4.5초에 걸쳐 끌어모으며 삼킨다. 때와 값은 night-rules.ts, 차례는 index.html의 swallow, 땅은 dig-rules.ts의 bowl
+  if (s.id === 's155') { p.radius = [...Night.T.radius]; p.push = Night.T.out.push; p.lift = Night.T.out.lift; p.night = true; }
   if (s.form === 'bolt' && ['lightning','luck','gravity'].includes(el)) p.homing = true;
   if (s.form === 'blade' && ['wind','glass','ink'].includes(el)) p.pierce = true;
   if (el === 'star' || el === 'size') p.lift += 4;

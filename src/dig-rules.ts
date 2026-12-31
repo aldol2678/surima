@@ -2,7 +2,7 @@
  * 높이를 셈하고 적어 두는 일은 물리 코어(rust-core/src/terrain.rs)가 하고, 그리기는 dig-view.ts가 한다. 여기에는 화면도 난수도 없다.
  * 구역의 크기나 자리에 매이지 않는다. 파이지 않는 곳은 그 구역의 땅(Zone)에게 묻는다.
  */
-export type Dig = { ax: number; az: number; bx: number; bz: number; r: number; deep: number; most: number; rim: number; kind: number; soot: number; sootR: number; worn: number; wornR: number; whole?: boolean }; // whole: 한 번에 깊이 꺼지는 땅. 그림도 그 프레임에 모두 바꾼다
+export type Dig = { ax: number; az: number; bx: number; bz: number; r: number; deep: number; most: number; rim: number; kind: number; soot: number; sootR: number; worn: number; wornR: number; whole?: boolean; smooth?: boolean; lip?: number }; // whole: 한 번에 깊이 꺼지는 땅. 그림도 그 프레임에 모두 바꾼다, smooth: 점마다의 고르지 않음 없이 매끈하게 판다, lip: 가장자리에 두르는 둑의 높이(m)
 /** 파이지 않는 둥근 자리: x, z, 반지름 */
 export type Keep = [number, number, number];
 /** 물리 코어에서 쓰는 것 */
@@ -10,7 +10,7 @@ export type Core = { dig(d: Dig, keep: Keep[]): void; digHeight(x: number, z: nu
 /** 구역의 땅. closed: 파이지 않는 곳인가 (마을, 물가, 구역의 끝, 숨는 풀숲) */
 export type Zone = { closed(x: number, z: number): boolean; solids(): { list: readonly (readonly number[])[] } };
 type XZ = { x: number; z: number };
-type Cast = { c: number; plan: { prop: string; look: string; form: string; crater?: boolean } };
+type Cast = { c: number; plan: { prop: string; look: string; form: string; crater?: boolean; night?: boolean } };
 
 const DigRules = (() => {
   /** 겉면. terrain.rs의 상수와 같다 */
@@ -37,6 +37,9 @@ const DigRules = (() => {
     /** 9서클 유성의 분화구 (알돌, 2026-12-31): 반지름 r(m)에서 깊이 deep(m). 덜 충전해 판정이 좁아지면 같은 비율로 얕아진다. 위의 deep(보통 주문의 한도)과는 따로다
         rim: 둔덕이 되는 흙의 몫, soot·worn: 그을리고 풀이 눕는 반지름의 배수. 이 셋은 제안이다 */
     crater: { r: 14, deep: 11, rim: 0.05, soot: 1.35, worn: 1.5 },
+    /** 9서클 바닥 없는 밤이 삼킨 자리: 같은 크기의 매끈한 그릇. 그을음은 없다. lip: 테두리에 두르는 둑의 높이(m). 마루가 판정 반지름에 서서 어디까지 삼켰는지 보여 준다
+        깊이 11 m는 유성과 함께 정한 상한이고, 둑(설계는 2~3 m)은 제안이다. 2 m는 땅이 쌓일 수 있는 한계(terrain.rs의 HIGH)이기도 하다 */
+    bowl: { r: 14, deep: 11, lip: 2, worn: 1.02 },
   };
 
   /* 주문이 남기는 것. r: 맞은 반지름에 대한 구덩이의 몫, deep: 구덩이 반지름 1 m마다의 깊이(음수면 솟는다), rim: 둔덕이 되는 흙의 몫
@@ -63,6 +66,7 @@ const DigRules = (() => {
   /** 터진 순간 하나가 땅에 남기는 것. r: 맞은 반지름, size: 1이 본 타격이고 작은 조각은 그보다 작다, ground: 그 자리의 땅 높이 */
   function scars(cast: Cast, at: { x: number; y: number; z: number }, r: number, size: number, dir: XZ | null | undefined, ground = 0, delta = ground): Dig[] {
     if (cast.plan.crater) return size >= 1 && r > 0 ? [crater(at, r)] : [];
+    if (cast.plan.night) return size >= 1 && r > 0 ? [bowl(at, r)] : [];
     const w = wayOf(cast.plan), form = cast.plan.form, R = clamp(r * w.r, 0.4, 5), spread = clamp(r * w.r * w.wide, 0.5, 7), low = form === 'erupt' || form === 'whirl' || form === 'wall';
     const near = low ? 1 : clamp(1 - Math.max(0, at.y - ground - 0.7) / (r * 0.7 + 0.2), 0, 1); // 적의 몸이나 벽 위쪽에 맞으면 땅에는 덜 남는다
     if (near < 0.05 || !(r > 0) || size <= 0) return [];
@@ -83,6 +87,12 @@ const DigRules = (() => {
   function crater(at: XZ, r: number): Dig {
     const C = T.crater, most = C.deep * r / C.r;
     return { ax: at.x, az: at.z, bx: at.x, bz: at.z, r, deep: most * 1.114, most, rim: C.rim, kind: KIND.grass, soot: 1, sootR: r * C.soot, worn: 1, wornR: r * C.worn, whole: true };
+  }
+
+  /** 바닥 없는 밤이 삼킨 자리. r: 실제 판정 반지름 */
+  function bowl(at: XZ, r: number): Dig {
+    const B = T.bowl, deep = B.deep * r / B.r;
+    return { ax: at.x, az: at.z, bx: at.x, bz: at.z, r, deep, most: deep, rim: 0, kind: KIND.grass, soot: 0, sootR: 0, worn: 1, wornR: r * B.worn, whole: true, smooth: true, lip: B.lip * r / B.r };
   }
 
   /** 땅을 스쳐 지나간 자국: 파지 않고 풀만 눕히거나 그을린다 (바람칼, 회오리) */
@@ -125,6 +135,6 @@ const DigRules = (() => {
     for (let i = 0; i <= n; i++) if (over(i / n) <= 0) { if (!i) return 0; let a = (i - 1) / n, b = i / n; for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (over(m) <= 0) b = m; else a = m; } return b; }
     return -1;
   }
-  return { T, KIND, WAYS, HEAP, wayOf, heapOf, scars, crater, skim, keeps, slow, meet, land };
+  return { T, KIND, WAYS, HEAP, wayOf, heapOf, scars, crater, bowl, skim, keeps, slow, meet, land };
 })();
 export default DigRules;

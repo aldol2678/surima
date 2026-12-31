@@ -7,8 +7,8 @@
 //! what the stored baselines pin down. The piece/chunk functions are what the
 //! game runs on; piece `i` is always block `i`.
 //!
-//! ABI version 8: sparse 2 m ground grid, independent of digging.
-//! (v7: digging, v6: pillars that lean, topple the way they were told and knock each other over (nothing happens while there are none), v5: fixed walls, walking bodies and segment tests, v4: piece durability and crush damage (off until `tw_durability(1)`), v3: pieces and chunks moved here from index.html, v2: blocks only, v1: the pilot's 12-block tower without rotation.)
+//! ABI version 9: `tw_dig` takes two more numbers, smooth and lip (both 0 dig exactly as v8 did).
+//! (v8: sparse 2 m ground grid, independent of digging, v7: digging, v6: pillars that lean, topple the way they were told and knock each other over (nothing happens while there are none), v5: fixed walls, walking bodies and segment tests, v4: piece durability and crush damage (off until `tw_durability(1)`), v3: pieces and chunks moved here from index.html, v2: blocks only, v1: the pilot's 12-block tower without rotation.)
 #[cfg(test)]
 mod all_pairs;
 pub mod body;
@@ -41,7 +41,7 @@ fn world<R>(f: impl FnOnce(&mut World) -> R) -> R {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_abi_version() -> u32 {
-    8
+    9
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_init() {
@@ -477,14 +477,15 @@ pub extern "C" fn tw_pillars_step(dt: f64) -> u32 {
 
 /* ---- dug ground (field) ---- */
 
-/// Dig once. buf: ax az bx bz radius depth(negative piles up) deepest(or highest) rim kind soot soot_radius worn worn_radius, then `keep` circles
-/// (x z radius) that must stay as they are. kind: 0 by depth, 1 dirt, 2 stone, 3 mud, 4 cooled lava.
+/// Dig once. buf: ax az bx bz radius depth(negative piles up) deepest(or highest) rim kind soot soot_radius worn worn_radius smooth lip, then `keep` circles
+/// (x z radius) that must stay as they are. kind: 0 by depth, 1 dirt, 2 stone, 3 mud, 4 cooled lava. smooth: 1 leaves out the per-point roughness.
+/// lip: height of a bank whose crest stands at the radius.
 #[unsafe(no_mangle)]
 pub extern "C" fn tw_dig(keep: u32) {
     with_buf(|g, mut r| {
         let (a, b) = ([r.num(), r.num()], [r.num(), r.num()]);
         let (radius, deep, most, rim, kind) = (r.num(), r.num(), r.num(), r.num(), r.num() as u8);
-        let d = Dig { a, b, r: radius, deep, most, rim, kind, soot: r.num(), soot_r: r.num(), worn: r.num(), worn_r: r.num() };
+        let d = Dig { a, b, r: radius, deep, most, rim, kind, soot: r.num(), soot_r: r.num(), worn: r.num(), worn_r: r.num(), smooth: r.num() != 0.0, lip: r.num() };
         let keep: Vec<Keep> = (0..keep).map(|_| [r.num(), r.num(), r.num()]).collect();
         g.world.land.dig(&d, &keep);
     });

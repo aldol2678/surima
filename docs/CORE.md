@@ -33,7 +33,7 @@
 
 나중에 매 프레임 자르는 주문이 생기거나 물리 없이 서버에서 절단을 재현해야 하면 다시 따져 볼 만하다.
 
-### ABI v7
+### ABI v9
 
 문자열이나 객체는 넘기지 않는다. 길이가 있는 자료는 f64 버퍼 하나(`tw_buf`)에 써 두고 바로 다음 호출이 읽는다. 함수별 설명은 `rust-core/src/lib.rs`에 있다.
 
@@ -45,7 +45,7 @@
 | 침략 (v4에서 추가. 켜지 않으면 계산이 v3와 비트까지 같다) | `tw_durability` `tw_piece_tough` `tw_piece_wear` `tw_damage_sphere` `tw_take_crush` `tw_out` |
 | 벽과 걷기 (v5에서 추가. 벽을 놓지 않으면 계산이 v4와 비트까지 같다) | `tw_walls` `tw_walk` `tw_ray` `tw_piece_hp` |
 | 기둥 (v6에서 추가. 기둥을 만들지 않으면 계산이 v5와 비트까지 같다) | `tw_pillar_new` `tw_pillar_soft` `tw_pillar_push` `tw_pillar_fall` `tw_pillar_slow` `tw_pillar_meets` `tw_pillar_split` `tw_pillar_drop` `tw_pillar_release` `tw_pillars_step` |
-| 땅 (v7에서 추가. 땅을 건드리지 않으면 계산이 v6과 비트까지 같다) | `tw_dig` `tw_dig_height` `tw_dig_look` `tw_dig_dirty` `tw_dig_draw` `tw_dig_heal` `tw_dig_clear` `tw_dig_hash` `tw_dig_steepest` `tw_dig_count` |
+| 땅 (v7에서 추가. 땅을 건드리지 않으면 계산이 v6과 비트까지 같다) | `tw_dig` `tw_dig_height` `tw_dig_look` `tw_dig_dirty` `tw_dig_draw` `tw_dig_heal` `tw_dig_clear` `tw_dig_hash` `tw_dig_steepest` `tw_dig_count`. v9에서 `tw_dig`가 `smooth`와 `lip` 둘을 더 받는다. 둘 다 0이면 v8과 비트까지 같다 |
 | 버퍼 | `tw_buf` |
 
 침략용 함수: `tw_durability(1)`로 켜면 조각마다 둔 내구도(`tw_piece_tough`)가 바닥나야 떨어져 나온다. `tw_damage_sphere`는 구 안의 내구도를 깎고 바닥난 조각에만 힘을 준다. 무너진 조각이 옆을 치면 부딪힌 속도만큼만 깎는다. `tw_take_crush`는 떨어지는 조각에 맞은 표적의 피해 `12 × 질량 × (속도 − 3)`를 돌려준다. 쓰임새는 [`INVASION.md`](INVASION.md).
