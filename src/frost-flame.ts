@@ -117,6 +117,7 @@ function reset(){
   current=null;slide=null;balance=0;held=null;prepared=0;
 }
 function dispose(){
+  closePreview();
   reset();
   FireView.dispose();IceView.dispose();
 }
@@ -247,16 +248,29 @@ function draw(p:any){
   FireView.draw();
 }
 const modes:Record<string,number[]>={glacier:[165,169,170,173],seal:[176,177,178,165],wildfire:[181,188,187,189],detonation:[185,192,194,196],ember:[181,182,184,186]};
+let restorePreview:(()=>void)|null=null;
+function closePreview(){
+  restorePreview?.();
+  restorePreview=null;
+}
 function quick(){
   if(!ffMode||!Object.hasOwn(modes,ffMode))return;
   const path=ffMode==='seal'?'rime-seal':ffMode==='ember'?'detonation':ffMode;
   if(!Growth.quick(path,modes[ffMode].map(id=>'s'+id)))throw Error('체험 자격을 만들지 못했습니다.');
   Growth.refresh(); pickCraft(0);mana=FieldView.maxMana();
   FieldView.previewGroup(ffMode);
+  closePreview();
   const banner=document.createElement('button');
   banner.textContent='저장 안 됨 · 체험 종료 ×';
   const guide=document.getElementById('jn-card');
-  if(guide)guide.style.setProperty('display','none','important');
+  const display=guide?.style.getPropertyValue('display'), priority=guide?.style.getPropertyPriority('display');
+  guide?.style.setProperty('display','none','important');
+  restorePreview=()=>{
+    banner.onclick=null;
+    banner.remove();
+    if(display)guide?.style.setProperty('display',display,priority);
+    else guide?.style.removeProperty('display');
+  };
   banner.id='ff-exit';
   banner.style.cssText='position:fixed;top:calc(53px + env(safe-area-inset-top));right:8px;z-index:22;background:#132639ea;border:1px solid #dab562;border-radius:9px;color:#ffe7a5;padding:6px 10px;font:600 12px sans-serif';
   banner.onclick=()=>location.replace(location.pathname);

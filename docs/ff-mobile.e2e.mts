@@ -22,6 +22,7 @@ async function test(mode:string,id:number,peak:number) {
   const hud=await p.evaluate(async id=>{
     await document.fonts.ready;
     __T.frames(8);
+    if(document.querySelectorAll('#ff-exit').length!==1)throw Error('체험 종료 버튼 중복 또는 누락');
     if(!started||!playing||!rule.field||!IS_TOUCH||!Growth.sandbox()) throw Error('모바일 체험 진입 실패');
     placeAt({x:0,z:123,yaw:Math.PI,pitch:-.22});
     player.pos.y=FieldView.low(0,123)+1.7;
@@ -121,7 +122,7 @@ async function test(mode:string,id:number,peak:number) {
   const exit=await p.evaluate(()=>{
     const fx=Vfx.fx,group=FieldView.set.group;
     leaveInvasion();
-    return {active:FieldView.on,busy:fx.busy,alarm:FieldView.set.alarm.m.visible,warnings:fx.u.uKeepOn.value.x,radii:Array.from(fx.u.uKeepR.value),
+    return {banner:document.querySelectorAll('#ff-exit').length,active:FieldView.on,busy:fx.busy,alarm:FieldView.set.alarm.m.visible,warnings:fx.u.uKeepOn.value.x,radii:Array.from(fx.u.uKeepR.value),
       heights:Array.from(fx.u.uKeepHeight?.value||[]),
       attached:!!group.parent,arc:ArcField.busy(),frost:FieldLand.U.uFrost?.value.w||0,
       flame:!!fx.group.getObjectByName('flame'),gl:renderer.getContext().getError()};
@@ -148,6 +149,7 @@ async function test(mode:string,id:number,peak:number) {
     assert.equal(exit.flame,false);
     assert.equal(exit.busy,false);
     assert.equal(exit.alarm,false);
+    assert.equal(exit.banner,0);
   }
   await p.context().close();
 }
