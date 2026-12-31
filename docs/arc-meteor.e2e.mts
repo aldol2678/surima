@@ -2,20 +2,9 @@
  * 판정과 땅은 meteor.e2e.mts가 본다. 여기서는 그림이 게임의 시각을 따라가는지, 정적이 정말 어둡고 조용한지, 번쩍임과 적의 예고, 끝나거나 끊긴 뒤에 남는 것이 없는지를 본다. 멋있는지, 폰에서 빠른지는 재지 않는다. */
 import assert from 'node:assert/strict';
 import B from './invasion.bot.js';
-import { enter, VP } from './meteor.bots.mts';
+import { ready, VP } from './meteor.bots.mts';
 const pick = process.argv[2] || '', tests: [string, any, (p: any) => Promise<void>][] = [], test = (name: string, opt: any, f: (p: any) => Promise<void>) => tests.push([name, opt, f]);
 const LOW = { vp: VP }, HIGH = { vp: VP, gfx: { v: 1, preset: 'custom', shadows: false, particles: 1, resolution: 1, fpsCap: 60 } };
-
-/* 들판에 들어가 연출의 채비를 기다리고, 도우미를 심는다. until(t): 그림의 시각이 t가 될 때까지 흘린다. shot(): 화면의 화소 */
-const ready = async (p: any): Promise<void> => {
-  await enter(p); for (let i = 0; i < 300 && !await p.evaluate(() => { __frame(); return ArcCast.ready; }); i++) await new Promise(f => setTimeout(f, 40)); await p.evaluate(() => {
-    const w = window as any; w.H = ArcCast.host; w.now = () => w.H.player ? w.H.player.t : -1; only('none'); at(8, 178); __T.frames(30);
-    w.until = (t: number, ms = 0) => { let n = 0; while (w.H.live && w.now() < t - 0.009 && n++ < 900) { w.clock += (ms || 1000 / 60) / 1000; V.field.hp = 100; __frame(ms); } };
-    w.shot = () => { __draw(); const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, b = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, b); return { b, W, H }; };
-    const lin = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); w.light = ({ b, W, H }: any, X = 1, Y = 1) => { const c = new Array(X * Y).fill(0), m = new Array(X * Y).fill(0); let white = 0; for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4, l = 0.2126 * lin[b[i]]! + 0.7152 * lin[b[i + 1]]! + 0.0722 * lin[b[i + 2]]!, k = Math.floor(y * Y / H) * X + Math.floor(x * X / W); c[k] += l; m[k]++; if (l > 0.9) white++; } return { c: c.map((v, i) => v / m[i]), white: white / (W * H / 4) }; };
-    w.look = () => { const U = FieldLand.U, D = DungeonView.kit.U, E = DungeonView.kit.fx.u; return JSON.stringify([U.uGloom.value, U.uSun.value.toArray(), D.uLc.value.map((v: any) => v.toArray().map((x: number) => +x.toFixed(4))), E.uBentOn.value]); };
-  });
-};
 
 /* 4초를 나누어떨어뜨리지 않는 길이로 흘려야 닿는 프레임이 어긋날 수 있다 */
 for (const ms of [1000 / 60, 34, 77]) test(`${Math.round(1000 / ms)}fps에서도 그림이 땅에 닿는 순간과 피해가 들어가는 순간이 같은 프레임이다`, LOW, async (p) => {
@@ -42,8 +31,8 @@ for (const [name, opt, calm] of [['높음', HIGH, false], ['낮음+눈 보호', 
   await ready(p); const r = await p.evaluate((calm: boolean) => {
     Settings.set('eyes.flash', calm); __T.frames(3); const base = light(shot(), 16, 9).c; fire(8, 196); const X = 16, Y = 9, rows: number[][] = []; let white = 0, most = 0, lost = 0, calls = 0, n = 0, glow = 0; const sky: number[] = [];
     while (H.live && n++ < 400) { V.field.hp = 100; __frame(); const g = light(shot(), X, Y), s = ArcCast.stats(); rows.push(g.c); white = Math.max(white, g.white); most = Math.max(most, s.motes); lost = Math.max(lost, ...s.lost); calls = Math.max(calls, s.calls); if (now() > 1 && now() < 2.4) sky.push(Math.max(...g.c.slice(X * 5))); if (now() > 4 && now() < 4.2) glow = Math.max(glow, ...g.c); }
-    let bad = 0, top = 0; for (let k = 0; k < X * Y; k++) { let low = rows[0]![k]!, high = low, dir = 0; const turns: number[] = []; rows.forEach((row, n) => { const v = row[k]!; if (dir <= 0 && v - low >= 0.1) { turns.push(n); dir = 1; high = v; } else if (dir >= 0 && high - v >= 0.1) { turns.push(n); dir = -1; low = v; } if (dir >= 0) high = Math.max(high, v); if (dir <= 0) low = Math.min(low, v); }); if (turns.some((n, i) => turns[i + 6] !== undefined && turns[i + 6]! - n <= 30)) bad++; for (const [i, n] of turns.entries()) top = Math.max(top, turns.slice(i).filter(m => m - n < 30).length); }
-    Settings.set('eyes.flash', false); return { grade: ArcCast.grade, frames: rows.length, bad: bad / (X * Y), top, white, most, lost, calls, sky: Math.max(...sky), base: Math.max(...base), glow, cap: ArcMeteorRules.GRADES[ArcCast.grade].motes };
+    const { bad, top } = flash(rows);
+    Settings.set('eyes.flash', false); return { grade: ArcCast.grade, frames: rows.length, bad, top, white, most, lost, calls, sky: Math.max(...sky), base: Math.max(...base), glow, cap: ArcMeteorRules.GRADES[ArcCast.grade].motes };
   }, calm);
   console.log(`      ${r.grade}: 입자 최대 ${r.most}/${r.cap}, 그리기 ${r.calls}, 밝기의 오르내림 1초에 최대 ${r.top}번(여섯 번이 번쩍임 셋), 번쩍이는 칸 ${(100 * r.bad).toFixed(1)}%, 하얀 화면 최대 ${(100 * r.white).toFixed(1)}% (${r.frames}장면)`);
   assert.equal(r.grade, calm ? 'low' : 'high'); assert.ok(r.most <= r.cap + 7 && r.lost === 0 && r.calls <= 6); /* WCAG 2.3.1의 넓이: 1024×768에서 341×256 네모의 4분의 1, 화면의 2.8% (달의 시험은 25%까지 받는다) */ assert.ok(r.bad <= 0.028, `번쩍이는 자리 ${r.bad}`); assert.ok(r.sky > 0.15, `하늘의 별 ${r.sky}`); assert.ok(r.glow > 0.4, `착탄 ${r.glow}`); if (calm) assert.ok(r.white < 0.15, `눈 보호의 하얀 화면 ${r.white}`);
@@ -54,16 +43,11 @@ test('코앞 6 m에 떨어뜨려도 화면의 절반 넘게 하얘지지 않는�
   console.log(`      하얀 화면 최대 ${(100 * r[0]).toFixed(0)}%, 눈 보호 ${(100 * r[1]).toFixed(0)}%`); assert.ok(r[0] < 0.5 && r[1] < 0.15, r + '');
 });
 
-/* 뿔멧 하나를 붙들어 돌진 예고를 깔고, 멈춘 한 프레임을 네 번 그린다: 예고의 표시 있음/없음 × 마법의 그림 있음/없음. 마법이 없을 때 표시가 바꾸던 칸 가운데 몇이 그대로 구별되는지 센다.
+/* 재는 법은 meteor.bots.mts의 warns에 있다.
  * 봇의 __draw()는 게임을 한 프레임 나아가게 하므로 멈춘 그림은 renderer.render로 그린다. 7 m는 분화구의 솟은 둘레 바로 앞이라, 예고의 바닥 높이를 잘못 알면 여기서 걸린다 */
 for (const [name, opt, calm] of [['높음', HIGH, false], ['낮음+눈 보호', LOW, true]] as [string, any, boolean][]) test(`적의 예고(${name}): 정적에도, 착탄의 순간에도, 그 뒤에도 7 m 앞의 돌진 예고가 읽힌다`, opt, async (p) => {
   await ready(p); const r = await p.evaluate((calm: boolean) => {
-    Settings.set('eyes.flash', calm); const f = V.field.packs.flatMap((q: any) => q.foes).find((f: any) => f.kind === 'horn' && !f.dead); if (!f) return null; run.foes.length = 0; run.foes.push(f); let mark: any = null; scene.traverse((m: any) => { if (m.isMesh && m.renderOrder === 6 && /vec2 iD/.test(m.material.vertexShader)) mark = m; });
-    const hold = (): void => { f.x = 1.5; f.z = 185; f.y = f.floor = V.low(f.x, f.z); f.face = Math.PI / 2; f.ax = 8; f.az = 185; f.len = 13; f.act = 'windup'; f.t = 0.5; f.kx = f.kz = 0; f.hp = f.max = 1e5; V.field.hp = 100; }, flow = (n: number): void => { for (let i = 0; i < n; i++) { hold(); __frame(); } };
-    const pic = (warn: boolean, arc: boolean): Uint8Array => { const v = scene.children.find((m: any) => m.name === 'arc-veil'), g = H.kit.group, was = mark.visible; g.visible = arc; if (v) v.material.colorWrite = arc; if (!warn) mark.visible = false; renderer.render(scene, camera); const gl = renderer.getContext(), W = gl.drawingBufferWidth, T = gl.drawingBufferHeight, b = new Uint8Array(W * T * 4); gl.readPixels(0, 0, W, T, gl.RGBA, gl.UNSIGNED_BYTE, b); g.visible = true; mark.visible = was; if (v) v.material.colorWrite = true; return b; };
-    const far = (a: Uint8Array, b: Uint8Array, i: number): number => Math.hypot(a[i]! - b[i]!, a[i + 1]! - b[i + 1]!, a[i + 2]! - b[i + 2]!), rows: any[] = []; flow(40); fire(8, 201);
-    for (const t of [1.9, 2.7, 3.9, 4.02, 4.06, 4.3, 5]) { let n = 0; while (now() < t - 0.009 && n++ < 900) flow(1); hold(); __draw(); const a = pic(true, false), b = pic(false, false), c = pic(true, true), d = pic(false, true); let px = 0, seen = 0; for (let i = 0; i < a.length; i += 4) if (far(a, b, i) > 24) { px++; if (far(c, d, i) > 24) seen++; } rows.push([t, px, seen / px]); }
-    const again = [pic(true, true), pic(true, true)]; let same = 0; for (let i = 0; i < again[0]!.length; i++) same = Math.max(same, Math.abs(again[0]![i]! - again[1]![i]!)); const on = H.kit.u.uKeepOn.value; Settings.set('eyes.flash', false); return { rows, same, lift: [on.y, mark.geometry.attributes.iB.array[3] - 0.03] };
+    Settings.set('eyes.flash', calm); const r = warns([1.9, 2.7, 3.9, 4.02, 4.06, 4.3, 5]); Settings.set('eyes.flash', false); return r;
   }, calm); assert.ok(r, '뿔멧이 없다'); console.log('      구별되는 예고: ' + r.rows.map((q: any) => `${q[0]}초 ${(100 * q[2]).toFixed(0)}%`).join(' · ')); assert.equal(r.same, 0, '멈춘 그림은 두 번 그려도 같다'); assert.ok(r.lift[1] > 0.2 && Math.abs(r.lift[0] - r.lift[1]) < 1e-4, `비켜 주는 높이가 예고가 그려진 높이와 다르다 ${r.lift}`); for (const [t, px, keep] of r.rows) { assert.ok(px > 300, `${t}초 예고가 ${px}칸뿐이다`); assert.ok(keep > 0.6, `${t}초 예고가 ${(keep * 100).toFixed(0)}%만 구별된다`); }
 });
 

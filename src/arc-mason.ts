@@ -1,5 +1,5 @@
 /* 벽돌공: 마법의 몸을 네모 조각으로 쌓는 법. 무엇을 언제 어디에 놓는지만 정하고, 날아오고 뒤집히고 부서지는 움직임은 셰이더(arc-brick.glsl)가 셈한다.
-   원소를 모른다. 달 대신 파도의 벽이나 벼락의 탑을 쌓을 때도 이 여섯 가지(쌓기, 자취, 기둥, 물결, 계단, 흙덩이)를 그대로 쓴다. */
+   원소를 모른다. 달 대신 파도의 벽이나 벼락의 탑을 쌓을 때도 이 여섯 가지(쌓기, 자취, 기둥, 물결, 계단, 흙덩이)를 그대로 쓴다. 일곱째(뜯긴 땅)는 도구 상자가 NIGHT 갈래로 만들어졌을 때만 움직인다. */
 import type { Layer } from './arc-kit.ts';
 
 export interface V3 { x: number; y: number; z: number }
@@ -27,6 +27,8 @@ export class Mason {
   stair(axis: V3, half: V3, angle: number, r: number, t: number, end: number, seed: number): void { this.to.put(axis.x, axis.y, axis.z, 0, half.x, half.y, half.z, 35, 6, t, 0.1, seed, angle, r, end, 0); }
   /* 흙과 돌의 덩이. t에 생겨 lift(m)만큼 떠올라 맴돌다가, blow에 v로 날아가 땅에 떨어진다. hot: 처음의 열(0~1) */
   clod(at: V3, half: V3, tile: number, t: number, blow: number, lift: number, v: V3, hot: number, seed: number): void { this.to.put(at.x, at.y, at.z, lift, half.x, half.y, half.z, tile, 7, t, blow, seed, v.x, v.y, v.z, hot); }
+  /* 나선으로 끌려가는 땅. t에 구멍 쪽부터 들리고, 0.35초 뒤에 뜯겨 span 동안 끌려간다. held를 주면 구멍에 들지 않고 그 반지름(m, 판정 반지름 14 m 기준)으로 돌다가, 터질 때 out(m/s)으로 날아간다 */
+  torn(at: V3, half: V3, tile: number, t: number, span: number, lift: number, seed: number, held: { r: number; tilt: number; out: number; hot: number } = { r: 0, tilt: 0, out: 0, hot: 0 }): void { this.to.put(at.x, at.y, at.z, lift, half.x, half.y, half.z, tile, 8, t, span, seed, held.r, held.tilt, held.out, held.hot); }
 }
 const ArcMason = { Mason, ball };
 export default ArcMason;

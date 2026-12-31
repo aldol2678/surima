@@ -57,7 +57,7 @@ function named(s: Spell) {
   // 마지막 유성: 완전히 충전하면 14 m. 겨눈 자리는 쏠 때 정해지고 4초 뒤에 한 번 떨어진다 (알돌, 2026-12-31). 땅은 dig-rules.ts의 crater, 그림은 arc-cast.ts의 meteor
   if (s.id === 's148') { p.radius = [2.5, 11.5]; p.fall = 4; p.crater = true; p.arc = 'meteor'; }
   // 바닥 없는 밤: 한 번에 터지지 않고 4.5초에 걸쳐 끌어모으며 삼킨다. 때와 값은 night-rules.ts, 차례는 index.html의 swallow, 땅은 dig-rules.ts의 bowl
-  if (s.id === 's155') { p.radius = [...Night.T.radius]; p.push = Night.T.out.push; p.lift = Night.T.out.lift; p.night = true; }
+  if (s.id === 's155') { p.radius = [...Night.T.radius]; p.push = Night.T.out.push; p.lift = Night.T.out.lift; p.night = true; p.arc = 'night'; }
   if (s.form === 'bolt' && ['lightning','luck','gravity'].includes(el)) p.homing = true;
   if (s.form === 'blade' && ['wind','glass','ink'].includes(el)) p.pierce = true;
   if (el === 'star' || el === 'size') p.lift += 4;
