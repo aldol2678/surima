@@ -276,6 +276,13 @@
       body.touch #spellbar { pointer-events: auto; bottom: calc(10px + env(safe-area-inset-bottom)); }
       body.touch .slot { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       body.touch .slot .key { display: none; }
+      #audio-retry { display:none; }
+      body.touch.playing #audio-retry:not([hidden]) {
+        display:block; position:fixed; z-index:30; top:calc(env(safe-area-inset-top, 0px) + 26%);
+        left:50%; transform:translateX(-50%); min-height:44px; padding:8px 15px;
+        color:#fff3d5; background:#0c2528ef; border:1px solid #e8c878; border-radius:24px;
+        font:600 14px system-ui,sans-serif; white-space:nowrap; touch-action:manipulation;
+      }
       body.touch #toast { font-size: 24px; top: 18%; }
 
       /* 가로로 든 폰: 예전 조건(max-width: 760px)은 요즘 폰의 가로 폭(800px 이상)에 걸리지 않아 적용되지 않았다. 화면 높이로 판정한다 */
@@ -561,6 +568,7 @@
     <div id="loot"></div>
 
     <div id="toast">되돌리기!</div>
+    <button id="audio-retry" type="button" hidden>소리 다시 켜기</button>
 
     <button type="button" id="gfx-hud-btn" aria-label="그래픽 설정 열기"><span class="ico">⚙</span><span class="lbl">그래픽</span></button>
 
@@ -2970,9 +2978,45 @@
 
     /* ---------------- 사운드 (Web Audio 합성) ---------------- */
     let AC = null;
+    const audioRetry = document.getElementById('audio-retry');
+    const audioBlocked = () => AC && (AC.state === 'suspended' || AC.state === 'interrupted');
+    function soundWanted() {
+      return !Settings.get('sound.mute') && Settings.get('sound.all') > 0 &&
+        (Settings.get('sound.music') > 0 || Settings.get('sound.sfx') > 0);
+    }
+    function syncAudioRetry() {
+      audioRetry.hidden = !IS_TOUCH || document.hidden || !audioBlocked() || !soundWanted();
+    }
+    // Safari는 통화·화면 전환 뒤 interrupted 상태가 될 수 있다. 이때도 같은 컨텍스트를 쓴다.
+    // 이전 resume()이 미해결이어도 다음 실제 입력에서는 다시 시도한다. 효과음마다 요청하지 않는다.
+    let lastAudioInput = -Infinity;
+    function recoverAudio(event) {
+      syncAudioRetry();
+      if (!audioBlocked() || document.hidden || !soundWanted()) return;
+      if (event && !['pageshow','visibilitychange','focus'].includes(event.type)) {
+        if (!event.isTrusted || event.repeat) return;
+        const now = performance.now();
+        if (event.type === 'click' && now - lastAudioInput < 100) return;
+        lastAudioInput = now;
+      }
+      try { Promise.resolve(AC.resume()).then(syncAudioRetry, syncAudioRetry); }
+      catch (_) { syncAudioRetry(); }
+    }
+    for (const type of ['touchend','click','keydown']) {
+      window.addEventListener(type, recoverAudio, {capture:true, passive:true});
+    }
+    window.addEventListener('pageshow', recoverAudio);
+    window.addEventListener('focus', recoverAudio);
+    document.addEventListener('visibilitychange', recoverAudio);
     function audio() {
-      if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); if (!WebAssets.enabled) SpellSfx.load(AC); } catch (e) { AC = null; } }
-      if (AC && AC.state === 'suspended') AC.resume();
+      if (!AC) {
+        try {
+          AC = new (window.AudioContext || window.webkitAudioContext)();
+          AC.addEventListener('statechange', syncAudioRetry);
+          recoverAudio();
+          if (!WebAssets.enabled) SpellSfx.load(AC);
+        } catch (e) { AC = null; }
+      }
       return AC;
     }
     function noiseBuffer(ac, dur) {
@@ -3087,12 +3131,13 @@
     }
     function freePause() { if (!freeMouse || !playing || locked) return; playing = false; edgeX = edgeY = 0; document.body.classList.remove('playing'); charging = false; charge = 0; cleaveCancel(); pauseOverlay.classList.remove('hidden'); }
     document.addEventListener('pointerlockerror', lockRefused);
-    // 연구실로 바로 시작하면 필드가 이미 준비돼 있다. 첫 3D 프레임이 마우스 응답을 막지 않게 한다.
-    let labReturnTimer = 0;
+    // 필드 첫 입장과 연구실 복귀에서 첫 3D 프레임이 마우스 응답을 막지 않게 한다.
+    let entryLockTimer = 0;
     document.addEventListener('mouseleave', () => { edgeX = edgeY = 0; });
     window.addEventListener('blur', () => {
-      if (labReturnTimer && wantPlay) {
+      if (entryLockTimer && wantPlay) {
         wantPlay = false;
+        if (!started) { started = true; startOverlay.classList.add('hidden'); }
         pauseOverlay.classList.remove('hidden');
       }
       freePause();
@@ -3106,9 +3151,9 @@
         startOverlay.classList.add('hidden');
         pauseOverlay.classList.add('hidden');
       } else {
-        if (from === 'lab') {
-          clearTimeout(labReturnTimer);
-          labReturnTimer = setTimeout(lockRefused, 1500);
+        if (from === 'lab' || entryLock) {
+          clearTimeout(entryLockTimer);
+          entryLockTimer = setTimeout(lockRefused, 1500);
         }
         wantPlay = true;
         if (entryLock === undefined) lockPointer();
@@ -3129,7 +3174,7 @@
       if (locked && !wantPlay && !playing && (!started || !pauseOverlay.classList.contains('hidden'))) {
         locked = false; document.exitPointerLock(); return;
       }
-      if (!locked && labReturnTimer) wantPlay = false;
+      if (!locked && entryLockTimer) wantPlay = false;
       playing = locked;
       if (locked) {
         started = true; freeMouse = wantPlay = false;
@@ -4940,8 +4985,6 @@
               started = true; root.classList.add('hidden'); RuneLab.open('entry'); return;
             }
             beginPlay(null, entryLock);
-            // Pointer-lock can be rejected by the browser; preserve the existing free-mouse fallback.
-            if (!IS_TOUCH) setTimeout(() => { if (pending && generation === id && wantPlay && !locked) lockRefused(); }, 1500);
           } catch (err) { console.error('Field entry failed', err); fail(); }
         }
         const fallback = setTimeout(launch, 150);
@@ -5891,6 +5934,7 @@ const px = (_mark.x + 1) / 2 * window.innerWidth; let py = (1 - _mark.y) / 2 * w
       if (AC) SpellSfx.prepare(AC,plans);
     }
     Settings.hear(id => {
+      if (id === 'all' || id.startsWith('sound.')) recoverAudio();
       if (rule.field && (id === 'all' || id === 'eyes.flash' || id.startsWith('sound.'))) prepareEquipped();
     });
     function syncLoadout() {
@@ -6233,9 +6277,9 @@ const px = (_mark.x + 1) / 2 * window.innerWidth; let py = (1 - _mark.y) / 2 * w
       requestAnimationFrame(animate);
       const now = performance.now();
       if (RuneLab.active) { RuneLab.frame(now); lastT = now; return; }
-      if (labReturnTimer) {
+      if (entryLockTimer) {
         // 응답 또는 자유 마우스 전환까지 시간을 멈추고, 조작 UI를 먼저 한 프레임 반영한다.
-        if (!wantPlay) { clearTimeout(labReturnTimer); labReturnTimer = 0; }
+        if (!wantPlay) { clearTimeout(entryLockTimer); entryLockTimer = 0; }
         lastT = now; return;
       }
       const rawGap = now - lastT;

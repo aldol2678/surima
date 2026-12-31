@@ -18,6 +18,12 @@ function track(kind) {
     if(e.target.closest?.('#field-btn')) {
       q.click=stamp();q.trusted=e.isTrusted;
       note('button');
+      const draw=renderer.render;
+      q.earlyDraws=0;
+      renderer.render=function(...args) {
+        if(args[0]===scene && args[1]===camera && rule.field && wantPlay && !started) q.earlyDraws++;
+        return draw.apply(this,args);
+      };
       const enter=FieldView.enter;
       FieldView.enter=function(...args) {
         note('enter');
@@ -31,6 +37,11 @@ function track(kind) {
   const lock=Element.prototype.requestPointerLock;
   Element.prototype.requestPointerLock=function(...args){
     note('request');q.attempts++;
+    if(q.attempts===1 && kind==='silent') return;
+    if(q.attempts===1 && kind==='blur') {
+      setTimeout(()=>window.dispatchEvent(new Event('blur')),0);
+      return;
+    }
     if(kind==='throw')throw new DOMException('test','NotSupportedError');
     const r=kind==='denied'?Promise.reject(new DOMException('test','NotAllowedError')):lock.apply(this,args);
     r?.then(()=>note('fulfilled'),e=>note('denied',e));
@@ -56,6 +67,18 @@ async function run(key,kind) {
     await p.goto(s.url+(kind==='lab'?'?runes=1':''));
     await p.waitForFunction(()=>typeof physReady!=='undefined'&&physReady);
     await controls.tap('#field-btn');
+    if(kind==='blur') {
+      await p.waitForSelector('#pause-menu:visible');
+      row.paused=await state();
+      assert(!row.paused.has&&!row.paused.playing&&!row.paused.wantPlay&&!row.paused.earlyDraws);
+      await controls.tap('#resume-btn');
+      await p.waitForFunction(()=>playing);
+      row.resumed=await state();
+      assert(!row.resumed.paused&&!row.resumed.error);
+      assert.deepEqual(row.errors,[]);
+      console.log('PASS',key,kind);
+      return;
+    }
     await p.waitForFunction(()=>playing||RuneLab.active||!document.getElementById('sr-load-retry').hidden,null,{polling:100});
     if(kind==='failed'||kind==='lab') {
       await p.waitForTimeout(1800);
@@ -67,6 +90,7 @@ async function run(key,kind) {
       const first=row.scene=await state();
       assert(first.trusted&&first.playing&&first.started&&!first.error);
       assert(first.has===first.locked&&first.freeMouse!==first.locked);
+      if(key==='web'||key==='single')assert.equal(first.earlyDraws,0);
       if(kind!=='normal') assert(first.freeMouse);
       await controls.walk();
       await p.waitForFunction(z=>Math.abs(player.pos.z-z)>.2,first.z);
