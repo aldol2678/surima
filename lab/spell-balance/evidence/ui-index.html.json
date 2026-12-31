@@ -1,0 +1,78 @@
+{
+  "sha256": "c9274a5760157014bb7bb1fd2238db1603cd1cda2fd135aa622ddbcd3c2f04e1",
+  "chrome": "159.0.8154.113",
+  "logs": [
+    {
+      "width": 1280,
+      "height": 720,
+      "touch": false,
+      "entry": "file",
+      "offline": true,
+      "rows": 196,
+      "zero": 95,
+      "filters": 6,
+      "timeline": true,
+      "exports": [
+        "csv",
+        "json"
+      ],
+      "compare": true,
+      "books": 126,
+      "errors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "entry": "localhost",
+      "offline": true,
+      "rows": 196,
+      "zero": 95,
+      "filters": 6,
+      "timeline": true,
+      "exports": [
+        "csv",
+        "json"
+      ],
+      "compare": true,
+      "books": 126,
+      "errors": []
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "touch": true,
+      "entry": "localhost",
+      "offline": true,
+      "rows": 196,
+      "zero": 95,
+      "filters": 6,
+      "timeline": true,
+      "exports": [
+        "csv",
+        "json"
+      ],
+      "compare": true,
+      "books": 126,
+      "errors": []
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "touch": true,
+      "entry": "file",
+      "offline": true,
+      "rows": 196,
+      "zero": 95,
+      "filters": 6,
+      "timeline": true,
+      "exports": [
+        "csv",
+        "json"
+      ],
+      "compare": true,
+      "books": 126,
+      "errors": []
+    }
+  ]
+}

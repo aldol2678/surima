@@ -1,0 +1,126 @@
+small
+{
+  planned: 533,
+  validationCount: 0,
+  books: 2,
+  pairs: 2,
+  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+}
+{
+  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  node: 'v24.24.0',
+  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  stamp: '2858c757a8c416e46c7efce003580869fa3de5c548dfe7068c76f81e35303300',
+  count: 533,
+  unique: 533,
+  sha256: 'aef40b4bfda1fd5d6b1406b8f11c1e127bd868434f544fe65ee3f1eea7730e0d'
+}
+natural
+{
+  planned: 22040,
+  validationCount: 450,
+  books: 126,
+  pairs: 72,
+  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+}
+{
+  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  node: 'v24.24.0',
+  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  stamp: '2858c757a8c416e46c7efce003580869fa3de5c548dfe7068c76f81e35303300',
+  count: 22040,
+  unique: 22040,
+  sha256: '78ee38e8a88b9a88a9b36d1daddebfad0043e1727b6b55007bf403245f090e8c'
+}
+natural-repeat
+{
+  planned: 22040,
+  validationCount: 450,
+  books: 126,
+  pairs: 72,
+  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+}
+{
+  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  node: 'v24.24.0',
+  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  stamp: '2858c757a8c416e46c7efce003580869fa3de5c548dfe7068c76f81e35303300',
+  count: 22040,
+  unique: 22040,
+  sha256: '78ee38e8a88b9a88a9b36d1daddebfad0043e1727b6b55007bf403245f090e8c'
+}
+natural-resume
+{
+  planned: 22040,
+  validationCount: 450,
+  books: 126,
+  pairs: 72,
+  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+}
+{
+  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  node: 'v24.24.0',
+  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  stamp: '2858c757a8c416e46c7efce003580869fa3de5c548dfe7068c76f81e35303300',
+  count: 22040,
+  unique: 22040,
+  sha256: '78ee38e8a88b9a88a9b36d1daddebfad0043e1727b6b55007bf403245f090e8c'
+}
+lf-small
+{
+  planned: 533,
+  validationCount: 0,
+  books: 2,
+  pairs: 2,
+  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+}
+{
+  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  node: 'v24.24.0',
+  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  stamp: '6a53b08cf618926f1b893292dcf83e976cf477baf899f99ebae94d078aecdf2e',
+  count: 533,
+  unique: 533,
+  sha256: 'aef40b4bfda1fd5d6b1406b8f11c1e127bd868434f544fe65ee3f1eea7730e0d'
+}
+lf
+{
+  planned: 22040,
+  validationCount: 450,
+  books: 126,
+  pairs: 72,
+  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+}
+{
+  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  node: 'v24.24.0',
+  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  stamp: '6a53b08cf618926f1b893292dcf83e976cf477baf899f99ebae94d078aecdf2e',
+  count: 22040,
+  unique: 22040,
+  sha256: '78ee38e8a88b9a88a9b36d1daddebfad0043e1727b6b55007bf403245f090e8c'
+}
+lf-resume
+{
+  planned: 22040,
+  validationCount: 450,
+  books: 126,
+  pairs: 72,
+  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+}
+{
+  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  node: 'v24.24.0',
+  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
+  stamp: '6a53b08cf618926f1b893292dcf83e976cf477baf899f99ebae94d078aecdf2e',
+  count: 22040,
+  unique: 22040,
+  sha256: '78ee38e8a88b9a88a9b36d1daddebfad0043e1727b6b55007bf403245f090e8c'
+}
