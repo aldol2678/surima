@@ -68,7 +68,7 @@ class Night {
     const base = this.base ?? S.target.y, held = 0.42 + 0.58 * smooth(T.pull - 0.5, T.pull, t); U.uAt.value.set(S.target.x, base, S.target.z); U.uSpan.value = 1.36 * r;
     if (fin < 0) { U.uGround.value.set(0.80 * smooth(0.2, 1.2, t) + 0.14 * press, (0.55 * smooth(0.35, 1.0, t) + 0.50 * pull) * (1 - 0.80 * press), smooth(1.25, T.shut, t) * (1 - 0.30 * press), smooth(0.15, 0.6, t) * held * (1 - 0.42 * press)); U.uShock.value.set(0, 0, 0, base); }
     else { U.uGround.value.set(0, 0, 0, 0.75 * (1 - smooth(0.35, 0.9, fin))); U.uShock.value.set(crest(t, r), Math.pow(clamp(1 - fin / 0.85, 0, 1), 1.3) * mix(1.1, 0.7, calm) * hush, smooth(0.25, 0.7, fin) * (1 - smooth(6.6, T.day + 0.3, t)), base); }
-    M.whirl.visible = t > 0.1; M.hole.visible = (fin < 0 ? g > 0.004 : U.uPress.value.w > 0.003); M.hole.material.depthTest = fin < 0 || near < 0.5; // 가까이서 터지면 눈부심이다. 렌즈를 스치는 둑과 지팡이가 흰빛을 가렸다 열지 않는다
+    M.whirl.visible = t > 0.1; M.hole.visible = (fin < 0 ? g > 0.004 : U.uPress.value.w > 0.003); M.hole.material.depthTest = fin < 0 || fin > 0.2 || near < 0.5; // 가까이서 터지면 처음 0.2초는 눈부심이다. 렌즈를 스치는 둑과 지팡이가 흰빛을 가렸다 열지 않는다
     { const e = fin > 0 ? 1 - smooth(0.16, 0.62, fin) : 0; U.uShell.value.set(crest(t, r), e * mix(1, 0.6, calm) * hush, smooth(0.2, 0.62, fin), 0); M.shell.visible = e > 0.003; }
 
     /* ---- 뜯긴 땅과 붙들린 것 ---- */
