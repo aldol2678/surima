@@ -17,3 +17,9 @@ vec2 square(float a) { vec2 d = vec2(cos(a), sin(a)); return d / max(abs(d.x), a
 vec3 worldOf(vec3 v) { return cameraPosition + v * mat3(viewMatrix); }
 /* 높이 지도에서 두 줄 보간으로 읽는다 (실수 텍스처는 스스로 보간하지 못하는 기기가 있다) */
 float groundAt(vec2 p) { vec2 n = vec2(textureSize(uField, 0)) - 1.0, u = clamp((p - uFieldAt.xy) / uFieldAt.z * 0.5 + 0.5, 0.0, 1.0) * n, f = fract(u); ivec2 i = ivec2(min(floor(u), n - 1.0)); float a = texelFetch(uField, i, 0).r, b = texelFetch(uField, i + ivec2(1, 0), 0).r, c = texelFetch(uField, i + ivec2(0, 1), 0).r, d = texelFetch(uField, i + ivec2(1, 1), 0).r; return uFieldAt.w + mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
+#ifdef NIGHT
+/* 바닥 없는 밤. uHole: 구멍의 자리·반지름 / uNight: 판정 반지름, 터지는 때, 압축의 정도, 구멍 둘레를 돈 각 / uPress: 둘레를 조인 정도, 고리의 밝기, 고리의 바깥 반지름(구멍의 배), 터진 뒤의 빛 */
+uniform vec4 uHole, uNight, uPress;
+/* 땅의 자리 o에서 구멍까지 k(0~1)만큼 끌려간 자리. src/arc-night-rules.ts의 flow와 같은 셈이고, 게임이 적을 끄는 길과 같은 나선이다. 가까워지면 떠올라 구멍으로 든다. lift: 땅에서 뜬 높이 */
+vec3 sink(vec3 o, float lift, float k) { vec2 q = o.xz - uHole.xz; float d0 = max(length(q), 0.01), d = d0 * sqrt(max(1.0 - k, 0.0)), w = atan(q.x, q.y) + SPIN * log(d0 / max(d, 0.35)); vec2 p = uHole.xz + vec2(sin(w), cos(w)) * d; return vec3(p.x, mix(groundAt(p) + lift, uHole.y, pow(k, 2.6)), p.y); }
+#endif

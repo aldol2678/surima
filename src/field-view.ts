@@ -1306,6 +1306,8 @@ const FieldView = (() => {
     const ground = DigRules.land(low, ax, ay, az, bx, by, bz, r);
     return ground < 0 ? t : Math.min(t, ground);
   }
+  // 9서클이 판 깊은 구덩이(유성의 분화구, 바닥 없는 밤의 그릇) 안에 있는 정도 0~1: 카메라를 벽 너머로 띄운다. 깊이는 둘레의 둑마루에서부터 잰다. 구덩이 밖과 둑마루, 얕은 것(3 m까지), 다른 주문의 구덩이는 언제나 0이라 카메라가 그대로다
+  function pitAt(x, z) { let k = 0; for (const b of earth?.bowls || []) if (Math.hypot(x - b.x, z - b.z) < b.r) k = Math.max(k, H.soft(3, 5, b.deep) * H.soft(0, 1.2, b.lip - earth.at(x, z))); return k; }
   const wide = (ax, ay, az, bx, by, bz, r) => groundSight(ax, ay, az, bx, by, bz, r, 1.2);
   function sight(ax, ay, az, bx, by, bz, r) {
     let t = groundSight(ax, ay, az, bx, by, bz, r, 0.75), f = 0; const l = Math.hypot(bx - ax, by - ay, bz - az); if (!pieces.length || l < 1e-3) return t;
@@ -1358,7 +1360,7 @@ const FieldView = (() => {
     const frozen = cleave.on || cleave.fire; if (dt > 0 && playing && !frozen && K.hold <= 0 && !field.scene) assist(dt); const still = frozen || K.hold > 0 || (!playing && field.phase === 'play' && started), h = heroAt(); if (jump) HV.reset(h.x, h.y, h.z, h.yaw); HV.step(still ? 0 : dt, h); if (HV.state.stepped && player.onGround && playing && !view.mounted()) footstep();
     if (HV.state.landed) { const k = HV.state.landed; HV.state.landed = 0; if (k > 0.3) { HV.play('land', 0.5, 0.9); step2(k); } }
     if (field.phase === 'down') fade(ui.dark, ease((1 - field.down) / 0.8)); else { const o = +ui.dark.dataset.o || 0; if (o > 0) fade(ui.dark, Math.max(0, o - dt * 1.6)); }
-    const p = curPlan(), sp = Math.hypot(h.vx, h.vz), kick = K.kick; if (kick > 0) K.kick = Math.max(0, kick - dt); const c = frozen && !jump ? HV.cam : HV.look(jump ? 0 : dt, { x: h.x, y: h.y, z: h.z, yaw: player.yaw, pitch: player.pitch, fight: field.calm < 2.5, place: charging && charge > 0.05 && !!p && (p.form === 'erupt' || p.form === 'whirl' || p.form === 'wall'), down: field.phase === 'down' ? 1 : 0, more: clamp((sp - 6.5) * 0.7, 0, 3) + (kick > 0 ? 2.5 * Math.sin(Math.PI * (1 - kick / 0.4)) : 0) - 1.5 * K.gather, sight, wide, floor: ground });
+    const p = curPlan(), sp = Math.hypot(h.vx, h.vz), kick = K.kick; if (kick > 0) K.kick = Math.max(0, kick - dt); const c = frozen && !jump ? HV.cam : HV.look(jump ? 0 : dt, { x: h.x, y: h.y, z: h.z, yaw: player.yaw, pitch: player.pitch, fight: field.calm < 2.5, place: charging && charge > 0.05 && !!p && (p.form === 'erupt' || p.form === 'whirl' || p.form === 'wall'), down: field.phase === 'down' ? 1 : 0, more: clamp((sp - 6.5) * 0.7, 0, 3) + (kick > 0 ? 2.5 * Math.sin(Math.PI * (1 - kick / 0.4)) : 0) - 1.5 * K.gather, sight, wide, floor: ground, pit: pitAt(h.x, h.z) });
     camera.position.set(c.x + sx * 0.6, c.y + sy * 0.6, c.z + sz * 0.6); camera.rotation.set(player.pitch, player.yaw, tilt); stage.look(sx * 0.6, sy * 0.6, sz * 0.6, tilt); wand.visible = false; wandBase.s = camera.aspect < 1 ? 1.5 : 1.15; if (!frozen) seeThrough(c, dt);
   };
   // 발소리: 발이 땅에 닿는 때에 맞춘다. 물에서는 첨벙인다

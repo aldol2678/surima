@@ -21,6 +21,9 @@ export interface Detail { bricks: number; groups: number; beams: number; flares:
 interface Vec { x: number; y: number; z: number }
 interface Base { position: Float32Array; size: number; index: number[]; normal?: Float32Array }
 export type Quat = readonly [number, number, number, number];
+/* 마법 하나만 쓰는 층. defines는 모든 층의 셰이더에 켜 줄 갈래, uniforms는 함께 쓰는 값, sheets는 한 장짜리 그림, layers는 여러 번 그리는 층(시작할 때 한 번만 채운다)이다
+   그 마법을 칸에 넣은 때에만 만들고 엮는다. 넣지 않으면 다른 마법의 셰이더는 한 글자도 달라지지 않는다 */
+export interface More { defines: Record<string, string>; uniforms: () => Record<string, { value: any }>; sheets: { name: string; source: string; shape: 'screen' | 'quad' | 'polar'; order: number; defines?: Record<string, string>; rings?: number }[]; layers: { name: string; source: string; cap: number; vecs: number; along: number; order: number }[] }
 
 const FIELD = 48; // 높이 지도의 한 변(점)
 const premul = (): object => ({ transparent: true, depthWrite: false, depthTest: true, toneMapped: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
@@ -69,17 +72,21 @@ function inlay(): any { const s = ArcInlay.bake(), t = new THREE.DataTexture(s.p
 class Kit {
   readonly group = new THREE.Group(); readonly detail: Detail; readonly u: any; readonly bricks: Layer; readonly beams: Layer; readonly flares: Layer; readonly motes: Layer; readonly sheet: any; readonly halo: any; readonly maps: any[]; private heights = new Float32Array(FIELD * FIELD);
   /* 매 프레임 채우는 층과, 시작할 때 한 번만 채우는 층. 뒤의 것은 제 시간(from~to)에만 보인다 */
-  private readonly moving: Layer[]; readonly still: Layer[]; readonly layers: Layer[];
-  constructor(o: { detail: Detail }) {
-    const D = this.detail = o.detail, v3 = (): any => ({ value: new THREE.Vector3() }), v4 = (): any => ({ value: new THREE.Vector4() }), four = (n: number): any => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), field = new THREE.DataTexture(this.heights, FIELD, FIELD, THREE.RedFormat, THREE.FloatType), grain = noise(), marks = inlay();
+  private readonly moving: Layer[]; readonly still: Layer[]; readonly layers: Layer[]; readonly more: Record<string, any> = {}; readonly extra: Record<string, Layer> = {}; private readonly sheets: any[];
+  constructor(o: { detail: Detail; more?: More[] }) {
+    const D = this.detail = o.detail, more = o.more ?? [], on: Record<string, string> = Object.assign({}, ...more.map(m => m.defines)), v3 = (): any => ({ value: new THREE.Vector3() }), v4 = (): any => ({ value: new THREE.Vector4() }), four = (n: number): any => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), field = new THREE.DataTexture(this.heights, FIELD, FIELD, THREE.RedFormat, THREE.FloatType), grain = noise(), marks = inlay();
     field.minFilter = field.magFilter = THREE.NearestFilter; field.needsUpdate = true; this.maps = [field, grain, marks];
     const U = this.u = { uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uStone: v3(), uRim: v3(), uSoil: v3(), uDust: v3(), uNoise: { value: grain }, uField: { value: field }, uInlay: { value: marks }, uFieldAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uTame: { value: new THREE.Vector4(0, 0, 0, 0) },
-      uSpot: four(D.groups), uSpin: four(D.groups), uAct: four(D.groups), uCut: four(D.groups), uHit: four(D.groups), uSize: { value: 1 }, uDay: v4(), uRight: v3(), uFace: v3(), uKey: v3(), uMark: v4(), uWave: v4(), uUnder: { value: new THREE.Vector2(1, 0) }, uPit: v3(), uRound: { value: 0 }, uReach: { value: 1e4 }, uMarkAt: { value: new THREE.Vector2(0, 64) }, uAt: v3(), uSpan: { value: 1 }, uHalo: v4(), uHaloK: v4(), ...ArcWarn.own() } as any;
-    this.halo = new THREE.Mesh(plain(quad()), material('halo', ArcWarn.GLSL + HALO, {}, U)); this.sheet = new THREE.Mesh(plain(grid(72, D.sheet)), material('sheet', ArcWarn.GLSL + SHEET, {}, U));
+      uSpot: four(D.groups), uSpin: four(D.groups), uAct: four(D.groups), uCut: four(D.groups), uHit: four(D.groups), uSize: { value: 1 }, uDay: v4(), uRight: v3(), uFace: v3(), uKey: v3(), uMark: v4(), uWave: v4(), uUnder: { value: new THREE.Vector2(1, 0) }, uPit: v3(), uRound: { value: 0 }, uReach: { value: 1e4 }, uMarkAt: { value: new THREE.Vector2(0, 64) }, uAt: v3(), uSpan: { value: 1 }, uHalo: v4(), uHaloK: v4(), ...ArcWarn.own(), ...Object.assign({}, ...more.map(m => m.uniforms())) } as any;
+    this.halo = new THREE.Mesh(plain(quad()), material('halo', ArcWarn.GLSL + HALO, on, U)); this.sheet = new THREE.Mesh(plain(grid(72, D.sheet)), material('sheet', ArcWarn.GLSL + SHEET, on, U));
     [this.halo, this.sheet].forEach((m, i) => { m.name = i ? 'arc-sheet' : 'arc-halo'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 20 + i; });
-    this.bricks = new Layer('brick', D.bricks, 4, box(), ArcWarn.GLSL + BRICK, { GROUPS: String(D.groups) }, U, 22, solid()); this.beams = new Layer('beam', D.beams, 4, quad(0), ArcWarn.GLSL + BEAM, {}, U, 24); this.motes = new Layer('mote', D.motes, 4, quad(), ArcWarn.GLSL + MOTE, {}, U, 25); this.flares = new Layer('flare', D.flares, 3, quad(), ArcWarn.GLSL + FLARE, {}, U, 26);
-    this.moving = [this.beams, this.flares]; this.still = [this.bricks, this.motes]; this.layers = [...this.still, ...this.moving];
-    this.group.name = 'arc'; this.group.matrixAutoUpdate = false; this.group.add(this.halo, this.sheet, ...this.layers.map(l => l.mesh));
+    this.bricks = new Layer('brick', D.bricks, 4, box(), ArcWarn.GLSL + BRICK, { GROUPS: String(D.groups), ...on }, U, 22, solid()); this.beams = new Layer('beam', D.beams, 4, quad(0), ArcWarn.GLSL + BEAM, on, U, 24); this.motes = new Layer('mote', D.motes, 4, quad(), ArcWarn.GLSL + MOTE, on, U, 25); this.flares = new Layer('flare', D.flares, 3, quad(), ArcWarn.GLSL + FLARE, on, U, 26);
+    for (const m of more) {
+      for (const s of m.sheets) { const q = new THREE.Mesh(plain(s.shape === 'screen' ? quad() : s.shape === 'quad' ? quad() : grid(72, s.rings ?? D.sheet)), material(s.name, ArcWarn.GLSL + s.source, { ...on, ...s.defines }, U)); q.name = 'arc-' + s.name; q.frustumCulled = false; q.matrixAutoUpdate = false; q.visible = false; q.renderOrder = s.order; this.more[s.name] = q; }
+      for (const l of m.layers) this.extra[l.name] = new Layer(l.name, l.cap, l.vecs, grid(l.along, 1), ArcWarn.GLSL + l.source, on, U, l.order);
+    }
+    this.sheets = [this.halo, this.sheet, ...Object.values(this.more)]; this.moving = [this.beams, this.flares]; this.still = [this.bricks, this.motes, ...Object.values(this.extra)]; this.layers = [...this.still, ...this.moving];
+    this.group.name = 'arc'; this.group.matrixAutoUpdate = false; this.group.add(...this.sheets, ...this.layers.map(l => l.mesh));
   }
   play(t: number): void { for (const l of this.still) l.mesh.visible = l.n > 0 && t >= l.from && t < l.to; }
   paint(p: Palette): void { const U = this.u; [p.deep, p.body, p.pale, p.core].forEach((c, i) => U.uPal.value[i].set(...c)); U.uStone.value.set(...p.stone); U.uRim.value.set(...p.rim); U.uSoil.value.set(...p.soil); U.uDust.value.set(...p.dust); }
@@ -90,18 +97,18 @@ class Kit {
   cut(g: number, at: number, gone: number, o: { slide?: number; hold?: number; heat?: number; force?: number; sweep?: number } = {}): void { this.u.uCut.value[g].set(at, o.slide ?? 0, gone, 0); this.u.uHit.value[g].set(o.hold ?? 0, o.heat ?? 1, o.force ?? 1, o.sweep ?? 1); }
   /* 둘레의 땅 높이를 읽어 둔다. 시전할 때 한 번 */
   survey(x: number, z: number, half: number, ground: (x: number, z: number) => number): void { const base = ground(x, z), H = this.heights; for (let j = 0; j < FIELD; j++) for (let i = 0; i < FIELD; i++) H[j * FIELD + i] = ground(x + (i / (FIELD - 1) * 2 - 1) * half, z + (j / (FIELD - 1) * 2 - 1) * half) - base; this.u.uField.value.needsUpdate = true; this.u.uFieldAt.value.set(x, z, half, base); }
-  begin(): void { for (const l of this.moving) l.begin(); this.halo.visible = this.sheet.visible = false; }
+  begin(): void { for (const l of this.moving) l.begin(); for (const m of this.sheets) m.visible = false; }
   end(): void { for (const l of this.moving) l.end(); }
   /* 층마다 빈 조각 하나를 그리게 둔다. 화면 밖에 접혀 보이지 않지만, 그림 장치는 이때 층의 채비를 마친다 (Safari는 옮긴 셰이더도 처음 그릴 때 한 번 더 엮는다) */
-  prime(): void { this.u.uT.value = -1; const none = new Array(16).fill(0); for (const l of this.layers) { l.begin(); l.put(...none.slice(0, l.stride)); l.end(); } this.halo.visible = this.sheet.visible = true; }
+  prime(): void { this.u.uT.value = -1; const none = new Array(16).fill(0); for (const l of this.layers) { l.begin(); l.put(...none.slice(0, l.stride)); l.end(); } for (const m of this.sheets) m.visible = true; }
   /* 아무것도 그리지 않는다. 버리지는 않는다 */
-  clear(): void { for (const l of this.layers) { l.begin(); l.end(); } this.halo.visible = this.sheet.visible = false; this.u.uTame.value.set(0, 0, 0, 0); }
+  clear(): void { for (const l of this.layers) { l.begin(); l.end(); } for (const m of this.sheets) m.visible = false; this.u.uTame.value.set(0, 0, 0, 0); }
   /* 지금 그리는 것의 수. 0이면 화면에 남은 것이 없다 */
-  live(): { calls: number; items: number } { const on = this.layers.filter(l => l.mesh.visible); return { calls: on.length + (this.halo.visible ? 1 : 0) + (this.sheet.visible ? 1 : 0), items: on.reduce((n, l) => n + l.n, 0) }; }
-  dispose(): void { this.group.removeFromParent(); for (const l of this.layers) l.dispose(); for (const m of [this.halo, this.sheet]) { m.geometry.dispose(); m.material.dispose(); } for (const t of this.maps) t.dispose(); }
+  live(): { calls: number; items: number } { const on = this.layers.filter(l => l.mesh.visible); return { calls: on.length + this.sheets.filter(m => m.visible).length, items: on.reduce((n, l) => n + l.n, 0) }; }
+  dispose(): void { this.group.removeFromParent(); for (const l of this.layers) l.dispose(); for (const m of this.sheets) { m.geometry.dispose(); m.material.dispose(); } for (const t of this.maps) t.dispose(); }
 }
 function plain(b: Base): any { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.position, b.size)); g.setIndex(b.index); g.boundingSphere = new THREE.Sphere(); return g; }
 
-const ArcKit = { MOON, Layer, make: (o: { detail: Detail }): Kit => new Kit(o) };
+const ArcKit = { MOON, Layer, make: (o: { detail: Detail; more?: More[] }): Kit => new Kit(o) };
 export type ArcKitBox = Kit;
 export default ArcKit;

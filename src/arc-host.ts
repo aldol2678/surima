@@ -53,7 +53,9 @@ class Host {
     this.bed.step(); this.light = air?.light ?? this.hue.light; this.caster.act = air?.act ?? null; this.shade(night, air ? air.veil : 0); this.mix(air, night); if (kit) { const E = DungeonView.kit.fx.u, q = E.uKeep.value[0], n = E.uKeepOn.value.x; this.warned.value.set(n, n > 0 ? ArcWarn.perch(q.x, q.y, q.z, q.w, E.uKeepR.value[0], FieldView.low) : 0); ArcWarn.heed(kit.u, E, this.warned); if (this.night) ArcWarn.heed(this.night.material.uniforms, E, this.warned); } /* 적의 예고가 놓인 자리 */ this.o.eye?.(dt); if (air?.jolt && this.o.shake?.() !== false) this.rock(air.jolt);
   }
   /* 화면을 흔든다. 카메라만 옮기고 겨누는 쪽(player)은 두므로, 흔들리는 동안에도 조준은 그대로다. 게임이 매 프레임 카메라를 새로 놓으므로 되돌릴 것은 없다 */
-  private rock(j: Jolt): void { if (!j.pitch && !j.yaw && !j.roll && !j.back) return; camera.rotateY(j.yaw); camera.rotateX(j.pitch); camera.rotateZ(j.roll); camera.translateZ(j.back); camera.updateMatrixWorld(); }
+  private rock(j: Jolt): void { if (!j.pitch && !j.yaw && !j.roll && !j.back) return; camera.rotateY(j.yaw); camera.rotateX(j.pitch); camera.rotateZ(j.roll); camera.translateZ(j.back > 0 && HeroView.cam.pit > 0 ? this.room(j.back) : j.back); camera.updateMatrixWorld(); }
+  /* 9서클이 판 구덩이 안에서 뒤로 밀릴 수 있는 거리: 둑마루 너머나 벽 속으로 밀려 주인공이 땅에 가리면 그 앞에서 멈춘다 */
+  private room(back: number): number { const p = camera.position, q = camera.quaternion, x = 2 * (q.x * q.z + q.w * q.y), y = 2 * (q.y * q.z - q.w * q.x), z = 1 - 2 * (q.x * q.x + q.y * q.y), ok = (d: number): boolean => HeroView.seen(p.x + x * d, p.y + y * d, p.z + z * d); if (ok(back)) return back; let a = 0, b = back; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (ok(m)) a = m; else b = m; } return a; }
   private restore(): void { for (let i = this.undo.length - 1; i >= 0; i--) this.undo[i]!(); this.undo.length = 0; }
   private keep(o: any, k = 'value'): void { const v = o[k]; this.undo.push(() => { o[k] = v; }); }
   private keepAll(list: any[]): void { const was = list.map(v => v.clone()); this.undo.push(() => list.forEach((v, i) => v.copy(was[i]))); }

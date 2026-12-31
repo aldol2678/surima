@@ -11,8 +11,8 @@ const RUNES: Record<string, string> = {
 };
 export const NAMES = Object.keys(RUNES);
 const N = 11, COLS = 8, W = 128, H = 128;
-/* 무늬의 번호. 0은 민무늬 */
-export const TILE = { plain: 0, rune: 1, phase: 23, key: 31, nest: 32, rock: 33, wall: 34, light: 35, turf: 36, ember: 37 } as const;
+/* 무늬의 번호. 0은 민무늬. sod(풀이 붙은 흙)는 도구 상자가 NIGHT 갈래로 만들어졌을 때만 그려진다 */
+export const TILE = { plain: 0, rune: 1, phase: 23, key: 31, nest: 32, rock: 33, wall: 34, light: 35, turf: 36, ember: 37, sod: 38 } as const;
 /* 달의 모습: 네모 칸으로 그린 지름 d의 달. turn은 0 그믐, 0.5 보름, 1 다시 그믐. 빛나는 칸이면 1, 어두운 칸이면 0, 밖이면 -1 */
 export function phase(d: number, turn: number, x: number, y: number): number {
   const c = (d - 1) / 2, u = x - c, v = y - c, r = d / 2 - 0.08; if (Math.hypot(u, v) > r) return -1; const half = Math.sqrt(Math.max(0, r * r - v * v)), edge = Math.cos(turn * Math.PI * 2) * half; return (turn <= 0.5 ? u >= edge - 0.01 : u <= -edge + 0.01) ? 1 : 0;
