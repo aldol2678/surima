@@ -1,0 +1,30 @@
+{
+  "/index.html": {
+    "size": 11655343,
+    "hash": "7becc73b765a9a3be080d81a278516b7"
+  },
+  "/music/workshop-loop-64.ogg": {
+    "size": 498783,
+    "hash": "8ff075fef7a50a3bb2e12c0de386ed37"
+  },
+  "/music/field-loop-96.m4a": {
+    "size": 704461,
+    "hash": "e6309c10671dd9c4881fc8ab9d35fff3"
+  },
+  "/music/field-loop-64.ogg": {
+    "size": 530507,
+    "hash": "c04d5c34ec3147ed777025c186df030d"
+  },
+  "/music/battle-loop-96.m4a": {
+    "size": 659708,
+    "hash": "80ba05192b54c79d734fa43d4b91412c"
+  },
+  "/music/workshop-loop-96.m4a": {
+    "size": 628807,
+    "hash": "aa01ecf584f1dece8635a1469bf93573"
+  },
+  "/music/battle-loop-64.ogg": {
+    "size": 449442,
+    "hash": "94738beaea46e33b48a90d1a3f7f16ed"
+  }
+}

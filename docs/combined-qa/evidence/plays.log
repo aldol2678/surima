@@ -1,0 +1,18 @@
+✔ D01 / D14 P1 reproducible with 60 Hz, ¼ and six-tick batches (18.398604ms)
+✔ D02 / D14 P2 reproducible with 60 Hz, ¼ and six-tick batches (12.896348ms)
+✔ D03 / D14 P3 reproducible with 60 Hz, ¼ and six-tick batches (8.576649ms)
+✔ D04 / D14 P4 reproducible with 60 Hz, ¼ and six-tick batches (3.082547ms)
+✔ D05 / D14 P5 reproducible with 60 Hz, ¼ and six-tick batches (6.072935ms)
+✔ D06 / D14 P6 reproducible with 60 Hz, ¼ and six-tick batches (1.440948ms)
+✔ C03/C04 first split, attached area and repeat, miss and non-rune sources (4.536372ms)
+✔ D07-11 LAND, refresh, expiry before follow-up, independent switches (1.866408ms)
+✔ D13 projections and ground outcomes agree for four skies, no preview mutations (3.553395ms)
+✔ R06 four second residue expires before delayed ice, both orders (7.604829ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 95.882767

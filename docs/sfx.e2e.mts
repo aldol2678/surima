@@ -100,16 +100,17 @@ test('늦게 커지는 두 소리는 앞을 건너뛰어 튼다', async (b, url)
   const p = await listen(b, url), r = await p.evaluate(`(async () => { L.clear(); for (const n of ['impact_firestorm', 'cast_whirlwind', 'impact_fire']) spellSfx(n, SFX.cast); return L.starts.map(s => s[0]); })()`);
   assert.deepEqual(r, [0.35, 0.3, 0]);
 });
-test('폰: 첫 터치 전에는 소리 장치를 만들지 않고, 시작을 누르면 열두 개가 풀린다', async (_, url) => {
+test('폰: 첫 터치 전에는 소리 장치를 만들지 않고, 시작을 누르면 열두 개가 풀린다', async () => {
+  const s = await B.serve({ fieldOnly: true }); /* 본편의 진짜 시작 단추를 누른다 */
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=user-gesture-required'] });
   try {
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage(), errs: string[] = []; p.on('pageerror', (e: Error) => errs.push(e.message)); p.on('console', (m: any) => { if (/AudioContext/.test(m.text())) errs.push(m.text()); });
-    await p.goto(url); await p.waitForFunction('typeof physReady !== "undefined" && physReady', null, { timeout: 60000 });
+    await p.goto(s.url); await p.waitForFunction('typeof physReady !== "undefined" && physReady', null, { timeout: 60000 });
     assert.equal(await p.evaluate('AC === null && !SpellSfx.ready("cleave", { state: "running" })'), true);
-    const box = await p.locator('#start-btn').boundingBox(); await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    const box = await p.locator('#field-btn').boundingBox(); await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     await p.waitForFunction('AC && AC.state === "running" && Object.keys(SpellSfx.MIX).every(n => SpellSfx.ready(n, AC))', null, { timeout: 20000 });
     assert.deepEqual(errs, []);
-  } finally { await b.close(); }
+  } finally { await b.close(); s.close(); }
 });
 
 const s = await B.serve(), list = tests.filter(t => t[0].includes(only)), fails: string[] = []; let ok = 0;

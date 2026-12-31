@@ -3,6 +3,7 @@
 import assert from 'node:assert';
 import R from '../src/mage-tower-rules.ts';
 import F from '../src/field-rules.ts';
+import growth from '../src/growth.json' with { type: 'json' };
 let n = 0; const test = (name: string, f: () => void) => { f(); n++; console.log('확인  ' + name); };
 
 test('아홉 단이 24 m에서 220 m까지 이어지고, 위로 갈수록 낮고 좁다', () => {
@@ -33,6 +34,200 @@ test('몸이 닿는 것은 층계 문의 기둥 둘뿐이다', () => {
   assert.ok(!list.some((c: number[]) => c[1] < R.STAIRS.z0 - 1 && Math.abs(c[0] - R.GATE.x) < 30 && c[1] > R.AT.z - 30 && R.covers(c[0], c[1])), '탑과 층계에는 부딪히는 것이 없다');
   const s = F.slide(R.GATE.x - R.GATE.half + 0.2, R.GATE.z, 0.4); assert.ok(Math.hypot(s.x - posts[0][0], s.z - posts[0][1]) >= R.GATE.post + 0.39, '기둥 속에 서지 못한다');
   const mid = F.slide(R.GATE.x, R.GATE.z, 0.4); assert.ok(Math.abs(mid.x - R.GATE.x) < 1e-6 && Math.abs(mid.z - R.GATE.z) < 1e-6, '기둥 사이는 지나간다');
+});
+test('문기둥 사이를 마을 쪽에서 건널 때만 들어간다. 긴 블링크도 교차점을 본다', () => {
+  const { x, z, half } = R.GATE, { r } = F.BODY;
+  assert.ok(R.crossesGate(x,z+1,x,z,r));
+  assert.ok(R.crossesGate(x-half,z+5,x+half,z-5,r));
+  assert.ok(!R.crossesGate(x-half,z+1,x-half,z-1,r));
+  assert.ok(!R.crossesGate(x,z-1,x,z+1,r));
+  assert.ok(!R.crossesGate(x,z,x,z-1,r));
+  assert.ok(!R.crossesGate(x,z+3,x,z+1,r));
+  const on = R.state.on;
+  try {
+    R.state.on = false;
+    assert.ok(!R.crossesGate(x,z+1,x,z-1,r));
+  } finally { R.state.on = on; }
+});
+const places = R.floors.flatMap(f => R.rooms(f.level));
+const sideRooms = places.filter(room => room.id !== 'hall');
+test('아홉 서클마다 현재 층까지의 홀과 방만 열린다. 전체 66곳', () => {
+  const levels = growth.circles.map(c => c.id);
+  assert.deepEqual(levels, [1,2,3,4,5,6,7,8,9]);
+  assert.deepEqual(R.floors.map(f => f.level), levels);
+  assert.deepEqual(levels.map(l => R.rooms(l).length), [3,3,8,8,8,9,9,9,9]);
+  assert.equal(places.length, 66);
+  assert.equal(new Set(places.map(p => p.level+'-'+p.id)).size, 66);
+  for (const circle of levels) for (const level of levels) {
+    const open = level <= circle;
+    assert.equal(R.canEnter(circle,level), open);
+    for (const id of ['hall','study','trial']) assert.equal(R.canEnter(circle,level,id), open);
+    for (const job of growth.classes) {
+      assert.equal(R.canEnter(circle,level,job.id), open && level >= job.circle,
+        circle+'서클에서 '+level+'층 '+job.name);
+    }
+    assert.ok(!R.canEnter(circle,level,'missing'));
+  }
+  for (const bad of [-1,0,1.5,10,Infinity,NaN]) {
+    assert.ok(!R.canEnter(bad,1) && !R.canEnter(9,bad));
+    assert.deepEqual(R.rooms(bad), []);
+    assert.deepEqual(R.portals(bad), []);
+    assert.equal(R.roomAt(bad), undefined);
+  }
+});
+test('층마다 홀, 수업, 시험이 따로 있고 직업의 방은 해당 서클의 마법 표와 맞는다', () => {
+  assert.equal(new Set(R.floors.map(f => f.study)).size, 9);
+  assert.equal(new Set(R.floors.map(f => f.name)).size, 9);
+  for (const {level,name,study,spell} of R.floors) {
+    const [hall,lesson,trial,...jobs] = R.rooms(level);
+    assert.equal(R.roomAt(level), hall);
+    assert.deepEqual([hall.id,hall.theme,hall.name], ['hall',1,name]);
+    assert.deepEqual([lesson.id,lesson.theme,lesson.name,lesson.spell], ['study',10,study,spell]);
+    assert.deepEqual([trial.id,trial.theme], ['trial',level===9 ? 9 : 2]);
+    for (const room of R.rooms(level)) {
+      assert.equal(room.level, level);
+      assert.equal(R.roomAt(level,room.id), room);
+      assert.ok(room.name && room.title && room.icon && room.accent);
+    }
+    const classes = growth.classes.filter(c => c.circle <= level);
+    const spells = growth.spells.filter(s => s.class && s.circle===level);
+    assert.deepEqual(jobs.map(j => j.id), classes.map(c => c.id));
+    assert.deepEqual(new Set(jobs.map(j => j.job)), new Set(spells.map(s => s.class)));
+    assert.deepEqual(jobs.map(j => j.title), classes.map(c => c.name));
+  }
+});
+test('모든 주문은 해당 층 수업실 또는 직업 방에서만 강화 후보가 된다', () => {
+  for (const s of growth.spells) {
+    const actual=places.filter(r=>R.inLesson(r,s)).map(r=>[r.level,r.id]);
+    const ids=s.class ? (s.circle>=8 ? ['study',s.class] : [s.class]) : ['study'];
+    assert.deepEqual(actual,ids.map(id=>[s.circle,id]),s.name);
+  }
+});
+test('스승의 첫 수업과 직업 방의 첫 층이 같고, 두 갈래는 6서클부터 생긴다', () => {
+  const paths = [['meteor','tide'], ['recall','fate'], ['double','giant'], ['dreamer','abyss'], ['genesis','inkwork'], []];
+  assert.equal(R.firstRoom(''), undefined);
+  assert.equal(R.firstRoom('master'), undefined);
+  growth.classes.forEach(({id,circle},i) => {
+    const first = R.firstRoom(id);
+    assert.ok(first);
+    assert.equal(first, R.roomAt(circle,id));
+    assert.equal(first.theme, i+3);
+    const lessons = growth.spells.filter(s => s.class===id && s.access==='mentor');
+    assert.deepEqual(lessons.map(s => s.circle), [circle]);
+    const branches = growth.branches.filter(b => b.class===id);
+    assert.deepEqual(branches.map(b => b.id), paths[i]);
+    for (const room of places.filter(r => r.job===id)) {
+      assert.equal(room.theme, first.theme);
+      const available = branches.filter(b => b.circle<=room.level);
+      assert.equal(R.forks(room.theme,room.level), available.length===2);
+    }
+  });
+});
+test('홀 중앙은 승급, 시험은 별도 문이다. 스승과 두 기록의 벽, 각 방의 문이 겹치지 않는다', () => {
+  const { start, master, seal, door } = R.HALL, { r } = F.BODY;
+  assert.equal(R.hallSpot(start.x,start.z), '');
+  assert.equal(R.hallSpot(0,seal), 'promotion');
+  assert.equal(R.hallSpot(0,13), 'exit');
+  assert.equal(R.hallSpot(door+1,13), '');
+  assert.deepEqual(R.hallMove(master.x,master.z,r), R.hallMove(master.x,master.z,r,R.roomAt(1)));
+  for (const hall of places.filter(p => p.id==='hall')) {
+    const {level} = hall, portals = R.portals(level);
+    assert.equal(R.hallSpot(0,0,hall), 'promotion');
+    assert.equal(R.hallSpot(master.x,master.z+1,hall), 'master');
+    const m = R.hallMove(master.x,master.z,r,hall);
+    assert.ok(Math.hypot(m.x-master.x,m.z-master.z) > r+.5);
+    assert.equal(R.hallSpot(m.x,m.z,hall), 'master');
+    for (const x of [-10,10]) assert.equal(R.hallSpot(x,10,hall), 'records');
+    assert.deepEqual(portals.map(p => p.id), R.rooms(level).slice(1).map(p => p.id));
+    for (const p of portals) {
+      assert.equal(R.hallSpot(p.x,p.z,hall), p.id);
+      assert.deepEqual(R.hallMove(p.x,p.z,r,hall), {x:p.x,z:p.z,door:false});
+      assert.equal(R.roomAt(level,p.id)?.theme, p.theme);
+      for (const q of portals) if (p!==q) assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>2*2.78);
+    }
+    for (const p of R.portals(9)) {
+      if (!R.roomAt(level,p.id)) assert.equal(R.hallSpot(p.x,p.z,hall), '');
+    }
+  }
+});
+test('모든 출발점은 비어 있고 원형 벽을 따라 걸을 때 남쪽 문에서만 나간다', () => {
+  const { r } = F.BODY;
+  assert.deepEqual(Array.from({length:10},(_,i)=>R.radius(i+1)), [16,16,13,13,13,13,13,13,15,13]);
+  for (const room of places) {
+    const {x,z} = room.id==='hall' ? R.HALL.start : R.upstairs, limit = R.radius(room.theme);
+    assert.deepEqual(R.hallMove(x,z,r,room), {x,z,door:false});
+    assert.equal(R.hallSpot(x,z,room), '');
+    assert.equal(R.hallSpot(0,limit-2,room), 'exit');
+    assert.equal(R.hallMove(0,limit-2,r,room).door, false);
+    for (let i=0; i<32; i++) {
+      const a = i*Math.PI/16;
+      const b = R.hallMove(limit*Math.sin(a),limit*Math.cos(a),r,room);
+      assert.equal(b.door, i===0);
+      assert.ok(Math.abs(Math.hypot(b.x,b.z)-(limit-r-.5))<1e-6);
+    }
+    for (const s of [-1,1]) {
+      const edge = Math.sqrt((limit-.5-r)**2-R.HALL.door**2);
+      assert.equal(R.hallMove(s*R.HALL.door,edge,r,room).door, true);
+      const x = s*(R.HALL.door+.1);
+      assert.equal(R.hallSpot(x,limit-2,room), '');
+      assert.equal(R.hallMove(x,limit,r,room).door, false);
+    }
+  }
+});
+test('직업 방의 스승 여섯은 이름과 대사가 있고 가까이서 말을 걸 수 있지만 몸은 통과하지 못한다', () => {
+  const {x,z,reach} = R.mentor, {r} = F.BODY;
+  assert.deepEqual(Object.keys(R.mentors).map(Number), [3,4,5,6,7,8]);
+  assert.equal(new Set(Object.values(R.mentors).map(m => m.name)).size, 6);
+  for (const room of sideRooms) {
+    if (!room.job) {
+      assert.equal(R.hallSpot(x,z,room), '');
+      assert.deepEqual(R.hallMove(x,z,r,room), {x,z,door:false});
+      continue;
+    }
+    const {name,greeting,advice,lesson} = R.mentors[room.theme];
+    for (const text of [name,greeting,advice,lesson]) assert.ok(text.trim());
+    assert.equal(R.hallSpot(x,z+reach-.01,room), 'mentor');
+    assert.equal(R.hallSpot(x,z+reach+.01,room), '');
+    const stop = R.hallMove(x,z,r,room);
+    assert.ok(Math.hypot(stop.x-x,stop.z-z) >= r+.54-1e-6);
+    assert.equal(R.hallSpot(stop.x,stop.z,room), 'mentor');
+  }
+});
+test('홀에서 들어간 각 방의 중앙 마법진과 전시물까지 곧장 걸을 수 있다', () => {
+  for (const room of sideRooms) {
+    const spots = new Set<string>();
+    for (let z=R.upstairs.z; z>=-4; z-=.25) {
+      assert.deepEqual(R.hallMove(0,z,F.BODY.r,room), {x:0,z,door:false});
+      spots.add(R.hallSpot(0,z,room));
+    }
+    assert.deepEqual([...spots], ['', 'center', 'relic']);
+  }
+});
+test('각 방의 중앙 마법진과 전시물, 갈래 제단을 구분하고 받침과 화로는 뚫지 않는다', () => {
+  const { r } = F.BODY;
+  for (const room of sideRooms) {
+    assert.ok(room.spell);
+    assert.equal(R.hallSpot(0,0,room), 'center');
+    assert.equal(R.hallSpot(0,-4,room), 'relic');
+    const {x,z} = R.hallMove(R.relic.x,R.relic.z,r,room);
+    assert.ok(Math.hypot(x-R.relic.x,z-R.relic.z) >= 2.25+r-1e-6);
+    assert.equal(R.hallSpot(x,z,room), 'relic');
+    for (const s of [-1,1]) {
+      const sx = R.shrine.x*s, sz = R.shrine.z;
+      const p = R.hallMove(sx,sz,r,room);
+      if (R.forks(room.theme,room.level)) {
+        assert.ok(Math.hypot(p.x-sx,p.z-sz) > 1);
+        assert.equal(R.hallSpot(p.x,p.z,room), s<0 ? 'left' : 'right');
+      } else {
+        assert.deepEqual(p,{x:sx,z:sz,door:false});
+        assert.equal(R.hallSpot(sx,sz,room), '');
+      }
+      if (room.theme===2) for (const [dx,dz] of [[4.9,-10.7],[4.8,-7.5]]) {
+        const b = R.hallMove(s*dx,dz,r,room);
+        assert.ok(Math.hypot(b.x-s*dx,b.z-dz) > .9);
+      }
+    }
+  }
 });
 test('나무 목록은 그대로이고, 탑·층계·문이 덮는 자리의 나무만 그리지도 부딪히지도 않는다', () => {
   const { trees, rocks } = F.scenery(); assert.equal(trees.length, 1571); /* 첫 들판 859그루에 골짜기가 더해졌다 */ const hid = trees.filter((t: { x: number; z: number }) => R.covers(t.x, t.z));

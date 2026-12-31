@@ -1,0 +1,1258 @@
+{
+  "sha256": "d01116e2ebea9740aff0c1aeca054606957cc65b2f2a418a57feff81f205d81e",
+  "engine": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "width": 384,
+    "height": 216,
+    "foes": 33
+  },
+  "frames": [
+    {
+      "i": 0,
+      "mode": "off",
+      "cpu": {
+        "ground.step": {
+          "calls": 2,
+          "ms": 0.10000000055879354
+        },
+        "field.spot": {
+          "calls": 2,
+          "ms": 0
+        },
+        "ground.draw": {
+          "calls": 2,
+          "ms": 0.2999999998137355
+        },
+        "rune.step": {
+          "calls": 21,
+          "ms": 2.0000000009313226
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 6400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 1200
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          3
+        ]
+      ],
+      "totalBytes": 255812,
+      "matrixWrites": 45,
+      "gpuMs": {
+        "ShaderMaterial  BufferGeometry 5652 1 108 false ": 0.775926,
+        "ShaderMaterial  BufferGeometry 17640 1 107 false ": 10.005342,
+        "RawShaderMaterial  InstancedBufferGeometry 36 1 38 false ": 2.366195,
+        "ShaderMaterial  InstancedBufferGeometry 36 1 69 false ": 0.241222,
+        "ShaderMaterial  BufferGeometry 7464 1 76 false ": 4.654964,
+        "ShaderMaterial  BufferGeometry 7458 1 82 false ": 6.601778,
+        "ShaderMaterial  InstancedBufferGeometry 63 1 83 false ": 277.102809,
+        "ShaderMaterial  InstancedBufferGeometry 15 1 84 false ": 39.179104,
+        "ShaderMaterial  InstancedBufferGeometry 90 1 85 false ": 4.302103,
+        "ShaderMaterial  InstancedBufferGeometry 729 1 85 false ": 4.566471,
+        "ShaderMaterial  InstancedBufferGeometry 84 1 85 false ": 9.394896,
+        "ShaderMaterial  InstancedBufferGeometry 2124 1 85 false ": 2.80883,
+        "ShaderMaterial  InstancedBufferGeometry 144 1 85 false ": 2.640046,
+        "ShaderMaterial  InstancedBufferGeometry 2208 1 85 false ": 1.372202,
+        "ShaderMaterial  InstancedBufferGeometry 108 1 85 false ": 0.85859,
+        "ShaderMaterial  InstancedBufferGeometry 480 1 85 false ": 1.188936,
+        "ShaderMaterial  InstancedBufferGeometry 240 1 86 false ": 0.49263,
+        "ShaderMaterial  InstancedBufferGeometry 300 1 86 false ": 0.937409,
+        "ShaderMaterial  BufferGeometry 15060 1 87 false ": 0.568654,
+        "ShaderMaterial  InstancedBufferGeometry 75 1 91 false ": 23.688881,
+        "ShaderMaterial  BufferGeometry 26874 1 94 false ": 2.408428,
+        "ShaderMaterial  BufferGeometry 1968 1 97 false ": 6.50984,
+        "ShaderMaterial  BufferGeometry 4044 1 104 false ": 2.894979,
+        "ShaderMaterial  BufferGeometry 52104 1 105 false ": 0.753112,
+        "ShaderMaterial  BufferGeometry 2400 1 72 false ": 32.014219,
+        "ShaderMaterial  BufferGeometry 6144 1 103 false ": 71.102436,
+        "ShaderMaterial  SphereGeometry 2160 1 73 false ": 3.054409,
+        "ShaderMaterial  BufferGeometry 1488 1 74 false ": 2.072108,
+        "PointsMaterial  BufferGeometry 2600  30 true ": 0.311167,
+        "PointsMaterial  BufferGeometry 1600  31 true ": 0.23293,
+        "RuneBatch-ring": 0.15982,
+        "ShaderMaterial  PlaneGeometry 6 1 109 true ": 0.442806,
+        "ShaderMaterial  PlaneGeometry 6 1 75 true ": 5.413504,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 95 true ": 0.216786,
+        "RawShaderMaterial  InstancedBufferGeometry 216 1 37 true ": 15.062721,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 70 true ": 0.130436,
+        "RawShaderMaterial  InstancedBufferGeometry 2016 1 45 true ": 3.054018,
+        "RawShaderMaterial  InstancedBufferGeometry 6 1 39 true ": 12.509084,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 71 true ": 0.087071,
+        "ShaderMaterial  BufferGeometry 216 1 88 true ": 0.051096,
+        "ShaderMaterial  BufferGeometry 6 1 89 true ": 0.041061
+      },
+      "active": {
+        "cells": 0,
+        "automatic": 0,
+        "circles": 1,
+        "drawCalls": 64,
+        "triangles": 229815
+      },
+      "tick": 1,
+      "elapsed": 648.2000000001863,
+      "submit": 6.2999999998137355,
+      "error": 0
+    },
+    {
+      "i": 1,
+      "mode": "off",
+      "cpu": {
+        "rune.step": {
+          "calls": 21,
+          "ms": 1
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 6400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 1200
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          3
+        ]
+      ],
+      "totalBytes": 255872,
+      "matrixWrites": 45,
+      "gpuMs": {
+        "ShaderMaterial  BufferGeometry 5652 1 108 false ": 0.765069,
+        "ShaderMaterial  BufferGeometry 17640 1 107 false ": 9.306633,
+        "RawShaderMaterial  InstancedBufferGeometry 36 1 38 false ": 5.393804,
+        "ShaderMaterial  InstancedBufferGeometry 36 1 69 false ": 0.277317,
+        "ShaderMaterial  BufferGeometry 7464 1 76 false ": 20.574062,
+        "ShaderMaterial  BufferGeometry 7458 1 82 false ": 1.03889,
+        "ShaderMaterial  InstancedBufferGeometry 63 1 83 false ": 149.270998,
+        "ShaderMaterial  InstancedBufferGeometry 15 1 84 false ": 5.406993,
+        "ShaderMaterial  InstancedBufferGeometry 90 1 85 false ": 3.144965,
+        "ShaderMaterial  InstancedBufferGeometry 729 1 85 false ": 3.693599,
+        "ShaderMaterial  InstancedBufferGeometry 84 1 85 false ": 0.406471,
+        "ShaderMaterial  InstancedBufferGeometry 2124 1 85 false ": 2.497442,
+        "ShaderMaterial  InstancedBufferGeometry 144 1 85 false ": 2.800367,
+        "ShaderMaterial  InstancedBufferGeometry 2208 1 85 false ": 1.361746,
+        "ShaderMaterial  InstancedBufferGeometry 108 1 85 false ": 0.75828,
+        "ShaderMaterial  InstancedBufferGeometry 480 1 85 false ": 1.676368,
+        "ShaderMaterial  InstancedBufferGeometry 240 1 86 false ": 0.473441,
+        "ShaderMaterial  InstancedBufferGeometry 300 1 86 false ": 0.769977,
+        "ShaderMaterial  BufferGeometry 15060 1 87 false ": 0.573752,
+        "ShaderMaterial  InstancedBufferGeometry 75 1 91 false ": 34.48435,
+        "ShaderMaterial  BufferGeometry 26874 1 94 false ": 2.410572,
+        "ShaderMaterial  BufferGeometry 1968 1 97 false ": 6.08391,
+        "ShaderMaterial  BufferGeometry 4044 1 104 false ": 2.957954,
+        "ShaderMaterial  BufferGeometry 52104 1 105 false ": 0.764058,
+        "ShaderMaterial  BufferGeometry 2400 1 72 false ": 36.872979,
+        "ShaderMaterial  BufferGeometry 6144 1 103 false ": 54.925821,
+        "ShaderMaterial  SphereGeometry 2160 1 73 false ": 3.666199,
+        "ShaderMaterial  BufferGeometry 1488 1 74 false ": 1.933776,
+        "PointsMaterial  BufferGeometry 2600  30 true ": 0.304127,
+        "PointsMaterial  BufferGeometry 1600  31 true ": 0.217426,
+        "RuneBatch-ring": 0.200331,
+        "ShaderMaterial  PlaneGeometry 6 1 109 true ": 0.307342,
+        "ShaderMaterial  PlaneGeometry 6 1 75 true ": 4.94487,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 95 true ": 0.215123,
+        "RawShaderMaterial  InstancedBufferGeometry 216 1 37 true ": 16.533741,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 70 true ": 0.151478,
+        "RawShaderMaterial  InstancedBufferGeometry 2016 1 45 true ": 3.332587,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 130 true ": 50.571926,
+        "RawShaderMaterial  InstancedBufferGeometry 6 1 39 true ": 19.306035,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 71 true ": 7.848161,
+        "ShaderMaterial  BufferGeometry 216 1 88 true ": 8.370196,
+        "ShaderMaterial  BufferGeometry 6 1 89 true ": 10.191497
+      },
+      "active": {
+        "cells": 0,
+        "automatic": 0,
+        "circles": 1,
+        "drawCalls": 65,
+        "triangles": 230507
+      },
+      "tick": 0,
+      "elapsed": 913.2000000001863,
+      "submit": 838.4000000003725,
+      "error": 0
+    },
+    {
+      "i": 2,
+      "mode": "both",
+      "cpu": {
+        "rune.step": {
+          "calls": 21,
+          "ms": 8
+        },
+        "ground.step": {
+          "calls": 19,
+          "ms": 0.7000000001862645
+        },
+        "ground.draw": {
+          "calls": 19,
+          "ms": 1.1000000005587935
+        },
+        "field.spot": {
+          "calls": 19,
+          "ms": 1.199999999254942
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 6400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 1200
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "position",
+          "key": "bufferData",
+          "bytes": 48
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "normal",
+          "key": "bufferData",
+          "bytes": 48
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "runeAlpha",
+          "key": "bufferData",
+          "bytes": 256
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "matrix",
+          "key": "bufferData",
+          "bytes": 4096
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "rgb",
+          "key": "bufferData",
+          "bytes": 768
+        },
+        {
+          "name": "RuneTerrain",
+          "attr": "index",
+          "key": "bufferData",
+          "bytes": 12
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 262512,
+      "matrixWrites": 54,
+      "gpuMs": {
+        "ShaderMaterial  BufferGeometry 5652 1 108 false ": 1.240954,
+        "ShaderMaterial  BufferGeometry 17640 1 107 false ": 8.472214,
+        "RawShaderMaterial  InstancedBufferGeometry 36 1 38 false ": 3.083612,
+        "ShaderMaterial  InstancedBufferGeometry 36 1 69 false ": 0.264628,
+        "ShaderMaterial  BufferGeometry 7464 1 76 false ": 5.043227,
+        "ShaderMaterial  BufferGeometry 7458 1 82 false ": 1.185931,
+        "ShaderMaterial  InstancedBufferGeometry 63 1 83 false ": 132.837112,
+        "ShaderMaterial  InstancedBufferGeometry 15 1 84 false ": 5.654816,
+        "ShaderMaterial  InstancedBufferGeometry 90 1 85 false ": 3.191265,
+        "ShaderMaterial  InstancedBufferGeometry 729 1 85 false ": 4.231748,
+        "ShaderMaterial  InstancedBufferGeometry 84 1 85 false ": 0.526281,
+        "ShaderMaterial  InstancedBufferGeometry 2124 1 85 false ": 2.760027,
+        "ShaderMaterial  InstancedBufferGeometry 144 1 85 false ": 2.853498,
+        "ShaderMaterial  InstancedBufferGeometry 2208 1 85 false ": 1.31095,
+        "ShaderMaterial  InstancedBufferGeometry 108 1 85 false ": 0.821244,
+        "ShaderMaterial  InstancedBufferGeometry 480 1 85 false ": 1.636498,
+        "ShaderMaterial  InstancedBufferGeometry 240 1 86 false ": 0.420222,
+        "ShaderMaterial  InstancedBufferGeometry 300 1 86 false ": 0.764188,
+        "ShaderMaterial  BufferGeometry 15060 1 87 false ": 0.572821,
+        "ShaderMaterial  InstancedBufferGeometry 75 1 91 false ": 25.479742,
+        "ShaderMaterial  BufferGeometry 26874 1 94 false ": 2.453246,
+        "ShaderMaterial  BufferGeometry 1968 1 97 false ": 6.623871,
+        "ShaderMaterial  BufferGeometry 4044 1 104 false ": 3.01508,
+        "ShaderMaterial  BufferGeometry 52104 1 105 false ": 0.654623,
+        "ShaderMaterial  BufferGeometry 2400 1 72 false ": 47.154806,
+        "ShaderMaterial  BufferGeometry 6144 1 103 false ": 36.735382,
+        "ShaderMaterial  SphereGeometry 2160 1 73 false ": 3.470684,
+        "ShaderMaterial  BufferGeometry 1488 1 74 false ": 2.000366,
+        "PointsMaterial  BufferGeometry 2600  30 true ": 0.401383,
+        "PointsMaterial  BufferGeometry 1600  31 true ": 0.428283,
+        "RuneBatch-ring": 0.336926,
+        "ShaderMaterial  PlaneGeometry 6 1 109 true ": 0.313161,
+        "ShaderMaterial  PlaneGeometry 6 1 75 true ": 8.071817,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 95 true ": 0.240351,
+        "RawShaderMaterial  InstancedBufferGeometry 216 1 37 true ": 32.233288,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 70 true ": 0.122664,
+        "RawShaderMaterial  InstancedBufferGeometry 2016 1 45 true ": 2.887809,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 130 true ": 11.256612,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 131 true ": 0.436767,
+        "RuneTerrain": 0.401373,
+        "RawShaderMaterial  InstancedBufferGeometry 6 1 39 true ": 7.115962,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 71 true ": 0.070256,
+        "ShaderMaterial  BufferGeometry 216 1 88 true ": 0.042554,
+        "ShaderMaterial  BufferGeometry 6 1 89 true ": 0.029765
+      },
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 231357
+      },
+      "autoTick": 16,
+      "tick": 19,
+      "elapsed": 387.09999999962747,
+      "submit": 9.799999999813735,
+      "error": 0
+    },
+    {
+      "i": 3,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.20000000018626451
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.2999999998137355
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 6400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 1200
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 18776,
+      "matrixWrites": 6,
+      "gpuMs": {
+        "ShaderMaterial  BufferGeometry 5652 1 108 false ": 0.907293,
+        "ShaderMaterial  BufferGeometry 17640 1 107 false ": 5.128546,
+        "RawShaderMaterial  InstancedBufferGeometry 36 1 38 false ": 2.217712,
+        "ShaderMaterial  InstancedBufferGeometry 36 1 69 false ": 0.23965,
+        "ShaderMaterial  BufferGeometry 7464 1 76 false ": 3.718557,
+        "ShaderMaterial  BufferGeometry 7458 1 82 false ": 0.809716,
+        "ShaderMaterial  InstancedBufferGeometry 63 1 83 false ": 99.667573,
+        "ShaderMaterial  InstancedBufferGeometry 15 1 84 false ": 5.435226,
+        "ShaderMaterial  InstancedBufferGeometry 90 1 85 false ": 2.97511,
+        "ShaderMaterial  InstancedBufferGeometry 729 1 85 false ": 3.610996,
+        "ShaderMaterial  InstancedBufferGeometry 84 1 85 false ": 0.433351,
+        "ShaderMaterial  InstancedBufferGeometry 2124 1 85 false ": 2.382009,
+        "ShaderMaterial  InstancedBufferGeometry 144 1 85 false ": 2.869992,
+        "ShaderMaterial  InstancedBufferGeometry 2208 1 85 false ": 1.393624,
+        "ShaderMaterial  InstancedBufferGeometry 108 1 85 false ": 0.779782,
+        "ShaderMaterial  InstancedBufferGeometry 480 1 85 false ": 1.753955,
+        "ShaderMaterial  InstancedBufferGeometry 240 1 86 false ": 0.471238,
+        "ShaderMaterial  InstancedBufferGeometry 300 1 86 false ": 0.661174,
+        "ShaderMaterial  BufferGeometry 15060 1 87 false ": 0.577187,
+        "ShaderMaterial  InstancedBufferGeometry 75 1 91 false ": 46.765391,
+        "ShaderMaterial  BufferGeometry 26874 1 94 false ": 2.223521,
+        "ShaderMaterial  BufferGeometry 1968 1 97 false ": 6.164692,
+        "ShaderMaterial  BufferGeometry 4044 1 104 false ": 2.935169,
+        "ShaderMaterial  BufferGeometry 52104 1 105 false ": 0.773832,
+        "ShaderMaterial  BufferGeometry 2400 1 72 false ": 30.202037,
+        "ShaderMaterial  BufferGeometry 6144 1 103 false ": 52.8414,
+        "ShaderMaterial  SphereGeometry 2160 1 73 false ": 3.103132,
+        "ShaderMaterial  BufferGeometry 1488 1 74 false ": 1.888287,
+        "PointsMaterial  BufferGeometry 2600  30 true ": 0.361263,
+        "PointsMaterial  BufferGeometry 1600  31 true ": 0.194132,
+        "RuneBatch-ring": 0.267712,
+        "ShaderMaterial  PlaneGeometry 6 1 109 true ": 0.25285,
+        "ShaderMaterial  PlaneGeometry 6 1 75 true ": 3.961782,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 95 true ": 0.239479,
+        "RawShaderMaterial  InstancedBufferGeometry 216 1 37 true ": 15.824165,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 70 true ": 0.143655,
+        "RawShaderMaterial  InstancedBufferGeometry 2016 1 45 true ": 2.625625,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 130 true ": 0.072088,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 131 true ": 0.308593,
+        "RuneTerrain": 0.384819,
+        "RawShaderMaterial  InstancedBufferGeometry 6 1 39 true ": 7.94042,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 71 true ": 0.083535,
+        "ShaderMaterial  BufferGeometry 216 1 88 true ": 0.052229,
+        "ShaderMaterial  BufferGeometry 6 1 89 true ": 0.052719
+      },
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 231357
+      },
+      "autoTick": 16,
+      "tick": 20,
+      "elapsed": 372.3999999994412,
+      "submit": 7.3999999994412065,
+      "error": 0
+    },
+    {
+      "i": 4,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.19999999925494194
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 6400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 1200
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 18968,
+      "matrixWrites": 6,
+      "gpuMs": {
+        "ShaderMaterial  BufferGeometry 5652 1 108 false ": 0.689896,
+        "ShaderMaterial  BufferGeometry 17640 1 107 false ": 5.503098,
+        "RawShaderMaterial  InstancedBufferGeometry 36 1 38 false ": 2.24344,
+        "ShaderMaterial  InstancedBufferGeometry 36 1 69 false ": 0.262104,
+        "ShaderMaterial  BufferGeometry 7464 1 76 false ": 19.170035,
+        "ShaderMaterial  BufferGeometry 7458 1 82 false ": 1.122276,
+        "ShaderMaterial  InstancedBufferGeometry 63 1 83 false ": 109.39581,
+        "ShaderMaterial  InstancedBufferGeometry 15 1 84 false ": 4.882285,
+        "ShaderMaterial  InstancedBufferGeometry 90 1 85 false ": 3.237814,
+        "ShaderMaterial  InstancedBufferGeometry 729 1 85 false ": 3.829414,
+        "ShaderMaterial  InstancedBufferGeometry 84 1 85 false ": 0.416576,
+        "ShaderMaterial  InstancedBufferGeometry 2124 1 85 false ": 2.503562,
+        "ShaderMaterial  InstancedBufferGeometry 144 1 85 false ": 2.993477,
+        "ShaderMaterial  InstancedBufferGeometry 2208 1 85 false ": 1.379743,
+        "ShaderMaterial  InstancedBufferGeometry 108 1 85 false ": 0.867504,
+        "ShaderMaterial  InstancedBufferGeometry 480 1 85 false ": 1.711211,
+        "ShaderMaterial  InstancedBufferGeometry 240 1 86 false ": 0.451168,
+        "ShaderMaterial  InstancedBufferGeometry 300 1 86 false ": 0.813733,
+        "ShaderMaterial  BufferGeometry 15060 1 87 false ": 0.728405,
+        "ShaderMaterial  InstancedBufferGeometry 75 1 91 false ": 28.329683,
+        "ShaderMaterial  BufferGeometry 26874 1 94 false ": 5.099346,
+        "ShaderMaterial  BufferGeometry 1968 1 97 false ": 6.557852,
+        "ShaderMaterial  BufferGeometry 4044 1 104 false ": 2.873888,
+        "ShaderMaterial  BufferGeometry 52104 1 105 false ": 0.641775,
+        "ShaderMaterial  BufferGeometry 2400 1 72 false ": 51.001555,
+        "ShaderMaterial  BufferGeometry 6144 1 103 false ": 36.142611,
+        "ShaderMaterial  SphereGeometry 2160 1 73 false ": 3.392297,
+        "ShaderMaterial  BufferGeometry 1488 1 74 false ": 1.97687,
+        "PointsMaterial  BufferGeometry 2600  30 true ": 0.29927,
+        "PointsMaterial  BufferGeometry 1600  31 true ": 0.19933,
+        "RuneBatch-ring": 0.283266,
+        "ShaderMaterial  PlaneGeometry 6 1 109 true ": 0.302345,
+        "ShaderMaterial  PlaneGeometry 6 1 75 true ": 4.338739,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 95 true ": 0.186791,
+        "RawShaderMaterial  InstancedBufferGeometry 216 1 37 true ": 39.850222,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 70 true ": 0.118098,
+        "RawShaderMaterial  InstancedBufferGeometry 2016 1 45 true ": 15.477934,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 130 true ": 0.130697,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 131 true ": 0.416025,
+        "RuneTerrain": 12.742424,
+        "RawShaderMaterial  InstancedBufferGeometry 6 1 39 true ": 8.435314,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 71 true ": 0.084176,
+        "ShaderMaterial  BufferGeometry 216 1 88 true ": 0.064397,
+        "ShaderMaterial  BufferGeometry 6 1 89 true ": 0.034431
+      },
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 231361
+      },
+      "autoTick": 16,
+      "tick": 21,
+      "elapsed": 396.6000000005588,
+      "submit": 6.1000000005587935,
+      "error": 0
+    },
+    {
+      "i": 5,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.20000000018626451
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 6400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 1200
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 18808,
+      "matrixWrites": 6,
+      "gpuMs": {
+        "ShaderMaterial  BufferGeometry 5652 1 108 false ": 4.210587,
+        "ShaderMaterial  BufferGeometry 17640 1 107 false ": 21.613778,
+        "RawShaderMaterial  InstancedBufferGeometry 36 1 38 false ": 12.527782,
+        "ShaderMaterial  InstancedBufferGeometry 36 1 69 false ": 0.216946,
+        "ShaderMaterial  BufferGeometry 7464 1 76 false ": 14.743962,
+        "ShaderMaterial  BufferGeometry 7458 1 82 false ": 10.952996,
+        "ShaderMaterial  InstancedBufferGeometry 63 1 83 false ": 108.176316,
+        "ShaderMaterial  InstancedBufferGeometry 15 1 84 false ": 5.335977,
+        "ShaderMaterial  InstancedBufferGeometry 90 1 85 false ": 3.159187,
+        "ShaderMaterial  InstancedBufferGeometry 729 1 85 false ": 3.686118,
+        "ShaderMaterial  InstancedBufferGeometry 84 1 85 false ": 0.402926,
+        "ShaderMaterial  InstancedBufferGeometry 2124 1 85 false ": 2.332434,
+        "ShaderMaterial  InstancedBufferGeometry 144 1 85 false ": 2.953627,
+        "ShaderMaterial  InstancedBufferGeometry 2208 1 85 false ": 1.328416,
+        "ShaderMaterial  InstancedBufferGeometry 108 1 85 false ": 0.806441,
+        "ShaderMaterial  InstancedBufferGeometry 480 1 85 false ": 1.661166,
+        "ShaderMaterial  InstancedBufferGeometry 240 1 86 false ": 0.469466,
+        "ShaderMaterial  InstancedBufferGeometry 300 1 86 false ": 0.815846,
+        "ShaderMaterial  BufferGeometry 15060 1 87 false ": 0.584748,
+        "ShaderMaterial  InstancedBufferGeometry 75 1 91 false ": 43.685994,
+        "ShaderMaterial  BufferGeometry 26874 1 94 false ": 3.18839,
+        "ShaderMaterial  BufferGeometry 1968 1 97 false ": 8.302754,
+        "ShaderMaterial  BufferGeometry 4044 1 104 false ": 3.365126,
+        "ShaderMaterial  BufferGeometry 52104 1 105 false ": 0.688635,
+        "ShaderMaterial  BufferGeometry 2400 1 72 false ": 46.735426,
+        "ShaderMaterial  BufferGeometry 6144 1 103 false ": 70.722224,
+        "ShaderMaterial  SphereGeometry 2160 1 73 false ": 7.612758,
+        "ShaderMaterial  BufferGeometry 1488 1 74 false ": 12.136324,
+        "PointsMaterial  BufferGeometry 2600  30 true ": 0.331448,
+        "PointsMaterial  BufferGeometry 1600  31 true ": 0.173,
+        "RuneBatch-ring": 0.379189,
+        "ShaderMaterial  PlaneGeometry 6 1 109 true ": 0.447513,
+        "ShaderMaterial  PlaneGeometry 6 1 75 true ": 7.869554,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 95 true ": 0.233511,
+        "RawShaderMaterial  InstancedBufferGeometry 216 1 37 true ": 28.524265,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 70 true ": 0.180271,
+        "RawShaderMaterial  InstancedBufferGeometry 2016 1 45 true ": 14.227025,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 130 true ": 0.375284,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 131 true ": 0.343236,
+        "RuneTerrain": 0.427883,
+        "RawShaderMaterial  InstancedBufferGeometry 6 1 39 true ": 8.824649,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 71 true ": 0.075473,
+        "ShaderMaterial  BufferGeometry 216 1 88 true ": 0.049114,
+        "ShaderMaterial  BufferGeometry 6 1 89 true ": 0.035714
+      },
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 231391
+      },
+      "autoTick": 16,
+      "tick": 22,
+      "elapsed": 1229,
+      "submit": 12.599999999627471,
+      "error": 0
+    },
+    {
+      "i": 6,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 1.2999999998137355
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 6400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 1200
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 18808,
+      "matrixWrites": 6,
+      "gpuMs": {
+        "ShaderMaterial  BufferGeometry 5652 1 108 false ": 0.733973,
+        "ShaderMaterial  BufferGeometry 17640 1 107 false ": 5.07195,
+        "RawShaderMaterial  InstancedBufferGeometry 36 1 38 false ": 2.198753,
+        "ShaderMaterial  InstancedBufferGeometry 36 1 69 false ": 0.308554,
+        "ShaderMaterial  BufferGeometry 7464 1 76 false ": 3.385016,
+        "ShaderMaterial  BufferGeometry 7458 1 82 false ": 0.7715,
+        "ShaderMaterial  InstancedBufferGeometry 63 1 83 false ": 100.097773,
+        "ShaderMaterial  InstancedBufferGeometry 15 1 84 false ": 30.042166,
+        "ShaderMaterial  InstancedBufferGeometry 90 1 85 false ": 3.053282,
+        "ShaderMaterial  InstancedBufferGeometry 729 1 85 false ": 4.191728,
+        "ShaderMaterial  InstancedBufferGeometry 84 1 85 false ": 0.438419,
+        "ShaderMaterial  InstancedBufferGeometry 2124 1 85 false ": 2.551573,
+        "ShaderMaterial  InstancedBufferGeometry 144 1 85 false ": 3.057864,
+        "ShaderMaterial  InstancedBufferGeometry 2208 1 85 false ": 1.406493,
+        "ShaderMaterial  InstancedBufferGeometry 108 1 85 false ": 0.899321,
+        "ShaderMaterial  InstancedBufferGeometry 480 1 85 false ": 1.706904,
+        "ShaderMaterial  InstancedBufferGeometry 240 1 86 false ": 0.434693,
+        "ShaderMaterial  InstancedBufferGeometry 300 1 86 false ": 0.766351,
+        "ShaderMaterial  BufferGeometry 15060 1 87 false ": 0.584238,
+        "ShaderMaterial  InstancedBufferGeometry 75 1 91 false ": 25.187943,
+        "ShaderMaterial  BufferGeometry 26874 1 94 false ": 2.367588,
+        "ShaderMaterial  BufferGeometry 1968 1 97 false ": 6.572164,
+        "ShaderMaterial  BufferGeometry 4044 1 104 false ": 2.261779,
+        "ShaderMaterial  BufferGeometry 52104 1 105 false ": 0.655134,
+        "ShaderMaterial  BufferGeometry 2400 1 72 false ": 29.224527,
+        "ShaderMaterial  BufferGeometry 6144 1 103 false ": 54.10316,
+        "ShaderMaterial  SphereGeometry 2160 1 73 false ": 3.343283,
+        "ShaderMaterial  BufferGeometry 1488 1 74 false ": 1.913054,
+        "PointsMaterial  BufferGeometry 2600  30 true ": 0.304598,
+        "PointsMaterial  BufferGeometry 1600  31 true ": 0.196264,
+        "RuneBatch-ring": 0.282504,
+        "ShaderMaterial  PlaneGeometry 6 1 109 true ": 0.29296,
+        "ShaderMaterial  PlaneGeometry 6 1 75 true ": 4.478299,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 95 true ": 0.185008,
+        "RawShaderMaterial  InstancedBufferGeometry 216 1 37 true ": 18.357882,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 70 true ": 0.149394,
+        "RawShaderMaterial  InstancedBufferGeometry 2016 1 45 true ": 3.256483,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 130 true ": 0.070015,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 131 true ": 0.31945,
+        "RuneTerrain": 0.407432,
+        "RawShaderMaterial  InstancedBufferGeometry 6 1 39 true ": 7.234118,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 71 true ": 0.070776,
+        "ShaderMaterial  BufferGeometry 216 1 88 true ": 0.046369,
+        "ShaderMaterial  BufferGeometry 6 1 89 true ": 0.033971
+      },
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 231341
+      },
+      "autoTick": 16,
+      "tick": 23,
+      "elapsed": 426.69999999925494,
+      "submit": 10.299999999813735,
+      "error": 0
+    },
+    {
+      "i": 7,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0.10000000055879354
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.20000000018626451
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 6400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 1200
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 18840,
+      "matrixWrites": 6,
+      "gpuMs": {
+        "ShaderMaterial  BufferGeometry 5652 1 108 false ": 1.418892,
+        "ShaderMaterial  BufferGeometry 17640 1 107 false ": 5.759443,
+        "RawShaderMaterial  InstancedBufferGeometry 36 1 38 false ": 5.688261,
+        "ShaderMaterial  InstancedBufferGeometry 36 1 69 false ": 0.257637,
+        "ShaderMaterial  BufferGeometry 7464 1 76 false ": 3.881672,
+        "ShaderMaterial  BufferGeometry 7458 1 82 false ": 0.926923,
+        "ShaderMaterial  InstancedBufferGeometry 63 1 83 false ": 130.126134,
+        "ShaderMaterial  InstancedBufferGeometry 15 1 84 false ": 4.617017,
+        "ShaderMaterial  InstancedBufferGeometry 90 1 85 false ": 3.271085,
+        "ShaderMaterial  InstancedBufferGeometry 729 1 85 false ": 3.795462,
+        "ShaderMaterial  InstancedBufferGeometry 84 1 85 false ": 0.373311,
+        "ShaderMaterial  InstancedBufferGeometry 2124 1 85 false ": 2.562349,
+        "ShaderMaterial  InstancedBufferGeometry 144 1 85 false ": 2.81537,
+        "ShaderMaterial  InstancedBufferGeometry 2208 1 85 false ": 1.283369,
+        "ShaderMaterial  InstancedBufferGeometry 108 1 85 false ": 0.754734,
+        "ShaderMaterial  InstancedBufferGeometry 480 1 85 false ": 1.604761,
+        "ShaderMaterial  InstancedBufferGeometry 240 1 86 false ": 0.431769,
+        "ShaderMaterial  InstancedBufferGeometry 300 1 86 false ": 0.899031,
+        "ShaderMaterial  BufferGeometry 15060 1 87 false ": 0.804128,
+        "ShaderMaterial  InstancedBufferGeometry 75 1 91 false ": 27.152284,
+        "ShaderMaterial  BufferGeometry 26874 1 94 false ": 2.428608,
+        "ShaderMaterial  BufferGeometry 1968 1 97 false ": 7.045715,
+        "ShaderMaterial  BufferGeometry 4044 1 104 false ": 2.504924,
+        "ShaderMaterial  BufferGeometry 52104 1 105 false ": 0.740773,
+        "ShaderMaterial  BufferGeometry 2400 1 72 false ": 49.045487,
+        "ShaderMaterial  BufferGeometry 6144 1 103 false ": 42.928536,
+        "ShaderMaterial  SphereGeometry 2160 1 73 false ": 3.53415,
+        "ShaderMaterial  BufferGeometry 1488 1 74 false ": 2.054146,
+        "PointsMaterial  BufferGeometry 2600  30 true ": 0.337598,
+        "PointsMaterial  BufferGeometry 1600  31 true ": 0.164948,
+        "RuneBatch-ring": 0.289936,
+        "ShaderMaterial  PlaneGeometry 6 1 109 true ": 0.319971,
+        "ShaderMaterial  PlaneGeometry 6 1 75 true ": 4.568394,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 95 true ": 0.217016,
+        "RawShaderMaterial  InstancedBufferGeometry 216 1 37 true ": 34.592933,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 70 true ": 0.163666,
+        "RawShaderMaterial  InstancedBufferGeometry 2016 1 45 true ": 3.230454,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 130 true ": 0.064337,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 131 true ": 0.298198,
+        "RuneTerrain": 0.308343,
+        "RawShaderMaterial  InstancedBufferGeometry 6 1 39 true ": 6.665304,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 71 true ": 0.074481,
+        "ShaderMaterial  BufferGeometry 216 1 88 true ": 0.040231,
+        "ShaderMaterial  BufferGeometry 6 1 89 true ": 0.029053
+      },
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 231328
+      },
+      "autoTick": 16,
+      "tick": 24,
+      "elapsed": 404.79999999981374,
+      "submit": 6.900000000372529,
+      "error": 0
+    },
+    {
+      "i": 8,
+      "mode": "both",
+      "cpu": {
+        "ground.step": {
+          "calls": 1,
+          "ms": 0
+        },
+        "field.spot": {
+          "calls": 1,
+          "ms": 0
+        },
+        "ground.draw": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        },
+        "rune.step": {
+          "calls": 1,
+          "ms": 0.09999999962747097
+        }
+      },
+      "uploads": [
+        {
+          "name": "RuneBatch-ring",
+          "attr": "runeAlpha",
+          "key": "bufferSubData",
+          "bytes": 400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "matrix",
+          "key": "bufferSubData",
+          "bytes": 6400
+        },
+        {
+          "name": "RuneBatch-ring",
+          "attr": "rgb",
+          "key": "bufferSubData",
+          "bytes": 1200
+        }
+      ],
+      "draws": [
+        [
+          "RuneBatch-ring",
+          6
+        ],
+        [
+          "RuneTerrain",
+          48
+        ]
+      ],
+      "totalBytes": 18872,
+      "matrixWrites": 6,
+      "gpuMs": {
+        "ShaderMaterial  BufferGeometry 5652 1 108 false ": 0.66595,
+        "ShaderMaterial  BufferGeometry 17640 1 107 false ": 5.161906,
+        "RawShaderMaterial  InstancedBufferGeometry 36 1 38 false ": 2.248919,
+        "ShaderMaterial  InstancedBufferGeometry 36 1 69 false ": 0.248333,
+        "ShaderMaterial  BufferGeometry 7464 1 76 false ": 3.370524,
+        "ShaderMaterial  BufferGeometry 7458 1 82 false ": 0.741794,
+        "ShaderMaterial  InstancedBufferGeometry 63 1 83 false ": 107.911709,
+        "ShaderMaterial  InstancedBufferGeometry 15 1 84 false ": 5.752673,
+        "ShaderMaterial  InstancedBufferGeometry 90 1 85 false ": 3.085225,
+        "ShaderMaterial  InstancedBufferGeometry 729 1 85 false ": 3.64764,
+        "ShaderMaterial  InstancedBufferGeometry 84 1 85 false ": 0.382605,
+        "ShaderMaterial  InstancedBufferGeometry 2124 1 85 false ": 2.641358,
+        "ShaderMaterial  InstancedBufferGeometry 144 1 85 false ": 2.710051,
+        "ShaderMaterial  InstancedBufferGeometry 2208 1 85 false ": 1.326022,
+        "ShaderMaterial  InstancedBufferGeometry 108 1 85 false ": 0.702365,
+        "ShaderMaterial  InstancedBufferGeometry 480 1 85 false ": 1.556018,
+        "ShaderMaterial  InstancedBufferGeometry 240 1 86 false ": 0.765279,
+        "ShaderMaterial  InstancedBufferGeometry 300 1 86 false ": 0.757918,
+        "ShaderMaterial  BufferGeometry 15060 1 87 false ": 0.575395,
+        "ShaderMaterial  InstancedBufferGeometry 75 1 91 false ": 83.850649,
+        "ShaderMaterial  BufferGeometry 26874 1 94 false ": 21.275084,
+        "ShaderMaterial  BufferGeometry 1968 1 97 false ": 6.495459,
+        "ShaderMaterial  BufferGeometry 4044 1 104 false ": 3.005235,
+        "ShaderMaterial  BufferGeometry 52104 1 105 false ": 0.792511,
+        "ShaderMaterial  BufferGeometry 2400 1 72 false ": 39.286795,
+        "ShaderMaterial  BufferGeometry 6144 1 103 false ": 48.365505,
+        "ShaderMaterial  SphereGeometry 2160 1 73 false ": 10.310472,
+        "ShaderMaterial  BufferGeometry 1488 1 74 false ": 9.157048,
+        "PointsMaterial  BufferGeometry 2600  30 true ": 8.593882,
+        "PointsMaterial  BufferGeometry 1600  31 true ": 8.4201,
+        "RuneBatch-ring": 0.392449,
+        "ShaderMaterial  PlaneGeometry 6 1 109 true ": 0.375614,
+        "ShaderMaterial  PlaneGeometry 6 1 75 true ": 9.056907,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 95 true ": 2.324898,
+        "RawShaderMaterial  InstancedBufferGeometry 216 1 37 true ": 23.765956,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 70 true ": 0.172539,
+        "RawShaderMaterial  InstancedBufferGeometry 2016 1 45 true ": 2.137962,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 130 true ": 0.061022,
+        "ShaderMaterial SurimaSheet PlaneGeometry 6 1 131 true ": 0.325279,
+        "RuneTerrain": 0.378729,
+        "RawShaderMaterial  InstancedBufferGeometry 6 1 39 true ": 8.266284,
+        "ShaderMaterial  InstancedBufferGeometry 6 1 71 true ": 0.074072,
+        "ShaderMaterial  BufferGeometry 216 1 88 true ": 0.049705,
+        "ShaderMaterial  BufferGeometry 6 1 89 true ": 0.028673
+      },
+      "active": {
+        "cells": 1,
+        "automatic": 1,
+        "circles": 2,
+        "drawCalls": 67,
+        "triangles": 230668
+      },
+      "autoTick": 16,
+      "tick": 25,
+      "elapsed": 483.5,
+      "submit": 4.8999999994412065,
+      "error": 0
+    }
+  ],
+  "shadows": false,
+  "timers": true,
+  "log": [
+    {
+      "tick": 4,
+      "type": "start",
+      "token": {
+        "run": 3,
+        "node": "A"
+      },
+      "slot": 0,
+      "aim": {
+        "x": 7.224240718355148,
+        "z": 99.93554014082622
+      },
+      "cost": 17,
+      "text": "A 연계 시작 −17"
+    },
+    {
+      "tick": 4,
+      "type": "cast",
+      "id": 8,
+      "slot": 0,
+      "e": 1,
+      "token": {
+        "run": 3,
+        "node": "A"
+      },
+      "origin": {
+        "x": -2,
+        "z": 100
+      },
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "charge": 1,
+      "body": 52,
+      "cost": 17,
+      "mana": 63.866666666666646,
+      "text": "A 물 발사 −17"
+    },
+    {
+      "tick": 4,
+      "type": "trigger",
+      "token": {
+        "run": 3,
+        "node": "A"
+      },
+      "id": 8,
+      "branch": 0,
+      "e": 1,
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "text": "A 물 룬 펼침"
+    },
+    {
+      "tick": 4,
+      "type": "pulse",
+      "token": {
+        "run": 3,
+        "node": "A"
+      },
+      "id": 8,
+      "branch": 0,
+      "e": 1,
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "foe": 1,
+      "before": 99999,
+      "after": 99992.24,
+      "text": "A 물 직접 피해"
+    },
+    {
+      "tick": 4,
+      "type": "ground",
+      "token": {
+        "run": 3,
+        "node": "A"
+      },
+      "id": 8,
+      "branch": 0,
+      "e": 1,
+      "x": 8,
+      "z": 100,
+      "dx": 0.9999755841669011,
+      "dz": -0.006987923158201288,
+      "aimX": 9.224240718355148,
+      "aimZ": -0.06445985917378039,
+      "land": "젖음",
+      "reason": "",
+      "cells": [
+        {
+          "x": 8,
+          "z": 100,
+          "kind": "wet",
+          "until": 364
+        }
+      ],
+      "targets": [],
+      "text": "A 물 지면 젖음"
+    },
+    {
+      "tick": 4,
+      "type": "reserve",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "due": 16,
+      "aim": {
+        "x": 7.224240718355148,
+        "z": 99.93554014082622
+      },
+      "slot": 1,
+      "when": "OPEN",
+      "land": "",
+      "text": "B 예약 OPEN"
+    },
+    {
+      "tick": 16,
+      "type": "cast",
+      "id": 9,
+      "slot": 1,
+      "e": 4,
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "origin": {
+        "x": -2,
+        "z": 100
+      },
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "charge": 1,
+      "body": 32.5,
+      "cost": 12,
+      "mana": 53.06666666666658,
+      "text": "B 번개 발사 −12"
+    },
+    {
+      "tick": 16,
+      "type": "auto",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "slot": 1,
+      "aim": {
+        "x": 7.224240718355148,
+        "z": 99.93554014082622
+      },
+      "cost": 12,
+      "when": "OPEN",
+      "land": "",
+      "text": "B 후속 OPEN −12"
+    },
+    {
+      "tick": 16,
+      "type": "trigger",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "id": 9,
+      "branch": 0,
+      "e": 4,
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "text": "B 번개 룬 펼침"
+    },
+    {
+      "tick": 16,
+      "type": "reaction",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "id": 9,
+      "branch": 0,
+      "e": 4,
+      "x": 7.224240718355148,
+      "z": 99.93554014082622,
+      "name": "뇌우",
+      "text": "B 번개 잔흔 반응 뇌우"
+    },
+    {
+      "tick": 16,
+      "type": "pulse",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "id": 9,
+      "branch": 0,
+      "e": 4,
+      "x": 10.448998091521627,
+      "z": 99.76127756763997,
+      "foe": 1,
+      "before": 99939.22514735228,
+      "after": 99935.00014735227,
+      "text": "B 번개 직접 피해"
+    },
+    {
+      "tick": 16,
+      "type": "ground",
+      "token": {
+        "run": 3,
+        "node": "B"
+      },
+      "id": 9,
+      "branch": 0,
+      "e": 4,
+      "x": 8,
+      "z": 100,
+      "dx": 0.9999755841669011,
+      "dz": -0.006987923158201288,
+      "aimX": 9.224240718355148,
+      "aimZ": -0.06445985917378039,
+      "land": "",
+      "reason": "새로 늦출 적이 없어요",
+      "cells": [],
+      "targets": [],
+      "text": "B 번개 지면 새로 늦출 적이 없어요"
+    }
+  ]
+}

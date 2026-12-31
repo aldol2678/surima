@@ -5,6 +5,7 @@
    - 속성이 몇 가지인지, 재료가 무엇인지 여기에 적지 않는다. 모두 표에서 읽으므로 표에 줄을 더하면 화면에 저절로 나온다
    - 누르면 규칙이 그 자리에서 끝난다(재료를 내고 저장한다). 모션은 그 뒤를 따라 보여 줄 뿐이라 조작을 막지 않고, 미리 보기를 누르면 건너뛴다
    - 본편(index.html)의 shop 상태를 그대로 쓴다. shop.open이 켜져 있는 동안 본편은 예전 공방과 똑같이 굴러간다 */
+import Icons from './growth-icons.ts';
 import Brew from './workshop-brew.ts';
 import type { Shape, Toss } from './workshop-brew.ts';
 import M from './workshop-motion.ts';
@@ -25,7 +26,7 @@ let CR: any = null; // 규칙. 시험은 다른 부품 표로 바꿔 끼운다 (
 const K = () => DungeonView.kit;
 const st = {
   where: 'start' as Where, tab: 'make' as 'make' | 'mine', part: 'prop' as PartKey, group: 'all', mix: null as Recipe | null, name: '', naming: false,
-  sel: 0, filter: 'all', pick: null as { id: number; slot: number; fresh: boolean } | null, ask: '', note: '', cap: '', fireT: 0, wait: 0, quiet: false, shots: 0,
+  expanded: false, compare: -1, sel: 0, filter: 'all', pick: null as { id: number; slot: number; fresh: boolean } | null, ask: '', note: '', cap: '', fireT: 0, wait: 0, quiet: false, shots: 0,
   // 두 공방. room: 지금 보는 공방, atab: 연금술 공방의 탭, cat: 솥에 넣고 있는 것, seat: 재료를 넣을 자리, base: 촉매를 얹어 볼 마법의 칸,
   // from: 마법 공방에서 속성과 형태를 고르다 왔는가, brewed: 방금 달인 것, catf: 촉매 목록 거르기, page: 조합 책에서 고른 촉매
   room: 'magic' as 'magic' | 'alchemy', atab: 'brew' as 'brew' | 'book', cat: { path: null, end: null, heat: null } as Cat, seat: 'path' as Seat, base: 0, from: false, brewed: null as Brewed | null, catf: 'all', page: '',
@@ -44,6 +45,19 @@ const SEATS: [Seat, string][] = [['path', '먼저'], ['end', '나중']];
 const elCss = (id: string) => (CR.ELEMENTS[id] || { css: '#8a8f98' }).css;
 // 속성의 색 점: 섞은 속성은 두 색이 반씩
 const dot = (prop: string) => { const els: string[] = has(CR.PROPS, prop) ? CR.PROPS[prop].els : []; const c = els.map(elCss), pic = HUD.iconOf(prop); /* 색 바탕 위에 속성의 그림을 얹는다 (메달의 그 그림). 모르는 속성은 색만 */ return `background:${c.length > 1 ? `linear-gradient(135deg,${c[0]} 50%,${c[c.length - 1]} 50%)` : c[0] || (has(CR.PROPS, prop) ? CR.PROPS[prop].css : '#8a8f98')}${pic ? `;background-image:url(${pic});background-size:cover;background-position:center` : ''}`; };
+// 공방과 마법책에서 같은 원소는 같은 문양을 쓴다. 조합은 작은 문양으로 두 번째 원소를 표시한다.
+const elementsArt: Record<string, string> = {
+  cloud:'rain-sign', ice:'rime', 'wind-earth':'sand', 'earth-wind':'earth',
+  'water-ice':'water', 'ice-water':'rime', 'wind-ice':'wind', 'ice-wind':'rime',
+  'lightning-ice':'lightning', 'ice-lightning':'rime'
+};
+function elementIcon(id: string) {
+  const dense = id.startsWith('dense-'), k = dense ? id.slice(6) : id;
+  const name = elementsArt[k] || k;
+  const second = k.split('-')[1];
+  const overlay = dense ? Icons.icon('star',14) : second ? Icons.icon(elementsArt[second] || second,15) : '';
+  return `<i class="ws-rune" aria-hidden="true">${Icons.icon(name,28)}${overlay}</i>`;
+}
 const matIcon = (k: string, z = 1.5) => Journey.art && Journey.art(k) ? Journey.px(k, z) : `<i class="ws-chip" style="background:${has(CR.CATS, k) ? CR.CATS[k].css : '#8a8f98'}"></i>`;
 const medal = (q: unknown, px: number, on?: boolean) => { medals.push([q, px, !!on]); return `<span class="ws-medal" style="width:${px}px;height:${px}px" data-medal="${medals.length - 1}"></span>`; };
 const propRow = (id: string) => ({ id, els: CR.PROPS[id].els as string[], css: CR.PROPS[id].css as string });
@@ -71,6 +85,8 @@ function shown(): Recipe | null {
   if (alch()) return withCat(baseOf(s), seen(s, catNow()));
   return st.tab === 'mine' ? CR.find(s, st.sel) : mixOf();
 }
+// 이미 보유한 마법과 설계는 남기고, 잠긴 서클에는 재료를 쓰거나 시험 사격을 하지 않는다.
+const lockCircle = (r: Recipe | null): number => shop.field && r ? Growth.lockCircle(r) : 0;
 const shapeOf = (r: Recipe): Shape => ({ form: r.form, forge: r.forge, chips: [r.path, r.end].filter((k): k is string => !!k && has(CR.CATS, k)).map(k => CR.CATS[k].css) });
 function syncLook() {
   Brew.room(alch() ? 'alchemy' : 'magic');
@@ -104,36 +120,67 @@ const diffText = (r: Recipe, o: Recipe) => { const a = CR.compile(r), b = CR.com
 /* ---------------- 그리기: 누를 때마다 통째로 다시 쓴다 ---------------- */
 function drawHead(s: Save) {
   const a = alch(), name = a ? '연금술 공방' : '마법 공방', cur = a ? st.atab : st.tab;
-  $('title').textContent = name; win!.setAttribute('aria-label', name);
+  $('title').innerHTML = Icons.icon(a ? 'steam' : 'cast',28) + name +
+    (st.where === 'field' && !a ? '<button type="button" class="jn-btn" data-rune-lab style="min-height:34px;padding:3px 6px;font-size:13px">연구실</button>' : '');
+  win!.setAttribute('aria-label', name);
   // 재료는 연금술 공방에서 쓴다. 마법 공방의 윗줄에는 두지 않는다
-  $('mats').innerHTML = a ? CR.MATS.map((k: string) => `<span title="${esc(CR.CATS[k].name)}" aria-label="${esc(CR.CATS[k].name)} ${s.mats[k] || 0}개">${matIcon(k, 1.25)}<b>${s.mats[k] || 0}</b></span>`).join('') : '';
+  $('mats').innerHTML = a ? CR.MATS.map((k: string) => `<span title="${esc(CR.CATS[k].name)}" aria-label="${esc(CR.CATS[k].name)} ${s.mats[k] || 0}개">${matIcon(k, 1.25)}<b>${s.mats[k] || 0}</b></span>`).join('') : cur === 'make' && !st.pick
+    ? `<button type="button" class="jn-btn" data-do="expand" aria-controls="ws-card" aria-expanded="${st.expanded}">${st.expanded ? '접기' : '상세 보기'}</button>` : '';
   const tabs: [string, string][] = st.where === 'run' ? [['mine', '마법 칸']] : a ? [['brew', '촉매 달이기'], ['book', `조합 책 ${s.book.length}`]] : [['make', '만들기'], ['mine', `내 마법 ${CR.held(s)}/${CR.KEEP}`]];
   $('tabs').innerHTML = tabs.map(([k, t]) => `<button type="button" role="tab" data-do="tab" data-val="${k}" aria-selected="${cur === k}">${t}</button>`).join('')
     + (st.where === 'run' ? '' : `<button type="button" class="ws-room" data-do="room" aria-label="${a ? '마법 공방' : '연금술 공방'}으로 간다">⇄ ${a ? '마법 공방' : '연금술'}</button>`);
 }
-function cardMake(s: Save) {
-  const r = mixOf(), vs = rival(s, r), name = st.name.trim() ? CR.cleanName(st.name) : CR.mixName(r), price = CR.priceOf(r);
-  return `<div class="ws-who">${medal(r, 52)}<div><h4>${st.naming ? `<input id="ws-name" type="text" maxlength="${CR.NAME_MAX}" placeholder="${esc(CR.mixName(r))}" aria-label="마법 이름" autocomplete="off" value="${esc(st.name)}">` : `<span>${esc(name)}</span>`}<button type="button" class="ws-link" data-do="rename">${st.naming ? '됐다' : '이름 바꾸기'}</button></h4>`
-    + `<p class="ws-tell">${esc(CR.tellOf(r))}${price ? ` <em>${esc(price)}</em>` : ''}</p></div></div>` + nums(r, vs && vs.q, '')
-    + `<p class="ws-vs">${vs ? `견주는 것 <b>${vs.i + 1}번 ${esc(CR.nameOf(vs.q))}</b>` : '견줄 마법이 칸에 없다'}</p>`;
+function propElements(prop: string) {
+  return CR.PROPS[prop].els.map((e: string) => CR.ELEMENTS[e]?.name || e).join(' + ');
 }
-function opt(doing: string, val: string, on: boolean, icon: string, title: string, sub: string, off = '') {
-  return `<button type="button" class="ws-opt${on ? ' on' : ''}${off ? ' off' : ''}" data-do="${doing}" data-val="${esc(val)}" aria-pressed="${on}"${off ? ' aria-disabled="true"' : ''}>${icon}<span><b>${esc(title)}</b><small>${esc(off || sub)}</small></span></button>`;
+function comparison(s: Save, r: Recipe) {
+  const q = CR.find(s, s.slots[st.compare]);
+  return q ? { i: st.compare, q } : rival(s, r);
+}
+function details(s: Save, r: Recipe) {
+  const options = s.slots.map((id, i) => {
+    const q = CR.find(s, id);
+    return q ? `<option value="${i}"${st.compare === i ? ' selected' : ''}>${i + 1}번 ${esc(CR.nameOf(q))}</option>` : '';
+  }).join('');
+  return `<div class="ws-details"><p><b>${esc(propElements(r.prop))}</b> · ${esc(CR.PROPS[r.prop].does)}</p><p>${esc(CR.partsOf(r))}</p>
+    <label>비교할 마법 <select id="ws-compare"><option value="-1">자동 선택</option>${options}</select></label></div>`;
+}
+function cardMake(s: Save) {
+  const r = mixOf(), vs = comparison(s, r), name = st.name.trim() ? CR.cleanName(st.name) : CR.mixName(r), price = CR.priceOf(r);
+  return `<div class="ws-who">${medal(r, 52)}<div><h4>${st.naming ? `<input id="ws-name" type="text" maxlength="${CR.NAME_MAX}" placeholder="${esc(CR.mixName(r))}" aria-label="마법 이름" autocomplete="off" value="${esc(st.name)}">` : `<span>${esc(name)}</span>`}<button type="button" class="ws-link" data-do="rename">${st.naming ? '됐다' : '이름 바꾸기'}</button></h4>`
+    + `<p class="ws-tell">${esc(CR.tellOf(r))}${price ? ` <em>${esc(price)}</em>` : ''}</p></div></div>`
+    + `<p class="ws-vs">${vs ? `<b>${vs.i + 1}번 ${esc(CR.nameOf(vs.q))}</b> 기준` : '비교할 장착 마법이 없다'}</p>` + nums(r, vs && vs.q, '') + (st.expanded ? details(s, r) : '');
+}
+function opt(doing: string, val: string, on: boolean, icon: string, title: string, sub: string, off = '', description = '') {
+  return `<button type="button" ${description ? `title="${esc(description)}" aria-description="${esc(description)}" ` : ''}class="ws-opt${on ? ' on' : ''}${off ? ' off' : ''}" data-do="${doing}" data-val="${esc(val)}" aria-pressed="${on}"${off ? ' aria-disabled="true"' : ''}>${icon}<span><b>${esc(title)}</b><small>${esc(off || sub)}</small></span></button>`;
+}
+// 도감에서 보낸 본보기. 속성과 형태의 해금 여부는 다른 조합과 똑같이 확인한다.
+function plantPlan() {
+  if (st.where !== 'field' || !Journey.plantHint() || !CR.PROPS.plant || CR.PROPS.plant.unlock || !CR.FORMS.wall || CR.FORMS.wall.unlock || !CR.CATS.wood) return null;
+  return CR.recipe('plant', 'wall', 'wood') as Recipe;
 }
 function paneMake(s: Save) {
   const r = mixOf(), part = st.part;
   const parts = PARTS.map(([k, label]) => {
     const c = CR.catOf(r) as Cat | null, name = k === 'prop' ? CR.PROPS[r.prop].name : k === 'form' ? CR.FORMS[r.form].name : c ? CR.catName(c) : '없음';
-    const icon = k === 'prop' ? `<i class="ws-dot" style="${dot(r.prop)}"></i>` : k === 'form' ? medal({ prop: r.prop, form: r.form, path: null, end: null }, 28) : catIcon(c, 1.25);
+    const icon = k === 'prop' ? elementIcon(r.prop) : k === 'form' ? medal({ prop: r.prop, form: r.form, path: null, end: null }, 28) : catIcon(c, 1.25);
     return `<button type="button" class="jn-btn ws-part${part === k ? ' on' : ''}" data-do="part" data-val="${k}" aria-pressed="${part === k}" aria-label="${label}: ${esc(name)}">${icon}<b>${esc(name)}</b><small>${label}</small></button>`;
   }).join('');
   let head = '', tip = '', list = '', filter = '';
   if (part === 'prop') {
     const groups = [...new Set(Object.keys(CR.PROPS).map(k => CR.PROPS[k].group as string))], g = st.group === 'sample' || groups.includes(st.group) ? st.group : 'all';
-    head = '속성'; tip = g === 'sample' ? '누르면 부품이 채워진다' : CR.PROPS[r.prop].does;
-    filter = '<div class="ws-filter" role="group" aria-label="속성 거르기">' + [['all', '모두'], ...groups.map(k => [k, GROUPS[k] || k]), ['sample', '본보기']].map(([k, t]) => `<button type="button" class="jn-btn${g === k ? ' on' : ''}" data-do="group" data-val="${k}" aria-pressed="${g === k}">${t}</button>`).join('') + '</div>';
+    head = g === 'sample' ? '본보기' : propElements(r.prop); tip = g === 'sample' ? '누르면 부품이 채워진다' : CR.PROPS[r.prop].does;
+    filter = '<div class="ws-filter" role="group" aria-label="속성 거르기">' + [['all', '모두 ' + Object.keys(CR.PROPS).length], ...groups.map(k => [k, GROUPS[k] || k]), ['sample', '본보기']].map(([k, t]) => `<button type="button" class="jn-btn${g === k ? ' on' : ''}" data-do="group" data-val="${k}" aria-pressed="${g === k}">${t}</button>`).join('') + '</div>';
     list = g === 'sample' ? CR.PRESETS.map((p: Recipe, i: number) => opt('preset', String(i), !r.path && !r.end && p.prop === r.prop && p.form === r.form, medal(p, 36), p.name, CR.mixName(p))).join('')
-      : Object.keys(CR.PROPS).filter(k => g === 'all' || CR.PROPS[k].group === g).map(k => { const P = CR.PROPS[k]; return opt('prop', k, r.prop === k, `<i class="ws-dot" style="${dot(k)}"></i>`, P.name, P.els.length > 1 ? P.els.map((e: string) => (CR.ELEMENTS[e] || { name: e }).name).join(' + ') + ' · ' + P.does : P.does, P.unlock || ''); }).join('');
+      : Object.keys(CR.PROPS).filter(k => g === 'all' || CR.PROPS[k].group === g).map(k => {
+        const P = CR.PROPS[k], locked = lockCircle({ ...r, prop:k });
+        return opt('prop', k, r.prop === k, elementIcon(k), P.name, locked ? locked + '서클부터' : P.short, P.unlock || '', propElements(k) + ' · ' + P.does);
+      }).join('');
+    const wall = plantPlan();
+    if (wall && (g === 'all' || g === 'sample' || g === CR.PROPS.plant.group)) {
+      const on = r.prop === wall.prop && r.form === wall.form && r.path === wall.path && !r.end;
+      list = opt('plant-plan', '', on, medal(wall, 36), '식물 벽 · 도감', '물 + 흙 · 먼저 목재 · 마력 ' + CR.compile(wall).mana) + list;
+    }
   } else if (part === 'form') {
     head = '형태'; tip = `${CR.FORMS[r.form].good}에게 좋고, ${CR.FORMS[r.form].bad}에게 약하다`;
     list = Object.keys(CR.FORMS).map(k => opt('form', k, r.form === k, medal({ prop: r.prop, form: k, path: null, end: null }, 36), CR.FORMS[k].name, CR.FORMS[k].does, CR.FORMS[k].unlock || '')).join('');
@@ -141,19 +188,63 @@ function paneMake(s: Save) {
     // 촉매: 달여 본 것만 나온다. 선반에 있으면 그것을 쓰고, 없으면 재료를 내고 바로 만든다
     const c0 = CR.catOf(r) as Cat | null, key0 = c0 ? CR.catKey(c0) : '', keys: string[] = s.book.filter((k: string) => CR.catValid(CR.catFrom(k))), f = st.catf === 'can' ? 'can' : 'all';
     if (key0 && !keys.includes(key0)) keys.unshift(key0);
-    head = '촉매'; tip = keys.length ? '선반의 것을 끼운다. 없으면 재료를 내고 바로 만든다' : '아직 달여 본 촉매가 없다';
+    head = '촉매'; tip = keys.length ? '선반에 없으면 재료를 써서 만든다' : '촉매 없이도 무료로 만들 수 있다';
     filter = '<div class="ws-filter" role="group" aria-label="촉매 거르기">' + [['all', '모두'], ['can', '지금 되는 것']].map(([k, t]) => `<button type="button" class="jn-btn${f === k ? ' on' : ''}" data-do="catf" data-val="${k}" aria-pressed="${f === k}">${t}</button>`).join('') + '<button type="button" class="jn-btn ws-add" data-do="tobrew">+ 새로 달이기</button></div>';
+    if (!keys.length) filter = '<div class="ws-filter"><button type="button" class="jn-btn" data-do="tobrew">+ 연금술에서 촉매 달이기</button></div>';
     const row = (k: string) => { const c = CR.catFrom(k) as Cat, n = CR.onShelf(s, k), q = CR.quote(s.mats, CR.makeNeed(c)); if (f === 'can' && !n && !q.pay && k !== key0) return ''; return opt('cat', k, k === key0, catIcon(c, 1.5), CR.catName(c), `${n ? n + '개 있다' : q.pay ? '재료 ' + CR.listMats(q.pay) : '재료가 모자라다'} · ${CR.catShort(c)}`); };
-    list = opt('cat', '', !c0, '<i class="ws-plus">–</i>', '없음', '그대로') + keys.map(row).join('') + (keys.length ? '' : '<p class="ws-bare">연금술 공방에서 재료를 달이면 여기에 나온다.</p>');
+    list = opt('cat', '', !c0, '<i class="ws-plus">–</i>', '없음', '무료로 만들기') + keys.map(row).join('');
   }
-  return `<div class="ws-parts" role="group" aria-label="부품 세 칸">${parts}</div><div class="ws-line"><h3>${head}</h3><p>${esc(tip)}</p></div>${filter}<div class="ws-opts ws-roll${part === 'cat' ? ' wide' : ''}" data-keep="opts">${list}</div>`;
+  const keep = part === 'prop' ? 'prop-' + st.group : part === 'cat' ? 'cat-' + st.catf : part;
+  return `<div class="ws-parts" role="group" aria-label="부품 세 칸">${parts}</div><div class="ws-line"><h3>${head}</h3><p>${esc(tip)}</p></div>${filter}<div class="ws-opts ws-roll${part === 'cat' ? ' wide' : ''}" data-keep="${keep}">${list}</div>`;
+}
+// 재료를 바꿔 낼 수 있으면 실제로 더 필요한 개수까지만 추적한다.
+function shortage(s: Save, c: Cat | Recipe) {
+  const need = CR.makeNeed(c), q = CR.quote(s.mats, need);
+  if (q.pay) return null;
+  const key = q.lack || Object.keys(need).find(k => need[k] > (s.mats[k] || 0));
+  if (!key) return null;
+  const own = s.mats[key] || 0, lack = need[key] - own;
+  for (let count = 1; count < lack; count++) {
+    if (CR.quote({ ...s.mats, [key]: own + count }, need).pay) return { key, count };
+  }
+  return { key, count: lack };
+}
+function traceButton(s: Save, c: Cat | Recipe) {
+  const missing = shortage(s, c);
+  if (!missing) return '';
+  const target = Journey.materialTargets(missing.key, missing.count)[0];
+  return `<button type="button" class="jn-btn go ws-main-btn" data-do="trace-material" data-hint="${esc(target?.hint || '사냥감이 돌아오면 다시 찾아보자')}">${esc(CR.CATS[missing.key].name)} ${missing.count}개 부족 · 추적</button>`;
+}
+// 같은 조합을 다시 만드는 경우와 재료를 바꿔 내는 경우를 구분한다.
+function sameMix(a: Recipe, b: Recipe) {
+  return a.prop === b.prop && a.form === b.form && CR.catKey(a) === CR.catKey(b);
+}
+function swapCost(s: Save, r: Recipe) {
+  const q = CR.makeQuote(s, r);
+  return q.way === 'brew' && q.pay && CR.quote(s.mats, CR.makeNeed(r)).swap ? CR.listMats(q.pay) : '';
 }
 function footMake(s: Save) {
   const r = mixOf(), q = CR.makeQuote(s, r), full = CR.held(s) >= CR.KEEP, pay = q.way === 'shelf' ? '촉매 1' : q.pay ? CR.listMats(q.pay) : '';
   const left = st.where === 'field' ? '<button type="button" class="jn-btn" data-do="close">들판으로</button>'
     : st.ask === 'go' ? '<button type="button" class="jn-btn" data-do="walk">직접 쏴 보기</button><button type="button" class="jn-btn" data-do="invade">⚔ 침략</button>' : '<button type="button" class="jn-btn" data-do="go">나가서 쓰기</button>';
+  const locked = lockCircle(r);
+  if (locked) return left + `<button type="button" class="jn-btn ws-main-btn" disabled>${locked}서클부터 제작 가능</button>`;
+  if (st.where === 'field' && !full && !q.pay) {
+    if (q.way === 'unknown') {
+      const need = CR.makeNeed(r), cost = CR.quote(s.mats, need).pay || need;
+      return left + `<button type="button" class="jn-btn go ws-main-btn" data-do="tobrew">달이러 가기 · ${esc(CR.listMats(cost))}</button>`;
+    }
+    return left + traceButton(s, r);
+  }
+  const more = s.spells.some(spell => sameMix(spell, r));
+  if (!full && q.way === 'brew' && pay && st.ask === 'pay:' + pay) {
+    // 두 번 탭해도 제작되지 않도록 원래 만들기 자리에는 같은 폭의 취소를 둔다.
+    return '<button type="button" class="jn-btn go" data-do="confirm" aria-describedby="ws-note">제작 확정</button><button type="button" class="jn-btn ws-main-btn" data-do="ask" data-val="">취소</button>';
+  }
+  const label = more ? '한 개 더 만들기' : '만들기';
+  const price = q.way === 'brew' && pay ? `<small>${esc(pay)}</small>` : ' · ' + esc(pay || '공짜');
   return left + (st.ask === 'go' ? '<button type="button" class="jn-btn" data-do="ask" data-val="">그만</button>'
-    : `<button type="button" class="jn-btn go ws-main-btn" data-do="make"${q.pay && !full ? '' : ' disabled'}>${full ? '내 마법이 가득 찼다' : q.way === 'unknown' ? '먼저 달여야 한다' : !q.pay ? (q.lack ? CR.CATS[q.lack].name + ' 모자람' : '재료가 모자라다') : '만들기 · ' + (pay || '공짜')}</button>`);
+    : `<button type="button" class="jn-btn go ws-main-btn" data-do="make"${q.pay && !full ? '' : ' disabled'}>${full ? '내 마법이 가득 찼다' : q.way === 'unknown' ? '먼저 달여야 한다' : !q.pay ? (q.lack ? CR.CATS[q.lack].name + ' 모자람' : '재료가 모자라다') : label + price}</button>`);
 }
 
 /* ---------------- 연금술 공방 ---------------- */
@@ -189,10 +280,12 @@ function paneBrew(s: Save) {
     + `<div class="ws-line"><h3>${k === 'path' ? '먼저 넣을 것' : '나중에 넣을 것'}</h3><p>${k === 'path' ? '나가는 동안 듣는다' : '맞은 뒤에 듣는다'}</p></div><div class="ws-opts ws-roll" data-keep="mats">${mats}</div><div class="ws-heats" role="group" aria-label="불 세기">${heats}</div>`;
 }
 function footBrew(s: Save) {
-  if (st.brewed) return `<button type="button" class="jn-btn ws-slim" data-do="anew">새로</button><button type="button" class="jn-btn" data-do="unbrew"${CR.onShelf(s, st.brewed.key) ? '' : ' disabled'}>도로 풀기</button><button type="button" class="jn-btn go ws-main-btn" data-do="tomagic">이 촉매로 마법 만들기</button>`;
+  if (st.brewed) return `<button type="button" class="jn-btn ws-slim" data-do="anew">새로</button><button type="button" class="jn-btn" data-do="unbrew"${CR.onShelf(s, st.brewed.key) ? '' : ' disabled'}>도로 풀기</button><button type="button" class="jn-btn go ws-main-btn" data-do="tomagic">마법에 적용하기</button>`;
   const c = st.cat, on = !!(c.path || c.end), q = CR.quote(s.mats, CR.makeNeed(c)), full = CR.shelfCount(s) >= CR.SHELF;
   const label = !on ? '재료를 넣는다' : full ? '선반이 가득 찼다' : !q.pay ? (q.lack ? CR.CATS[q.lack].name + ' 모자람' : '재료가 모자라다') : '달이기 · ' + CR.listMats(q.pay);
-  return `<button type="button" class="jn-btn" data-do="clear"${on || c.heat ? '' : ' disabled'}>비우기</button><button type="button" class="jn-btn go ws-main-btn" data-do="brew"${on && !full && q.pay ? '' : ' disabled'}>${label}</button>`;
+  const clear = `<button type="button" class="jn-btn" data-do="clear"${on || c.heat ? '' : ' disabled'}>비우기</button>`;
+  if (st.where === 'field' && on && !full && !q.pay) return clear + traceButton(s, c);
+  return clear + `<button type="button" class="jn-btn go ws-main-btn" data-do="brew"${on && !full && q.pay ? '' : ' disabled'}>${label}</button>`;
 }
 function paneBook(s: Save) {
   const secrets = Object.keys(CR.SECRETS), got = (id: string) => s.book.includes(CR.catKey(CR.SECRETS[id])), half = new Set(s.hints.map(h => h.split(':')[0]).filter(id => has(CR.SECRETS, id) && !got(id))).size;
@@ -202,7 +295,7 @@ function paneBook(s: Save) {
 const cardBook = (s: Save) => { const c = st.page ? CR.catFrom(st.page) as Cat | null : null; return c && inBook(s, c) ? cardCat(s, c, null) : '<p class="ws-bare">촉매를 누르면 여기에 보인다.</p>'; };
 function footBook(s: Save) {
   const c = st.page ? CR.catFrom(st.page) as Cat | null : null;
-  return c && inBook(s, c) ? '<button type="button" class="jn-btn" data-do="load">솥에 담기</button><button type="button" class="jn-btn go ws-main-btn" data-do="tomagic">이 촉매로 마법 만들기</button>' : '<button type="button" class="jn-btn ws-main-btn" data-do="tab" data-val="brew">달이러 가기</button>';
+  return c && inBook(s, c) ? '<button type="button" class="jn-btn" data-do="load">솥에 담기</button><button type="button" class="jn-btn go ws-main-btn" data-do="tomagic">마법에 적용하기</button>' : '<button type="button" class="jn-btn ws-main-btn" data-do="tab" data-val="brew">달이러 가기</button>';
 }
 // 칸 고르기: 만든 바로 뒤에, 또는 내 마법에서 '칸 바꾸기'로 온다
 function slotRow(s: Save, q: Spell, i: number, on: boolean) {
@@ -212,8 +305,9 @@ function slotRow(s: Save, q: Spell, i: number, on: boolean) {
   return `<button type="button" class="ws-slot${on ? ' on' : ''}" data-do="slot" data-val="${i}" data-slot="${i}" aria-pressed="${on}"><em>${i + 1}</em>${medal(o, 44, on)}<span><b>${o ? esc(CR.nameOf(o)) : '빈 칸'}</b><small>${esc(text)}</small></span></button>`;
 }
 function panePick(s: Save) {
-  const q = CR.find(s, st.pick!.id) as Spell;
-  return `<div class="ws-line"><h3>어느 칸에 끼울까?</h3><p>${esc(CR.nameOf(q))}</p></div><div class="ws-slots ws-roll" data-keep="slots">${[0, 1, 2, 3].map(i => slotRow(s, q, i, st.pick!.slot === i)).join('')}</div>`;
+  const q = CR.find(s, st.pick!.id) as Spell, prev = CR.find(s, s.slots[st.pick!.slot]);
+  const change = prev && prev.id !== q.id ? CR.nameOf(prev) + ' → ' : '';
+  return `<div class="ws-line"><h3>어느 칸에 끼울까?</h3><p>${esc(change + CR.nameOf(q))}</p></div><div class="ws-slots ws-roll" data-keep="slots">${[0, 1, 2, 3].map(i => slotRow(s, q, i, st.pick!.slot === i)).join('')}</div>`;
 }
 function footPick(s: Save) {
   const at = s.slots.indexOf(st.pick!.id), same = at === st.pick!.slot;
@@ -224,19 +318,29 @@ const unknown = (q: Locked) => CR.unknownOf(q).join(', ');
 function cardMine(s: Save) {
   const lock = CR.lockedOf(s).find((q: Locked) => q.id === st.sel) as Locked | undefined;
   if (lock) return `<div class="ws-who"><span class="ws-lock" aria-hidden="true"></span><div><h4><span>${esc(lock.name || '이름 없는 마법')}</span></h4><p class="ws-tell">이 판에서는 못 쓰는 마법이다. 이 판이 모르는 부품(${esc(unknown(lock))})이 들어 있다. 지우지 않고 그대로 두었으니, 그 부품을 아는 판에서 열면 돌아온다.</p></div></div>`;
-  const q = CR.find(s, st.sel) as Spell | null; if (!q) return '<p class="ws-bare">마법을 누르면 여기에 보인다.</p>';
+  const q = CR.find(s, st.sel) as Spell | null; if (!q) return `<p class="ws-bare">${st.filter === 'all' ? '아직 만든 마법이 없다.' : esc(CR.ELEMENTS[st.filter].name) + ' 속성 마법이 없다.'}</p>`;
   const at = s.slots.indexOf(q.id);
   return `<div class="ws-who">${medal(q, 52)}<div><h4>${st.naming ? `<input id="ws-name" type="text" maxlength="${CR.NAME_MAX}" placeholder="${esc(CR.mixName(q))}" aria-label="마법 이름" autocomplete="off" value="${esc(st.name)}">` : `<span>${esc(CR.nameOf(q))}</span>`}`
     + (st.where === 'run' ? '' : `<button type="button" class="ws-link" data-do="rename">${st.naming ? '됐다' : '이름 바꾸기'}</button>`) + `</h4><p class="ws-tell">${esc(CR.partsOf(q))}</p></div></div>` + nums(q, null, num('칸', at >= 0 ? `${at + 1}번` : '없음'));
 }
-function paneMine(s: Save) {
-  const els = Object.keys(CR.ELEMENTS), f = els.includes(st.filter) ? st.filter : 'all', locked = CR.lockedOf(s) as Locked[];
+// 카드와 조작 버튼도 현재 필터에 속한 마법만 가리켜야 한다.
+function filteredSpells(s: Save) {
+  if (!has(CR.ELEMENTS, st.filter)) st.filter = 'all';
+  const mine = s.spells.filter(q => st.filter === 'all' || CR.PROPS[q.prop].els.includes(st.filter));
+  const locked: Locked[] = st.filter === 'all' ? CR.lockedOf(s) : [];
+  if (![...mine, ...locked].some(q => q.id === st.sel)) {
+    st.sel = (mine.find(q => q.id === s.slots[craftSel]) || mine[0] || locked[0])?.id || 0;
+    st.naming = false; st.name = ''; st.ask = '';
+  }
+  return { mine, locked };
+}
+function paneMine(s: Save, { mine, locked }: ReturnType<typeof filteredSpells>) {
+  const els = Object.keys(CR.ELEMENTS), f = st.filter;
   const filter = '<div class="ws-filter" role="group" aria-label="속성으로 거르기">' + [['all', '모두'], ...els.map(k => [k, CR.ELEMENTS[k].name])].map(([k, t]) => `<button type="button" class="jn-btn${f === k ? ' on' : ''}" data-do="filter" data-val="${k}" aria-pressed="${f === k}">${t}</button>`).join('') + '</div>';
-  const mine = s.spells.filter(q => f === 'all' || CR.PROPS[q.prop].els.includes(f));
   const cell = (q: Spell) => { const at = s.slots.indexOf(q.id); return `<button type="button" class="ws-cell${st.sel === q.id ? ' on' : ''}" data-do="sel" data-val="${q.id}" aria-pressed="${st.sel === q.id}" aria-label="${esc(CR.nameOf(q))}${at >= 0 ? `, ${at + 1}번 칸` : ''}">${medal(q, 44, st.sel === q.id)}${at >= 0 ? `<em>${at + 1}</em>` : ''}</button>`; };
   const lock = (q: Locked) => `<button type="button" class="ws-cell locked${st.sel === q.id ? ' on' : ''}" data-do="sel" data-val="${q.id}" aria-pressed="${st.sel === q.id}" aria-label="잠긴 마법 ${esc(q.name)}"><span class="ws-lock" aria-hidden="true"></span></button>`;
   const holes = f === 'all' ? '<span class="ws-cell hole" aria-hidden="true"></span>'.repeat(Math.max(0, CR.KEEP - CR.held(s))) : '';
-  const grid = `<div class="ws-grid">${mine.map(cell).join('')}${f === 'all' ? locked.map(lock).join('') : ''}${holes}</div>` + (mine.length || locked.length ? '' : '<p class="ws-bare">이 속성으로 만든 마법이 없다.</p>');
+  const grid = `<div class="ws-grid">${mine.map(cell).join('')}${f === 'all' ? locked.map(lock).join('') : ''}${holes}</div>` + (mine.length || locked.length ? '' : '<p class="ws-bare">다른 속성을 고르거나 모두 보기를 누르세요.</p>');
   const q = CR.find(s, st.sel) as Spell | null; let more = '';
   if (q && st.where !== 'run') {
     const pay = CR.forgeQuote(s.mats);
@@ -244,38 +348,84 @@ function paneMine(s: Save) {
       + '<div class="off"><b>2단 여운</b><small>아직 열리지 않았다</small></div><div class="off"><b>3단 각성</b><small>아직 열리지 않았다</small></div></div>'
       + `<div class="ws-two"><button type="button" class="jn-btn" data-do="remix">부품 바꿔 새로</button><button type="button" class="jn-btn" data-do="drain">${st.ask === 'drain' ? '한 번 더 누르면 푼다' : '풀어서 돌려받기'}</button></div>`;
   }
-  return `${filter}<div class="ws-roll" data-keep="mine">${grid}${more}</div>`;
+  return `${filter}<div class="ws-roll" data-keep="mine-${f}">${grid}${more}</div>`;
 }
 function footMine(s: Save) {
   const lock = CR.lockedOf(s).some((q: Locked) => q.id === st.sel), q = CR.find(s, st.sel) as Spell | null;
   const close = st.where === 'run' ? '<button type="button" class="jn-btn" data-do="close">닫기</button>' : st.where === 'field' ? '<button type="button" class="jn-btn" data-do="close">들판으로</button>' : '';
   if (lock) return close + `<button type="button" class="jn-btn" data-do="forget">${st.ask === 'forget' ? '한 번 더 누르면 지운다. 돌려받는 재료는 없다' : '잠긴 마법 지우기'}</button>`;
+  if (!q && st.filter !== 'all') {
+    const prop = Object.keys(CR.PROPS).find(k => CR.PROPS[k].els.length === 1 && CR.PROPS[k].els[0] === st.filter && !CR.PROPS[k].unlock);
+    const make = prop && st.where !== 'run' ? `<button type="button" class="jn-btn go ws-main-btn" data-do="startprop" data-val="${esc(prop)}">${esc(CR.PROPS[prop].name)} 마법 만들기</button>` : '';
+    return (make ? '' : close) + '<button type="button" class="jn-btn" data-do="all">모두 보기</button>' + make;
+  }
   if (!q) return close || '<button type="button" class="jn-btn" data-do="tab" data-val="make">만들러 가기</button>';
   if (st.ask === 'forge') return Object.keys(CR.FORGE).map(k => `<button type="button" class="jn-btn go" data-do="forge" data-val="${k}"><b>${esc(CR.FORGE[k].name)}</b><small>${esc(CR.FORGE[k].does)}</small></button>`).join('') + '<button type="button" class="jn-btn ws-slim" data-do="ask" data-val="">그만</button>';
+  const locked = lockCircle(q);
+  if (locked) return close + (s.slots.includes(q.id) ? '<button type="button" class="jn-btn" data-do="detach">칸에서 빼기</button>' : '')
+    + `<button type="button" class="jn-btn ws-main-btn" disabled>${locked}서클부터 사용 가능</button>`;
   const swap = '<button type="button" class="jn-btn" data-do="swap">칸 바꾸기</button>'; if (st.where === 'run') return close + swap;
   const pay = CR.forgeQuote(s.mats);
   return close + swap + (q.forge ? '<button type="button" class="jn-btn ws-main-btn" data-do="unforge">벼리기 되돌리기</button>' : `<button type="button" class="jn-btn go ws-main-btn" data-do="ask" data-val="forge"${pay ? '' : ' disabled'}>벼리기 · 재료 ${CR.FORGE_COST}</button>`);
 }
+// 상세 보기에서 목록을 감췄다가 돌아와도 보던 위치를 유지한다.
+const positions = new Map<string, number>();
 function draw() {
-  if (!win) return; const s = save(), keep: Record<string, number> = {}; win.querySelectorAll<HTMLElement>('[data-keep]').forEach(e => { keep[e.dataset.keep!] = e.scrollTop; });
-  const focus = document.activeElement && document.activeElement.id === 'ws-name'; medals = [];
-  if (!alch() && st.tab === 'mine' && !st.pick && !CR.find(s, st.sel) && !CR.lockedOf(s).some((q: Locked) => q.id === st.sel)) st.sel = (CR.find(s, s.slots[craftSel]) || s.spells[0] || { id: 0 }).id;
+  if (!win) return;
+  const s = save();
+  const previous = win.querySelector<HTMLElement>('[data-keep]');
+  if (previous?.offsetHeight) positions.set(previous.dataset.keep!, previous.scrollTop);
+  const active = document.activeElement as HTMLElement | null;
+  const focus = active?.id === 'ws-name', control = active && win.contains(active) ? active.dataset.do : '';
+  medals = [];
+  const mode = st.pick ? 'pick' : alch() ? st.atab : st.tab;
+  const filtered = mode === 'mine' ? filteredSpells(s) : null;
+  if (mode !== 'make') st.expanded = false;
+  win.dataset.expanded = st.expanded ? 'on' : 'off';
   if (st.page && !s.book.includes(st.page)) st.page = ''; if (st.brewed && !CR.onShelf(s, st.brewed.key) && !st.brewed.pay) st.brewed = null;
-  drawHead(s); const mode = st.pick ? 'pick' : alch() ? st.atab : st.tab; win.dataset.mode = mode; win.dataset.where = st.where; win.dataset.room = alch() ? 'alchemy' : 'magic'; win.dataset.pot = alch() && st.atab === 'brew' && !st.brewed ? 'on' : 'off';
+  drawHead(s); win.dataset.mode = mode; win.dataset.where = st.where; win.dataset.room = alch() ? 'alchemy' : 'magic'; win.dataset.pot = alch() && st.atab === 'brew' && !st.brewed ? 'on' : 'off';
   win.dataset.arrows = alch() && s.slots.filter(id => CR.find(s, id)).length > (st.from ? 0 : 1) ? 'on' : 'off';
   $('card').innerHTML = mode === 'make' ? cardMake(s) : mode === 'pick' ? cardPick(s) : mode === 'brew' ? cardCat(s, catNow(), st.brewed) : mode === 'book' ? cardBook(s) : cardMine(s);
-  $('pane').innerHTML = mode === 'make' ? paneMake(s) : mode === 'pick' ? panePick(s) : mode === 'brew' ? paneBrew(s) : mode === 'book' ? paneBook(s) : paneMine(s);
+  $('pane').innerHTML = mode === 'make' ? paneMake(s) : mode === 'pick' ? panePick(s) : mode === 'brew' ? paneBrew(s) : mode === 'book' ? paneBook(s) : paneMine(s, filtered!);
   $('foot').innerHTML = mode === 'make' ? footMake(s) : mode === 'pick' ? footPick(s) : mode === 'brew' ? footBrew(s) : mode === 'book' ? footBook(s) : footMine(s);
-  $('note').textContent = st.note || (shopStoreOk ? '' : '이 브라우저에는 저장할 수 없다. 설정의 ‘저장’에서 코드를 복사해 두자.');
-  $('cap').textContent = st.cap || (st.where === 'run' ? '' : mode === 'pick' ? '칸을 고르면 그리로 날아간다' : alch() ? `${st.from ? '고르던' : st.base + 1 + '번'} ${CR.mixName(baseOf(s))}에 얹어 쏜다` : '고른 마법을 허수아비에게 되풀이해 쏜다');
+  const hunt = $('foot').querySelector<HTMLElement>('[data-hint]')?.dataset.hint;
+  $('note').textContent = (shopStoreOk || st.ask.startsWith('pay:') ? (hunt || st.note) : '이 브라우저에는 저장할 수 없다. 설정의 ‘저장’에서 코드를 복사해 두자.');
+  $('note').classList.toggle('ws-success', shopStoreOk && !hunt && st.note.includes('완료'));
+  const locked = lockCircle(shown());
+  $('cap').textContent = locked ? locked + '서클부터 시험 사격과 사용이 가능합니다.' : mode === 'mine' && !shown() ? '' : st.cap || (st.where === 'run' ? '' : mode === 'pick' ? '칸을 고르면 그리로 날아간다' : alch() ? `${st.from ? '고르던' : st.base + 1 + '번'} ${CR.mixName(baseOf(s))}에 얹어 쏜다` : '고른 마법을 허수아비에게 되풀이해 쏜다');
   win.querySelectorAll<HTMLElement>('[data-medal]').forEach(e => { const [q, px, on] = medals[+e.dataset.medal!] as [Recipe | null, number, boolean]; try { e.appendChild(HUD.medal(q && has(CR.FORMS, q.form) ? q : null, px, on)); } catch (err) { e.classList.add('ws-dot'); } });
-  win.querySelectorAll<HTMLElement>('[data-keep]').forEach(e => { e.scrollTop = keep[e.dataset.keep!] || 0; });
+  const roll = win.querySelector<HTMLElement>('[data-keep]');
+  if (roll?.offsetHeight) {
+    roll.scrollTop = positions.get(roll.dataset.keep!) || 0;
+    // 2열이나 긴 목록에서 선택한 촉매가 화면 밖에 남지 않게 한다.
+    const selected = roll.querySelector<HTMLElement>('.ws-opt.on, .ws-slot.on, .ws-cell.on');
+    if (selected && (!positions.has(roll.dataset.keep!) || selected.dataset.do === 'cat' || selected.dataset.do === 'slot')) {
+      const bounds = roll.getBoundingClientRect(), r = selected.getBoundingClientRect();
+      roll.scrollTop += Math.max(0, r.bottom - bounds.bottom) + Math.min(0, r.top - bounds.top);
+    }
+  }
   const name = document.getElementById('ws-name') as HTMLInputElement | null; if (name && (focus || st.naming === true && !focus && document.activeElement === document.body)) { name.focus(); name.setSelectionRange(name.value.length, name.value.length); }
+  else if (active?.id === 'ws-compare') document.getElementById('ws-compare')?.focus({ preventScroll: true });
+  else if (control && active && !active.isConnected) {
+    // 단추를 다시 그려도 다음 Tab이 방금 선택한 곳에서 이어진다.
+    const next = Array.from(win.querySelectorAll<HTMLButtonElement>('button[data-do]')).find(b =>
+      b.dataset.do === control && b.dataset.val === active.dataset.val && b.offsetWidth && !b.disabled);
+    const fallback = st.ask.startsWith('pay:') ? '#ws-foot [data-do=ask]' : '.ws-slot.on, .ws-filter .on, .ws-part.on';
+    (next || win.querySelector<HTMLElement>(fallback))?.focus({ preventScroll: true });
+  }
+  const chip = win.querySelector<HTMLElement>('.ws-filter .on');
+  if (chip && chip.offsetWidth) {
+    const bar = chip.parentElement!, bounds = bar.getBoundingClientRect(), r = chip.getBoundingClientRect();
+    bar.scrollLeft += Math.max(0, r.right - bounds.right) + Math.min(0, r.left - bounds.left);
+  }
   syncLook(); lastRect = '';
 }
 function cardPick(s: Save) {
   const q = CR.find(s, st.pick!.id) as Spell, at = s.slots.indexOf(q.id);
-  return `<div class="ws-who">${medal(q, 52)}<div><h4><span>${esc(CR.nameOf(q))}</span></h4><p class="ws-tell">${st.pick!.fresh ? (at >= 0 ? `만들어서 빈 ${at + 1}번 칸에 끼웠다. 다른 칸이 좋으면 고른다.` : '만들었다. 네 칸이 모두 차 있으니 바꿀 칸을 고른다.') : esc(CR.describe(q))}</p></div></div>` + nums(q, null, num('칸', at >= 0 ? `${at + 1}번` : '없음'));
+  const prev = CR.find(s, s.slots[st.pick!.slot]);
+  const hint = at >= 0 ? `빈 ${at + 1}번 칸에 장착했다. 다른 칸을 골라도 된다.`
+    : prev ? `${st.pick!.slot + 1}번 ${CR.nameOf(prev)} → ${CR.nameOf(q)}. 기존 마법은 내 마법에 남는다.` : '끼울 칸을 고른다.';
+  return `<div class="ws-who">${medal(q, 52)}<div><h4><span>${esc(CR.nameOf(q))}</span></h4><p class="ws-tell">${esc(st.pick!.fresh ? hint : CR.describe(q))}</p></div></div>` + nums(q, null, num('칸', at >= 0 ? `${at + 1}번` : '없음'));
 }
 
 /* ---------------- 누르는 일 ---------------- */
@@ -287,12 +437,25 @@ function pickDefault(s: Save, q: Spell) { const at = s.slots.indexOf(q.id); if (
 function leavePick() { st.pick = null; st.cap = ''; if (Brew.held) Brew.later(); }
 const NONE: Toss = { what: 'none', css: '#888888', id: '' };
 const matToss = (id: string | null): Toss => id && has(CR.CATS, id) ? { what: 'mat', css: CR.CATS[id].css, id } : NONE;
+function finishMake() {
+  if (lockCircle(mixOf())) return;
+  const s = save(), r = CR.make(s, mixOf(), st.name); if (r.error) { st.note = r.error; return; }
+  Growth.event('craft'); saveShop(); Journey.tell('make', r.spell.id); st.name = ''; st.naming = false; SFX.reset();
+  const at = s.slots.indexOf(r.spell.id);
+  const slot = at < 0 && CR.find(s, s.slots[st.compare]) ? st.compare : pickDefault(s, r.spell);
+  st.pick = { id: r.spell.id, slot, fresh: true };
+  st.sel = r.spell.id; st.filter = 'all'; st.cap = `${CR.nameOf(r.spell)}을(를) 만들었다`.replace('을(를)', eul(CR.nameOf(r.spell)));
+  Brew.make();
+  // 빈 칸이 있어 규칙이 바로 끼웠으면, 떠오른 다음 그 칸으로 날아간다
+  if (at >= 0) Brew.after(() => { flyTo(at); });
+}
 const ACT: Record<string, (val: string, el: HTMLElement) => unknown> = {
   tab(val) {
     leavePick(); st.naming = false; st.name = '';
     if (alch()) { st.atab = val === 'book' ? 'book' : 'brew'; st.brewed = null; again(0.4); return; }
     st.tab = val === 'mine' || st.where === 'run' ? 'mine' : 'make'; again();
   },
+  expand() { st.expanded = !st.expanded; },
   part(val) { st.part = val === 'form' || val === 'cat' ? val : 'prop'; },
   /* --- 두 공방을 오간다. 고르던 속성, 형태, 촉매를 들고 간다 --- */
   // 만들기에서 건너가면 고르던 속성과 형태에 얹어 본다. 내 마법에서 건너가면 고른 마법의 칸에 얹어 본다
@@ -301,14 +464,27 @@ const ACT: Record<string, (val: string, el: HTMLElement) => unknown> = {
     if (to === 'alchemy') { st.from = st.tab === 'make'; const at = s.slots.indexOf(st.sel); if (!st.from && at >= 0) st.base = at; }
     st.room = to; again(0.4);
   },
+  'plant-plan'() {
+    const r = plantPlan(); if (!r) return;
+    leavePick(); st.name = ''; st.naming = false; st.tab = 'make'; st.room = 'magic'; st.part = 'cat'; st.catf = 'all'; st.mix = r;
+    st.note = '식물 벽 · 물길을 가로막아 보자'; again(0.25);
+  },
+  'trace-material'() {
+    if (st.where !== 'field') return;
+    const missing = shortage(save(), alch() ? st.cat : mixOf());
+    if (!missing) return;
+    if (Journey.traceMaterial(missing.key, missing.count)) return 'gone';
+    st.note = '지금은 갈 만한 곳이 없다. 사냥감이 돌아오면 다시 찾아보자';
+  },
   tobrew() { // 마법 공방의 '+ 새로 달이기': 고르던 속성과 형태에 얹어 본다
     const c = CR.catOf(mixOf()) as Cat | null; leavePick(); st.room = 'alchemy'; st.atab = 'brew'; st.from = true; st.brewed = null;
     if (c) st.cat = { ...c }; st.seat = st.cat.path && !st.cat.end ? 'end' : 'path'; st.note = '고르던 속성과 형태에 얹어 본다'; again(0.4);
   },
-  tomagic() { // 연금술 공방의 '이 촉매로 마법 만들기': 촉매를 끼운 채 마법 공방이 열린다
+  tomagic() { // 연금술 공방의 '마법에 적용하기': 촉매를 끼운 채 마법 공방이 열린다
     const s = save(), c = catNow(); if (!(c.path || c.end) || !inBook(s, c)) return; const base = baseOf(s), m = mixOf();
     if (!st.from) { m.prop = base.prop; m.form = base.form; } m.path = c.path; m.end = c.end; m.forge = null; if (c.heat) m.heat = c.heat; else delete m.heat;
-    leavePick(); st.brewed = null; st.room = 'magic'; st.tab = 'make'; st.part = 'cat'; st.from = false; st.cat = { path: null, end: null, heat: null }; st.seat = 'path'; // 솥은 비운다 st.note = '촉매를 끼웠다. 만들기를 누르면 마법이 된다'; again(0.4);
+    leavePick(); st.brewed = null; st.room = 'magic'; st.tab = 'make'; st.part = 'cat'; st.from = false; st.cat = { path: null, end: null, heat: null }; st.seat = 'path'; // 솥은 비운다
+    st.catf = 'all'; st.note = '촉매 선택 완료 · 제작 시 1개 사용'; again(0.4);
   },
   cat(val, el) {
     const m = mixOf(), c = val ? CR.catFrom(val) as Cat | null : null; if (val && !CR.catValid(c)) return;
@@ -346,24 +522,37 @@ const ACT: Record<string, (val: string, el: HTMLElement) => unknown> = {
     st.naming = !st.naming;
   },
   make() {
-    const s = save(), r = CR.make(s, mixOf(), st.name); if (r.error) { st.note = r.error; return; }
-    saveShop(); Journey.tell('make', r.spell.id); st.name = ''; st.naming = false; SFX.reset();
-    st.pick = { id: r.spell.id, slot: pickDefault(s, r.spell), fresh: true }; st.sel = r.spell.id; st.cap = `${CR.nameOf(r.spell)}을(를) 만들었다`.replace('을(를)', eul(CR.nameOf(r.spell)));
-    Brew.make(); const at = s.slots.indexOf(r.spell.id);
-    // 빈 칸이 있어 규칙이 바로 끼웠으면, 떠오른 다음 그 칸으로 날아간다
-    if (at >= 0) Brew.after(() => { flyTo(at); });
+    const cost = swapCost(save(), mixOf());
+    if (cost) {
+      const need = CR.makeNeed(mixOf()), mats = save().mats;
+      const missing = Object.keys(need).filter(k => need[k] > (mats[k] || 0)).map(k => CR.CATS[k].name);
+      st.ask = 'pay:' + cost; st.note = missing.join('·') + ' 부족 → ' + cost + ' 사용'; return true;
+    }
+    finishMake();
+  },
+  confirm() {
+    const cost = swapCost(save(), mixOf());
+    if (cost && st.ask === 'pay:' + cost) finishMake();
   },
   slot(val) { if (st.pick) st.pick.slot = Math.max(0, Math.min(CR.SLOTS - 1, +val)); },
   equip() {
-    const p = st.pick; if (!p) return; const s = save(), was = s.slots.indexOf(p.id);
-    if (was !== p.slot) { CR.equip(s, p.slot, p.id); saveShop(); SFX.select(); if (Brew.held || Brew.busy()) Brew.after(() => { flyTo(p.slot); }); }
-    const fresh = p.fresh; st.pick = null; st.cap = ''; if (!Brew.busy() && Brew.held) flyTo(p.slot); st.tab = fresh ? 'make' : 'mine'; st.note = `${p.slot + 1}번 칸에 끼웠다`; again(1.2);
+    const p = st.pick; if (!p || lockCircle(CR.find(save(),p.id))) return; const s = save(), was = s.slots.indexOf(p.id);
+    if (was !== p.slot || Growth.state().bookSlots[p.slot]) { CR.equip(s, p.slot, p.id); Growth.clearSlot(p.slot); saveShop(); SFX.select(); if (Brew.held || Brew.busy()) Brew.after(() => { flyTo(p.slot); }); }
+    const fresh = p.fresh; st.pick = null; st.cap = ''; if (!Brew.busy() && Brew.held) flyTo(p.slot); st.tab = fresh ? 'make' : 'mine'; st.note = `${p.slot + 1}번 ${CR.nameOf(CR.find(s, p.id))} 장착 완료`; again(1.2);
   },
   later() { const fresh = st.pick && st.pick.fresh; leavePick(); st.tab = fresh ? 'make' : 'mine'; if (fresh) st.note = '내 마법에 넣어 두었다'; again(0.6); },
+  detach() { if (lockCircle(CR.find(save(),st.sel)) && CR.unequip(save(),st.sel)) saveShop(); },
   unslot() { const p = st.pick; if (!p) return; if (CR.unequip(save(), p.id)) saveShop(); const fresh = p.fresh; leavePick(); st.tab = fresh ? 'make' : 'mine'; st.note = '칸에서 뺐다. 마법은 내 마법에 남아 있다'; again(0.6); },
   swap() { const s = save(), q = CR.find(s, st.sel) as Spell | null; if (q) st.pick = { id: q.id, slot: pickDefault(s, q), fresh: false }; },
   sel(val) { st.sel = st.sel === +val ? st.sel : +val; st.naming = false; st.name = ''; again(); },
-  filter(val) { st.filter = val; },
+  filter(val) { st.filter = val; st.naming = false; st.name = ''; again(); },
+  all() { st.filter = 'all'; again(); },
+  startprop(val) {
+    if (st.where === 'run' || !has(CR.PROPS, val) || CR.PROPS[val].unlock) return;
+    st.tab = 'make'; st.part = 'prop'; st.group = 'all'; st.name = ''; st.naming = false;
+    positions.delete('prop-all');
+    st.mix = { ...bare(mixOf()), prop: val }; again();
+  },
   ask(val) { st.ask = val; return true; },
   go() { st.ask = 'go'; return true; },
   forge(val) {
@@ -385,7 +574,7 @@ const eul = (t: string) => { const c = t.charCodeAt(t.length - 1); return /[가-
 function act(what: string, val: string, el: HTMLElement) {
   const f = ACT[what]; if (!f) return; st.note = ''; shop.note = ''; const r = f(val, el);
   if (r !== true) st.ask = ''; if (r === 'gone') return;
-  if (!['make', 'forge', 'equip', 'skip', 'brew'].includes(what)) SFX.select();
+  if (!['make', 'confirm', 'forge', 'equip', 'skip', 'brew'].includes(what)) SFX.select();
   if (r !== 'still') draw();
 }
 
@@ -415,7 +604,7 @@ function wire() {
 
 /* 시험 사격: 구슬에서 허수아비로. 날아간 마법이 다 끝나면 잠시 쉬고 다시 쏜다 */
 function shoot() {
-  const r = shown(); if (!r || !CR.valid(r)) return; const p = plan(r), far = p.form === 'erupt', t = Brew.targets()[far ? 3 : 0], ground = Brew.root.position.y;
+  const r = shown(); if (!r || !CR.valid(r) || lockCircle(r)) return; const p = plan(r), far = p.form === 'erupt', t = Brew.targets()[far ? 3 : 0], ground = Brew.root.position.y;
   clearSpells(); if (!shop.field) standDummies();
   Brew.origin(v); to.set(t[0] + (far ? -1.3 : 0.35), ground + 0.75, t[1]); d.copy(to).sub(v).normalize();
   // 들판의 미리 보기는 마을을 부수지 않는다. 부수는 것은 훈련장의 일이다
@@ -437,48 +626,50 @@ function view() {
 
 const CSS = `
 #ws-win { position: fixed; inset: 0; z-index: 22; display: flex; align-items: center; justify-content: center; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); } #ws-win.hidden { display: none; }
-#ws-in { pointer-events: auto; width: 100%; height: 100%; max-width: 1080px; max-height: 760px; display: grid; grid-template-rows: auto minmax(0, 1fr); box-shadow: 0 0 0 200vmax rgba(10,6,4,.66); image-rendering: pixelated; }
-#ws-head { display: grid; grid-template: "title mats x" auto "tabs tabs tabs" auto / auto minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding: 0 0 6px; background: #774626; }
-#ws-head h2 { grid-area: title; margin: 0; padding-left: 4px; font: 700 22px/26px JnTitle, sans-serif; color: #ffe2a0; white-space: nowrap; }
+#ws-in { pointer-events: auto; width: 100%; height: 100%; max-width: 1080px; max-height: 760px; display: grid; grid-template-rows: auto minmax(0, 1fr); border:1px solid var(--rpg-brass); border-radius:14px; overflow:hidden;
+  box-shadow:var(--rpg-shadow),0 0 0 200vmax #050e1ba6;
+  --ws-edge:clamp(7px,1.2vw,14px); --ws-accent:#1a4c50; }
+#ws-head { display: grid; grid-template: "title mats x" auto "tabs tabs tabs" auto / auto minmax(0, 1fr) auto; align-items: center; gap:6px 10px; padding:8px var(--ws-edge); background:var(--rpg-bg); border-bottom:1px solid var(--rpg-line); }
+#ws-head h2 { grid-area: title; margin: 0; display:flex; align-items:center; gap:7px; font:700 20px/26px var(--rpg-display); color: var(--rpg-gold); white-space: nowrap; }
 #ws-mats { grid-area: mats; display: flex; justify-content: flex-end; gap: 2px 7px; min-width: 0; overflow: hidden; } #ws-mats span { display: flex; align-items: center; gap: 3px; } #ws-mats b { font-size: 15px; line-height: 18px; color: #fff; }
 #ws-x { grid-area: x; width: 46px; height: 44px; display: flex; align-items: center; justify-content: center; } #ws-x .px { width: 16px; height: 16px; }
-#ws-tabs { grid-area: tabs; display: flex; gap: 4px; min-width: 0; } #ws-tabs button { flex: 1 1 0; min-width: 0; min-height: 44px; font-size: 18px; line-height: 22px; white-space: nowrap; color: #ecd2a0; } #ws-tabs button[aria-selected=true] { color: #3b1d0a; }
-#ws-win #ws-tabs .ws-room { flex: 0 0 auto; padding: 0 9px; border: 0; font: 700 14px/44px JnTitle, sans-serif; color: #ffe2a0; background: rgba(20,10,6,.38); box-shadow: inset 0 0 0 1.5px #b97d47; }
+#ws-tabs { grid-area: tabs; display: flex; gap: 4px; min-width: 0; } #ws-tabs button { flex: 1 1 0; min-width: 0; min-height: 44px; font-size:15px; line-height:20px; white-space:nowrap; padding:3px 5px; }
+#ws-win #ws-tabs .ws-room { flex: 0 0 auto; padding: 0 9px; border:1px solid var(--rpg-brass); font:700 14px/1.4 var(--rpg-font); color:var(--rpg-gold); background:var(--rpg-inset); }
 .ws-pot { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); gap: 5px; padding-top: 2px; } #ws-win .ws-swap { min-height: 62px; padding: 0; font-size: 22px; }
 .ws-heats { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 6px; } #ws-win .ws-heat { min-height: 52px; padding: 3px 2px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; } .ws-heat b { font-size: 14px; line-height: 16px; white-space: nowrap; } .ws-heat small { font-size: 12px; line-height: 13px; opacity: .85; }
-.ws-fls { flex: none; display: inline-flex; gap: 1px; align-items: flex-end; height: 14px; } .ws-fl { display: block; width: 8px; height: 12px; background: linear-gradient(#ffd34d, #f0641e); border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; box-shadow: 0 0 0 1px #1c0f0a; }
+.ws-fls { flex: none; display: inline-flex; gap: 1px; align-items: flex-end; height: 14px; } .ws-fl { display: block; width: 8px; height: 12px; background: linear-gradient(#ffd34d, #f0641e); border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; box-shadow: 0 0 0 1px var(--rpg-inset); }
 #ws-win .ws-cat { flex: none; display: inline-flex; flex-direction: row; align-items: center; gap: 2px; } #ws-win .ws-fls { flex-direction: row; } .ws-who > .ws-cat, .ws-who > .ws-plus { min-width: 52px; justify-content: center; flex-wrap: wrap; }
-.ws-new { flex: none; padding: 0 6px; font: 12px/19px JnBody, sans-serif; font-style: normal; color: #fff3d6; background: #2f6b22; -webkit-text-stroke: 0; } .ws-new.dim { background: #7a5a36; }
-.ws-hint { margin: 4px 0 0; padding: 4px 8px; font-size: 13px; line-height: 17px; color: #3b1d0a; background: #fff3cd; box-shadow: inset 0 0 0 1.5px #c2571a; } .ws-hint b { margin-right: 6px; color: #a3401a; }
-#ws-win .ws-arrow { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; display: none; font: 700 26px/44px JnTitle, sans-serif; color: #fff3d6; background: rgba(20,10,6,.5); cursor: pointer; } .ws-arrow.l { left: 6px; } .ws-arrow.r { right: 6px; } #ws-win[data-arrows=on]:not([data-mode=pick]) .ws-arrow { display: block; }
+.ws-new { flex: none; padding: 0 6px; font: 12px/19px var(--rpg-font); font-style: normal; color: var(--rpg-text); background:#196052;border-radius:5px; -webkit-text-stroke: 0; } .ws-new.dim { background: var(--rpg-line); }
+.ws-hint { margin: 4px 0 0; padding: 4px 8px; font-size: 13px; line-height: 17px; color:var(--rpg-text); background:var(--rpg-inset);border-radius:6px; } .ws-hint b { margin-right: 6px; color: var(--rpg-gold); }
+#ws-win .ws-arrow { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; display: none; font: 700 26px/44px var(--rpg-display); color: var(--rpg-text); background: var(--rpg-hud); cursor: pointer; } .ws-arrow.l { left: 6px; } .ws-arrow.r { right: 6px; } #ws-win[data-arrows=on]:not([data-mode=pick]) .ws-arrow { display: block; }
 #ws-win .ws-filter .ws-add { margin-left: auto; }
 #ws-main { display: grid; min-height: 0; grid-template: "hole" minmax(84px, 22vh) "card" auto "pane" minmax(0, 1fr) "note" auto "foot" auto / minmax(0, 1fr); }
-#ws-hole { grid-area: hole; position: relative; min-height: 0; box-shadow: inset 0 0 0 3px #1c0f0a, inset 0 0 0 6px #b97d47, inset 0 0 0 7.5px #1c0f0a; }
-#ws-skip { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; } #ws-cap { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); margin: 0; padding: 2px 8px; font-size: 13px; line-height: 18px; color: #fff3d6; background: rgba(20,10,6,.72); pointer-events: none; } #ws-cap:empty { display: none; }
-#ws-card, #ws-pane, #ws-note { color: #3b2110; -webkit-text-stroke: .35px; }
-#ws-card { grid-area: card; min-width: 0; padding: 4px 8px 6px; } #ws-card-in { padding: 2px 6px 4px; }
-#ws-pane { grid-area: pane; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0 8px 6px; }
-#ws-note { grid-area: note; min-height: 0; } #ws-note:not(:empty) { padding: 2px 10px 6px; color: #8c2a1f; }
-#ws-foot { grid-area: foot; display: flex; gap: 6px; padding: 8px 0 0; background: #774626; } #ws-win #ws-foot .jn-btn { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 1px 6px; font-size: 17px; line-height: 19px; } #ws-win #ws-foot .ws-main-btn { flex: 2.2 1 0; } #ws-win #ws-foot .ws-slim { flex: .6 1 0; }
+#ws-hole { grid-area: hole; position: relative; min-height: 0; box-shadow:inset 0 0 0 1px #ffffff30; }
+#ws-skip { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; } #ws-cap { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); margin: 0; padding: 2px 8px; font-size: 13px; line-height: 18px; color: var(--rpg-text); background:var(--rpg-hud);border-radius:6px; pointer-events: none; } #ws-cap:empty { display: none; }
+#ws-card, #ws-pane, #ws-note { color:var(--rpg-text); background:var(--rpg-panel); }
+#ws-card { grid-area:card; min-width:0; padding:5px var(--ws-edge) 8px; background:var(--rpg-bg); } #ws-card-in { padding:2px; }
+#ws-pane { grid-area: pane; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding:0 var(--ws-edge) 6px; }
+#ws-note { grid-area: note; min-height: 0; } #ws-note:not(:empty) { padding: 2px 10px 6px; color: #ffafa1; }
+#ws-foot { grid-area: foot; display: flex; gap: 6px; padding:8px var(--ws-edge); background:var(--rpg-bg); } #ws-win #ws-foot .jn-btn { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 1px 6px; font-size: 16px; line-height: 19px; } #ws-win #ws-foot .ws-main-btn { flex: 2.2 1 0; } #ws-win #ws-foot .ws-slim { flex: .6 1 0; }
 #ws-foot small { display: block; font-size: 12px; line-height: 14px; }
 .ws-roll { flex: 1 1 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.ws-who { display: flex; align-items: center; gap: 10px; } .ws-who > div { flex: 1; min-width: 0; } .ws-who h4 { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 18px; line-height: 22px; color: #3b1d0a; } .ws-who h4 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-medal { position: relative; flex: none; display: inline-block; } #ws-win .hud-cv { position: absolute; left: 50%; top: 50%; image-rendering: pixelated; pointer-events: none; transform: none; } .ws-dot { flex: none; display: inline-block; width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 1.5px #1c0f0a, inset 0 0 0 2px rgba(255,255,255,.35); } .ws-chip { flex: none; display: inline-block; width: 22px; height: 22px; box-shadow: 0 0 0 1.5px #1c0f0a; }
-.ws-plus { flex: none; width: 24px; font: 700 22px/24px JnTitle, sans-serif; font-style: normal; text-align: center; }
-#ws-win :is(.ws-link, .ws-opt, .ws-slot, .ws-cell, #ws-skip) { border: 0; } #ws-win .ws-link { flex: none; min-width: 44px; min-height: 44px; margin: -7px 0; padding: 0 2px; font: 13px/44px JnBody, sans-serif; color: #7a3f17; text-decoration: underline; -webkit-text-stroke: 0; } #ws-name { flex: 1; min-width: 0; width: 100%; height: 30px; padding: 0 6px; border: 1.5px solid #8a5a2e; border-radius: 0; background: #fff6dc; color: #2a170b; font: 16px/26px JnBody, sans-serif; }
-.ws-tell { color: #5b3516; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } .ws-tell em { font-style: normal; color: #8c2a1f; }
-.ws-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: 2px 6px; padding-top: 4px; } .ws-nums span { display: flex; flex-direction: column; min-width: 0; } .ws-nums small { font-size: 12px; line-height: 15px; color: #5b3516; } .ws-nums b { font-size: 18px; line-height: 21px; color: #3b1d0a; white-space: nowrap; }
-.ws-nums i { margin-left: 3px; font-style: normal; font-size: 12px; } .ws-up { color: #2f6b22; } .ws-down { color: #a32018; } .ws-vs { padding-top: 2px; font-size: 13px; line-height: 17px; color: #5b3516; } .ws-vs b { color: #3b1d0a; } .ws-bare { padding: 10px 4px; color: #5b3516; }
-.ws-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 2px; } #ws-win .ws-part { min-height: 62px; padding: 3px 2px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; } .ws-part b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 17px; } .ws-part small { font-size: 12px; line-height: 13px; opacity: .85; } .ws-part .ws-dot, .ws-part .px, .ws-part .ws-medal { margin-bottom: 1px; } .ws-part .ws-dot { width: 22px; height: 22px; }
-.ws-line { display: flex; align-items: baseline; gap: 8px; padding: 6px 2px 4px; } .ws-line h3 { flex: none; font-size: 17px; line-height: 21px; color: #3b1d0a; } .ws-line p { flex: 1; min-width: 0; font-size: 13px; line-height: 17px; color: #5b3516; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-who { display: flex; align-items: center; gap: 10px; } .ws-who > div { flex: 1; min-width: 0; } .ws-who h4 { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 18px; line-height: 22px; color: var(--rpg-text); } .ws-who h4 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-medal { position: relative; flex: none; display: inline-block; } #ws-win .hud-cv { position: absolute; left: 50%; top: 50%; image-rendering: pixelated; pointer-events: none; transform: none; }  .ws-chip { flex: none; display: inline-block; width: 22px; height: 22px; box-shadow: 0 0 0 1.5px var(--rpg-inset); }
+.ws-plus { flex: none; width: 24px; font: 700 22px/24px var(--rpg-display); font-style: normal; text-align: center; }
+#ws-win :is(.ws-link, .ws-opt, .ws-slot, .ws-cell, #ws-skip) { border: 0; } #ws-win .ws-link { flex: none; min-width: 44px; min-height: 44px; margin: -7px 0; padding: 0 2px; font: 13px/44px var(--rpg-font); color: var(--rpg-jade); text-decoration:underline; text-underline-offset:3px; -webkit-text-stroke: 0; } #ws-name { flex: 1; min-width: 0; width: 100%; height: 30px; padding: 0 6px; border: 1.5px solid var(--rpg-line); border-radius:6px; background:var(--rpg-inset); color: var(--rpg-text); font: 16px/26px var(--rpg-font); }
+.ws-tell { color: var(--rpg-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } .ws-tell em { font-style: normal; color: #ffafa1; }
+.ws-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: 2px 6px; padding-top: 4px; } .ws-nums span { display: flex; flex-direction: column; min-width: 0; } .ws-nums small { font-size: 12px; line-height: 15px; color: var(--rpg-muted); } .ws-nums b { font-size: 18px; line-height: 21px; color: var(--rpg-text); white-space: nowrap; }
+.ws-nums i { margin-left: 3px; font-style: normal; font-size: 12px; } .ws-up { color: var(--rpg-jade); } .ws-down { color: #ffa99f; } .ws-vs { padding-top: 2px; font-size: 13px; line-height: 17px; color: var(--rpg-muted); } .ws-vs b { color: var(--rpg-text); } .ws-bare { padding: 10px 4px; color: var(--rpg-muted); }
+.ws-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 2px; } #ws-win .ws-part { min-height: 62px; padding: 3px 2px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; } .ws-part b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 17px; } .ws-part small { font-size: 12px; line-height: 13px; opacity: .85; } .ws-part .ws-rune, .ws-part .px, .ws-part .ws-medal { margin-bottom: 1px; } .ws-part .ws-rune { width: 22px; height: 22px; }
+.ws-line { display: flex; align-items: baseline; gap: 8px; padding: 6px 2px 4px; } .ws-line h3 { flex: none; font-size: 17px; line-height: 21px; color: var(--rpg-text); } .ws-line p { flex: 1; min-width: 0; font-size: 13px; line-height: 17px; color: var(--rpg-muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-filter { flex: none; display: flex; gap: 4px; padding: 2px 0 6px; overflow: auto hidden; scrollbar-width: none; } .ws-filter::-webkit-scrollbar { display: none; } #ws-win .ws-filter .jn-btn { flex: none; min-width: 58px; min-height: 44px; padding: 0 10px; font-size: 15px; white-space: nowrap; }
 .ws-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 5px; align-content: start; padding: 1px; } .ws-opts.wide { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
-#ws-win .ws-opt { min-height: 50px; display: flex; align-items: center; gap: 7px; padding: 3px 7px; text-align: left; background: rgba(255,246,220,.62); box-shadow: inset 0 0 0 1.5px #b98b4c; } #ws-win .ws-opt.on { background: #fff3cd; box-shadow: inset 0 0 0 3px #c2571a; } .ws-opt.off { opacity: .55; } .ws-opt span { min-width: 0; display: flex; flex-direction: column; } .ws-opt b { font-size: 15px; line-height: 18px; color: #3b1d0a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ws-opt small { font: 12px/14px JnBody, sans-serif !important; color: #5b3516; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.ws-slots { display: grid; gap: 5px; align-content: start; padding: 1px; } #ws-win .ws-slot { min-height: 56px; display: flex; align-items: center; gap: 8px; padding: 3px 8px; text-align: left; background: rgba(255,246,220,.62); box-shadow: inset 0 0 0 1.5px #b98b4c; } #ws-win .ws-slot.on { background: #fff3cd; box-shadow: inset 0 0 0 3px #c2571a; } .ws-slot em { flex: none; width: 18px; font: 700 22px/24px JnTitle, sans-serif; font-style: normal; color: #3b1d0a; } .ws-slot span { min-width: 0; display: flex; flex-direction: column; } .ws-slot b { font-size: 17px; line-height: 20px; color: #3b1d0a; } .ws-slot small { font: 13px/16px JnBody, sans-serif !important; color: #5b3516; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#ws-win .ws-opt { min-height: 50px; display: flex; align-items: center; gap: 7px; padding: 3px 7px; text-align: left; background: var(--rpg-raised); border-radius:8px; } #ws-win .ws-opt.on { background:var(--ws-accent); box-shadow:inset 0 0 0 1.5px var(--rpg-jade); } .ws-opt.off { opacity:.72; } .ws-opt span { min-width: 0; display: flex; flex-direction: column; } .ws-opt b { font-size: 15px; line-height: 18px; color: var(--rpg-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ws-opt small { font: 12px/14px var(--rpg-font) !important; color: var(--rpg-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ws-slots { display: grid; gap: 5px; align-content: start; padding: 1px; } #ws-win .ws-slot { min-height: 56px; display: flex; align-items: center; gap: 8px; padding: 3px 8px; text-align: left; background: var(--rpg-raised); border-radius:8px; } #ws-win .ws-slot.on { background:var(--ws-accent); box-shadow:inset 0 0 0 1.5px var(--rpg-jade); } .ws-slot em { flex: none; width: 18px; font: 700 22px/24px var(--rpg-display); font-style: normal; color: var(--rpg-text); } .ws-slot span { min-width: 0; display: flex; flex-direction: column; } .ws-slot b { font-size: 17px; line-height: 20px; color: var(--rpg-text); } .ws-slot small { font: 13px/16px var(--rpg-font) !important; color: var(--rpg-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .ws-hit { animation: ws-hit .45s; } @keyframes ws-hit { 30% { transform: scale(1.06); filter: brightness(1.5); } }
-.ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 4px; padding: 1px; } #ws-win .ws-cell { position: relative; height: 56px; display: flex; align-items: center; justify-content: center; background: rgba(255,246,220,.5); box-shadow: inset 0 0 0 1.5px #b98b4c; } #ws-win .ws-cell.on { background: #fff3cd; box-shadow: inset 0 0 0 3px #c2571a; } .ws-cell.hole { opacity: .5; } .ws-cell em { position: absolute; right: 2px; bottom: 2px; min-width: 17px; font: 700 12px/17px JnTitle, sans-serif; font-style: normal; text-align: center; color: #ffe9b8; background: #1c0f0a; } .ws-cell.locked { background: rgba(60,40,30,.25); }
-.ws-lock { flex: none; position: relative; width: 26px; height: 30px; display: inline-block; } .ws-lock::before { content: ''; position: absolute; left: 5px; top: 1px; width: 16px; height: 16px; border: 4px solid #5b3516; border-bottom: 0; border-radius: 8px 8px 0 0; box-sizing: border-box; } .ws-lock::after { content: ''; position: absolute; left: 1px; top: 13px; width: 24px; height: 16px; background: #5b3516; box-shadow: inset 0 0 0 1.5px #1c0f0a; }
-.ws-forge { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 8px; } .ws-forge > div { min-height: 62px; padding: 4px 6px; display: flex; flex-direction: column; box-shadow: inset 0 0 0 1.5px #8a5a2e; background: rgba(255,246,220,.6); } .ws-forge b { font-size: 15px; line-height: 18px; color: #3b1d0a; } .ws-forge small { font: 12px/15px JnBody, sans-serif !important; color: #5b3516; } .ws-forge .off { opacity: .5; } .ws-forge .done { background: #fff3cd; box-shadow: inset 0 0 0 3px #c2571a; }
+.ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 4px; padding: 1px; } #ws-win .ws-cell { position: relative; height: 56px; display: flex; align-items: center; justify-content: center; background: var(--rpg-raised); border-radius:8px; } #ws-win .ws-cell.on { background:var(--ws-accent); box-shadow:inset 0 0 0 1.5px var(--rpg-jade); } .ws-cell.hole { opacity: .5; } .ws-cell em { position: absolute; right: 2px; bottom: 2px; min-width: 17px; font: 700 12px/17px var(--rpg-display); font-style: normal; text-align: center; color: var(--rpg-gold); background: var(--rpg-inset); } .ws-cell.locked { background: var(--rpg-inset); }
+.ws-lock { flex: none; position: relative; width: 26px; height: 30px; display: inline-block; } .ws-lock::before { content: ''; position: absolute; left: 5px; top: 1px; width: 16px; height: 16px; border: 4px solid var(--rpg-muted); border-bottom: 0; border-radius: 8px 8px 0 0; box-sizing: border-box; } .ws-lock::after { content: ''; position: absolute; left: 1px; top: 13px; width: 24px; height: 16px; background: var(--rpg-muted); box-shadow: inset 0 0 0 1.5px var(--rpg-inset); }
+.ws-forge { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 8px; } .ws-forge > div { min-height: 62px; padding: 4px 6px; display: flex; flex-direction: column; box-shadow: inset 0 0 0 1.5px var(--rpg-line); background: var(--rpg-raised); } .ws-forge b { font-size: 15px; line-height: 18px; color: var(--rpg-text); } .ws-forge small { font: 12px/15px var(--rpg-font) !important; color: var(--rpg-muted); } .ws-forge .off { opacity: .5; } .ws-forge .done { background:var(--ws-accent); box-shadow:inset 0 0 0 1.5px var(--rpg-jade); }
 .ws-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: 8px; } #ws-win .ws-two .jn-btn { min-height: 44px; padding: 1px 4px; font-size: 15px; line-height: 17px; }
 #ws-fly { display: none; position: fixed; left: 0; top: 0; z-index: 24; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; box-shadow: 0 0 0 2px #fff6dc, 0 0 12px 4px rgba(255,220,140,.9); pointer-events: none; transform: translate(var(--x0), var(--y0)); } #ws-fly.go { animation: ws-fly .3s cubic-bezier(.5,0,.8,.6) forwards; } @keyframes ws-fly { to { transform: translate(var(--x1), var(--y1)) scale(.5); opacity: .6; } }
 #ws-win[data-where=run] #ws-hole { display: none; } #ws-win[data-where=run] #ws-main { grid-template-rows: 0 auto minmax(0, 1fr) auto auto; }
@@ -498,15 +689,152 @@ const CSS = `
 @media (orientation: landscape) {
   #ws-head { grid-template: "title tabs mats x" auto / auto minmax(200px, 380px) minmax(0, 1fr) auto; }
   #ws-main { grid-template: "hole pane" minmax(0, 1fr) "card pane" auto "card note" auto "card foot" auto / minmax(240px, 44%) minmax(0, 1fr); }
-  #ws-pane { padding-top: 6px; } #ws-foot { padding: 8px 0 0 8px; }
+  #ws-pane { padding-top: 6px; }
 }
 @media (orientation: landscape) and (max-height: 360px) { #ws-win[data-room=alchemy] .ws-tell { -webkit-line-clamp: 1; } #ws-win[data-room=alchemy] .has-hint .ws-tell { display: none; } .ws-hint { margin: 0; } }
 @media (orientation: landscape) and (max-height: 480px) { #ws-win[data-room=alchemy] .ws-line { display: none; } #ws-win .ws-heat { min-height: 44px; } #ws-win .ws-swap { min-height: 54px; } #ws-head h2 { font-size: 18px; } .ws-tell { -webkit-line-clamp: 2; } #ws-win .ws-part { min-height: 54px; } .ws-vs { display: none; } #ws-win .ws-opt { min-height: 46px; } #ws-win #ws-foot .jn-btn { min-height: 44px; } }
 #ws-win[data-pot=on] .ws-tell { display: block; -webkit-line-clamp: unset; overflow: visible; }
 @media (orientation: landscape) and (max-height: 360px) { #ws-win .ws-line { display: none; } #ws-win .ws-filter .jn-btn { min-width: 44px; padding: 0 7px; font-size: 14px; } #ws-win[data-pot=on] .ws-nums { display: none; } #ws-win[data-pot=on] .ws-tell { display: -webkit-box; -webkit-line-clamp: 2; overflow: hidden; } #ws-win .ws-pot .ws-part { min-height: 46px; flex-direction: row; gap: 5px; } #ws-win .ws-swap { min-height: 46px; } .ws-heats { padding-top: 2px; } #ws-win[data-pot=on] .ws-opt { min-height: 44px; padding: 1px 6px; } #ws-win[data-pot=on] .ws-opt small { line-height: 13px !important; } }
 .big-text #ws-win[data-pot=on] .ws-nums { display: none; }
-.big-text #ws-win .ws-opt small, .big-text #ws-win .ws-slot small, .big-text .ws-vs, .big-text #ws-cap { font-size: 15px !important; line-height: 18px !important; }
+/* 만들기에서는 조합과 목록을 함께 보여 주고, 긴 설명과 비교 대상은 상세 보기에서 고른다. */
+#ws-win[data-mode=make] #ws-mats { display: flex; }
+#ws-win #ws-mats button { min-height: 44px; min-width: 76px; padding: 0 3px; font-size: 15px; white-space: nowrap; }
+#ws-win[data-mode=make] #ws-foot small { font: 14px/17px var(--rpg-font); }
+#ws-win[data-mode=make] #ws-foot [data-do=make]:has(small) { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#ws-win[data-mode=make] .ws-part {
+  min-height: 48px; display: grid; grid-template-columns: auto minmax(0, auto);
+  grid-template-rows: 1fr 1fr; gap: 0 6px; padding: 3px 5px;
+}
+#ws-win[data-mode=make] .ws-part > :first-child { grid-row: 1/3; }
+#ws-win[data-mode=make] .ws-part b { grid-area: 2/2; align-self: start; }
+#ws-win[data-mode=make] .ws-part small { grid-area: 1/2; align-self: end; }
+#ws-win[data-mode=make] .ws-opt { background:var(--rpg-raised); box-shadow:none; }
+#ws-win[data-mode=make] .ws-opt.on { background:var(--ws-accent); box-shadow:inset 0 0 0 1.5px var(--rpg-jade); }
+#ws-win .ws-opt[data-do=prop] { min-height: 48px; }
+#ws-win .ws-opt[data-do=prop] small { font-size: 13px !important; line-height: 16px !important; }
+#ws-win #ws-note.ws-success { color: var(--rpg-jade); }
+#ws-win :focus-visible { outline:2px solid var(--rpg-jade); outline-offset:-3px; }
+#ws-win[data-mode=make] .ws-vs { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ws-win[data-expanded=on] #ws-main { grid-template: "hole" minmax(70px, 1fr) "card" auto / minmax(0, 1fr); }
+#ws-win[data-expanded=on] :is(#ws-pane, #ws-note, #ws-foot) { display: none; }
+#ws-win[data-expanded=on] #ws-card { max-height: 60vh; overflow: auto; }
+#ws-win[data-expanded=on] #ws-card-in { padding: 8px 10px; }
+#ws-win[data-expanded=on] .ws-tell { display: block; overflow: visible; }
+.ws-details { border-top: 1px solid var(--rpg-line); margin-top: 6px; padding-top: 6px; }
+.ws-details label { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+#ws-compare { font: 16px var(--rpg-font); flex: 1; min-width: 0; height: 44px; padding: 0 4px; background:var(--rpg-inset);border-radius:6px; color: var(--rpg-text); border: 2px solid var(--rpg-line); }
+@media (orientation: landscape) {
+  #ws-win[data-mode=make] #ws-head { grid-template-columns: auto minmax(0, 380px) minmax(80px, 1fr) auto; }
+  #ws-win[data-expanded=on] #ws-main { grid-template: "hole card" minmax(0, 1fr) / 48% 52%; }
+  #ws-win[data-expanded=on] #ws-card { max-height: none; display: flex; flex-direction: column; justify-content: safe center; }
+}
+@media (orientation: landscape) and (min-width: 1000px) {
+  #ws-win[data-mode=make] .ws-part { min-height: 56px; gap: 1px 12px; }
+  #ws-win[data-mode=make] .ws-part small { font-size: 14px; line-height: 16px; }
+  #ws-win[data-mode=make] .ws-line { border-bottom:1px solid var(--rpg-line); margin: 5px 0 3px; padding: 5px 9px; }
+  #ws-win[data-mode=make] .ws-line p { font-size: 15px; line-height: 19px; }
+  #ws-win[data-mode=make] .ws-line h3 { color: var(--rpg-gold); }
+}
+@media (max-width: 999px) {
+  #ws-win[data-mode=make] .ws-nums i { display: block; margin: 0; line-height: 14px; }
+  #ws-win[data-mode=make] .ws-nums b { font-size: 16px; }
+  #ws-win[data-mode=make] .ws-part { column-gap: 3px; }
+  #ws-win[data-mode=make] .ws-part .ws-cat:has(> :nth-child(2)) { display: none; }
+  #ws-win[data-mode=mine] .ws-filter { gap: 2px; }
+  #ws-win[data-mode=mine] .ws-filter button { min-width: 44px; padding: 0 2px; flex: 1 0 auto; }
+}
+@media (orientation: landscape) and (max-width: 650px) {
+  #ws-win[data-mode=make] #ws-tabs button { font-size: 15px; }
+  #ws-win[data-mode=make] #ws-head { gap: 4px; }
+}
+@media (orientation: portrait) and (max-width: 359px), (orientation: landscape) and (max-width: 602px) {
+  #ws-win[data-mode=mine] #ws-foot .jn-btn { padding-inline: 2px; font-size: 15px; }
+  #ws-win[data-mode=mine] .ws-filter { flex-wrap: wrap; }
+  #ws-win[data-mode=mine] .ws-filter button { flex-basis: 22%; }
+}
+@media (orientation: portrait) and (max-height: 760px), (orientation: landscape) and (max-height: 480px) {
+  #ws-win[data-mode=make] .ws-part { min-height: 46px; }
+  #ws-win[data-mode=make] .ws-line, #ws-win[data-expanded=off][data-mode=make] #ws-cap { display: none; }
+  #ws-win[data-mode=make] #ws-note:not(:empty) { padding: 2px 6px; font-size: 14px; line-height: 18px; }
+}
+@media (orientation: portrait) {
+  #ws-win[data-mode=make][data-expanded=off] #ws-main { grid-template-rows: clamp(72px, 100vh - 620px, 22vh) auto minmax(0, 1fr) auto auto; }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  #ws-win[data-mode=pick] #ws-main { grid-template-rows: clamp(72px, 100vh - 558px, 22vh) auto minmax(0, 1fr) auto auto; }
+  #ws-win[data-mode=pick] :is(.ws-line, #ws-cap) { display: none; }
+  #ws-win .ws-slot { min-height: 50px; padding-block: 2px; }
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .ws-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #ws-win .ws-slot { gap: 5px; padding: 5px; }
+  #ws-win .ws-slot .ws-medal { display: none; }
+  .ws-slot b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (orientation: portrait) and (max-height: 639px), (orientation: landscape) and (max-height: 370px) {
+  #ws-win[data-mode=make] .ws-opts.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (orientation: portrait) and (max-height: 679px) {
+  .big-text #ws-win[data-mode=make] .ws-opts.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (orientation: portrait) and (max-height: 660px) and (max-width: 359px) {
+  #ws-win[data-mode=pick] .ws-nums { display: none; }
+}
+@media (orientation: portrait) and (max-height: 597px) {
+  .big-text #ws-win[data-mode=make][data-expanded=off] .ws-tell { -webkit-line-clamp: 1; }
+}
+@media (orientation: portrait) and (max-height: 620px), (orientation: landscape) and (max-height: 360px) {
+  #ws-win[data-mode=make] .ws-opts.wide .ws-opt { padding: 2px 5px; gap: 5px; }
+  #ws-win[data-mode=make] .ws-opts.wide .ws-cat:has(> :nth-child(2)) { display: none; }
+  #ws-win[data-mode=make][data-expanded=off] .ws-who > .ws-medal { display: none; }
+  #ws-win[data-mode=make][data-expanded=off] #ws-card { padding-block: 2px; }
+  #ws-win[data-mode=make][data-expanded=off] .ws-nums { padding-top: 1px; }
+  #ws-win[data-mode=make] #ws-foot .jn-btn { font-size: 15px; }
+}
+.big-text #ws-win .ws-opt[data-do] small, .big-text #ws-win .ws-slot small, .big-text .ws-vs, .big-text #ws-cap { font-size: 15px !important; line-height: 18px !important; }
 @media (prefers-reduced-motion: reduce) { .ws-hit, #ws-fly.go { animation: none; } }
+/* 미리 보기(#ws-hole)에는 실제 들판을 비춘다. 배경색은 바깥틀과 각 칸에만 둔다. */
+#ws-in .ws-rune { position:relative; display:inline-grid; place-items:center; width:28px; height:28px; flex:none; }
+.ws-rune svg + svg { position:absolute; right:-3px; bottom:-1px; filter:drop-shadow(0 0 2px #07101e); }
+#ws-win .ws-opts button.on small { color:#c9f5ec }
+
+#ws-win .ws-opts button:hover, #ws-win .ws-slot:hover, #ws-win .ws-cell:hover { box-shadow:inset 0 0 0 1px var(--rpg-jade) }
+#ws-win .ws-filter .jn-btn:not(.on) { border-color:transparent; background:none; color:var(--rpg-muted) }
+#ws-win .ws-filter .jn-btn:not(.on):hover { color:var(--rpg-text); background:var(--rpg-raised) }
+#ws-win #ws-tabs button:not([aria-selected=true]):hover { border-color:var(--rpg-jade) }
+#ws-win .ws-roll { scrollbar-width:thin; scrollbar-color:var(--rpg-line) transparent }
+#ws-win .ws-nums b { font-variant-numeric:tabular-nums; color:var(--rpg-gold) }
+#ws-win .ws-nums span { padding-block:1px }
+#ws-win .ws-who h4 { color:var(--rpg-gold) }
+#ws-win .ws-forge > div { border-radius:7px }
+@media (min-width:1000px) and (min-height:670px) {
+  #ws-win #ws-pane { padding-top:12px; }
+  #ws-win .ws-opts { gap:6px; }
+  #ws-win .ws-nums { padding-top:8px; }
+  #ws-win .ws-nums span { padding:6px 2px; }
+  #ws-win .ws-part b { font-size:16px; line-height:20px; }
+  #ws-win .ws-parts, #ws-win .ws-pot { gap:8px; }
+  #ws-win .ws-part small { opacity:.9; }
+  #ws-in { width:calc(100% - 38px); height:calc(100% - 30px); }
+}
+/* 720p에서도 속성 29개가 여덟 줄 안에 보이도록 간격을 줄인다. */
+@media (min-width:1000px) and (max-height:765px) {
+  #ws-win .ws-opts[data-keep^="prop-"] { row-gap:4px; }
+  #ws-win .ws-opt[data-do=prop] { min-height:45px; }
+}
+@media (max-width:999px), (max-height:540px) {
+  #ws-in { border:0; border-radius:0; }
+  #ws-head h2 svg { display:none; }
+  #ws-head { padding:5px 7px; gap:4px 6px; }
+  #ws-head h2 { font-size:17px; }
+  #ws-foot { padding:6px 7px; }
+  #ws-in .ws-filter .jn-btn { font-size:14px; padding:0 7px; min-width:46px; }
+  #ws-in #ws-tabs button { padding-inline:5px; font-size:14px; }
+}
+@media (max-width:359px), (max-width:640px) and (orientation:landscape) {
+  #ws-head h2 { font:700 14px/20px var(--rpg-font) }
+  #ws-in #ws-tabs button { padding-inline:2px; font-size:13px; }
+}
 `;
 function makeWin() {
   if (win) return; Journey.skinOn(); const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
@@ -521,6 +849,10 @@ function makeWin() {
   hole.addEventListener('pointerdown', (e) => { downX = e.clientX; swiped = false; }, true);
   hole.addEventListener('pointerup', (e) => { const dx = e.clientX - downX; downX = NaN; if (Math.abs(dx) > 36 && win!.dataset.arrows === 'on' && !st.pick) { swiped = true; act('base', dx < 0 ? '1' : '-1', hole); } });
   hole.addEventListener('click', (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  win.addEventListener('change', e => {
+    const select = e.target as HTMLSelectElement;
+    if (select.id === 'ws-compare') { st.compare = Number(select.value); draw(); }
+  });
   win.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.id === 'ws-name') st.name = t.value; });
   win.addEventListener('keydown', (e) => { if ((e.target as HTMLElement).id === 'ws-name' && e.key === 'Enter') { e.preventDefault(); act('rename', '', e.target as HTMLElement); } });
   v = new THREE.Vector3(); d = new THREE.Vector3(); to = new THREE.Vector3();
@@ -529,6 +861,7 @@ function makeWin() {
 /** 연다. 본편의 openShop이 세계를 준비한 다음 부른다 */
 function show(where: Where) {
   if (!CR) CR = WorkshopRules; makeWin(); wire(); st.where = where; st.pick = null; st.ask = ''; st.note = ''; st.cap = ''; st.naming = false; st.name = '';
+  positions.clear(); st.compare = -1; st.expanded = false; st.filter = 'all';
   st.tab = where === 'run' ? 'mine' : 'make'; st.room = 'magic'; st.atab = 'brew'; st.brewed = null; st.from = false; st.base = CR.find(save(), save().slots[craftSel]) ? craftSel : Math.max(0, save().slots.findIndex(Boolean));
   // 첫 안내가 만들기를 가르치는 중이면 본편이 shop.note에 귀띔을 적어 둔다
   if (shop.note) st.note = shop.note;
@@ -539,7 +872,7 @@ function show(where: Where) {
   }
   draw(); again(0.5); view();
 }
-function hide() { if (!win) return; win.classList.add('hidden'); landFly(); if (Brew.shown) { Brew.hide(); Brew.release(); } st.pick = null; }
+function hide() { if (!win) return; win.classList.add('hidden'); $('pane').replaceChildren(); landFly(); if (Brew.shown) { Brew.hide(); Brew.release(); } st.pick = null; }
 /** 시험: 다른 부품 표로 화면을 그린다 */
 function useRules(rules: unknown) { CR = rules || WorkshopRules; st.mix = null; st.part = 'prop'; st.group = 'all'; st.cat = { path: null, end: null, heat: null }; st.brewed = null; st.page = ''; if (win && !win.classList.contains('hidden')) draw(); }
 

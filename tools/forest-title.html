@@ -1,0 +1,73 @@
+<style>
+#trail,#trail-link {font-family:var(--rpg-font);color:#fff2cc}
+#trail-link{position:absolute;z-index:1;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:7px;border:1px solid #f9c868;background:#10332f;border-radius:9px;min-height:44px;padding:6px 13px;box-shadow:0 3px 10px #0d101944;text-decoration:none;font-size:14px;font-weight:700}
+#start-overlay:has(#sr-hint:not([hidden])) #trail-link{left:auto;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 46px)}
+#trail-link svg{width:23px;fill:#ffc954}
+#trail{display:none}
+[data-expedition] #start-overlay :is(#sr-art,#sr-top,#trail-link){display:none}
+[data-expedition] #trail{display:flex;position:absolute;inset:0;isolation:isolate;align-items:center;justify-content:center;background:#122726;overflow:auto;text-align:center;padding:14px}
+#trail .vista{position:absolute;width:100%;height:100%;z-index:-2;inset:0}
+#trail::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#061f21f5 0%,#102b2ac9 18%,#153b3500 47%),radial-gradient(ellipse at 50% 75%,transparent 30%,#041f2130 67%,#08161f8a)}
+#trail .letter{display:flex;align-items:center;flex-direction:column;width:100%;margin:auto;min-height:min(87%,820px);justify-content:space-between;gap:22px}
+#trail .mark{display:flex;align-items:center;gap:16px;color:#ffe4a2;font:700 17px/1.3 var(--rpg-display);text-shadow:0 2px #19232b;letter-spacing:.35em;padding-left:.35em}
+#trail .mark::before,#trail .mark::after{content:"";width:58px;height:1px;background:linear-gradient(90deg,transparent,#ffe097)}
+#trail .mark::after{transform:rotate(180deg)}
+#trail h2{margin:clamp(10px,2.2vh,23px) 0 8px;letter-spacing:-.05em;font:700 clamp(28px,7vw,78px)/1.21 var(--rpg-display);text-shadow:0 4px 0 #432717,0 0 18px #552717,0 2px 7px #351711;color:#fff5d1}
+#trail .chapter,#trail .info{display:grid;justify-items:center}
+#trail .chapter p{margin:0;color:#fff5dc;font-size:clamp(14px,2vw,19px);text-shadow:0 1px 4px #391c16,0 1px 6px #351711;font-weight:600;word-break:keep-all;line-height:1.6}
+#trail .info{color:#d9ebde;width:min(470px,100%);gap:10px;text-shadow:0 1px 3px #000}
+#trail-tip{font-size:clamp(14px,1.7vw,17px);word-break:keep-all;line-height:1.58;padding:8px 14px;border-radius:9px;color:#ffedbf;background:#0d231fec}
+#trail-status{font-size:14px;font-weight:650;letter-spacing:.025em}
+#trail-start{display:flex;align-items:center;justify-content:center;gap:14px;border:1px solid #ffe68c;border-radius:10px;padding:12px 20px;min-height:56px;width:min(325px,100%);color:#38230a;font:700 21px/1.3 var(--rpg-display);background:linear-gradient(#ffdf8b,#ffb333);box-shadow:inset 0 0 0 3px #fff9bf5c,0 4px 0 #935218,0 8px 20px #04151677;cursor:pointer}
+#trail-start svg{width:21px;height:21px}
+#trail-start:disabled{opacity:.5}
+#trail-start:hover,#trail a:hover,#trail-link:hover{filter:brightness(1.15)}
+#trail a{font-size:15px;font-weight:650;text-decoration:none;color:#e1efe5;min-height:44px;line-height:44px;padding:0 15px}
+#trail :focus-visible,#trail-link:focus-visible{outline:3px solid white;outline-offset:3px}
+@media (max-width:530px) {
+ #trail .letter{min-height:83%}#trail-tip{max-width:310px}
+ #trail h2{font-size:clamp(24px,8vw,42px)}
+ #trail .chapter p{max-width:262px}#trail-start{font-size:18px}
+}
+@media (max-height:510px) {
+ #trail .letter{min-height:93%;gap:8px}#trail .info{gap:3px}
+ #trail .mark{font-size:12px}#trail h2{font-size:clamp(24px,7vh,34px);margin-block:4px}#trail .chapter p,#trail-tip{font-size:13px}
+ #trail-start{min-height:44px;font-size:17px;padding:8px}#trail-tip{padding:5px 10px}
+}
+</style>
+<a href="?trail=1" id="trail-link"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1 13l4-5-2-1L11 1l2 6 3-3 7 6-4 2 3 4-9-1v4l4 2H7l4-3v-6l-6 3Z"/></svg>금빛 숲 체험</a>
+<section id="trail" aria-labelledby="trail-heading">
+<svg class="vista" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#103844"/><stop offset=".27" stop-color="#846653"/><stop offset=".52" stop-color="#ffac3c"/><stop offset=".65" stop-color="#ffe397"/><stop offset="1" stop-color="#31574d"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#fffbb5"/><stop offset=".32" stop-color="#ffd979" stop-opacity=".75"/><stop offset="1" stop-color="#ffa527" stop-opacity="0"/></radialGradient>
+    <path id="pine" d="M0 0H-5V-16H-27L-14-40H-21L-9-64H-15L0-100 16-64H10L22-40H14L28-16H5V0Z"/>
+    <path id="canopy" d="M-92-32L-76-69-43-79-12-96 17-81 52-80 96-42 82-3 99 14 58 42 51 67 6 71-27 87-56 73-89 72-102 33-85 19-106-6Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1440V900H0Z"/>
+  <circle cx="720" cy="466" r="366" fill="url(#glow)"/>
+  <circle cx="720" cy="470" r="104" fill="#fff2af"/>
+  <g stroke="#ffe695" fill="none"><circle cx="720" cy="470" r="116"/><circle cx="720" cy="470" r="124" stroke-dasharray="1 7" stroke-width="3"/></g>
+  <!-- forest-silhouettes -->
+  <path fill="#162c29" d="M709 588L690 580 705 548 695 484 680 460 642 445 609 406 647 431 672 433 662 397 690 427 715 442 722 380 744 350 739 398 734 430 780 408 824 370 801 412 754 443 732 476 728 538 742 579 773 590 724 585 669 601Z"/>
+  <path fill="#a54c16" d="M533 390L563 340 622 328 651 299 724 309 753 294 805 324 855 328 913 385 867 398 848 415 795 399 771 412 727 405 679 417 636 394 589 407Z"/>
+  <path fill="#e88019" d="M547 366L577 337 617 324 627 297 693 284 720 297 762 288 804 319 830 319 878 363 822 353 783 372 718 346 653 368 608 350Z"/>
+  <path fill="#ffc345" d="M604 337L624 303 667 280 703 282 722 268 780 284 817 320 760 302 725 321 664 310Z"/>
+  <path fill="#ffce61" d="M612 345L638 319 668 326 627 335ZM765 368L801 336 833 344 828 356ZM637 389L669 375 681 379 654 384Z"/>
+  <g fill="#ffe795"><path d="M706 460L721 435 731 460 718 493Z"/><path d="M588 452l5 12 10 5-11 4-4 13-4-13-11-4 10-4ZM842 414l5 12 10 5-11 4-4 13-4-13-11-4 10-4Z"/></g>
+  <path fill="#172e28" d="M440 632L554 597 600 603 654 574 751 567 844 592 926 604 968 647Z"/>
+</svg>
+<div class="letter">
+  <div class="chapter">
+    <div class="mark">수리마</div>
+    <h2 id="trail-heading">금빛 숲의 두 계절</h2>
+    <p>같은 날 심은 두 나무에 다른 계절이 흘렀다.</p>
+  </div>
+  <div class="info">
+    <div id="trail-tip"></div>
+    <div id="trail-status"></div>
+    <button type="button" id="trail-start" disabled><span>숲길에서 시작</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l5-2 8 3 5-2v15l-5 2-8-3-5 2ZM8 3v15m8-12v15" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></button>
+    <a href="?journey=1">마을에서 일반 모험 시작 →</a>
+  </div>
+</div>
+</section>

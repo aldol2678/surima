@@ -1,0 +1,163 @@
+{
+  "D07": {
+    "casts": [
+      [
+        1,
+        17
+      ],
+      [
+        5,
+        11
+      ]
+    ],
+    "reactions": [
+      "빙판"
+    ],
+    "ground": [
+      "젖음",
+      "결빙"
+    ],
+    "cells": [
+      {
+        "x": 6,
+        "z": 100,
+        "kind": "ice",
+        "until": 321
+      }
+    ]
+  },
+  "D08": {
+    "casts": [
+      [
+        1,
+        17
+      ]
+    ],
+    "reactions": [],
+    "ground": [
+      ""
+    ],
+    "cells": [
+      {
+        "x": 6,
+        "z": 100,
+        "kind": "wet",
+        "until": 369
+      }
+    ]
+  },
+  "D09": {
+    "casts": [
+      [
+        0,
+        18
+      ],
+      [
+        2,
+        11
+      ]
+    ],
+    "reactions": [
+      "불꽃 소용돌이"
+    ],
+    "ground": [
+      "점화",
+      ""
+    ],
+    "cells": []
+  },
+  "D10": {
+    "casts": [
+      [
+        1,
+        17
+      ],
+      [
+        5,
+        18
+      ]
+    ],
+    "reactions": [
+      "빙판"
+    ],
+    "ground": [
+      "젖음",
+      "결빙"
+    ],
+    "cells": [
+      {
+        "x": 6,
+        "z": 100,
+        "kind": "ice",
+        "until": 355
+      }
+    ]
+  },
+  "D11": {
+    "casts": [
+      [
+        1,
+        17
+      ],
+      [
+        4,
+        12
+      ]
+    ],
+    "reactions": [
+      "뇌우"
+    ],
+    "ground": [],
+    "cells": []
+  },
+  "D13": [
+    {
+      "sky": "clear",
+      "e": 0,
+      "preview": "점화",
+      "actual": "점화"
+    },
+    {
+      "sky": "clear",
+      "e": 5,
+      "preview": "결빙",
+      "actual": "결빙"
+    },
+    {
+      "sky": "rain",
+      "e": 0,
+      "preview": "비가 내려요",
+      "actual": "비가 내려요"
+    },
+    {
+      "sky": "rain",
+      "e": 5,
+      "preview": "결빙",
+      "actual": "결빙"
+    },
+    {
+      "sky": "drought",
+      "e": 0,
+      "preview": "점화",
+      "actual": "점화"
+    },
+    {
+      "sky": "drought",
+      "e": 5,
+      "preview": "결빙",
+      "actual": "결빙"
+    },
+    {
+      "sky": "cold",
+      "e": 0,
+      "preview": "점화",
+      "actual": "점화"
+    },
+    {
+      "sky": "cold",
+      "e": 5,
+      "preview": "한파로 얼었어요",
+      "actual": "한파로 얼었어요"
+    }
+  ]
+}

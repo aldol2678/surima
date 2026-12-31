@@ -10,7 +10,7 @@ const open = async (browser: any, url: string, mode: 'field' | 'dungeon' | 'free
   const p = await B.open(browser, url, { vp, touch, gfx: { v: 1, preset: 'custom', shadows: false, particles, resolution: 1, fpsCap: 60 } });
   await p.evaluate((mode: string) => {
     const w = window as any; w.V = FieldView; w.F = FieldRules; w.R = WorkshopRules; canvas.requestPointerLock = () => {}; w.__seed(11);
-    if (mode === 'field') enterField(); else if (mode === 'dungeon') enterDungeon(); else if (mode === 'shop') openShop();
+    if (mode === 'field') { w.__T.prepareCircle(5); enterField(); } else if (mode === 'dungeon') enterDungeon(); else if (mode === 'shop') openShop();
     locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden'); w.__T.frames(20); if (mode === 'dungeon') { DungeonView.skip(); w.__T.frames(4); }
     w.empty = () => { for (const f of run.foes) FieldView.dropFoe(f.id); run.foes.length = 0; }; // 들판에서만: 적을 치워 겨눈 자리가 흔들리지 않게
     w.at = (x: number, z: number, yaw: number, pitch: number) => { player.pos.set(x, w.F.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); player.yaw = yaw; player.pitch = pitch; };

@@ -6,7 +6,7 @@
      SHOT_DIR=/폴더                              세 장면 스크린샷 저장
    시계(rAF·performance.now)와 난수를 고정해 결과가 매번 같다. 실제 시간 측정은 docs/cleave.measure.js가 한다. */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { freeHtml, enterFree } = require('./invasion.bot.js');
 const ROOT = path.join(__dirname, '..'), SHOT = process.env.SHOT_DIR;
 const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const ONLY = process.env.SPELLS && process.env.SPELLS.split(',').map(Number); // 기존 주문 묶음을 나눠 돌릴 때
@@ -18,7 +18,8 @@ const serve = (dir) => new Promise(res => {
   const s = http.createServer((q, r) => {
     const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
     if (!f.startsWith(path.resolve(dir)) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
-    r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript' : 'application/wasm' });
+    if (f.endsWith('.html')) { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(freeHtml(f)); return; }
+    r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'application/wasm' });
     fs.createReadStream(f).pipe(r);
   });
   s.listen(0, '127.0.0.1', () => res({ url: `http://127.0.0.1:${s.address().port}/index.html`, close: () => s.close() }));
@@ -31,7 +32,7 @@ async function open(browser, url, o = {}) {
   p.on('pageerror', e => p.logs.push('pageerror: ' + e.message));
   await p.addInitScript(({ touch, gfx, mute }) => {
     if (mute) { window.AudioContext = window.webkitAudioContext = undefined; } // 오디오 준비 시점(실시간)이 난수 순서를 바꾸지 않게
-    if (gfx && !localStorage.getItem('wizard-sandbox:gfx:v1')) localStorage.setItem('wizard-sandbox:gfx:v1', JSON.stringify(gfx));
+    if (gfx) for (const at of ['surima-modes:gfx:v1', 'wizard-sandbox:gfx:v1']) if (!localStorage.getItem(at)) localStorage.setItem(at, JSON.stringify(gfx)); // 모드 프리뷰와 옛 기준본
     // 포인터 락 중 mouse.down/up이 만들어 내는 가짜 이동(-319,-310)을 막는다. 테스트의 이동은 아래 drag가 직접 보낸다
     if (!touch) document.addEventListener('mousemove', e => { if (e.isTrusted && document.pointerLockElement) e.stopImmediatePropagation(); }, true);
     let vt = 1000, q = [], s = 7;
@@ -44,7 +45,7 @@ async function open(browser, url, o = {}) {
   }, { touch: !!o.touch, mute: !!o.mute, gfx: o.gfx === undefined ? { v: 1, preset: 'low' } : o.gfx });
   await p.goto(url);
   await waitFn(p, () => typeof physReady !== 'undefined' && physReady);
-  if (o.touch) await p.tap('#start-btn'); else { await p.click('#start-btn'); await waitFn(p, () => locked); }
+  if (o.touch) await enterFree(p, 'tap'); else { await enterFree(p); await waitFn(p, () => locked); }
   p.tick = (n) => p.evaluate(n => __tick(n), n);
   p.shot = async (f) => { if (!SHOT) return; await p.evaluate(() => __draw()); await p.screenshot({ path: path.join(SHOT, f + '.png') }); };
   p.look = (x, z, tx, ty, tz) => p.evaluate(([x, z, tx, ty, tz]) => {
@@ -215,8 +216,8 @@ async function input(browser, url) {
   for (let i = 1; i <= 8; i++) { await p.keyboard.press(String(i)); ok(await p.evaluate(() => curSpell) === i - 1, '키 ' + i); }
   await p.evaluate(() => document.dispatchEvent(new WheelEvent('wheel', { deltaY: 1 }))); ok(await p.evaluate(() => curSpell) === 0, '휠이 8 → 1로 돌지 않음');
   group = '그래픽 설정 저장';
-  await p.evaluate(() => localStorage.setItem('wizard-sandbox:gfx:v1', JSON.stringify({ v: 1, preset: 'mid' }))); await p.reload(); await waitFn(p, () => typeof physReady !== 'undefined' && physReady);
-  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('wizard-sandbox:gfx:v1')).preset) === 'mid', '새로고침 뒤 프리셋이 유지되지 않음');
+  await p.evaluate(() => localStorage.setItem('surima-modes:gfx:v1', JSON.stringify({ v: 1, preset: 'medium' }))); await p.reload(); await waitFn(p, () => typeof physReady !== 'undefined' && physReady);
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('surima-modes:gfx:v1')).preset + ' ' + gfx.preset) === 'medium medium', '새로고침 뒤 프리셋이 유지되지 않음');
   group = 'input'; ok(!p.logs.length, '콘솔 오류: ' + p.logs.join(' | ')); console.log('  선택·취소 4종·빗나감·휠·설정 저장 확인');
   await p.context().close();
 }

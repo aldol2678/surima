@@ -1,0 +1,556 @@
+[
+  {
+    "id": "A1",
+    "win": true,
+    "summary": "8마리 적중 · 후방 3마리",
+    "tip": "포위전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "firstTick": 84,
+    "damage": 124.79999999999997,
+    "refund": 0,
+    "net": 6,
+    "slow": 7.999999999999977,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "A2",
+    "win": true,
+    "summary": "5마리 적중 · 후방 2마리",
+    "tip": "포위전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "firstTick": 97,
+    "damage": 77.99999999999999,
+    "refund": 0,
+    "net": 6,
+    "slow": 3.9166666666666576,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "A3",
+    "win": false,
+    "summary": "0마리 적중 · 후방 0마리",
+    "tip": "뒤쪽 적을 놓쳤어요. 조준 방향을 옆으로 돌려 보세요.",
+    "hit": [],
+    "firstTick": null,
+    "damage": 0,
+    "refund": 0,
+    "net": 3,
+    "slow": 0,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "A4",
+    "win": false,
+    "summary": "3마리 적중 · 후방 3마리",
+    "tip": "앞쪽 적도 닿도록 범위를 넓혀 보세요.",
+    "hit": [
+      3,
+      4,
+      5
+    ],
+    "firstTick": 84,
+    "damage": 82.80000000000001,
+    "refund": 0,
+    "net": 5,
+    "slow": 0,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "A5",
+    "win": false,
+    "summary": "5마리 적중 · 후방 0마리",
+    "tip": "뒤쪽 적을 놓쳤어요. 조준 방향을 옆으로 돌려 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      6,
+      7
+    ],
+    "firstTick": 97,
+    "damage": 77.99999999999999,
+    "refund": 0,
+    "net": 6,
+    "slow": 3.9166666666666576,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "B1",
+    "win": true,
+    "summary": "3마리 저지 · 0마리 돌파",
+    "tip": "추격전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      0,
+      1,
+      2
+    ],
+    "firstTick": 44,
+    "damage": 57.599999999999994,
+    "refund": 0,
+    "net": 5,
+    "slow": 0,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "B2",
+    "win": true,
+    "summary": "3마리 저지 · 0마리 돌파",
+    "tip": "추격전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      0,
+      1,
+      2
+    ],
+    "firstTick": 31,
+    "damage": 104.39999999999999,
+    "refund": 0,
+    "net": 3,
+    "slow": 0,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "B3",
+    "win": false,
+    "summary": "0마리 저지 · 3마리 돌파",
+    "tip": "지뢰가 적을 놓쳤어요. 방어선과 적 사이에 설치해 보세요.",
+    "hit": [],
+    "firstTick": null,
+    "damage": 0,
+    "refund": 0,
+    "net": 4,
+    "slow": 0,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": [
+      0,
+      1,
+      2
+    ]
+  },
+  {
+    "id": "B4",
+    "win": false,
+    "summary": "0마리 저지 · 3마리 돌파",
+    "tip": "맑은 날에는 젖음 상태가 없어요. 발동 조건을 바꿔 보세요.",
+    "hit": [],
+    "firstTick": null,
+    "damage": 0,
+    "refund": 0,
+    "net": 4,
+    "slow": 0,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": [
+      0,
+      1,
+      2
+    ]
+  },
+  {
+    "id": "C1",
+    "win": true,
+    "summary": "5마리 적중 · 깃발 명중",
+    "tip": "돌파전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "firstTick": 24,
+    "damage": 174,
+    "refund": 0,
+    "net": 3,
+    "slow": 0,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "C2",
+    "win": true,
+    "summary": "4마리 적중 · 깃발 명중",
+    "tip": "돌파전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "firstTick": 1,
+    "damage": 77.299704,
+    "refund": 0,
+    "net": 8,
+    "slow": 0,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "C3",
+    "win": false,
+    "summary": "3마리 적중 · 깃발 미적중",
+    "tip": "마지막 깃발에 닿지 않았어요. 더 멀리 겨눠 보세요.",
+    "hit": [
+      0,
+      1,
+      2
+    ],
+    "firstTick": 24,
+    "damage": 96,
+    "refund": 0,
+    "net": 4,
+    "slow": 0,
+    "push": 2.2726957961166696,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "C4",
+    "win": true,
+    "summary": "5마리 적중 · 깃발 명중",
+    "tip": "돌파전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "firstTick": 1,
+    "damage": 156,
+    "refund": 0,
+    "net": 8,
+    "slow": 9.916666666666739,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "C5",
+    "win": false,
+    "summary": "0마리 적중 · 깃발 미적중",
+    "tip": "완충이 발동하지 않았어요. 90% 이상 충전해 보세요.",
+    "hit": [],
+    "firstTick": null,
+    "damage": 0,
+    "refund": 0,
+    "net": 3,
+    "slow": 0,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "C6",
+    "win": true,
+    "summary": "5마리 적중 · 깃발 명중",
+    "tip": "돌파전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "firstTick": 24,
+    "damage": 162.69,
+    "refund": 1,
+    "net": 2,
+    "slow": 0,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "D1",
+    "win": true,
+    "summary": "반응 적중 4마리 · 목표 3마리",
+    "tip": "원소 연쇄전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "firstTick": 1,
+    "damage": 373.20000000000016,
+    "refund": 0,
+    "net": 14,
+    "slow": 9.00000000000002,
+    "push": 0,
+    "reactions": [
+      "열충격"
+    ],
+    "reactionTargets": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "reactionNames": [
+      "열충격"
+    ],
+    "leaked": []
+  },
+  {
+    "id": "D2",
+    "win": true,
+    "summary": "반응 적중 4마리 · 목표 3마리",
+    "tip": "원소 연쇄전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "firstTick": 42,
+    "damage": 384.0000000000001,
+    "refund": 0,
+    "net": 13,
+    "slow": 9.00000000000002,
+    "push": 0,
+    "reactions": [
+      "뇌우"
+    ],
+    "reactionTargets": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "reactionNames": [
+      "뇌우"
+    ],
+    "leaked": []
+  },
+  {
+    "id": "D3",
+    "win": false,
+    "summary": "반응 적중 0마리 · 목표 3마리",
+    "tip": "같은 원소끼리는 반응하지 않아요. B의 원소를 바꿔 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "firstTick": 1,
+    "damage": 229.20000000000013,
+    "refund": 0,
+    "net": 14,
+    "slow": 9.00000000000002,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "D4",
+    "win": false,
+    "summary": "반응 적중 0마리 · 목표 3마리",
+    "tip": "B가 펼쳐지기 전에 잔흔이 사라졌어요. 간격을 줄여 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "firstTick": 1,
+    "damage": 229.20000000000013,
+    "refund": 0,
+    "net": 14,
+    "slow": 9.00000000000002,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "D5",
+    "win": false,
+    "summary": "반응 적중 0마리 · 목표 3마리",
+    "tip": "발동 지점이 멀어요. A의 잔흔 2.6m 안에 B를 펼쳐 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "firstTick": 1,
+    "damage": 229.20000000000013,
+    "refund": 0,
+    "net": 14,
+    "slow": 9.00000000000002,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "D6",
+    "win": false,
+    "summary": "반응 적중 0마리 · 목표 3마리",
+    "tip": "이 원소 쌍은 반응이 없어요. 도감의 다른 쌍을 골라 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "firstTick": 1,
+    "damage": 229.20000000000013,
+    "refund": 0,
+    "net": 14,
+    "slow": 9.00000000000002,
+    "push": 0,
+    "reactions": [],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  },
+  {
+    "id": "D7",
+    "win": true,
+    "summary": "반응 적중 4마리 · 목표 3마리",
+    "tip": "원소 연쇄전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "firstTick": 1,
+    "damage": 373.20000000000016,
+    "refund": 0,
+    "net": 14,
+    "slow": 9.00000000000002,
+    "push": 0,
+    "reactions": [
+      "열충격"
+    ],
+    "reactionTargets": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "reactionNames": [
+      "열충격"
+    ],
+    "leaked": []
+  },
+  {
+    "id": "D8",
+    "win": true,
+    "summary": "반응 적중 4마리 · 목표 3마리",
+    "tip": "원소 연쇄전 성공! 다른 형태로 같은 목표에 도전해 보세요.",
+    "hit": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "firstTick": 42,
+    "damage": 336.0000000000002,
+    "refund": 0,
+    "net": 16,
+    "slow": 13.000000000000218,
+    "push": 5.9463558702140835,
+    "reactions": [
+      "끓는 안개"
+    ],
+    "reactionTargets": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "reactionNames": [
+      "끓는 안개"
+    ],
+    "leaked": []
+  },
+  {
+    "id": "D9",
+    "win": false,
+    "summary": "반응 적중 0마리 · 목표 3마리",
+    "tip": "반응은 일어났지만 빗나갔어요. 두 조준점을 적 가까이 옮겨 보세요.",
+    "hit": [],
+    "firstTick": null,
+    "damage": 0,
+    "refund": 0,
+    "net": 14,
+    "slow": 0,
+    "push": 0,
+    "reactions": [
+      "열충격"
+    ],
+    "reactionTargets": [],
+    "reactionNames": [],
+    "leaked": []
+  }
+]

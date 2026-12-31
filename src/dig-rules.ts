@@ -2,7 +2,7 @@
  * 높이를 셈하고 적어 두는 일은 물리 코어(rust-core/src/terrain.rs)가 하고, 그리기는 dig-view.ts가 한다. 여기에는 화면도 난수도 없다.
  * 구역의 크기나 자리에 매이지 않는다. 파이지 않는 곳은 그 구역의 땅(Zone)에게 묻는다.
  */
-export type Dig = { ax: number; az: number; bx: number; bz: number; r: number; deep: number; most: number; rim: number; kind: number; soot: number; sootR: number; worn: number; wornR: number };
+export type Dig = { ax: number; az: number; bx: number; bz: number; r: number; deep: number; most: number; rim: number; kind: number; soot: number; sootR: number; worn: number; wornR: number; whole?: boolean }; // whole: 한 번에 깊이 꺼지는 땅. 그림도 그 프레임에 모두 바꾼다
 /** 파이지 않는 둥근 자리: x, z, 반지름 */
 export type Keep = [number, number, number];
 /** 물리 코어에서 쓰는 것 */
@@ -10,7 +10,7 @@ export type Core = { dig(d: Dig, keep: Keep[]): void; digHeight(x: number, z: nu
 /** 구역의 땅. closed: 파이지 않는 곳인가 (마을, 물가, 구역의 끝, 숨는 풀숲) */
 export type Zone = { closed(x: number, z: number): boolean; solids(): { list: readonly (readonly number[])[] } };
 type XZ = { x: number; z: number };
-type Cast = { c: number; plan: { prop: string; look: string; form: string } };
+type Cast = { c: number; plan: { prop: string; look: string; form: string; crater?: boolean } };
 
 const DigRules = (() => {
   /** 겉면. terrain.rs의 상수와 같다 */
@@ -33,6 +33,10 @@ const DigRules = (() => {
     /* 메우고 쌓기. 아래 값은 제안이고 알돌이 정한 것이 아니다. high: 가장 높이 쌓이는 높이(m), rise: 한 번에 쌓이는 높이, fill: 한 번에 메우는 깊이, pit: 이보다 깊으면 쌓지 않고 메우기부터 한다
        arch: 이만큼 높이 떠 있는 돌 밑에는 쌓지 않는다(m). 그 위에 선 사람의 머리가 돌에 박힌다 */
     heap: { high: 1.25, rise: 0.5, fill: 1.2, pit: 0.06, arch: 3.3 },
+
+    /** 9서클 유성의 분화구 (알돌, 2026-12-31): 반지름 r(m)에서 깊이 deep(m). 덜 충전해 판정이 좁아지면 같은 비율로 얕아진다. 위의 deep(보통 주문의 한도)과는 따로다
+        rim: 둔덕이 되는 흙의 몫, soot·worn: 그을리고 풀이 눕는 반지름의 배수. 이 셋은 제안이다 */
+    crater: { r: 14, deep: 11, rim: 0.05, soot: 1.35, worn: 1.5 },
   };
 
   /* 주문이 남기는 것. r: 맞은 반지름에 대한 구덩이의 몫, deep: 구덩이 반지름 1 m마다의 깊이(음수면 솟는다), rim: 둔덕이 되는 흙의 몫
@@ -57,12 +61,13 @@ const DigRules = (() => {
 
   const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
   /** 터진 순간 하나가 땅에 남기는 것. r: 맞은 반지름, size: 1이 본 타격이고 작은 조각은 그보다 작다, ground: 그 자리의 땅 높이 */
-  function scars(cast: Cast, at: { x: number; y: number; z: number }, r: number, size: number, dir: XZ | null | undefined, ground = 0): Dig[] {
+  function scars(cast: Cast, at: { x: number; y: number; z: number }, r: number, size: number, dir: XZ | null | undefined, ground = 0, delta = ground): Dig[] {
+    if (cast.plan.crater) return size >= 1 && r > 0 ? [crater(at, r)] : [];
     const w = wayOf(cast.plan), form = cast.plan.form, R = clamp(r * w.r, 0.4, 5), spread = clamp(r * w.r * w.wide, 0.5, 7), low = form === 'erupt' || form === 'whirl' || form === 'wall';
     const near = low ? 1 : clamp(1 - Math.max(0, at.y - ground - 0.7) / (r * 0.7 + 0.2), 0, 1); // 적의 몸이나 벽 위쪽에 맞으면 땅에는 덜 남는다
     if (near < 0.05 || !(r > 0) || size <= 0) return [];
     const up = heapOf(cast.plan); if (up) {
-      const s = SHAPE[form], q = Math.min(1, 0.5 + 0.5 * size), wall = form === 'wall', l = dir ? Math.hypot(dir.x, dir.z) : 0, half = wall && dir && l > 0.01 ? r : 0, nx = half ? dir!.z / l * half : 0, nz = half ? -dir!.x / l * half : 0, pit = ground < -T.heap.pit; // 벽은 나아가는 쪽과 직각으로 길게 쌓인다
+      const s = SHAPE[form], q = Math.min(1, 0.5 + 0.5 * size), wall = form === 'wall', l = dir ? Math.hypot(dir.x, dir.z) : 0, half = wall && dir && l > 0.01 ? r : 0, nx = half ? dir!.z / l * half : 0, nz = half ? -dir!.x / l * half : 0, pit = delta < -T.heap.pit; // 벽은 나아가는 쪽과 직각으로 길게 쌓인다
       const R = clamp(wall ? s.r : r * s.r, 0.8, 4) * (pit ? 1.8 : 1); return [{ ax: at.x - nx, az: at.z - nz, bx: at.x + nx, bz: at.z + nz, r: R, deep: pit ? -T.heap.fill * q : -T.heap.rise * up * q, most: pit ? 0 : T.heap.high, rim: 0, kind: KIND.dirt, soot: 0, sootR: 0, worn: 0, wornR: 0 }];
     }
     const k = near * Math.min(1, 0.5 + 0.5 * size), one: Dig = { ax: at.x, az: at.z, bx: at.x, bz: at.z, r: R, deep: 0, most: w.deep < 0 ? T.heap.high : T.deep, rim: w.rim, kind: w.kind, soot: w.soot * k, sootR: spread, worn: w.worn * k, wornR: spread };
@@ -72,6 +77,12 @@ const DigRules = (() => {
     const ux = dir.x / l, uz = dir.z / l, out = [{ ...one, ax: at.x - ux * R * w.line, az: at.z - uz * R * w.line }];
     if (w.roll && size >= 1) out.push({ ...one, bx: at.x + ux * R * w.roll, bz: at.z + uz * R * w.roll, r: R * 0.7, deep: one.deep * 0.22, rim: 0.2 }); // 박히고 나서 조금 더 굴러간 자국
     return out;
+  }
+
+  /** 유성이 떨어진 자리. r: 실제 판정 반지름. 바닥이 고르게 11 m에 닿도록 점마다의 고르지 않음(terrain.rs의 grain, 최소 0.9배)만큼 더 판다 */
+  function crater(at: XZ, r: number): Dig {
+    const C = T.crater, most = C.deep * r / C.r;
+    return { ax: at.x, az: at.z, bx: at.x, bz: at.z, r, deep: most * 1.114, most, rim: C.rim, kind: KIND.grass, soot: 1, sootR: r * C.soot, worn: 1, wornR: r * C.worn, whole: true };
   }
 
   /** 땅을 스쳐 지나간 자국: 파지 않고 풀만 눕히거나 그을린다 (바람칼, 회오리) */
@@ -96,9 +107,14 @@ const DigRules = (() => {
     return look >> 16 === KIND.mud ? Math.min(pit, T.slow.mud) : pit;
   }
 
-  /** 겨누는 줄이 땅에 처음 닿는 거리(m). 파인 곳이 없으면 y인 평면과 만나는 곳 그대로 */
-  function meet(high: ((x: number, z: number) => number) | null, o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, y: number, far: number): number {
+  /** 겨누는 줄이 땅에 처음 닿는 거리(m). 파인 곳이 없으면 y인 평면과 만나는 곳 그대로. relief: 본디 높낮이가 있거나, 보통 주문의 한도보다 깊은 분화구가 있는 땅 */
+  function meet(high: ((x: number, z: number) => number) | null, o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, y: number, far: number, relief = false): number {
     const flat = (y - o.y) / d.y; if (!high) return flat;
+    // 입체 지면은 수평이나 위를 향한 광선도 막는다. 높이 0 부근으로만 줄이지 않는다.
+    if (relief) {
+      const t = land(high, o.x, o.y, o.z, o.x + d.x * far, o.y + d.y * far, o.z + d.z * far, y);
+      return t < 0 ? far : t * far;
+    }
     let was = Math.max(0, (y + T.heap.high + 0.05 - o.y) / d.y); const end = Math.min(far, (y - T.deep - 0.1 - o.y) / d.y), over = (t: number) => o.y + d.y * t - y - high(o.x + d.x * t, o.z + d.z * t);
     for (let t = was; t < end + 0.25; t += 0.25) { if (over(t) <= 0) { let a = was, b = t; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (over(m) <= 0) b = m; else a = m; } return b; } was = t; }
     return Math.min(flat, far);
@@ -109,6 +125,6 @@ const DigRules = (() => {
     for (let i = 0; i <= n; i++) if (over(i / n) <= 0) { if (!i) return 0; let a = (i - 1) / n, b = i / n; for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (over(m) <= 0) b = m; else a = m; } return b; }
     return -1;
   }
-  return { T, KIND, WAYS, HEAP, wayOf, heapOf, scars, skim, keeps, slow, meet, land };
+  return { T, KIND, WAYS, HEAP, wayOf, heapOf, scars, crater, skim, keeps, slow, meet, land };
 })();
 export default DigRules;

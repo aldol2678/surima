@@ -1,0 +1,79 @@
+loading http://127.0.0.1:43999/base 2026-12-29T05:26:48.239Z
+loading http://127.0.0.1:43999/before 2026-12-29T05:26:53.692Z
+loading http://127.0.0.1:43999/after 2026-12-29T05:27:00.016Z
+2026-12-29T05:27:21.455Z pc restart 0
+2026-12-29T05:27:32.389Z pc restart 6
+2026-12-29T05:27:45.328Z pc restart 12
+2026-12-29T05:27:56.220Z pc restart 18
+2026-12-29T05:28:13.043Z pc restart 24
+2026-12-29T05:28:33.923Z pc restart 30
+2026-12-29T05:28:47.928Z pc restart 36
+2026-12-29T05:29:04.938Z pc restart 42
+2026-12-29T05:29:26.640Z pc restart 48
+2026-12-29T05:29:47.896Z pc restart 54
+2026-12-29T05:30:04.320Z pc restart 60
+pc restart {
+  p95VsBefore: -0.19070813038591228,
+  p95VsBase: -0.04728299223680754,
+  medianVsBefore: -0.044468945241047386,
+  pairedMedianMs: -26.09999999962747,
+  faster: 35
+}
+2026-12-29T05:30:16.196Z pc continuous 0
+2026-12-29T05:30:27.450Z pc continuous 6
+2026-12-29T05:30:37.135Z pc continuous 12
+2026-12-29T05:30:48.474Z pc continuous 18
+2026-12-29T05:31:02.448Z pc continuous 24
+2026-12-29T05:31:13.933Z pc continuous 30
+2026-12-29T05:31:25.940Z pc continuous 36
+2026-12-29T05:31:37.324Z pc continuous 42
+2026-12-29T05:31:52.994Z pc continuous 48
+2026-12-29T05:32:06.239Z pc continuous 54
+2026-12-29T05:32:20.908Z pc continuous 60
+pc continuous {
+  p95VsBefore: -0.08331126996763394,
+  p95VsBase: -0.08420031740432399,
+  medianVsBefore: -0.02861993693793019,
+  pairedMedianMs: -67.10000000009313,
+  faster: 41
+}
+loading http://127.0.0.1:43999/base 2026-12-29T05:32:22.574Z
+loading http://127.0.0.1:43999/before 2026-12-29T05:32:33.106Z
+loading http://127.0.0.1:43999/after 2026-12-29T05:32:40.797Z
+2026-12-29T05:33:06.488Z touch restart 0
+2026-12-29T05:33:16.883Z touch restart 6
+2026-12-29T05:33:28.949Z touch restart 12
+2026-12-29T05:33:43.943Z touch restart 18
+2026-12-29T05:34:00.302Z touch restart 24
+2026-12-29T05:34:12.594Z touch restart 30
+2026-12-29T05:34:25.385Z touch restart 36
+2026-12-29T05:34:36.908Z touch restart 42
+2026-12-29T05:34:48.292Z touch restart 48
+2026-12-29T05:34:57.719Z touch restart 54
+2026-12-29T05:35:06.161Z touch restart 60
+touch restart {
+  p95VsBefore: 0.004672897196534853,
+  p95VsBase: 0.006289308177197306,
+  medianVsBefore: -0.03980490874596332,
+  pairedMedianMs: -8.199999999720603,
+  faster: 31
+}
+2026-12-29T05:35:11.698Z touch continuous 0
+2026-12-29T05:35:17.098Z touch continuous 6
+2026-12-29T05:35:25.329Z touch continuous 12
+2026-12-29T05:35:31.831Z touch continuous 18
+2026-12-29T05:35:36.955Z touch continuous 24
+2026-12-29T05:35:42.697Z touch continuous 30
+2026-12-29T05:35:48.153Z touch continuous 36
+2026-12-29T05:35:55.092Z touch continuous 42
+2026-12-29T05:36:03.242Z touch continuous 48
+2026-12-29T05:36:10.249Z touch continuous 54
+2026-12-29T05:36:17.298Z touch continuous 60
+touch continuous {
+  p95VsBefore: -0.26351555421315453,
+  p95VsBase: -0.3568508505864354,
+  medianVsBefore: -0.07603614833388661,
+  pairedMedianMs: -19.450000000186265,
+  faster: 34
+}
+PASS R10 both matched replay

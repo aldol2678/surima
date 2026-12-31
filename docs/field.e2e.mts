@@ -34,7 +34,7 @@ test('여우 자기 자리에서 29.87 m 밖에 서서 짧게 쏜 불꽃탄 한 
 test('마을에서 선돌 터까지 걸어서: 로딩 없이 이어지고, 끼거나 떨어지지 않는다', {}, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => {
-    only('none', 0); let low = 9, high = 0, stuck = 0, most = 0; const seen = [], log = [], cellsSeen = new Set();
+    only('none', 0); V.field.boss.z += 400; V.field.boss.hz += 400; /* 화면에서만 지운 거인이 등장 장면으로 걸음을 막지 않게 멀리 옮긴다 */ let low = 9, high = 0, stuck = 0, most = 0; const seen = [], log = [], cellsSeen = new Set();
     const go = (x, z) => { let still = 0; for (let i = 0; i < 60 * 60; i++) { const dx = x - player.pos.x, dz = z - player.pos.z; if (Math.hypot(dx, dz) < 1.2) return true; __T.walk(dx, dz); const a = player.pos.x, b = player.pos.z; __frame(); low = Math.min(low, player.pos.y - 1.7 - F.groundY(player.pos.x, player.pos.z)); high = Math.max(high, player.pos.y); cellsSeen.add(V.awake); if (V.awake !== 'village') most = Math.max(most, pieces.length); still = Math.hypot(player.pos.x - a, player.pos.z - b) < 0.01 ? still + 1 : 0; if (still > 90) { log.push([x, z, player.pos.x, player.pos.z]); return false; } } return false; };
     const t0 = V.clock(); let ok = true; for (const [x, z] of F.PATHS[0].slice(2)) ok = ok && go(x, z); const out = V.clock() - t0, ring = V.awake;
     for (const [x, z] of F.PATHS[0].slice(2).reverse()) ok = ok && go(x, z); ok = ok && go(2, 32); __T.walk(0, 0); __T.frames(3);
@@ -132,9 +132,9 @@ test('명중·빗나감·처치가 다르게 보이고, 마력은 천천히 차�
 test('다른 모드에 다녀와도 그대로: 마을 조각·빛·장면·저장이 같고, 던전과 침략의 마력은 그대로 초당 12', {}, async (p) => {
   const r = await p.evaluate(() => {
     canvas.requestPointerLock = () => {}; const snap = () => JSON.stringify({ n: pieces.length, p: pieces.map(p => [p.idx, p.struct, p.state, ...p.pos.toArray().map(v => +v.toFixed(4))]), kids: scene.children.map(o => o.type + (o.geometry ? o.geometry.type : '') + o.visible), sun: [sun.intensity, sun.color.getHex(), ...sun.position.toArray()], hemi: hemi.intensity, bg: scene.background.getHex(), fog: [scene.fog.near, scene.fog.far, scene.fog.color.getHex()], walk: physEngine.walk(0, 0, -9, 0, 0, -9, 0.35, 1.8, 0.4), wand: wand.children.map(o => o.visible), cls: document.body.className });
-    openShop(); saveShop(); __T.frames(5); const a = snap(), save = localStorage.getItem('wizard-sandbox:workshop:v1'), outs = [];
+    openShop(); saveShop(); __T.frames(5); const a = snap(), save = localStorage.getItem('surima-modes:workshop:v1'), outs = [];
     for (let k = 0; k < 3; k++) { enterField(); locked = playing = true; __T.frames(30); player.pos.set([13, -40, 8][k], 1.7, [96, 150, 255][k]); __T.frames(90); if (k === 1) { enterDungeon(); locked = playing = true; __T.frames(20); DungeonView.skip(); __T.frames(60); } openShop(); __T.frames(5); outs.push(snap() === a); }
-    const b = snap(), A = JSON.parse(a), Z = JSON.parse(b), diff = Object.keys(A).filter(k => JSON.stringify(A[k]) !== JSON.stringify(Z[k])).map(k => k + ' ' + JSON.stringify(A[k]).slice(0, 160) + ' → ' + JSON.stringify(Z[k]).slice(0, 160)), kept = save === localStorage.getItem('wizard-sandbox:workshop:v1');
+    const b = snap(), A = JSON.parse(a), Z = JSON.parse(b), diff = Object.keys(A).filter(k => JSON.stringify(A[k]) !== JSON.stringify(Z[k])).map(k => k + ' ' + JSON.stringify(A[k]).slice(0, 160) + ' → ' + JSON.stringify(Z[k]).slice(0, 160)), kept = save === localStorage.getItem('surima-modes:workshop:v1');
     const fill = () => { mana = 0; __T.frames(60); return +mana.toFixed(1); }; enterDungeon(); locked = playing = true; __T.frames(20); DungeonView.skip(); __T.frames(5); const den = fill(); startInvasion(3, 'workshop'); playing = locked = true; __T.frames(5); const inv = fill(); return { outs, diff, kept, den, inv, on: FieldView.on, cls: document.body.classList.contains('field') };
   });
   assert.deepEqual(r.diff, []); assert.deepEqual(r.outs, [true, true, true]); assert.ok(r.kept, '공방 저장이 바뀜'); assert.ok(Math.abs(r.den - 12) < 0.5 && Math.abs(r.inv - 12) < 0.5, r.den + ' / ' + r.inv); assert.ok(!r.on && !r.cls);
@@ -143,7 +143,7 @@ test('다른 모드에 다녀와도 그대로: 마을 조각·빛·장면·저�
 test('일시정지에서 처음 화면으로 나가 자유 모드로 가고, 다시 필드로 들어온다', {}, async (p) => {
   await enter(p); const st = () => p.evaluate(() => ({ menu: !startOverlay.classList.contains('hidden'), pause: !pauseOverlay.classList.contains('hidden'), on: FieldView.on, quit: getComputedStyle(document.getElementById('quit-btn')).display !== 'none' }));
   await p.evaluate(() => { at(8, 245); __T.frames(30); locked = playing = false; document.body.classList.remove('playing'); pauseOverlay.classList.remove('hidden'); }); assert.deepEqual(await st(), { menu: false, pause: true, on: true, quit: true });
-  await p.click('#quit-btn'); assert.deepEqual(await st(), { menu: true, pause: false, on: false, quit: false }); await p.evaluate(() => { canvas.requestPointerLock = () => Promise.reject(Error('거절')); }); await p.click('#start-btn'); await p.waitForTimeout(50);
+  await p.click('#quit-btn'); assert.deepEqual(await st(), { menu: true, pause: false, on: false, quit: false }); await p.evaluate(() => { canvas.requestPointerLock = () => Promise.reject(Error('거절')); }); await p.click('#sr-pick'); await p.click('#start-btn'); await p.waitForTimeout(50);
   const f = await p.evaluate(() => { __T.frames(10); return { rule: rule.waves || rule.room || false, n: pieces.length, playing, at: player.pos.toArray().map(Math.round) }; }); assert.deepEqual(f, { rule: false, n: 441, playing: true, at: [0, 2, 17] });
   await p.evaluate(() => enterField()); await p.waitForTimeout(50); assert.deepEqual(await st(), { menu: false, pause: false, on: true, quit: true });
 });
@@ -152,7 +152,7 @@ test('일시정지에서 처음 화면으로 나가 자유 모드로 가고, 다
 for (const [name, how] of [['약속이 거절됨', 'reject'], ['오류 신호만 옴', 'event'], ['바로 예외', 'throw'], ['기능이 없음', 'none']]) test('마우스 고정 거절 · ' + name + ': 자유 모드와 필드에 들어가고, Esc로 멈추고, 다시 누르면 고정된다', {}, async (p) => {
   await p.evaluate((how) => { window.tries = 0; const no = () => new DOMException('거절', 'NotAllowedError'); canvas.requestPointerLock = how === 'none' ? undefined : () => { window.tries++; if (how === 'throw') throw no(); setTimeout(() => document.dispatchEvent(new Event('pointerlockerror')), 5); return how === 'reject' ? Promise.reject(no()) : undefined; }; }, how);
   const look = () => p.evaluate(() => { __frame(); return { menu: !startOverlay.classList.contains('hidden'), pause: !pauseOverlay.classList.contains('hidden'), playing, locked }; });
-  await p.click('#start-btn'); await p.waitForTimeout(60); assert.deepEqual(await look(), { menu: false, pause: false, playing: true, locked: false });
+  await p.click('#sr-pick'); await p.click('#start-btn'); /* 자유 모드는 모드 프리뷰의 메뉴 안에 있다 */ await p.waitForTimeout(60); assert.deepEqual(await look(), { menu: false, pause: false, playing: true, locked: false });
   await p.keyboard.press('Escape'); await p.waitForTimeout(30); assert.deepEqual(await look(), { menu: false, pause: true, playing: false, locked: false });
   // 다시 시작하는지 본다. CI에서 한 번, 60 ms 뒤에 시작되어 있지 않았다(까닭 모름). 늦으면 그때의 상태를 남기고, 5초 안에 시작하지 않으면 실패다
   await p.evaluate(() => { const w = window as any, t = Date.now(); w.trace = []; for (const [on, k] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange'], [document, 'pointerlockerror'], [document, 'pointerlockchange'], [document, 'keydown'], [document, 'click']] as [EventTarget, string][]) on.addEventListener(k, () => w.trace.push([k, Date.now() - t, playing]), true); });

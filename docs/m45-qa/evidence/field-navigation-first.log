@@ -1,0 +1,174 @@
+pc https://surima-m45-chain-terrain-preview.aldol-lab.workers.dev/ 172538d761ebe2267c4adac5753c3f61815e27f0527d8b896084e9ae2f917593
+pc 1 {
+  x: 6,
+  z: 100,
+  b: {
+    creek: false,
+    mud: false,
+    brush: true,
+    wild: false,
+    ice: false,
+    wet: false,
+    rain: false
+  },
+  slots: [ 1, 4, 3, 5 ],
+  home: false,
+  foes: 1
+}
+mana 32.26666666666672 cost 29 events [
+  [ 0, 'A 연계 시작 −17', undefined, undefined ],
+  [ 0, 'A 물 발사 −17', 6, 100 ],
+  [ 0, 'A 물 룬 펼침', 6, 100 ],
+  [ 0, 'A 물 지면 젖음', 6, 100 ],
+  [ 0, 'B 예약 HIT', undefined, undefined ],
+  [ 12, 'B 번개 발사 −12', 6, 100 ],
+  [ 12, 'B 후속 HIT −12', undefined, undefined ],
+  [ 12, 'B 번개 룬 펼침', 6, 100 ],
+  [ 12, 'B 번개 잔흔 반응 뇌우', 6, 100 ],
+  [ 12, 'B 번개 지면 새로 늦출 적이 없어요', 6, 100 ]
+]
+pc 2 {
+  x: 6,
+  z: 100,
+  b: {
+    creek: false,
+    mud: false,
+    brush: true,
+    wild: false,
+    ice: false,
+    wet: false,
+    rain: false
+  },
+  slots: [ 1, 4, 3, 5 ],
+  home: false,
+  foes: 1
+}
+mana 54.76666666666675 cost 28 events [
+  [ 0, 'A 연계 시작 −17', undefined, undefined ],
+  [ 0, 'A 물 발사 −17', 6.002482801576484, 100 ],
+  [ 0, 'A 물 룬 펼침', 6.002482801576484, 100 ],
+  [ 0, 'A 물 지면 젖음', 6, 100 ],
+  [ 240, 'D 예약 EMPTY', undefined, undefined ],
+  [ 252, 'D 얼음 발사 −11', 6.002482801576484, 100 ],
+  [ 252, 'D 후속 EMPTY −11', undefined, undefined ],
+  [ 252, 'D 얼음 룬 펼침', 6.002482801576484, 100 ],
+  [ 252, 'D 얼음 지면 결빙', 6, 100 ]
+]
+pc 3 {
+  x: 6,
+  z: 100,
+  b: {
+    creek: false,
+    mud: false,
+    brush: true,
+    wild: false,
+    ice: false,
+    wet: false,
+    rain: false
+  },
+  slots: [ 0, 2, 3, 1 ],
+  home: false,
+  foes: 0
+}
+mana 20.000000000000043 cost 43 events [
+  [ 0, 'A 연계 시작 −18', undefined, undefined ],
+  [ 0, 'A 불 발사 −18', 6.002482801576484, 100 ],
+  [ 0, 'A 불 룬 펼침', 6.002482801576484, 100 ],
+  [ 0, 'A 불 지면 점화', 6, 100 ],
+  [ 0, 'B 예약 점화', undefined, undefined ],
+  [ 12, 'B 바람 발사 −11', 6, 100 ],
+  [ 12, 'B 후속 점화 −11', undefined, undefined ],
+  [ 12, 'B 바람 룬 펼침', 6, 100 ],
+  [ 12, 'B 바람 잔흔 반응 불꽃 소용돌이', 6, 100 ],
+  [ 12, 'B 바람 지면 확산', 8, 100 ],
+  [ 12, 'C 예약 확산', undefined, undefined ],
+  [ 24, 'C 흙 발사 −14', 8, 100 ],
+  [ 24, 'C 후속 확산 −14', undefined, undefined ],
+  [ 24, 'C 흙 룬 펼침', 8, 100 ],
+  [ 24, 'C 흙 잔흔 반응 모래 회오리', 8, 100 ],
+  [ 24, 'C 흙 지면 다짐', 8, 100 ]
+]
+pc 4 {
+  x: 6,
+  z: 100,
+  b: {
+    creek: false,
+    mud: false,
+    brush: true,
+    wild: false,
+    ice: false,
+    wet: false,
+    rain: false
+  },
+  slots: [ 0, 2, 3, 1 ],
+  home: false,
+  foes: 0
+}
+mana 33.20000000000003 cost 29 events [
+  [ 0, 'A 연계 시작 −18', undefined, undefined ],
+  [ 0, 'A 불 발사 −18', 6.002482801576484, 100 ],
+  [ 0, 'A 불 룬 펼침', 6.002482801576484, 100 ],
+  [ 0, 'A 불 지면 점화', 6, 100 ],
+  [ 0, 'B 예약 점화', undefined, undefined ],
+  [ 12, 'B 바람 발사 −11', 6, 100 ],
+  [ 12, 'B 후속 점화 −11', undefined, undefined ],
+  [ 12, 'B 바람 룬 펼침', 6, 100 ],
+  [ 12, 'B 바람 잔흔 반응 불꽃 소용돌이', 6, 100 ],
+  [ 12, 'B 바람 지면 다진 흙이에요', 6, 100 ]
+]
+pc 5 {
+  x: 2,
+  z: 118,
+  b: {
+    creek: true,
+    mud: false,
+    brush: false,
+    wild: false,
+    ice: false,
+    wet: false,
+    rain: false
+  },
+  slots: [ 5, 1, 0, 2 ],
+  home: false,
+  foes: 0
+}
+mana 43.800000000000026 cost 18 events [
+  [ 0, '얼음 발사 −18', 1.9999999999999991, 118.00248280157649 ],
+  [ 0, '얼음 룬 펼침', 1.9999999999999987, 118.00248280157649 ],
+  [ 0, '얼음 지면 결빙', 2, 118 ]
+]
+pc 6 {
+  x: 6,
+  z: 100,
+  b: {
+    creek: false,
+    mud: false,
+    brush: true,
+    wild: false,
+    ice: false,
+    wet: false,
+    rain: false
+  },
+  slots: [ 4, 1, 5, 0 ],
+  home: false,
+  foes: 5
+}
+mana 48.99999999999987 cost 14 events [
+  [ 0, '번개 발사 −14', 6, 100 ],
+  [ 36, '번개 룬 펼침', 6, 100 ],
+  [ 36, '번개 지면 전도', 6, 100 ]
+]
+D07–11, D13 {"D07":{"casts":[[1,17],[5,11]],"reactions":["빙판"],"ground":["젖음","결빙"],"cells":[{"x":6,"z":100,"kind":"ice","until":321}]},"D08":{"casts":[[1,17]],"reactions":[],"ground":[""],"cells":[{"x":6,"z":100,"kind":"wet","until":369}]},"D09":{"casts":[[0,18],[2,11]],"reactions":["불꽃 소용돌이"],"ground":["점화",""],"cells":[]},"D10":{"casts":[[1,17],[5,18]],"reactions":["빙판"],"ground":["젖음","결빙"],"cells":[{"x":6,"z":100,"kind":"ice","until":355}]},"D11":{"casts":[[1,17],[4,12]],"reactions":["뇌우"],"ground":[],"cells":[]},"D13":[{"sky":"clear","e":0,"preview":"점화","actual":"점화"},{"sky":"clear","e":5,"preview":"결빙","actual":"결빙"},{"sky":"rain","e":0,"preview":"비가 내려요","actual":"비가 내려요"},{"sky":"rain","e":5,"preview":"결빙","actual":"결빙"},{"sky":"drought","e":0,"preview":"점화","actual":"점화"},{"sky":"drought","e":5,"preview":"결빙","actual":"결빙"},{"sky":"cold","e":0,"preview":"점화","actual":"점화"},{"sky":"cold","e":5,"preview":"한파로 얼었어요","actual":"한파로 얼었어요"}]}
+PASS pc
+page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "https://surima-m45-chain-terrain-preview.aldol-lab.workers.dev/", waiting until "load"
+
+    at Object.open (/workspace/surima/docs/invasion.bot.js:40:11)
+    at async exercise (/workspace/surima/docs/m45-field.e2e.cjs:7:10)
+    at async /workspace/surima/docs/m45-field.e2e.cjs:143:36 {
+  log: [
+    '  - navigating to "https://surima-m45-chain-terrain-preview.aldol-lab.workers.dev/", waiting until "load"'
+  ],
+  name: 'TimeoutError'
+}

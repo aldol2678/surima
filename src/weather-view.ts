@@ -26,11 +26,13 @@ function makeView(K: any, land: any, o: { group: any; phone: boolean; mark: (x: 
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, ...own }, vertexShader: land.COMMON + fallV, fragmentShader: land.COMMON + fallF.replace('//OUT', '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n') })); m.frustumCulled = false; m.renderOrder = 4.2; m.visible = false; group.add(m); return m;
   })();
   const { hiss, tone, glow, bell } = K, R = Math.random;
-  function frame(dt: number, air: Weather, eye: P3) {
-    const s = (k: Sky) => air.inSky(k), g = (k: Sky) => air.onLand(k), sum = (f: (k: Sky) => number) => KINDS.reduce((n, k) => n + s(k) * f(k), 0);
+  /** show: 그림만 바꾼다. clear: 하늘이 갠 정도, quiet: 내리는 것과 바람을 줄이는 정도 (거인의 장면과 공격이 닿기 직전). 오늘의 날씨와 땅은 그대로다 */
+  type Show = { clear: number; quiet: number }; const plain: Show = { clear: 0, quiet: 0 };
+  function frame(dt: number, air: Weather, eye: P3, show: Show = plain) {
+    const s = (k: Sky) => air.inSky(k) * (1 - show.clear) + (k === 'clear' ? show.clear : 0), g = (k: Sky) => air.onLand(k), sum = (f: (k: Sky) => number) => KINDS.reduce((n, k) => n + s(k) * f(k), 0);
     U.uSky.value.set(s('rain'), s('drought'), s('gale'), s('cold')); U.uLand.value.set(air.damp(), g('drought'), g('gale'), g('cold')); U.uSun.value.set(sum(k => LOOK[k].sun[0]), sum(k => LOOK[k].sun[1]), sum(k => LOOK[k].sun[2])); U.uHaze.value = sum(k => LOOK[k].haze);
-    const w = g('gale'), b = sum(k => LOOK[k].blow), x = mix(land.CAST[0], air.wind.x, w), z = mix(land.CAST[1], air.wind.z, w), l = Math.hypot(x, z) || 1; U.uBlow.value.set(x / l * b, z / l * b); U.uWind.value = 1 + 0.5 * w;
-    let kind: Sky = 'clear', most = 0; for (const k of ['rain', 'gale', 'cold'] as Sky[]) if (s(k) > most) { most = s(k); kind = k; } fall.visible = most > 0.02; if (fall.visible) { own.uKind.value = KIND[kind]!; own.uMany.value = kind === 'gale' ? most * (0.55 + 0.45 * air.gust()) : most; } seen.fall = fall.visible ? fall.geometry.instanceCount : 0;
+    const w = g('gale'), b = sum(k => LOOK[k].blow), x = mix(land.CAST[0], air.wind.x, w), z = mix(land.CAST[1], air.wind.z, w), l = Math.hypot(x, z) || 1; U.uBlow.value.set(x / l * b, z / l * b); U.uWind.value = (1 + 0.5 * w) * (1 - 0.6 * show.quiet);
+    let kind: Sky = 'clear', most = 0; for (const k of ['rain', 'gale', 'cold'] as Sky[]) if (s(k) > most) { most = s(k); kind = k; } fall.visible = most > 0.02; if (fall.visible) { own.uKind.value = KIND[kind]!; own.uMany.value = (kind === 'gale' ? most * (0.55 + 0.45 * air.gust()) : most) * (1 - 0.8 * show.quiet); } seen.fall = fall.visible ? fall.geometry.instanceCount : 0;
     seen.fires = air.flames.length; for (const f of air.flames) burn(f, dt, eye);
   }
   function burn(f: { x: number; z: number; t: number }, dt: number, eye: P3) {
@@ -45,7 +47,7 @@ function makeView(K: any, land: any, o: { group: any; phone: boolean; mark: (x: 
   /** loop(진동수, 좁기, 종류, 크기, 흔들림)으로 계속 나는 소리를 만들어 둔다. 크기는 volume이 바꾼다 */
   let wind: any[] = []; type Loop = (f: number, q: number, type: string, gain: number, rate: number) => any;
   function sounds(loop: Loop) { wind = [loop(420, 1.6, 'bandpass', 0.0001, 0.19), loop(1250, 2.4, 'bandpass', 0.0001, 0.41), loop(3000, 0.5, 'highpass', 0.0001, 3.1), loop(620, 0.6, 'lowpass', 0.0001, 0.6)]; }
-  function volume(air: Weather) { if (!wind.length) return; const g = air.inSky('gale'), c = air.inSky('cold'), r = air.inSky('rain'), v = [0.13 * g * (0.5 + 0.5 * air.gust()) + 0.03 * c, 0.05 * g * air.gust() + 0.018 * c, 0.05 * r, 0.11 * r]; wind.forEach((w, i) => { w.gain.value = 0.0001 + v[i]; }); }
+  function volume(air: Weather, show: Show = plain) { if (!wind.length) return; const k = (1 - show.clear) * (1 - 0.6 * show.quiet), g = air.inSky('gale') * k, c = air.inSky('cold') * k, r = air.inSky('rain') * k, v = [0.13 * g * (0.5 + 0.5 * air.gust()) + 0.03 * c, 0.05 * g * air.gust() + 0.018 * c, 0.05 * r, 0.11 * r]; wind.forEach((w, i) => { w.gain.value = 0.0001 + v[i]; }); }
   function hush() { wind = []; }
   // 하늘이 먼저 말한다
   const VOICE: Record<Sky, () => void> = {

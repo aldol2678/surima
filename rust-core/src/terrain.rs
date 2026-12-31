@@ -1,9 +1,9 @@
 //! 파이는 땅: 0.25 m마다 한 점씩 놓은 높이 지도.
 //!
-//! 땅은 본디 y = 0인 평면이고, 여기에는 **건드린 곳만** 8 m 묶음(32×32점)으로 적는다. 그래서 구역이 얼마나 넓든 비용은
-//! 판 만큼만 든다. 아무것도 파지 않았으면 물리(physics.rs, body.rs, walls.rs)는 예전과 비트까지 같다.
+//! 본디 지면은 2 m 격자에서 0보다 높은 점만 적고, 파임은 **건드린 곳만** 8 m 묶음(32×32점)으로 적는다.
+//! 본디 지면과 파임이 모두 비면 물리(physics.rs, body.rs, walls.rs)는 예전과 비트까지 같다.
 //!
-//! 높이는 1/64 m를 하나로 세는 **정수**다. 들어온 자리와 크기도 먼저 1/256 m 정수로 바꾸고 정수로만 셈하므로,
+//! 파임의 높이는 1/64 m를 하나로 세는 **정수**다. 들어온 자리와 크기도 먼저 1/256 m 정수로 바꾸고 정수로만 셈하므로,
 //! 같은 순서로 파면 어느 기계에서나 같은 땅이 된다(`hash`).
 //!
 //!   1) 파기       — 그릇 모양으로 낮추고(선분을 주면 홈), 파낸 흙의 일부를 가장자리에 쌓는다. 깊이가 음수면 그만큼 쌓인다(`most`까지. 0이면 구덩이만 메운다)
@@ -25,6 +25,8 @@ const N: usize = (SIDE * SIDE) as usize;
 const ROCK: i32 = -52;
 /// 쌓을 수 있는 한계. 얼마까지 쌓을지는 부르는 쪽이 `Dig::most`로 이보다 낮게 정한다
 pub const HIGH: i32 = 2 * UNIT;
+/// 팔 수 있는 한계(m). 얼마까지 팔지는 부르는 쪽이 `Dig::most`로 정한다: 보통 주문은 1.25, 9서클 유성은 11 (src/dig-rules.ts)
+const DEPTH: f64 = 13.0;
 /// 파낸 흙이 만드는 둔덕의 한계
 const RIM_TOP: i32 = 24;
 const SWEEPS: usize = 20_000;
@@ -77,6 +79,9 @@ pub type Keep = [f64; 3];
 
 #[derive(Clone, Default, Debug)]
 pub struct Land {
+    /// 걷는 지면의 2 m 꼭짓점. 파임과 달리 저장하거나 되메우지 않는다.
+    base: BTreeMap<Key, f64>,
+    peak: f64,
     chunks: BTreeMap<Key, Box<[Dot; N]>>,
     /// 다시 그려야 하는 묶음
     dirty: BTreeSet<Key>,
@@ -136,8 +141,8 @@ impl Patch {
     fn dig(&mut self, d: &Dig) {
         let (a, b, r) = ([fix(d.a[0]), fix(d.a[1])], [fix(d.b[0]), fix(d.b[1])], fix(d.r).max(1));
         let (sr, wr, outer) = (fix(d.soot_r).max(1), fix(d.worn_r).max(1), r * 3 / 2);
-        let deep = (d.deep.clamp(-4.0, 4.0) * UNIT as f64).round() as i64;
-        let most = (d.most.clamp(0.0, 8.0) * UNIT as f64).round() as i32;
+        let deep = (d.deep.clamp(-4.0, DEPTH) * UNIT as f64).round() as i64;
+        let most = (d.most.clamp(0.0, DEPTH) * UNIT as f64).round() as i32;
         let level = |v: f64| (v.clamp(0.0, 1.0) * 255.0).round() as i64;
         let (soot, worn, share) = (level(d.soot), level(d.worn), level(d.rim));
         let (mut dug, mut ring, mut weight) = (0i64, Vec::new(), 0i64);
@@ -211,15 +216,27 @@ impl Patch {
             o.worn = (o.worn as i32 + by * 90).min(255) as u8;
         }
     }
-    /// 가파른 곳이 없어지면 true. 흙이 가장자리까지 갔으면 false: 더 넓게 펼쳐서 이어 간다
+    /// 가파른 곳이 없어지면 true. 흙이 가장자리까지 갔으면 false: 더 넓게 펼쳐서 이어 간다.
+    /// 줄마다 지난번에 움직인 데만 다시 본다. 움직이지 않은 두 점은 다시 봐도 그대로이므로, 땅 전체를 매번 훑을 때와 비트까지 같다
     fn settle(&mut self) -> bool {
+        const NONE: (i32, i32) = (i32::MAX, i32::MIN);
+        let mark = |rows: &mut [(i32, i32)], i: i32, j: i32| {
+            for (a, b) in [(i - 1, j), (i, j), (i, j - 1)] {
+                if a >= 0 && b >= 0 {
+                    let o = &mut rows[b as usize];
+                    *o = (o.0.min(a), o.1.max(a));
+                }
+            }
+        };
+        let (mut now, mut next) = (vec![(0, self.w - 1); self.d as usize], vec![NONE; self.d as usize]);
         // 옮길 때마다 높이의 제곱의 합이 줄어 언젠가는 멈춘다. 그래도 게임이 멈춰 서는 일은 없게 횟수를 묶는다
         for _ in 0..SWEEPS {
             let mut moved = false;
             for j in 0..self.d {
-                for i in 0..self.w {
+                let mut i = now[j as usize].0;
+                while i <= now[j as usize].1 {
                     let k = (j * self.w + i) as usize;
-                    for (on, n) in [(i + 1 < self.w, k + 1), (j + 1 < self.d, k + self.w as usize)] {
+                    for (on, n, to) in [(i + 1 < self.w, k + 1, (i + 1, j)), (j + 1 < self.d, k + self.w as usize, (i, j + 1))] {
                         if !on {
                             continue;
                         }
@@ -233,12 +250,20 @@ impl Patch {
                         if i == 0 || j == 0 || i + 2 >= self.w || j + 2 >= self.d {
                             return false;
                         }
+                        // 이 바퀴에서 아직 지나지 않은 데는 이번에, 지나온 데는 다음 바퀴에 본다
+                        for rows in [&mut now, &mut next] {
+                            mark(rows, i, j);
+                            mark(rows, to.0, to.1);
+                        }
                     }
+                    i += 1;
                 }
+                now[j as usize] = NONE;
             }
             if !moved {
                 return true;
             }
+            std::mem::swap(&mut now, &mut next);
         }
         true
     }
@@ -246,7 +271,21 @@ impl Patch {
 
 impl Land {
     pub fn is_empty(&self) -> bool {
-        self.chunks.is_empty()
+        self.base.is_empty() && self.chunks.is_empty()
+    }
+    pub fn set_base(&mut self, nodes: &[f64]) {
+        self.base.clear();
+        self.peak = 0.0;
+        for p in nodes.chunks_exact(3) {
+            let (x, z, y) = (p[0], p[1], p[2]);
+            if x.abs() < 1e6 && z.abs() < 1e6 && y > 0.0 && y.is_finite() {
+                self.base.insert(((x * 0.5) as i32, (z * 0.5) as i32), y);
+                self.peak = self.peak.max(y);
+            }
+        }
+    }
+    pub fn peak(&self) -> f64 {
+        self.peak
     }
     /// 판 묶음의 수
     pub fn len(&self) -> usize {
@@ -257,24 +296,33 @@ impl Land {
         self.chunks.get(&c).map_or(Dot::default(), |c| c[k])
     }
 
-    /// 발밑의 높이(m). 그리는 삼각형과 같은 면이다. 판 적이 없으면 언제나 0.0
+    /// 두 격자 모두 같은 대각선으로 나뉜다. 음수 좌표도 아래쪽 꼭짓점부터 잰다.
+    fn sample(x: f64, z: f64, cell: f64, read: impl Fn(i32, i32) -> f64) -> f64 {
+        let (u, v) = (x / cell, z / cell);
+        let (i, j) = (u.floor(), v.floor());
+        let (fx, fz, i, j) = (u - i, v - j, i as i32, j as i32);
+        let (p, q) = (read(i + 1, j), read(i, j + 1));
+        if fx + fz < 1.0 {
+            let o = read(i, j);
+            o + (p - o) * fx + (q - o) * fz
+        } else {
+            let o = read(i + 1, j + 1);
+            o + (q - o) * (1.0 - fx) + (p - o) * (1.0 - fz)
+        }
+    }
+    /// 발밑의 높이(m)는 본디 지면과 파임·쌓임의 합이다.
     pub fn height(&self, x: f64, z: f64) -> f64 {
+        let d = self.delta(x, z);
+        if self.base.is_empty() || !(x.abs() < 1e6 && z.abs() < 1e6) {
+            return d;
+        }
+        Self::sample(x, z, 2.0, |i, j| self.base.get(&(i, j)).copied().unwrap_or(0.0)) + d
+    }
+    pub fn delta(&self, x: f64, z: f64) -> f64 {
         if self.chunks.is_empty() || !(x.abs() < 1e6 && z.abs() < 1e6) {
             return 0.0;
         }
-        let (u, v) = (x / CELL, z / CELL);
-        let (i, j) = (u.floor(), v.floor());
-        let (fx, fz, i, j) = (u - i, v - j, i as i32, j as i32);
-        let h = |a: i32, b: i32| self.dot(i + a, j + b).h as f64;
-        let (p, q) = (h(1, 0), h(0, 1));
-        let y = if fx + fz < 1.0 {
-            let o = h(0, 0);
-            o + (p - o) * fx + (q - o) * fz
-        } else {
-            let o = h(1, 1);
-            o + (q - o) * (1.0 - fx) + (p - o) * (1.0 - fz)
-        };
-        y / UNIT as f64
+        Self::sample(x, z, CELL, |i, j| self.dot(i, j).h as f64) / UNIT as f64
     }
     /// 가장 가까운 점의 겉면
     pub fn look(&self, x: f64, z: f64) -> Dot {
@@ -482,6 +530,28 @@ mod tests {
     }
 
     #[test]
+    fn a_sparse_slope_survives_digging_and_clearing() {
+        let mut l = Land::default();
+        l.set_base(&[-2., -2., 30., 0., -2., 34., -2., 0., 32., 0., 0., 35.]);
+        assert!(!l.is_empty());
+        assert_eq!(l.peak(), 35.);
+        assert_eq!(l.height(-1.5, -1.5), 31.5);
+        assert_eq!(l.height(-0.5, -0.5), 34.);
+        assert_eq!(l.height(-1., -1.), 33.);
+        assert_eq!(l.delta(0., 0.), 0.);
+        assert_eq!(l.hash(), Land::default().hash());
+        l.dig(&hit(2.5, 1.), &[]);
+        assert!(l.delta(0., 0.) < -0.85);
+        assert_eq!(l.height(0., 0.), 35. + l.delta(0., 0.));
+        l.clear();
+        assert_eq!(l.height(0., 0.), 35.);
+        assert_eq!(l.len(), 0);
+        l.set_base(&[]);
+        assert!(l.is_empty());
+        assert_eq!(l.height(0., 0.), 0.);
+    }
+
+    #[test]
     fn untouched_land_is_exactly_flat() {
         let l = Land::default();
         assert!(l.is_empty() && l.height(3.3, -7.7).to_bits() == 0 && l.hash() == 0x811C_9DC5);
@@ -650,6 +720,52 @@ mod tests {
                     p = o.p;
                 }
                 assert!((p[0] - start[0]).hypot(p[2] - start[2]) > 59.0);
+            }
+        }
+    }
+
+    /// 9서클 유성의 분화구. src/dig-rules.ts의 `crater`가 완전히 충전했을 때 주는 값과 같다
+    fn crater(at: [f64; 2]) -> Dig {
+        Dig { a: at, b: at, r: 14.0, deep: 12.25, most: 11.0, rim: 0.05, kind: GRASS, soot: 1.0, soot_r: 19.0, worn: 1.0, worn_r: 21.0 }
+    }
+
+    #[test]
+    fn a_meteor_leaves_a_crater_fourteen_wide_and_eleven_deep_that_holds() {
+        let mut l = Land::default();
+        l.dig(&crater([3.0, -2.0]), &[]);
+        let y = |r: f64| l.height(3.0 + r, -2.0);
+        assert!((y(0.0) + 11.0).abs() < 1e-9, "바닥 {}", y(0.0));
+        assert!(y(13.0) < -0.8 && y(14.75) >= 0.0, "가장자리 {} {}", y(13.0), y(14.75));
+        assert!(l.steepest() <= STEEP);
+        // 깊이 한도가 다른 보통 주문은 그 안을 더 파지도, 메우지도 않는다
+        l.dig(&pit([3.0, -2.0], 5.0), &[]);
+        assert_eq!(l.height(3.0, -2.0), -11.0);
+        // 겹쳐 떨어져도 11 m보다 깊어지지 않는다
+        for k in 0..4 {
+            l.dig(&crater([3.0 + k as f64, -2.0]), &[]);
+        }
+        let lo = l.chunks.values().flat_map(|c| c.iter()).map(|o| o.h).min().unwrap();
+        assert!(lo == -11 * UNIT as i16 && l.steepest() <= STEEP, "{lo} {}", l.steepest());
+    }
+
+    #[test]
+    fn everyone_walks_out_of_the_meteor_crater() {
+        use crate::walls::{Walker, walk};
+        let mut l = Land::default();
+        l.dig(&crater([0.0, 0.0]), &[[8.0, 0.0, 1.2], [-3.0, -9.0, 0.8]]); // 안에 바위 둘이 서 있어 그 둘레에 둑이 남은 구덩이
+        assert!(l.steepest() <= STEEP);
+        // 주인공, 그리고 몸이 가장 큰 우두머리(반지름 1.7)
+        for who in [Walker { r: 0.35, h: 1.8, step: 0.45 }, Walker { r: 1.7 * 0.95, h: 6.0, step: 0.45 }] {
+            for k in 0..16 {
+                let (s, c) = (k as f64 * std::f64::consts::FRAC_PI_8).sin_cos();
+                let mut p = [0.0, l.height(0.0, 0.0), 0.0];
+                assert!(p[1] < -10.9);
+                for _ in 0..400 {
+                    let o = walk(&[], &l, p, [s * 0.1, -0.05, c * 0.1], Walker { ..who });
+                    assert!(o.p[1] >= l.height(o.p[0], o.p[2]) - 1e-9);
+                    p = o.p;
+                }
+                assert!(p[0].hypot(p[2]) > 39.0 && p[1].abs() < 0.4, "{k}: {p:?}");
             }
         }
     }

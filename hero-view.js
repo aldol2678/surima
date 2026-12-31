@@ -298,6 +298,8 @@
     const fov = v.fov + (o.more || 0); if (Math.abs(fov - cam.fov) > 0.01 || Math.abs(camera.fov - fov) > 0.01) { cam.fov = camera.fov = fov; camera.updateProjectionMatrix(); }
     return cam;
   };
+  // 장면의 카메라가 주인공 곁을 지나는 동안 몸을 비운다. 다음 look에서 저절로 돌아온다
+  view.veil = (x, y, z) => { if (set) set.own.uFade.value = Math.min(cam.fade, soft(1.1, 2.4, Math.hypot(x - root3.x, z - root3.z, Math.max(0, y - cam.foot - 2)))); };
 
   /* ============================================================ 소리: 가져온 소리를 그 자리에서 푼다 ============================================================ */
   let bank = null;

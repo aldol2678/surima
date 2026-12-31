@@ -1,0 +1,14 @@
+pc old
+pc new
+pc new
+pc old
+pc new
+pc new
+PASS PC D12 E05 E09 E10 aa3f67529c54ddeb43277ebd1ba4bdf99fe1e42eac8a6caa06743a85b1913a5a aa3f67529c54ddeb43277ebd1ba4bdf99fe1e42eac8a6caa06743a85b1913a5a [{"mana":83.43333333333325,"hp":4933.8965757397555,"marks":[0],"fx":1},{"mana":67.83333333333317,"hp":4853.367773288883,"marks":[1],"fx":2}]
+touch old
+touch new
+touch new
+touch old
+touch new
+touch new
+PASS touch D12 E05 E09 E10 aa3f67529c54ddeb43277ebd1ba4bdf99fe1e42eac8a6caa06743a85b1913a5a aa3f67529c54ddeb43277ebd1ba4bdf99fe1e42eac8a6caa06743a85b1913a5a [{"mana":83.43333333333325,"hp":4933.8965757397555,"marks":[0],"fx":1},{"mana":67.83333333333317,"hp":4853.367773288883,"marks":[1],"fx":2}]

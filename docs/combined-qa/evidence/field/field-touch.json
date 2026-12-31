@@ -1,0 +1,1519 @@
+[
+  {
+    "n": 1,
+    "time": 7,
+    "before": 60.1,
+    "paid": 17,
+    "spend": 29,
+    "mana": 32.26666666666672,
+    "regen": 1.1666666666667211,
+    "initial": [
+      [
+        1,
+        6,
+        100,
+        1000
+      ]
+    ],
+    "final": [
+      [
+        1,
+        7.499629718873754,
+        99.96667273982705,
+        921.415,
+        1
+      ]
+    ],
+    "log": [
+      {
+        "tick": 7,
+        "type": "start",
+        "token": {
+          "run": 1,
+          "node": "A"
+        },
+        "slot": 0,
+        "aim": {
+          "x": 6,
+          "z": 100
+        },
+        "cost": 17,
+        "text": "A 연계 시작 −17"
+      },
+      {
+        "tick": 7,
+        "type": "cast",
+        "id": 1,
+        "slot": 0,
+        "e": 1,
+        "token": {
+          "run": 1,
+          "node": "A"
+        },
+        "origin": {
+          "x": -2,
+          "z": 100
+        },
+        "x": 6,
+        "z": 100,
+        "charge": 1,
+        "body": 52,
+        "cost": 17,
+        "mana": 43.1,
+        "text": "A 물 발사 −17"
+      },
+      {
+        "tick": 7,
+        "type": "trigger",
+        "token": {
+          "run": 1,
+          "node": "A"
+        },
+        "id": 1,
+        "branch": 0,
+        "e": 1,
+        "x": 6,
+        "z": 100,
+        "text": "A 물 룬 펼침"
+      },
+      {
+        "tick": 7,
+        "type": "pulse",
+        "token": {
+          "run": 1,
+          "node": "A"
+        },
+        "id": 1,
+        "branch": 0,
+        "e": 1,
+        "x": 6,
+        "z": 100,
+        "foe": 1,
+        "before": 1000,
+        "after": 993.24,
+        "text": "A 물 직접 피해"
+      },
+      {
+        "tick": 7,
+        "type": "ground",
+        "token": {
+          "run": 1,
+          "node": "A"
+        },
+        "id": 1,
+        "branch": 0,
+        "e": 1,
+        "x": 6,
+        "z": 100,
+        "dx": 1,
+        "dz": 0,
+        "aimX": 8,
+        "aimZ": 0,
+        "land": "젖음",
+        "reason": "",
+        "cells": [
+          {
+            "x": 6,
+            "z": 100,
+            "kind": "wet",
+            "until": 367
+          }
+        ],
+        "targets": [],
+        "text": "A 물 지면 젖음"
+      },
+      {
+        "tick": 7,
+        "type": "reserve",
+        "token": {
+          "run": 1,
+          "node": "B"
+        },
+        "due": 19,
+        "aim": {
+          "x": 6,
+          "z": 100
+        },
+        "slot": 1,
+        "when": "HIT",
+        "land": "",
+        "text": "B 예약 HIT"
+      },
+      {
+        "tick": 19,
+        "type": "cast",
+        "id": 2,
+        "slot": 1,
+        "e": 4,
+        "token": {
+          "run": 1,
+          "node": "B"
+        },
+        "origin": {
+          "x": -2,
+          "z": 100
+        },
+        "x": 6,
+        "z": 100,
+        "charge": 1,
+        "body": 32.5,
+        "cost": 12,
+        "mana": 32.00000000000004,
+        "text": "B 번개 발사 −12"
+      },
+      {
+        "tick": 19,
+        "type": "auto",
+        "token": {
+          "run": 1,
+          "node": "B"
+        },
+        "slot": 1,
+        "aim": {
+          "x": 6,
+          "z": 100
+        },
+        "cost": 12,
+        "when": "HIT",
+        "land": "",
+        "text": "B 후속 HIT −12"
+      },
+      {
+        "tick": 19,
+        "type": "trigger",
+        "token": {
+          "run": 1,
+          "node": "B"
+        },
+        "id": 2,
+        "branch": 0,
+        "e": 4,
+        "x": 6,
+        "z": 100,
+        "text": "B 번개 룬 펼침"
+      },
+      {
+        "tick": 19,
+        "type": "reaction",
+        "token": {
+          "run": 1,
+          "node": "B"
+        },
+        "id": 2,
+        "branch": 0,
+        "e": 4,
+        "x": 6,
+        "z": 100,
+        "name": "뇌우",
+        "text": "B 번개 잔흔 반응 뇌우"
+      },
+      {
+        "tick": 19,
+        "type": "pulse",
+        "token": {
+          "run": 1,
+          "node": "B"
+        },
+        "id": 2,
+        "branch": 0,
+        "e": 4,
+        "x": 6.666502097277224,
+        "z": 99.98518788436758,
+        "foe": 1,
+        "before": 925.64,
+        "after": 921.415,
+        "text": "B 번개 직접 피해"
+      },
+      {
+        "tick": 19,
+        "type": "ground",
+        "token": {
+          "run": 1,
+          "node": "B"
+        },
+        "id": 2,
+        "branch": 0,
+        "e": 4,
+        "x": 6,
+        "z": 100,
+        "dx": 1,
+        "dz": 0,
+        "aimX": 8,
+        "aimZ": 0,
+        "land": "",
+        "reason": "새로 늦출 적이 없어요",
+        "cells": [],
+        "targets": [],
+        "text": "B 번개 지면 새로 늦출 적이 없어요"
+      }
+    ],
+    "cells": [
+      {
+        "x": 6,
+        "z": 100,
+        "kind": "wet",
+        "until": 367
+      }
+    ]
+  },
+  {
+    "n": 2,
+    "time": 9,
+    "before": 60.06666666666667,
+    "paid": 17,
+    "spend": 28,
+    "mana": 54.76666666666675,
+    "regen": 22.70000000000008,
+    "initial": [
+      [
+        1,
+        6.166625524319306,
+        107.9962969710919,
+        1000
+      ]
+    ],
+    "final": [
+      [
+        1,
+        7.428218779879742,
+        107.96825975221623,
+        1000,
+        1
+      ]
+    ],
+    "log": [
+      {
+        "tick": 9,
+        "type": "start",
+        "token": {
+          "run": 2,
+          "node": "A"
+        },
+        "slot": 0,
+        "aim": {
+          "x": 6.002482801576484,
+          "z": 100
+        },
+        "cost": 17,
+        "text": "A 연계 시작 −17"
+      },
+      {
+        "tick": 9,
+        "type": "cast",
+        "id": 3,
+        "slot": 0,
+        "e": 1,
+        "token": {
+          "run": 2,
+          "node": "A"
+        },
+        "origin": {
+          "x": -2,
+          "z": 100
+        },
+        "x": 6.002482801576484,
+        "z": 100,
+        "charge": 1,
+        "body": 52,
+        "cost": 17,
+        "mana": 43.06666666666667,
+        "text": "A 물 발사 −17"
+      },
+      {
+        "tick": 9,
+        "type": "trigger",
+        "token": {
+          "run": 2,
+          "node": "A"
+        },
+        "id": 3,
+        "branch": 0,
+        "e": 1,
+        "x": 6.002482801576484,
+        "z": 100,
+        "text": "A 물 룬 펼침"
+      },
+      {
+        "tick": 9,
+        "type": "pulse",
+        "token": {
+          "run": 2,
+          "node": "A"
+        },
+        "id": 3,
+        "branch": 0,
+        "e": 1,
+        "x": 6.002482801576484,
+        "z": 100,
+        "text": "A 물 직접 피해 없음"
+      },
+      {
+        "tick": 9,
+        "type": "ground",
+        "token": {
+          "run": 2,
+          "node": "A"
+        },
+        "id": 3,
+        "branch": 0,
+        "e": 1,
+        "x": 6,
+        "z": 100,
+        "dx": 1,
+        "dz": 0,
+        "aimX": 8.002482801576484,
+        "aimZ": 0,
+        "land": "젖음",
+        "reason": "",
+        "cells": [
+          {
+            "x": 6,
+            "z": 100,
+            "kind": "wet",
+            "until": 369
+          }
+        ],
+        "targets": [],
+        "text": "A 물 지면 젖음"
+      },
+      {
+        "tick": 41,
+        "type": "pulse",
+        "token": {
+          "run": 2,
+          "node": "A"
+        },
+        "id": 3,
+        "branch": 0,
+        "e": 1,
+        "x": 6.002482801576484,
+        "z": 100,
+        "text": "A 물 직접 피해 없음"
+      },
+      {
+        "tick": 74,
+        "type": "pulse",
+        "token": {
+          "run": 2,
+          "node": "A"
+        },
+        "id": 3,
+        "branch": 0,
+        "e": 1,
+        "x": 6.002482801576484,
+        "z": 100,
+        "text": "A 물 직접 피해 없음"
+      },
+      {
+        "tick": 108,
+        "type": "pulse",
+        "token": {
+          "run": 2,
+          "node": "A"
+        },
+        "id": 3,
+        "branch": 0,
+        "e": 1,
+        "x": 6.002482801576484,
+        "z": 100,
+        "text": "A 물 직접 피해 없음"
+      },
+      {
+        "tick": 249,
+        "type": "reserve",
+        "token": {
+          "run": 2,
+          "node": "D"
+        },
+        "due": 261,
+        "aim": {
+          "x": 6.002482801576484,
+          "z": 100
+        },
+        "slot": 3,
+        "when": "EMPTY",
+        "land": "",
+        "text": "D 예약 EMPTY"
+      },
+      {
+        "tick": 261,
+        "type": "cast",
+        "id": 4,
+        "slot": 3,
+        "e": 5,
+        "token": {
+          "run": 2,
+          "node": "D"
+        },
+        "origin": {
+          "x": -2,
+          "z": 100
+        },
+        "x": 6.002482801576484,
+        "z": 100,
+        "charge": 1,
+        "body": 29.900000000000002,
+        "cost": 11,
+        "mana": 54.366666666666745,
+        "text": "D 얼음 발사 −11"
+      },
+      {
+        "tick": 261,
+        "type": "auto",
+        "token": {
+          "run": 2,
+          "node": "D"
+        },
+        "slot": 3,
+        "aim": {
+          "x": 6.002482801576484,
+          "z": 100
+        },
+        "cost": 11,
+        "when": "EMPTY",
+        "land": "",
+        "text": "D 후속 EMPTY −11"
+      },
+      {
+        "tick": 261,
+        "type": "trigger",
+        "token": {
+          "run": 2,
+          "node": "D"
+        },
+        "id": 4,
+        "branch": 0,
+        "e": 5,
+        "x": 6.002482801576484,
+        "z": 100,
+        "text": "D 얼음 룬 펼침"
+      },
+      {
+        "tick": 261,
+        "type": "pulse",
+        "token": {
+          "run": 2,
+          "node": "D"
+        },
+        "id": 4,
+        "branch": 0,
+        "e": 5,
+        "x": 6.002482801576484,
+        "z": 100,
+        "text": "D 얼음 직접 피해 없음"
+      },
+      {
+        "tick": 261,
+        "type": "ground",
+        "token": {
+          "run": 2,
+          "node": "D"
+        },
+        "id": 4,
+        "branch": 0,
+        "e": 5,
+        "x": 6,
+        "z": 100,
+        "dx": 1,
+        "dz": 0,
+        "aimX": 8.002482801576484,
+        "aimZ": 0,
+        "land": "결빙",
+        "reason": "",
+        "cells": [
+          {
+            "x": 6,
+            "z": 100,
+            "kind": "ice",
+            "until": 561
+          }
+        ],
+        "targets": [],
+        "text": "D 얼음 지면 결빙"
+      }
+    ],
+    "cells": [
+      {
+        "x": 6,
+        "z": 100,
+        "kind": "ice",
+        "until": 561
+      }
+    ]
+  },
+  {
+    "n": 3,
+    "time": 9,
+    "before": 60.1,
+    "paid": 18,
+    "spend": 43,
+    "mana": 20.000000000000043,
+    "regen": 2.900000000000041,
+    "initial": [],
+    "final": [],
+    "log": [
+      {
+        "tick": 9,
+        "type": "start",
+        "token": {
+          "run": 3,
+          "node": "A"
+        },
+        "slot": 0,
+        "aim": {
+          "x": 6.002482801576484,
+          "z": 100
+        },
+        "cost": 18,
+        "text": "A 연계 시작 −18"
+      },
+      {
+        "tick": 9,
+        "type": "cast",
+        "id": 5,
+        "slot": 0,
+        "e": 0,
+        "token": {
+          "run": 3,
+          "node": "A"
+        },
+        "origin": {
+          "x": -2,
+          "z": 100
+        },
+        "x": 6.002482801576484,
+        "z": 100,
+        "charge": 1,
+        "body": 60,
+        "cost": 18,
+        "mana": 42.1,
+        "text": "A 불 발사 −18"
+      },
+      {
+        "tick": 9,
+        "type": "trigger",
+        "token": {
+          "run": 3,
+          "node": "A"
+        },
+        "id": 5,
+        "branch": 0,
+        "e": 0,
+        "x": 6.002482801576484,
+        "z": 100,
+        "text": "A 불 룬 펼침"
+      },
+      {
+        "tick": 9,
+        "type": "pulse",
+        "token": {
+          "run": 3,
+          "node": "A"
+        },
+        "id": 5,
+        "branch": 0,
+        "e": 0,
+        "x": 6.002482801576484,
+        "z": 100,
+        "text": "A 불 직접 피해 없음"
+      },
+      {
+        "tick": 9,
+        "type": "ground",
+        "token": {
+          "run": 3,
+          "node": "A"
+        },
+        "id": 5,
+        "branch": 0,
+        "e": 0,
+        "x": 6,
+        "z": 100,
+        "dx": 1,
+        "dz": 0,
+        "aimX": 8.002482801576484,
+        "aimZ": 0,
+        "land": "점화",
+        "reason": "",
+        "cells": [
+          {
+            "x": 6,
+            "z": 100,
+            "kind": "fire",
+            "until": 189
+          }
+        ],
+        "targets": [],
+        "text": "A 불 지면 점화"
+      },
+      {
+        "tick": 9,
+        "type": "reserve",
+        "token": {
+          "run": 3,
+          "node": "B"
+        },
+        "due": 21,
+        "aim": {
+          "x": 6,
+          "z": 100
+        },
+        "slot": 1,
+        "when": "LAND",
+        "land": "점화",
+        "text": "B 예약 점화"
+      },
+      {
+        "tick": 21,
+        "type": "cast",
+        "id": 6,
+        "slot": 1,
+        "e": 2,
+        "token": {
+          "run": 3,
+          "node": "B"
+        },
+        "origin": {
+          "x": -2,
+          "z": 100
+        },
+        "x": 6,
+        "z": 100,
+        "charge": 1,
+        "body": 39,
+        "cost": 11,
+        "mana": 32.40000000000002,
+        "text": "B 바람 발사 −11"
+      },
+      {
+        "tick": 21,
+        "type": "auto",
+        "token": {
+          "run": 3,
+          "node": "B"
+        },
+        "slot": 1,
+        "aim": {
+          "x": 6,
+          "z": 100
+        },
+        "cost": 11,
+        "when": "LAND",
+        "land": "점화",
+        "text": "B 후속 점화 −11"
+      },
+      {
+        "tick": 21,
+        "type": "trigger",
+        "token": {
+          "run": 3,
+          "node": "B"
+        },
+        "id": 6,
+        "branch": 0,
+        "e": 2,
+        "x": 6,
+        "z": 100,
+        "text": "B 바람 룬 펼침"
+      },
+      {
+        "tick": 21,
+        "type": "reaction",
+        "token": {
+          "run": 3,
+          "node": "B"
+        },
+        "id": 6,
+        "branch": 0,
+        "e": 2,
+        "x": 6,
+        "z": 100,
+        "name": "불꽃 소용돌이",
+        "text": "B 바람 잔흔 반응 불꽃 소용돌이"
+      },
+      {
+        "tick": 21,
+        "type": "pulse",
+        "token": {
+          "run": 3,
+          "node": "B"
+        },
+        "id": 6,
+        "branch": 0,
+        "e": 2,
+        "x": 6,
+        "z": 100,
+        "text": "B 바람 직접 피해 없음"
+      },
+      {
+        "tick": 21,
+        "type": "ground",
+        "token": {
+          "run": 3,
+          "node": "B"
+        },
+        "id": 6,
+        "branch": 0,
+        "e": 2,
+        "x": 8,
+        "z": 100,
+        "dx": 1,
+        "dz": 0,
+        "aimX": 8,
+        "aimZ": 0,
+        "land": "확산",
+        "reason": "",
+        "cells": [
+          {
+            "x": 8,
+            "z": 100,
+            "kind": "fire",
+            "until": 141
+          },
+          {
+            "x": 10,
+            "z": 100,
+            "kind": "fire",
+            "until": 141
+          }
+        ],
+        "targets": [],
+        "text": "B 바람 지면 확산"
+      },
+      {
+        "tick": 21,
+        "type": "reserve",
+        "token": {
+          "run": 3,
+          "node": "C"
+        },
+        "due": 33,
+        "aim": {
+          "x": 8,
+          "z": 100
+        },
+        "slot": 2,
+        "when": "LAND",
+        "land": "확산",
+        "text": "C 예약 확산"
+      },
+      {
+        "tick": 33,
+        "type": "cast",
+        "id": 7,
+        "slot": 2,
+        "e": 3,
+        "token": {
+          "run": 3,
+          "node": "C"
+        },
+        "origin": {
+          "x": -2,
+          "z": 100
+        },
+        "x": 8,
+        "z": 100,
+        "charge": 1,
+        "body": 49.4,
+        "cost": 14,
+        "mana": 19.600000000000037,
+        "text": "C 흙 발사 −14"
+      },
+      {
+        "tick": 33,
+        "type": "auto",
+        "token": {
+          "run": 3,
+          "node": "C"
+        },
+        "slot": 2,
+        "aim": {
+          "x": 8,
+          "z": 100
+        },
+        "cost": 14,
+        "when": "LAND",
+        "land": "확산",
+        "text": "C 후속 확산 −14"
+      },
+      {
+        "tick": 33,
+        "type": "trigger",
+        "token": {
+          "run": 3,
+          "node": "C"
+        },
+        "id": 7,
+        "branch": 0,
+        "e": 3,
+        "x": 8,
+        "z": 100,
+        "text": "C 흙 룬 펼침"
+      },
+      {
+        "tick": 33,
+        "type": "reaction",
+        "token": {
+          "run": 3,
+          "node": "C"
+        },
+        "id": 7,
+        "branch": 0,
+        "e": 3,
+        "x": 8,
+        "z": 100,
+        "name": "모래 회오리",
+        "text": "C 흙 잔흔 반응 모래 회오리"
+      },
+      {
+        "tick": 33,
+        "type": "pulse",
+        "token": {
+          "run": 3,
+          "node": "C"
+        },
+        "id": 7,
+        "branch": 0,
+        "e": 3,
+        "x": 8,
+        "z": 100,
+        "text": "C 흙 직접 피해 없음"
+      },
+      {
+        "tick": 33,
+        "type": "ground",
+        "token": {
+          "run": 3,
+          "node": "C"
+        },
+        "id": 7,
+        "branch": 0,
+        "e": 3,
+        "x": 8,
+        "z": 100,
+        "dx": 1,
+        "dz": 0,
+        "aimX": 10,
+        "aimZ": 0,
+        "land": "다짐",
+        "reason": "",
+        "cells": [
+          {
+            "x": 8,
+            "z": 100,
+            "kind": "earth",
+            "until": 393
+          }
+        ],
+        "targets": [],
+        "text": "C 흙 지면 다짐"
+      }
+    ],
+    "cells": [
+      {
+        "x": 6,
+        "z": 100,
+        "kind": "fire",
+        "until": 189
+      },
+      {
+        "x": 8,
+        "z": 100,
+        "kind": "earth",
+        "until": 393
+      },
+      {
+        "x": 10,
+        "z": 100,
+        "kind": "fire",
+        "until": 141
+      }
+    ]
+  },
+  {
+    "n": 4,
+    "time": 9,
+    "before": 60.1,
+    "paid": 18,
+    "spend": 29,
+    "mana": 33.20000000000003,
+    "regen": 2.10000000000003,
+    "initial": [],
+    "final": [],
+    "log": [
+      {
+        "tick": 9,
+        "type": "start",
+        "token": {
+          "run": 4,
+          "node": "A"
+        },
+        "slot": 0,
+        "aim": {
+          "x": 6.002482801576484,
+          "z": 100
+        },
+        "cost": 18,
+        "text": "A 연계 시작 −18"
+      },
+      {
+        "tick": 9,
+        "type": "cast",
+        "id": 8,
+        "slot": 0,
+        "e": 0,
+        "token": {
+          "run": 4,
+          "node": "A"
+        },
+        "origin": {
+          "x": -2,
+          "z": 100
+        },
+        "x": 6.002482801576484,
+        "z": 100,
+        "charge": 1,
+        "body": 60,
+        "cost": 18,
+        "mana": 42.1,
+        "text": "A 불 발사 −18"
+      },
+      {
+        "tick": 9,
+        "type": "trigger",
+        "token": {
+          "run": 4,
+          "node": "A"
+        },
+        "id": 8,
+        "branch": 0,
+        "e": 0,
+        "x": 6.002482801576484,
+        "z": 100,
+        "text": "A 불 룬 펼침"
+      },
+      {
+        "tick": 9,
+        "type": "pulse",
+        "token": {
+          "run": 4,
+          "node": "A"
+        },
+        "id": 8,
+        "branch": 0,
+        "e": 0,
+        "x": 6.002482801576484,
+        "z": 100,
+        "text": "A 불 직접 피해 없음"
+      },
+      {
+        "tick": 9,
+        "type": "ground",
+        "token": {
+          "run": 4,
+          "node": "A"
+        },
+        "id": 8,
+        "branch": 0,
+        "e": 0,
+        "x": 6,
+        "z": 100,
+        "dx": 1,
+        "dz": 0,
+        "aimX": 8.002482801576484,
+        "aimZ": 0,
+        "land": "점화",
+        "reason": "",
+        "cells": [
+          {
+            "x": 6,
+            "z": 100,
+            "kind": "fire",
+            "until": 189
+          }
+        ],
+        "targets": [],
+        "text": "A 불 지면 점화"
+      },
+      {
+        "tick": 9,
+        "type": "reserve",
+        "token": {
+          "run": 4,
+          "node": "B"
+        },
+        "due": 21,
+        "aim": {
+          "x": 6,
+          "z": 100
+        },
+        "slot": 1,
+        "when": "LAND",
+        "land": "점화",
+        "text": "B 예약 점화"
+      },
+      {
+        "tick": 21,
+        "type": "cast",
+        "id": 9,
+        "slot": 1,
+        "e": 2,
+        "token": {
+          "run": 4,
+          "node": "B"
+        },
+        "origin": {
+          "x": -2,
+          "z": 100
+        },
+        "x": 6,
+        "z": 100,
+        "charge": 1,
+        "body": 39,
+        "cost": 11,
+        "mana": 32.40000000000002,
+        "text": "B 바람 발사 −11"
+      },
+      {
+        "tick": 21,
+        "type": "auto",
+        "token": {
+          "run": 4,
+          "node": "B"
+        },
+        "slot": 1,
+        "aim": {
+          "x": 6,
+          "z": 100
+        },
+        "cost": 11,
+        "when": "LAND",
+        "land": "점화",
+        "text": "B 후속 점화 −11"
+      },
+      {
+        "tick": 21,
+        "type": "trigger",
+        "token": {
+          "run": 4,
+          "node": "B"
+        },
+        "id": 9,
+        "branch": 0,
+        "e": 2,
+        "x": 6,
+        "z": 100,
+        "text": "B 바람 룬 펼침"
+      },
+      {
+        "tick": 21,
+        "type": "reaction",
+        "token": {
+          "run": 4,
+          "node": "B"
+        },
+        "id": 9,
+        "branch": 0,
+        "e": 2,
+        "x": 6,
+        "z": 100,
+        "name": "불꽃 소용돌이",
+        "text": "B 바람 잔흔 반응 불꽃 소용돌이"
+      },
+      {
+        "tick": 21,
+        "type": "pulse",
+        "token": {
+          "run": 4,
+          "node": "B"
+        },
+        "id": 9,
+        "branch": 0,
+        "e": 2,
+        "x": 6,
+        "z": 100,
+        "text": "B 바람 직접 피해 없음"
+      },
+      {
+        "tick": 21,
+        "type": "ground",
+        "token": {
+          "run": 4,
+          "node": "B"
+        },
+        "id": 9,
+        "branch": 0,
+        "e": 2,
+        "x": 6,
+        "z": 100,
+        "dx": 1,
+        "dz": 0,
+        "aimX": 8,
+        "aimZ": 0,
+        "land": "",
+        "reason": "다진 흙이에요",
+        "blocked": {
+          "x": 8,
+          "z": 100
+        },
+        "cells": [],
+        "targets": [],
+        "text": "B 바람 지면 다진 흙이에요"
+      }
+    ],
+    "cells": [
+      {
+        "x": 8,
+        "z": 100,
+        "kind": "earth",
+        "until": 367
+      },
+      {
+        "x": 6,
+        "z": 100,
+        "kind": "fire",
+        "until": 189
+      }
+    ]
+  },
+  {
+    "n": 5,
+    "time": 9,
+    "before": 60.1,
+    "paid": 18,
+    "spend": 18,
+    "mana": 43.800000000000026,
+    "regen": 1.7000000000000242,
+    "initial": [],
+    "final": [],
+    "log": [
+      {
+        "tick": 9,
+        "type": "cast",
+        "id": 10,
+        "slot": 0,
+        "e": 5,
+        "token": null,
+        "origin": {
+          "x": 2,
+          "z": 110
+        },
+        "x": 1.9999999999999991,
+        "z": 118.00248280157649,
+        "charge": 1,
+        "body": 46,
+        "cost": 18,
+        "mana": 42.1,
+        "text": "얼음 발사 −18"
+      },
+      {
+        "tick": 9,
+        "type": "trigger",
+        "token": null,
+        "id": 10,
+        "branch": 0,
+        "e": 5,
+        "x": 1.9999999999999987,
+        "z": 118.00248280157649,
+        "text": "얼음 룬 펼침"
+      },
+      {
+        "tick": 9,
+        "type": "pulse",
+        "token": null,
+        "id": 10,
+        "branch": 0,
+        "e": 5,
+        "x": 1.9999999999999987,
+        "z": 118.00248280157649,
+        "text": "얼음 직접 피해 없음"
+      },
+      {
+        "tick": 9,
+        "type": "ground",
+        "token": null,
+        "id": 10,
+        "branch": 0,
+        "e": 5,
+        "x": 2,
+        "z": 118,
+        "dx": -1.6081226496766364e-16,
+        "dz": 1,
+        "aimX": -1.3322676295501878e-15,
+        "aimZ": 8.002482801576491,
+        "land": "결빙",
+        "reason": "",
+        "cells": [
+          {
+            "x": 2,
+            "z": 118,
+            "kind": "ice",
+            "until": 309
+          },
+          {
+            "x": 2,
+            "z": 120,
+            "kind": "ice",
+            "until": 309
+          },
+          {
+            "x": 2,
+            "z": 116,
+            "kind": "ice",
+            "until": 309
+          }
+        ],
+        "targets": [],
+        "text": "얼음 지면 결빙"
+      }
+    ],
+    "cells": [
+      {
+        "x": 2,
+        "z": 118,
+        "kind": "ice",
+        "until": 309
+      },
+      {
+        "x": 2,
+        "z": 120,
+        "kind": "ice",
+        "until": 309
+      },
+      {
+        "x": 2,
+        "z": 116,
+        "kind": "ice",
+        "until": 309
+      }
+    ]
+  },
+  {
+    "n": 6,
+    "time": 9,
+    "before": 60.1,
+    "paid": 14,
+    "spend": 14,
+    "mana": 48.99999999999987,
+    "regen": 2.8999999999998707,
+    "initial": [
+      [
+        1,
+        6.000000000000001,
+        100,
+        1000
+      ],
+      [
+        2,
+        8,
+        100,
+        1000
+      ],
+      [
+        7,
+        10,
+        100,
+        1000
+      ],
+      [
+        8,
+        12,
+        100,
+        1000
+      ],
+      [
+        9,
+        14,
+        100,
+        1000
+      ]
+    ],
+    "final": [
+      [
+        1,
+        6.440917473859527,
+        99.99020103254831,
+        921,
+        0.5
+      ],
+      [
+        2,
+        8.441025448697127,
+        99.99910998916631,
+        934.3481402936884,
+        0.5
+      ],
+      [
+        7,
+        10.441026100363736,
+        99.99953382863504,
+        949.3481242954041,
+        0.5
+      ],
+      [
+        8,
+        12,
+        100,
+        946,
+        1
+      ],
+      [
+        9,
+        14,
+        100,
+        946,
+        1
+      ]
+    ],
+    "log": [
+      {
+        "tick": 9,
+        "type": "cast",
+        "id": 11,
+        "slot": 0,
+        "e": 4,
+        "token": null,
+        "origin": {
+          "x": -2,
+          "z": 100
+        },
+        "x": 6,
+        "z": 100,
+        "charge": 1,
+        "body": 50,
+        "cost": 14,
+        "mana": 46.1,
+        "text": "번개 발사 −14"
+      },
+      {
+        "tick": 45,
+        "type": "trigger",
+        "token": null,
+        "id": 11,
+        "branch": 0,
+        "e": 4,
+        "x": 6,
+        "z": 100,
+        "text": "번개 룬 펼침"
+      },
+      {
+        "tick": 45,
+        "type": "pulse",
+        "token": null,
+        "id": 11,
+        "branch": 0,
+        "e": 4,
+        "x": 6.435799376054238,
+        "z": 99.99031477735723,
+        "foe": 1,
+        "before": 950,
+        "after": 921,
+        "text": "번개 직접 피해"
+      },
+      {
+        "tick": 45,
+        "type": "pulse",
+        "token": null,
+        "id": 11,
+        "branch": 0,
+        "e": 4,
+        "x": 8.43590609753761,
+        "z": 99.99912032026627,
+        "foe": 2,
+        "before": 963.3481402936884,
+        "after": 934.3481402936884,
+        "text": "번개 직접 피해"
+      },
+      {
+        "tick": 45,
+        "type": "pulse",
+        "token": null,
+        "id": 11,
+        "branch": 0,
+        "e": 4,
+        "x": 10.43590674163978,
+        "z": 99.99953923987587,
+        "foe": 7,
+        "before": 978.3481242954041,
+        "after": 949.3481242954041,
+        "text": "번개 직접 피해"
+      },
+      {
+        "tick": 45,
+        "type": "pulse",
+        "token": null,
+        "id": 11,
+        "branch": 0,
+        "e": 4,
+        "x": 12,
+        "z": 100,
+        "foe": 8,
+        "before": 975,
+        "after": 946,
+        "text": "번개 직접 피해"
+      },
+      {
+        "tick": 45,
+        "type": "pulse",
+        "token": null,
+        "id": 11,
+        "branch": 0,
+        "e": 4,
+        "x": 14,
+        "z": 100,
+        "foe": 9,
+        "before": 975,
+        "after": 946,
+        "text": "번개 직접 피해"
+      },
+      {
+        "tick": 45,
+        "type": "ground",
+        "token": null,
+        "id": 11,
+        "branch": 0,
+        "e": 4,
+        "x": 6,
+        "z": 100,
+        "dx": 1,
+        "dz": 0,
+        "aimX": 8,
+        "aimZ": 0,
+        "land": "전도",
+        "reason": "",
+        "cells": [
+          {
+            "x": 6,
+            "z": 100
+          },
+          {
+            "x": 8,
+            "z": 100
+          },
+          {
+            "x": 10,
+            "z": 100
+          },
+          {
+            "x": 12,
+            "z": 100
+          }
+        ],
+        "targets": [
+          1,
+          2,
+          7
+        ],
+        "text": "번개 지면 전도"
+      }
+    ],
+    "cells": [
+      {
+        "x": 14,
+        "z": 100,
+        "kind": "wet",
+        "until": 367
+      }
+    ]
+  }
+]

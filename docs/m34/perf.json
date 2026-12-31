@@ -1,0 +1,88 @@
+{
+  "browser": "156.0.8078.79",
+  "baseline": 11471797,
+  "candidate": 11526049,
+  "rows": [
+    {
+      "mode": "base",
+      "fresh": {
+        "heap": 32758852,
+        "backing": 27920659,
+        "nodes": 1889,
+        "listeners": 283
+      },
+      "warm": {
+        "heap": 32885300,
+        "backing": 27920796,
+        "nodes": 1894,
+        "listeners": 283
+      },
+      "after": {
+        "heap": 33043656,
+        "backing": 27920873,
+        "nodes": 1918,
+        "listeners": 283
+      },
+      "heapDelta": 158356,
+      "frames": 1774,
+      "meanFrameMs": 1.9589064261557643,
+      "p95FrameMs": 0.30000000004656613,
+      "medianRunMs": 352.39999999990687,
+      "score": "3회 발동 · 48회 적중"
+    },
+    {
+      "mode": "candidate",
+      "fresh": {
+        "heap": 32774484,
+        "backing": 28018873,
+        "nodes": 1898,
+        "listeners": 293
+      },
+      "warm": {
+        "heap": 32881720,
+        "backing": 28018975,
+        "nodes": 1905,
+        "listeners": 293
+      },
+      "after": {
+        "heap": 33013020,
+        "backing": 28019052,
+        "nodes": 1929,
+        "listeners": 293
+      },
+      "heapDelta": 131300,
+      "frames": 1774,
+      "meanFrameMs": 2.029763246899557,
+      "p95FrameMs": 0.39999999990686774,
+      "medianRunMs": 363.80000000004657,
+      "score": "3회 발동 · 48회 적중"
+    },
+    {
+      "mode": "stress",
+      "fresh": {
+        "heap": 32824256,
+        "backing": 28018835,
+        "nodes": 1898,
+        "listeners": 293
+      },
+      "warm": {
+        "heap": 33099716,
+        "backing": 28019068,
+        "nodes": 2016,
+        "listeners": 293
+      },
+      "after": {
+        "heap": 33244344,
+        "backing": 28019099,
+        "nodes": 2016,
+        "listeners": 293
+      },
+      "heapDelta": 144628,
+      "frames": 4204,
+      "meanFrameMs": 1.1296146527112378,
+      "p95FrameMs": 0.8000000000465661,
+      "medianRunMs": 494.60000000009313,
+      "score": "측정 완료\n32 / 32마리 적중\n같은 조합으로 수량을 바꿔 피해를 비교해 보세요.\n같은 조건 재도전\n조합 수정\n고유 적중\n32마리\n첫 적중\n0.7초\n룬 추가 피해\n1477.44\n순소모 마력\n16\n밀림 합계\n59.15m\n감속 합계\n75.5초\n반응 · 끓는 안개 / 회복 0\n같은 조건 · 직전 대비 피해 0 · 적중 32 → 32\n불 · 분열 · 도착 · 마법진 · 100%\n→ 물 · 분열 · 도착 · 마법진 · 100%"
+    }
+  ]
+}

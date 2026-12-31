@@ -22,6 +22,8 @@ const CASES = [
   { name: 'ABI 버전이 다름', code: 'version', html: edit(/const ABI_VERSION = \d+;/, 'const ABI_VERSION = 99;') },
   { name: '함수가 빠진 코어', code: 'version', html: edit("'tw_abi_version',", "'tw_abi_version', 'tw_not_there',") },
   { name: 'wasm-core.js가 실행되지 않음', code: 'load', html: HTML.replace(facade, '') },
+  { name: '모드 프리뷰에서 WebAssembly 없음', code: 'unsupported', html: require('../tools/preview-modes.js')(HTML),
+    init: () => { delete window.WebAssembly; }, modes: true },
 ];
 
 (async () => {
@@ -43,7 +45,7 @@ const CASES = [
     const el = document.getElementById('phys-fail'), t = (id) => document.getElementById('phys-fail-' + id).textContent, b = document.getElementById('phys-fail-btn').getBoundingClientRect();
     return { code: t('code').split(' · ')[0], detail: t('code').split(' · ')[1], title: t('title'), why: t('why'), fix: t('fix'), shown: getComputedStyle(el).display !== 'none',
       onTop: el.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2)), focus: document.activeElement.id, wide: el.scrollWidth <= innerWidth && b.left >= 0 && b.right <= innerWidth,
-      started, playing, physReady, badge: document.getElementById('phys-mode').textContent, disabled: document.getElementById('start-btn').disabled, box: getComputedStyle(document.getElementById('error-box')).display };
+      started, playing, physReady, badge: document.getElementById('phys-mode').textContent, disabled: document.getElementById('field-btn').disabled, box: getComputedStyle(document.getElementById('error-box')).display };
   });
   const visible = (p) => p.waitForFunction(() => !document.getElementById('phys-fail').classList.contains('hidden'), null, { polling: 50, timeout: 20000 });
   const whys = new Map();
@@ -56,8 +58,13 @@ const CASES = [
       ok(r.code === c.code, `${c.name}: 원인 ${r.code} (기대 ${c.code}) ${r.detail}`);
       ok(r.shown && r.onTop && r.title && r.why.length > 15 && r.fix.length > 10 && r.detail, `${c.name}: 안내가 비었거나 가려짐 ` + JSON.stringify(r));
       ok(!r.physReady && r.disabled && r.badge === '사용할 수 없음' && r.focus === 'phys-fail-btn' && r.box === 'none', `${c.name}: 상태 ` + JSON.stringify(r));
+      if (c.modes) {
+        const disabled = await p.evaluate(() => ['sr-hunt', 'den-btn', 'start-btn', 'invade-btn', 'shop-btn']
+          .every(id => document.getElementById(id)?.disabled));
+        ok(disabled, '물리 없이 모드 프리뷰의 시작 단추가 열려 있다');
+      }
       // 시작 버튼을 코드로 눌러도, 가운데를 눌러도 게임이 시작되지 않는다
-      await p.evaluate(() => { const b = document.getElementById('start-btn'); b.disabled = false; b.click(); beginPlay(); }); await p.mouse.click(480, 60); await p.waitForTimeout(200);
+      await p.evaluate(id => { const b = document.getElementById(id); b.disabled = false; b.click(); beginPlay(); }, c.modes ? 'start-btn' : 'field-btn'); await p.mouse.click(480, 60); await p.waitForTimeout(200);
       ok(await p.evaluate(() => !started && !playing && !document.pointerLockElement), `${c.name}: 물리 없이 게임이 시작됨`);
       ok(!p.errs.length, `${c.name}: 잡히지 않은 오류 ` + p.errs.join(' | '));
       whys.set(r.code, r.why); console.log(`  ${c.name} → ${r.code}: ${r.detail.slice(0, 90)}`);
@@ -69,8 +76,8 @@ const CASES = [
 
   { // 게임 도중 코어가 멈춤: 진짜 WASM trap(unreachable)을 일으킨다
     const p = await open(base + 'ok');
-    await p.waitForFunction(() => physReady, null, { polling: 50 }); ok(await p.evaluate(() => !document.getElementById('start-btn').disabled && document.getElementById('phys-fail').classList.contains('hidden')), '정상 환경에서 시작 버튼이 잠김');
-    await p.click('#start-btn'); await p.waitForFunction(() => locked && started, null, { polling: 50 });
+    await p.waitForFunction(() => physReady, null, { polling: 50 }); ok(await p.evaluate(() => !document.getElementById('field-btn').disabled && document.getElementById('phys-fail').classList.contains('hidden')), '정상 환경에서 시작 버튼이 잠김');
+    await p.click('#field-btn'); await p.waitForFunction(() => locked && started, null, { polling: 50 });
     await p.evaluate(() => { const m = new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 7, 5, 1, 1, 102, 0, 0, 10, 5, 1, 3, 0, 0, 11])); physEngine.stepPieces = new WebAssembly.Instance(m).exports.f; });
     await visible(p); await p.waitForFunction(() => !document.pointerLockElement, null, { polling: 50 }); const r = await read(p);
     ok(r.code === 'crashed' && r.shown && r.onTop && !r.started && !r.playing && !r.physReady, '도중에 멈춤: ' + JSON.stringify(r));

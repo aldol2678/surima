@@ -6,7 +6,8 @@ const pick = process.argv[2] || '';
 const PORT = { vp: { width: 412, height: 816 }, touch: true }, LAND = { vp: { width: 816, height: 412 }, touch: true };
 const tests = [], test = (name, opt, f) => tests.push([name, opt, f]);
 
-const enter = (p, foes = false) => p.evaluate((foes) => {
+const enter = (p, foes = false, circle = 5) => p.evaluate(({foes, circle}) => {
+  __T.prepareCircle(circle);
   canvas.requestPointerLock = () => {}; __seed(11); enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   window.F = FieldRules; window.V = FieldView; window.R = RainRules; __T.frames(5);
   window.at = (x, z) => { player.pos.set(x, F.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); };
@@ -15,7 +16,7 @@ const enter = (p, foes = false) => p.evaluate((foes) => {
   window.wild = (spell, x, z) => { mana = 100; V.rain.rest[spell] = 0; __T.look(); const k = { x: player.pos.x, z: player.pos.z, ux: -Math.sin(player.yaw), uz: -Math.cos(player.yaw), px: x, pz: z }; const c = V.rain.cast(spell, k); if (c > 0) mana -= c; return c; };
   window.tank = () => { V.field.hp = 100; }; window.pillar = (tag) => V.rain.pillars.find(q => q.tag === tag); window.ups = (tag) => pieces.filter(q => q.struct === tag && !q.disturbed && !q.chunk).length;
   if (!foes) only('none', 0); go(-13, 174, -13, 190); __T.frames(30);
-}, foes);
+}, {foes, circle});
 
 test('기둥 터: 여덟 기둥이 제자리에 서고, 무리를 바꿔도 세운 돌기둥은 그대로 있다. 마을에 들면 거둔다', {}, async (p) => {
   await enter(p);
@@ -48,7 +49,7 @@ test('비 → 돌기둥 → 등 떠밀기: 0.6초 넘게 미리 보이고, 보�
 });
 
 test('가르기: 땅에 그으면 틈이 벌어져 적이 빠지고, 마을에서는 벌어지지 않는다. 기둥을 베면 위만 떨어지고 밑동은 다시 기둥이다', {}, async (p) => {
-  await enter(p, true);
+  await enter(p, true, 6);
   const r = await p.evaluate(() => {
     const f = only('fox', 1); go(-15, 172, -15, 180, -0.35); const W = innerWidth, H = innerHeight, cut = (x0, y0, x1, y1) => { run.gauge = 1; __T.look(); selectSpell(CLEAVE_IDX); const ok = cleaveBegin(W * x0, H * y0, 't'); cleaveMove(W * x1, H * y1); __frame(); const tip = cleaveTip.textContent; cleaveEnd(); __T.frames(3); return [ok, tip]; };
     const a = cut(0.4, 0.55, 0.8, 0.6), g = V.rain.gaps[0], gauge = run.gauge; let hp = f.hp, sunk = 0; if (g) for (let i = 0; i < 60; i++) { tank(); if (!sunk) { f.x = (g.ax + g.bx) / 2; f.z = (g.az + g.bz) / 2; } __frame(); sunk = Math.max(sunk, f.sunk || 0); }

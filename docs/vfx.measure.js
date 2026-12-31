@@ -48,7 +48,7 @@ async function one(browser, B, url, sc, pass) {
   const p = await B.open(wrap, url, { vp: sc.vp, touch: sc.touch, scale: 1, gfx: { v: 1, preset: 'custom', shadows: false, particles: sc.particles, resolution: 1, fpsCap: 60 } });
   const r = await p.evaluate(({ sc, pass }) => {
     canvas.requestPointerLock = () => {}; __seed(11);
-    if (sc.mode === 'field') enterField(); else if (sc.mode === 'dungeon') enterDungeon();
+    if (sc.mode === 'field') { __T.prepareCircle?.(5); enterField(); } else if (sc.mode === 'dungeon') enterDungeon();
     locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
     __T.frames(20); if (sc.mode === 'dungeon') DungeonView.skip(); __T.frames(3); (0, eval)(sc.setup); __T.frames(40);
     if (sc.craft) sc.craft.forEach(([a, b], i) => { loadout[i] = WorkshopRules.compile(WorkshopRules.recipe(a, b)); });
