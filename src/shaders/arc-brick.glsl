@@ -29,7 +29,8 @@ void main() {
     if (a1.w > 36.5) hot = max(hot, act.y * clamp(0.40 + 0.42 * dot(d, uFace) + 0.34 * (rnd.x - 0.5) + 0.05 * sin(uTime * 9.0 + seed * 60.0), 0.0, 1.0)); // 유성의 돌: 바람을 맞는 앞쪽이 희게 달아오르고 뒤는 검게 탄다
     vec4 cut = uCut[g], hit = uHit[g]; float b = uT - cut.x; if (b > 0.0) { // 가르기: 한 줄로 갈라져 두 쪽이 미끄러지고, 벤 자리부터 조각으로 부서진다. 깨진 채 멈춘 듯 떠 있다가 뒤늦게 날아가기도 한다
       b = b < hit.x ? b * 0.12 : b - hit.x * 0.88; vec3 off = home - c; float side = dot(off, uRight), way = side < 0.0 ? -1.0 : 1.0, far = abs(side) / (3.5 * k), rel = b - (0.05 + 0.16 * min(far, 1.4)) * hit.w - 0.10 * rnd.x; p += uRight * way * cut.y * (1.0 - exp(-7.0 * min(b, b - max(rel, 0.0))));
-      if (rel > 0.0) { vec3 v = normalize(off + 0.001) * (3.0 + 8.0 * rnd.y) * k + uRight * way * (3.0 + 7.0 * rnd.z) * k + vec3(0.0, (0.5 + 5.0 * rnd.x) * k, 0.0) + uFace * (rnd.z - 0.35) * 7.0 * k; vec2 roll = fling(p, v * hit.z, rel, 33.0 * k, s.y); if (a1.w > 36.5) size *= 1.0 - 0.38 * smoothstep(0.0, 0.5, rel); Q = about(ax, roll.x * (5.0 + 9.0 * rnd.y)) * Q; hot = max(hot * exp(-rel * 3.0), 0.70 * hit.y * exp(-rel * (2.4 + 1.5 * rnd.z))); }
+      if (rel > 0.0) { vec3 v = normalize(off + 0.001) * (3.0 + 8.0 * rnd.y) * k + uRight * way * (3.0 + 7.0 * rnd.z) * k + vec3(0.0, (0.5 + 5.0 * rnd.x) * k, 0.0) + uFace * (rnd.z - 0.35) * 7.0 * k; vec2 roll = fling(p, v * hit.z, rel, 33.0 * k, s.y); if (a1.w > 36.5) size *= 1.0 - 0.38 * smoothstep(0.0, 0.5, rel); Q = about(ax, roll.x * (5.0 + 9.0 * rnd.y)) * Q; hot = max(hot * exp(-rel * 3.0), 0.70 * hit.y * exp(-rel * (a1.w > 36.5 ? 1.1 + 0.8 * rnd.z : 2.4 + 1.5 * rnd.z))); } // 유성의 파편은 더 오래 달아 있다
+     
       else hot = max(hot, 0.74 * hit.y * exp(-far * 3.5) * smoothstep(0.0, 0.05, b)); size *= 1.0 - smoothstep(0.0, 0.16, uT - cut.z - 0.34 * rnd.y); }
     M = Q;
   } else if (mode < 3.5) { // 빛살이 지나간 자리에 남는 조각. a2.z: 길 위의 자리, a3.w: 감아 도는 반지름

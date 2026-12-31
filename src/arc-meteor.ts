@@ -73,7 +73,7 @@ class Meteor {
 
     /* ---- 유성 ---- */
     const M = where(S, t), body = S.body; if (t > T.wake - 0.04) {
-      const wake = smooth(T.wake - 0.04, T.wake + 0.12, t), flick = 0.92 + 0.08 * Math.sin(time * 31), a = t * 2.3; K.pose(G.rock, M, wake, mul(mul(mul(this.face, spin(0, -a)), spin(2, 0.4 * a)), spin(1, 0.7)), null, (0.72 + 0.28 * heat) * flick * (fin > 0 ? Math.exp(-fin * 1.1) : 1), 0, 0); K.cut(G.rock, T.fall + 0.015, T.fall + 1.7, { heat: 1.35, force: 2.7 * Math.max(0.6, k), sweep: 0 });
+      const wake = smooth(T.wake - 0.04, T.wake + 0.12, t), flick = 0.95 + 0.05 * Math.sin(time * 11), a = t * 2.3; K.pose(G.rock, M, wake, mul(mul(mul(this.face, spin(0, -a)), spin(2, 0.4 * a)), spin(1, 0.7)), null, (0.72 + 0.28 * heat) * flick * (fin > 0 ? Math.exp(-fin * 1.1) : 1), 0, 0); K.cut(G.rock, T.fall + 0.015, T.fall + 1.7, { heat: 1.35, force: 2.7 * Math.max(0.6, k), sweep: 0 });
       if (fin < 0.10) { // 불꼬리 두 겹과 머리의 빛
         const e = wake * (1 - smooth(0.02, 0.10, fin)), L = body * mix(9, 6.2, heat), tail = add(M, S.path.n, L), tail2 = add(M, S.path.n, L * 0.62); K.beams.put(M.x, M.y, M.z, body * 1.62, tail.x, tail.y, tail.z, 0.23, 1, 0, 1, 2, 2.1, e * 0.94, 0, 0); K.beams.put(M.x, M.y, M.z, body * 1.12, tail2.x, tail2.y, tail2.z, 0.71, 1, 0, 1, 2, 1.7, e * 0.95, 0, 0);
         for (let i = this.rich + 1; i >= 0; i--) { const p = add(M, S.path.n, body * 2.3 * i * (0.4 + 0.6 * smooth(0, 0.3, q))), w = 1 - 0.13 * i; K.flares.put(p.x, p.y, p.z, body * 2.55 * w, 6, 1 - 0.10 * i, 0, 0.13 + 0.29 * i, e * (1 - 0.12 * i), 0, 1, 0); } // 카메라를 보는 불길을 길을 따라 겹친다
@@ -83,9 +83,10 @@ class Meteor {
 
     /* ---- 떨어지는 순간: 네모난 빛기둥 하나가 하늘까지 서고, 물결을 따라 작은 기둥이 둘러 솟는다 ---- */
     if (fin > 0 && fin < 1.35) {
-      const wide = 0.42 * r * settle(fin / 0.10, 2.2) * (1 - 0.80 * smooth(0.30, 1.0, fin)); K.beams.put(S.target.x, S.target.y + 110 * Math.max(0.6, k), S.target.z, Math.max(0.05, wide), S.target.x, S.target.y - 0.4 * r, S.target.z, 0.61, 1, 0, 1.3, 1, 3.4 - calm, (1 - smooth(1.0, 1.32, fin)) * mix(1, 0.8, calm), 0.35 + fin * 1.1, smooth(0.42, 1.25, fin));
+      const wide = 0.42 * r * settle(fin / 0.10, 2.2) * (1 - 0.80 * smooth(0.30, 1.0, fin)); K.beams.put(S.target.x, S.target.y + 110 * Math.max(0.6, k), S.target.z, Math.max(0.05, wide), S.target.x, S.target.y - 0.4 * r, S.target.z, 0.61, 1, 0, 1.3, 1.25, 3.4 - calm, (1 - smooth(1.0, 1.32, fin)) * mix(1, 0.8, calm), 0.35 + fin * 1.1, smooth(0.42, 1.25, fin));
       const n = COLUMNS[S.grade], w0 = S.seed % 7; for (let i = 0; i < n; i++) { const d = r * (i % 2 ? 0.74 : 0.52), a = (i / n) * TAU + w0, h = t - reached(d, r); if (h <= 0 || h > 0.75) continue; const x = S.target.x + Math.cos(a) * d, z = S.target.z + Math.sin(a) * d, tall = (i % 2 ? 11 : 17) * k * out(h / 0.12, 2); K.beams.put(x, S.target.y - 3 * k, z, 0.055 * r * (1 - 0.7 * smooth(0.2, 0.7, h)), x, S.target.y + tall, z, i * 0.13, 1, 0, 1, 1, 4, 1 - smooth(0.35, 0.72, h), h * 2 + i, smooth(0.15, 0.7, h)); }
-      const g = Math.exp(-fin * 3.6); K.flares.put(S.target.x, S.target.y + 0.30 * r, S.target.z, 1.9 * r, 7, g * soft, 0, 0.5, (1 - smooth(0.45, 0.85, fin)) * mix(1, 0.7, calm), 0, 1, 0.55 * r);
+      const g = Math.exp(-fin * 3.6), q = Math.min(1, Math.hypot(camera.position.x - S.target.x, camera.position.z - S.target.z) / (1.35 * r)); // 코앞에 떨어뜨려도 화면이 온통 하얘지지 않게, 가까우면 보이는 크기를 묶는다
+        K.flares.put(S.target.x, S.target.y + 0.30 * r, S.target.z, 1.9 * r * q, 7, g * soft, 0, 0.5, (1 - smooth(0.45, 0.85, fin)) * mix(1, 0.7, calm), 0, 1, 0.55 * r * q);
     }
     /* ---- 여운: 구덩이 위로 올라오는 잉걸빛 ---- */
     { const warm = smooth(4.35, 4.9, t) * (1 - smooth(6.6, T.rest, t)); if (warm > 0.01) K.flares.put(S.target.x, S.target.y + 0.02 * r, S.target.z, 1.5 * r, 4, warm * (0.8 + 0.06 * Math.sin(time * 5)), 0, 0.6, warm, 0, 0.42, 1.5); }

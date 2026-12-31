@@ -8,7 +8,8 @@ interface Slot { value: any }
 export interface Warned { uKeep: Slot; uKeepR: Slot; uKeepOn: Slot }
 /* 예고가 없는 처음 값. 도구 상자는 게임을 모르므로, 값은 얹는 자리(src/arc-host.ts)가 heed로 이어 준다 */
 const own = (): Warned => ({ uKeep: { value: Array.from({ length: KEEP }, () => new THREE.Vector4()) }, uKeepR: { value: new Array(KEEP).fill(0) }, uKeepOn: { value: new THREE.Vector2(0, 0) } });
-/* 게임의 값을 가리키게 한다. 베끼지 않으므로 게임이 고친 것이 그 프레임에 바로 보인다 */
-const heed = (u: Partial<Warned>, game: Warned): void => { for (const k of ['uKeep', 'uKeepR', 'uKeepOn'] as const) { const s = u[k]; if (s) s.value = game[k].value; } };
+/* 게임의 값을 가리키게 한다. 베끼지 않으므로 게임이 고친 것이 그 프레임에 바로 보인다. on(예고의 수, 바닥 높이)만 따로 받는다:
+   들판에서 게임은 높이를 늘 0으로 두는데(자국의 높이는 파인 땅의 지도에서 얻으므로), 언덕이나 분화구의 솟은 둘레에서는 비켜 줄 자리가 예고에서 어긋난다 */
+const heed = (u: Partial<Warned>, game: Warned, on: Slot = game.uKeepOn): void => { for (const k of ['uKeep', 'uKeepR'] as const) { const s = u[k]; if (s) s.value = game[k].value; } if (u.uKeepOn) u.uKeepOn.value = on.value; };
 const ArcWarn = { KEEP, GLSL: `#define KEEP ${KEEP}\n` + WARN + '\n', own, heed };
 export default ArcWarn;
