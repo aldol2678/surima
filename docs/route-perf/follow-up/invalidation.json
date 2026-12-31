@@ -1,0 +1,65 @@
+{
+  "browser": "151.0.7922.34",
+  "result": [
+    {
+      "label": "start",
+      "builds": 1,
+      "open": 12051,
+      "metres": 236.35174685726193
+    },
+    {
+      "label": "retarget",
+      "builds": 1,
+      "open": 12051,
+      "metres": 236.35174685726193
+    },
+    {
+      "label": "larger obstacle",
+      "builds": 2,
+      "open": 12047,
+      "metres": 236.35174685726193
+    },
+    {
+      "label": "restore obstacle",
+      "builds": 3,
+      "open": 12051,
+      "metres": 236.35174685726193
+    },
+    {
+      "label": "edit road",
+      "builds": 4,
+      "open": 12051,
+      "metres": 237.00085749793544
+    },
+    {
+      "label": "restore road",
+      "builds": 5,
+      "open": 12051,
+      "metres": 236.35174685726193
+    },
+    {
+      "label": "edit terrain",
+      "builds": 6,
+      "open": 11986,
+      "metres": 236.35174685726193
+    },
+    {
+      "label": "restore terrain",
+      "builds": 7,
+      "open": 12051,
+      "metres": 236.35174685726193
+    },
+    {
+      "label": "pass open",
+      "builds": 8,
+      "open": 12070,
+      "metres": 236.35174685726193
+    },
+    {
+      "label": "pass closed",
+      "builds": 9,
+      "open": 12051,
+      "metres": 236.35174685726193
+    }
+  ]
+}

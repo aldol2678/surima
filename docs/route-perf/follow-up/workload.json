@@ -1,0 +1,138 @@
+{
+  "area": {
+    "before": [
+      {
+        "mode": "cold",
+        "cells": 17020,
+        "edges": 17020,
+        "distances": 175306,
+        "grid": "2dca80298a3996bdbbdd510bf19c23e08de305fec6ee3711b6f2e0847bd219d2"
+      },
+      {
+        "mode": "repeat",
+        "cells": 17020,
+        "edges": 17020,
+        "distances": 175306,
+        "grid": "2dca80298a3996bdbbdd510bf19c23e08de305fec6ee3711b6f2e0847bd219d2"
+      }
+    ],
+    "after": [
+      {
+        "mode": "cold",
+        "cells": 17020,
+        "edges": 17020,
+        "distances": 12500,
+        "grid": "2dca80298a3996bdbbdd510bf19c23e08de305fec6ee3711b6f2e0847bd219d2"
+      },
+      {
+        "mode": "repeat",
+        "cells": 17020,
+        "edges": 17020,
+        "distances": 0,
+        "grid": "2dca80298a3996bdbbdd510bf19c23e08de305fec6ee3711b6f2e0847bd219d2"
+      }
+    ]
+  },
+  "world": {
+    "before": [
+      {
+        "mode": "cold",
+        "cells": 31740,
+        "edges": 31740,
+        "distances": 432497,
+        "grid": "97d37cb9e8f2a6296e4ccdcf74f30748c6ed38b1992d20aa6ce0456028d499bd"
+      },
+      {
+        "mode": "repeat",
+        "cells": 31740,
+        "edges": 31740,
+        "distances": 432497,
+        "grid": "97d37cb9e8f2a6296e4ccdcf74f30748c6ed38b1992d20aa6ce0456028d499bd"
+      }
+    ],
+    "after": [
+      {
+        "mode": "cold",
+        "cells": 31740,
+        "edges": 31740,
+        "distances": 36135,
+        "grid": "97d37cb9e8f2a6296e4ccdcf74f30748c6ed38b1992d20aa6ce0456028d499bd"
+      },
+      {
+        "mode": "repeat",
+        "cells": 31740,
+        "edges": 31740,
+        "distances": 0,
+        "grid": "97d37cb9e8f2a6296e4ccdcf74f30748c6ed38b1992d20aa6ce0456028d499bd"
+      }
+    ]
+  },
+  "forest": {
+    "before": [
+      {
+        "mode": "cold",
+        "cells": 36570,
+        "edges": 36570,
+        "distances": 703374,
+        "grid": "c0a24d753a7388915ff493c9b61ac18e311c6f9be95d8177b54150af431db019"
+      },
+      {
+        "mode": "repeat",
+        "cells": 36570,
+        "edges": 36570,
+        "distances": 703374,
+        "grid": "c0a24d753a7388915ff493c9b61ac18e311c6f9be95d8177b54150af431db019"
+      }
+    ],
+    "after": [
+      {
+        "mode": "cold",
+        "cells": 36570,
+        "edges": 36570,
+        "distances": 62200,
+        "grid": "c0a24d753a7388915ff493c9b61ac18e311c6f9be95d8177b54150af431db019"
+      },
+      {
+        "mode": "repeat",
+        "cells": 36570,
+        "edges": 36570,
+        "distances": 12168,
+        "grid": "c0a24d753a7388915ff493c9b61ac18e311c6f9be95d8177b54150af431db019"
+      }
+    ]
+  },
+  "ten": {
+    "before": [
+      {
+        "mode": "cold",
+        "cells": 317400,
+        "edges": 1273740,
+        "distances": 4324970,
+        "grid": "230da7d0f4a505141b912638f1ca4f773e0de49de14dce09716d0b2fcc6b79b2"
+      },
+      {
+        "mode": "repeat",
+        "cells": 317400,
+        "edges": 1273740,
+        "distances": 4324970,
+        "grid": "230da7d0f4a505141b912638f1ca4f773e0de49de14dce09716d0b2fcc6b79b2"
+      }
+    ],
+    "after": [
+      {
+        "mode": "cold",
+        "cells": 317400,
+        "edges": 1273740,
+        "distances": 36135,
+        "grid": "230da7d0f4a505141b912638f1ca4f773e0de49de14dce09716d0b2fcc6b79b2"
+      },
+      {
+        "mode": "repeat",
+        "cells": 317400,
+        "edges": 1273740,
+        "distances": 0,
+        "grid": "230da7d0f4a505141b912638f1ca4f773e0de49de14dce09716d0b2fcc6b79b2"
+      }
+    ]
+  }
+}

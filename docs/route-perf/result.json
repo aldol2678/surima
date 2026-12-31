@@ -8,79 +8,79 @@
   {
     "id": "A02",
     "status": "PASS",
-    "evidence": "checks.md",
-    "note": "기존 docs/route.test.mts의 기능 5건과 조사 <400ms, 목적지 <100ms 검사를 두 판본에서 그대로 통과했다."
+    "evidence": "follow-up/checks.md",
+    "note": "기존 검사에서 조사 34ms, 목적지 1.1ms. 400ms 미만, 100ms 미만 단언을 변경하지 않았다."
   },
   {
     "id": "A03",
     "status": "PASS",
-    "evidence": "comparison.json",
+    "evidence": "follow-up/comparison.json",
     "note": "AREA, WORLD, 숲 잠금 조합과 가상 월드의 원점·크기 및 Float32 전체 바이트와 통행 판정이 같았다."
   },
   {
     "id": "A04",
     "status": "PASS",
-    "evidence": "comparison.json",
+    "evidence": "follow-up/comparison.json",
     "note": "대표 7곳과 시드 11~20의 추가 250쌍에서 목적지 보정, 경로 유무·순서·길이, 거리장과 앞점이 일치했다."
   },
   {
     "id": "A05",
     "status": "PASS",
-    "evidence": "comparison.json",
+    "evidence": "follow-up/comparison.json",
     "note": "도로 2.6m, 장애물 0.55m·1.6m의 경계 및 ±1e-10m, 길이 0 선분을 대조했다."
   },
   {
     "id": "A06",
     "status": "PASS",
-    "evidence": "comparison.json",
+    "evidence": "follow-up/comparison.json",
     "note": "대각선 틈, 호수, 바위, 마을 문, 숲 가장자리의 통행과 경로를 대조했다."
   },
   {
     "id": "A07",
     "status": "PASS",
-    "evidence": "invalidation.json",
-    "note": "같은 본편 지도에서 장애물·도로·지형을 수정 후 복원하고 목과 숲을 전환했다. 숲은 screens/browser-ui.jsonl에 기록했다."
+    "evidence": "follow-up/invalidation.json",
+    "note": "100회 재지정 후 같은 지도에서 장애물·도로·지형을 수정하고 되돌렸다. 골짜기와 숲 잠금 전환도 확인했다."
   },
   {
     "id": "A08",
     "status": "PASS",
-    "evidence": "retention.json",
-    "note": "100회 재지정과 100회 잠금 전환 후 단일 캐시의 동일성과 수집 뒤 힙·ArrayBuffer를 확인했다."
+    "evidence": "follow-up/retention.json",
+    "note": "100회 재지정 후 수집한 ArrayBuffer는 동일했고 잠금 전환 100회 후 한 격자 크기만큼 더 관측됐다. 세 시점에서 직전판과의 차이는 거리 표 800KiB로 일정했다."
   },
   {
     "id": "A09",
     "status": "PASS",
-    "evidence": "comparison.json",
+    "evidence": "follow-up/comparison.json",
     "note": "800m 간격 10구역이 각각 통행 11,622칸, 장애물 426개, 도로 34선분이었다. 모든 복제본의 전체 비용이 원본과 같았다."
   },
   {
     "id": "A10",
     "status": "PASS",
-    "evidence": "comparison.json",
-    "note": "통로 연결과 폐쇄 전후 양방향 도달 여부가 일치했다. 기존 2,000칸 한도 때문에 전체 거리장에서 path를 두 번씩 호출했다."
+    "evidence": "follow-up/comparison.json",
+    "note": "7.2km 떨어진 두 마을의 왕복이 모두 1회 호출로 도착했다. 각 3,610점과 길이가 기존 연속 경로와 일치했다. 분리 및 5번째 통로 폐쇄 시 두 방향 모두 도달하지 못했다."
   },
   {
     "id": "A11",
     "status": "PASS",
-    "evidence": "raw/",
-    "note": "1배 각 30쌍, 10배 20쌍, Chromium 20쌍을 AB/BA로 교대했다. 원시 행과 분리 계측, 실패 수, 단계별 p50과 p95는 summary.json에 연결했다."
+    "evidence": "follow-up/README.md",
+    "note": "직전판 대비 10배 30쌍과 최초 기준판 대비 1배 각 30쌍, 10배 20쌍, Chromium 20쌍을 별도 측정했다. 시간과 연산 횟수는 분리했고 원시 행을 보관했다."
   },
   {
     "id": "A12",
     "status": "PASS",
-    "evidence": "summary.json",
-    "note": "AREA 첫 조사 중앙값 50.0%, 목적지 p95 50.3% 단축. 첫 후보 미달 결과는 pilot에 있다."
+    "evidence": "follow-up/summary.json",
+    "note": "최초 기준판 대비 AREA 첫 조사 중앙값 변화 -61.6%, 목적지 p95 변화 -49.7%."
   },
   {
     "id": "A13",
     "status": "PASS",
-    "evidence": "screens/browser-ui.jsonl",
-    "note": "1280×720 PC와 터치 모의 390×844·844×390에서 의뢰·상점·복귀와 숲 잠금·해제·재잠금을 확인했다. 화면 21쌍이 일치했다."
+    "evidence": "follow-up/browser-ui.jsonl",
+    "note": "PC 1280×720과 터치 모의 390×844·844×390에서 의뢰·상점·복귀, 숲 잠금·해제·재잠금을 확인했다. 화면 21쌍이 일치했다."
   },
   {
     "id": "A14",
     "status": "PASS",
-    "evidence": "checks.md",
-    "note": "관련 단위, 타입, 생성물, Rust 검사와 번들 범위 검사를 통과했다."
+    "evidence": "follow-up/checks.md",
+    "note": "기존 검사와 추가 경계·장거리 검사, 타입, 생성물, Rust 및 번들 범위를 확인했다."
   }
 ]
