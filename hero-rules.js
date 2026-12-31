@@ -16,6 +16,7 @@
   function viewOf(aspect) {
     let i = 0; while (i < VIEWS.length - 2 && aspect > VIEWS[i + 1].at) i++; const a = VIEWS[i], b = VIEWS[i + 1], t = clamp((aspect - a.at) / (b.at - a.at), 0, 1), o = {}; for (const k in a) o[k] = mix(a[k], b[k], t); return o;
   }
+  const HAT = 1.95, SINK = -0.42, LIFT = 3, WIDEN = 0.3; // 깊은 구덩이의 벽을 등졌을 때: 모자의 높이, 모자가 내려가도 되는 화면의 자리(-1이 맨 아래), 가장 높이 띄우는 높이, 좁은 만큼 시야를 넓히는 정도(90도까지 남은 것의 몫)
   const PIVOT = 1.35, NEAR = 2.3, RISE = 1.5; // 카메라가 도는 가운데(가슴)의 높이, 이보다 당겨지면 몸이 성글어진다, 땅에 놓는 마법을 겨눌 때 올라가는 높이
   const half = (v, aspect) => Math.tan(v.fov * RAD / 2) * aspect; // 1 m 앞에서 보이는 폭의 절반
   const widthAhead = (aspect, ahead, fight) => { const v = viewOf(aspect); return 2 * ((fight ? v.fight : v.dist) + ahead) * half(v, aspect); };
@@ -52,5 +53,5 @@
   };
   const cleanDye = (k) => Object.prototype.hasOwnProperty.call(DYES, k) ? k : 'night';
 
-  return { VIEWS, PIVOT, NEAR, RISE, FLY, DYES, clamp, mix, soft, wrap, near, nearAngle, viewOf, half, widthAhead, sideOf, loft, gait, cleanDye };
+  return { VIEWS, PIVOT, NEAR, RISE, HAT, SINK, LIFT, WIDEN, FLY, DYES, clamp, mix, soft, wrap, near, nearAngle, viewOf, half, widthAhead, sideOf, loft, gait, cleanDye };
 });

@@ -70,6 +70,37 @@ test('끌림의 둘레와 주인공은 압축에서도 보인다', LOW, async (p
   }); console.log('      둘레가 바꾸는 칸 · 주인공의 가장 밝은 칸: ' + r.map((q: any) => `${q[0]}초 ${q[1]}칸 ${q[2]}`).join(' · ')); for (const [t, px, hero] of r) { assert.ok(px > 250, `${t}초 둘레 ${px}칸`); assert.ok(hero > 90, `${t}초 주인공 ${hero}`); }
 });
 
+/* 그릇의 벽은 1 m마다 1.2 m씩 솟아, 벽을 등지면 카메라가 뒤로 물러날 자리가 없다. 띄우지 않으면 1.5 m 앞의 모자가 화면의 4분의 1을 덮는다 */
+for (const [name, opt, most] of [['PC', LOW, 0.12], ['폰 세로', { vp: { width: 390, height: 844 }, touch: true }, 0.2]] as [string, any, number][]) test(`그릇 안의 카메라(${name}): 벽을 등져도 주인공이 앞을 가리지 않고 화면에 남는다. 겨누는 쪽은 그대로다. 그릇 밖과 다른 구덩이에서는 아무것도 하지 않는다`, opt, async (p) => {
+  await ready(p); const r = await p.evaluate(() => {
+    const C = HeroView.cam, X = 8, Z = 196, v = new THREE.Vector3(), gl = renderer.getContext(), W = gl.drawingBufferWidth, T = gl.drawingBufferHeight, pic = (): Uint8Array => { const b = new Uint8Array(W * T * 4); renderer.render(scene, camera); gl.readPixels(0, 0, W, T, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+    const hat = (): number[] => { v.set(player.pos.x, HeroView.root.y + 1.95, player.pos.z).project(camera); return [v.x, v.y]; }, hold = (x: number, z: number, pitch: number, yaw = Math.PI, n = 100): void => { at(x, z); for (let i = 0; i < n; i++) { V.field.hp = 100; player.pos.x = x; player.pos.z = z; player.vel.x = player.vel.z = 0; player.yaw = yaw; player.pitch = pitch; __frame(); } };
+    const dig = (d: any): void => { V.earth.fill(); V.earth.dig([d], []); __T.frames(3); }, idle = (): number[] => [C.pit, C.lift];
+    // 다른 구덩이: 유성의 분화구, 보통 주문의 구덩이, 충전하지 않은 얕은 그릇
+    const others: number[][] = []; for (const d of [DigRules.crater({ x: X, z: Z }, 14), { ...DigRules.crater({ x: X, z: Z }, 14), r: 3, deep: 1.2, most: 1.25, whole: false }, DigRules.bowl({ x: X, z: Z }, 2.5)]) { dig(d); hold(X, Z - d.r / 2, -0.1); others.push([E.at(X, Z - d.r / 2), ...idle()]); }
+    dig(DigRules.bowl({ x: X, z: Z }, 14)); const outside: number[][] = []; for (const d of [14.2, 16, 22]) for (const yaw of [0, Math.PI]) { hold(X, Z - d, -0.1, yaw, 40); outside.push(idle()); }
+    const inside: any[] = []; for (const [d, pitch] of [[4, -0.1], [7, -0.35], [7, -0.1], [9, -0.1]] as [number, number][]) {
+      hold(X, Z - d, pitch); __draw(); const fade = HeroView.set.own.uFade, was = fade.value, g = HeroView.set.group; fade.value = 1; const a = pic(); g.visible = false; const b = pic(); g.visible = true; fade.value = was; let n = 0, mid = 0; for (let y = 0; y < T; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 24) { n++; if (Math.abs(x / W - 0.5) < 0.1 && Math.abs(y / T - 0.5) < 0.1) mid++; } }
+      const dir = aimDir(); inside.push({ d, pitch, dist: C.dist, cover: n / W / T, mid, hat: hat(), low: C.y - V.low(C.x, C.z), aim: [Math.asin(dir.y) - pitch, dir.x] }); }
+    hold(X, Z, -0.1); let off = 0, under = 9, i = 0; for (; i < 200 && Math.hypot(player.pos.x - X, player.pos.z - Z) < 13; i++) { V.field.hp = 100; player.yaw = Math.PI; player.pitch = -0.1; keys.KeyS = true; __frame(); if (C.pit > 0.5) { if (hat()[1]! < -1) off++; under = Math.min(under, C.y - V.low(C.x, C.z)); } } keys.KeyS = false; return { others, outside, inside, off, under, i };
+  });
+  for (const q of r.inside) console.log(`      ${name}, 가운데에서 ${q.d} m, 고개 ${q.pitch}: 거리 ${q.dist.toFixed(2)} m, 주인공이 가린 화면 ${(100 * q.cover).toFixed(1)}%, 모자 (${q.hat.map((v: number) => v.toFixed(2))})`); console.log(`      뒷걸음으로 벽을 오르는 ${r.i}프레임: 땅에서 가장 가까울 때 ${r.under.toFixed(2)} m`);
+  assert.ok(r.others[0][0] < -7 && r.others[1][0] < -0.3 && r.others[2][0] < -0.5, '구덩이가 있다 ' + r.others.map((q: number[]) => q[0])); assert.deepEqual([...r.others.map((q: number[]) => q.slice(1)), ...r.outside], new Array(9).fill([0, 0]));
+  for (const q of r.inside) { assert.ok(q.cover < most, `가린 화면 ${q.cover}`); assert.equal(q.mid, 0, '조준점 둘레가 트여 있다'); assert.ok(q.hat[1] > -0.6 && Math.abs(q.hat[0]) < 0.6, `모자 ${q.hat}`); assert.ok(q.low > 0.25); assert.ok(Math.abs(q.aim[0]) < 1e-6 && Math.abs(q.aim[1]) < 1e-6, `겨눔 ${q.aim}`); } assert.equal(r.off, 0); assert.ok(r.i < 200 && r.under > 0, `땅속 ${r.under}`);
+});
+
+/* 싸우는 중이면 카메라가 6 m 뒤에 서고, 터질 때 0.9 m 더 밀린다. 그 자리가 솟은 둑 바로 뒤라, 막지 않으면 떨어지는 주인공 앞을 둑이 통째로 가린다 */
+test('터져서 그릇으로 떨어지는 동안에도 둑이 주인공을 가리지 않는다. 카메라는 땅속에 들어가지 않는다', LOW, async (p) => {
+  await ready(p); const r = await p.evaluate(() => {
+    const X = 8, Z = 196, C = HeroView.cam, out: any[] = []; for (const [d, dt] of [[13, 1000 / 60], [12, 1000 / 60], [12, 50], [10, 1000 / 60], [8, 1000 / 60]] as [number, number][]) {
+      V.earth.fill(); only('fox', X + 4, Z + 6); at(X, Z - d); __T.frames(60); fire(X, Z); let n = 0, hid = 0, under = 9, far = 0; while (now() < 6.4 && H.live) {
+        V.field.hp = 100; V.field.calm = 0; __frame(dt); if (now() < 4.5) continue; const c = camera.position, R = HeroView.root; n++; far = Math.max(far, C.dist); under = Math.min(under, c.y - V.low(c.x, c.z)); let shut = false; for (let i = 0; i < 80; i++) { const t = (i / 80) ** 2; if (V.low(c.x + (R.x - c.x) * t, c.z + (R.z - c.z) * t) > c.y + (R.y + 1 - c.y) * t) shut = true; } if (shut) hid++; }
+      while (H.live) __frame(); out.push({ d, dt, n, hid, under, far }); } return out;
+  });
+  for (const q of r) console.log(`      ${q.d} m에서 ${Math.round(1000 / q.dt)}fps로: ${q.n}프레임 가운데 둑에 가린 것 ${q.hid}, 땅에서 가장 가까울 때 ${q.under.toFixed(2)} m, 가장 멀리 ${q.far.toFixed(1)} m`);
+  for (const q of r) { assert.ok(q.n > 20 && q.far > 5.5, '싸우는 중의 카메라'); assert.equal(q.hid, 0, `${q.d} m`); assert.ok(q.under > 0.05, `${q.d} m, ${q.under}`); }
+});
+
 test('블링크는 어느 때나 나가고, 몸짓을 끊고, 마법은 그 자리에서 그대로 이어진다', LOW, async (p) => {
   await ready(p); const r = await p.evaluate(() => {
     const out: any[] = []; for (const t of [0.3, 1.2, 2.5, 3.6, 4.3, 4.6, 5.5]) { at(8, 176); player.vel.set(0, 0, 0); __T.frames(20); fire(8, 196); log.length = 0; until(t); const from = player.pos.clone(); V.field.dodgeRest = 0; mana = 100; const e = V.roll(); __frame(); const d = Math.hypot(player.pos.x - from.x, player.pos.z - from.z), n = now(); __frame(); const on = H.live && now() > n, S = ArcCast.last; until(99); out.push([t, e?.kind, +d.toFixed(1), on, log.length, S.target.x === log[0]?.x, S.target.z === log[0]?.z]); at(0, 20); __T.frames(80); } return out;

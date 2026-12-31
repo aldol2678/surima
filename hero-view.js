@@ -282,20 +282,29 @@
   /* ============================================================ 어깨 너머 카메라 ============================================================
      가슴(A) → 어깨 옆(S) → 뒤(C)로 물러난다. 겨눈 줄은 S를 지나므로 주인공이 조준점을 가리지 않는다.
      o: { x, y, z 발 자리, yaw, pitch, fight, place 땅에 놓는 마법을 겨누는 중, down, more 시야각에 더할 값, sight(a, b, r) → 0~1, floor(x, z) } */
-  const cam = view.cam = { x: 0, y: 0, z: 0, foot: 0, dist: 0, side: 1, up: 1, fight: 0, rise: 0, fov: 0, fade: 1, f: [0, 0, -1] };
+  const cam = view.cam = { x: 0, y: 0, z: 0, foot: 0, dist: 0, side: 1, up: 1, fight: 0, rise: 0, pit: 0, lift: 0, fov: 0, fade: 1, f: [0, 0, -1] };
   const FEEL = [-0.95, -0.65, -0.35, 0.35, 0.65, 0.95], SLIP = 0.26;
+  // 이 자리의 카메라에서 주인공의 발치까지 땅에 가리지 않는가. 둑마루는 폭이 1 m뿐이라 카메라 가까이를 더 촘촘히 살핀다
+  view.seen = (x, y, z, tx = root3.x, tz = root3.z) => { const ty = Math.max(cam.foot, view.floor(tx, tz)) + 0.5; for (let i = 0; i < 14; i++) { const t = i * i / 196; if (view.floor(mix(x, tx, t), mix(z, tz, t)) + 0.15 > mix(y, ty, t)) return false; } return true; };
   view.look = (dt, o) => {
     const lag = S.blinkT < SLIP ? Math.pow(1 - S.blinkT / SLIP, 2.2) : 0, body = [root3.x, root3.z]; if (lag > 0) o = { ...o, x: o.x - S.slip[0] * lag, y: o.y - S.slip[1] * lag, z: o.z - S.slip[2] * lag };
-    const asp = camera.aspect, v = H.viewOf(asp), first = !(dt > 0); cam.fight = first ? 0 : near(cam.fight, o.fight ? 1 : 0, 2.4, dt); cam.rise = near(cam.rise, o.place ? H.RISE * 0.55 : 0, 8, dt); cam.foot = first || Math.abs(o.y - cam.foot) > 4 ? o.y : near(cam.foot, o.y, 13, dt);
+    const asp = camera.aspect, v = H.viewOf(asp), first = !(dt > 0); cam.fight = first ? 0 : near(cam.fight, o.fight ? 1 : 0, 2.4, dt); cam.rise = near(cam.rise, o.place ? H.RISE * 0.55 : 0, 8, dt); cam.pit = first || Math.abs((o.pit || 0) - cam.pit) < 1e-3 ? o.pit || 0 : near(cam.pit, o.pit || 0, 6, dt); cam.foot = first || Math.abs(o.y - cam.foot) > 4 ? o.y : near(cam.foot, o.y, 13 + 32 * cam.pit, dt); // 구덩이의 벽은 1초에 9 m씩 오르내린다. 늦게 따라가면 가슴이 땅속에 있는 셈이 되어 카메라가 등에 붙는다
     const s = Math.sin(o.yaw), c = Math.cos(o.yaw), cp = Math.cos(o.pitch), sp = Math.sin(o.pitch), f = cam.f; f[0] = -s * cp; f[1] = sp; f[2] = -c * cp; const want = mix(v.dist, v.fight, cam.fight) + (o.down || 0) * 1.2 + (asp < 1 ? 0 : 1.6 * cam.rise), // 가로는 위아래가 좁아, 올라가는 만큼 물러나야 주인공이 화면에 남는다
       tight = first ? 1 : clamp(cam.dist / want, 0, 1), side = H.sideOf(v, asp, want) * mix(0.3, 1, tight), up = mix(Math.min(v.up, 0.5), v.up, tight) + cam.rise, ay = cam.foot + H.PIVOT; // 가까이 당겨질수록 옆으로 덜 비켜선다: 주인공이 화면 밖으로 밀려나지 않게
-    const q = o.sight(o.x, ay, o.z, o.x + c * side, ay + up, o.z - s * side, 0.28), k = q < 1 ? q * 0.98 : 1; cam.side = k < cam.side ? Math.max(k, cam.side - dt * 9) : near(cam.side, k, 4, dt); if (first) cam.side = k; const sx = o.x + c * side * cam.side, sy = ay + up * cam.side, sz = o.z - s * side * cam.side;
-    let free = want * o.sight(sx, sy, sz, sx - f[0] * want, sy - f[1] * want, sz - f[2] * want, 0.26); for (let i = 1; i <= 12; i++) { const d = free * i / 12, y = sy - f[1] * d; if (y < o.floor(sx - f[0] * d, sz - f[2] * d) + 0.28) { const y0 = sy - f[1] * free * (i - 1) / 12, l = o.floor(sx - f[0] * d, sz - f[2] * d) + 0.28; free = free * (i - 1) / 12 + free / 12 * clamp((y0 - l) / Math.max(1e-4, y0 - y), 0, 1); break; } } // 땅 밑으로는 내려가지 않는다
+    const q = o.sight(o.x, ay, o.z, o.x + c * side, ay + up, o.z - s * side, 0.28), k = q < 1 ? q * 0.98 : 1; cam.side = k < cam.side ? Math.max(k, cam.side - dt * 9) : near(cam.side, k, 4, dt); if (first) cam.side = k; const sx = o.x + c * side * cam.side, sy0 = ay + up * cam.side, sz = o.z - s * side * cam.side;
+    const open = (sy) => { let free = want * o.sight(sx, sy, sz, sx - f[0] * want, sy - f[1] * want, sz - f[2] * want, 0.26); for (let i = 1; i <= 12; i++) { const d = free * i / 12, y = sy - f[1] * d; if (y < o.floor(sx - f[0] * d, sz - f[2] * d) + 0.28) { const y0 = sy - f[1] * free * (i - 1) / 12, l = o.floor(sx - f[0] * d, sz - f[2] * d) + 0.28; free = free * (i - 1) / 12 + free / 12 * clamp((y0 - l) / Math.max(1e-4, y0 - y), 0, 1); break; } } return free; }; // 땅 밑으로는 내려가지 않는다
+    // 깊은 구덩이의 벽을 등지면 뒤로 물러날 자리가 없다. 벽을 넘겨다보게 띄우고, 그래도 좁은 만큼 시야를 넓힌다. 모자가 화면 아래로 빠지지 않는 데까지만 띄우고, 보는 쪽과 겨누는 쪽은 바꾸지 않는다. 구덩이 밖에서는 아무것도 하지 않는다
+    const pit = cam.pit, room = (d) => pit * (90 - v.fov) * H.WIDEN * clamp(1 - d / want, 0, 1); let lift = 0;
+    if (pit > 0 && open(sy0) < want * 0.98) { const hat = (e) => { const d = open(sy0 + e), x = o.x - sx + f[0] * d, y = cam.foot + H.HAT - sy0 - e + f[1] * d, z = o.z - sz + f[2] * d; return (x * s * sp + y * cp + z * c * sp) / Math.max(0.1, x * f[0] + y * f[1] + z * f[2]) / Math.tan((v.fov + (o.more || 0) + room(d)) * Math.PI / 360); }; let b = H.LIFT * pit; const fits = hat(b) > H.SINK; if (!fits || open(sy0 + b) > want * 0.98) for (let i = 0; i < 7; i++) { const m = (lift + b) / 2; if (fits ? open(sy0 + m) < want * 0.98 : hat(m) > H.SINK) lift = m; else b = m; } else lift = b; }
+    cam.lift = first ? lift : lift || cam.lift > 1e-3 ? near(cam.lift, lift, 5, dt) : 0; const sy = sy0 + cam.lift; let free = open(sy);
+    // 둑마루 너머로 물러나면 떨어지는 주인공이 둑에 가린다. 그릇 안에서는 발치까지 보이는 데까지만 물러난다
+    view.floor = o.floor; const seen = (d) => view.seen(sx - f[0] * d, sy - f[1] * d, sz - f[2] * d, o.x, o.z);
+    if (pit > 0 && !seen(free)) { let i = 9; while (i && !seen(free * i / 10)) i--; if (i) { let a = free * i / 10, b = a + free / 10; for (let n = 0; n < 4; n++) { const m = (a + b) / 2; if (seen(m)) a = m; else b = m; } free = a; } }
     // 옆에 큰 벽이나 비탈이 다가오면 막히기 전부터 천천히 당긴다: 돌아볼 때 화면이 한 번에 튀지 않는다
     if (!first && o.wide) for (const a of FEEL) { const s2 = Math.sin(o.yaw + a), c2 = Math.cos(o.yaw + a), t = o.wide(sx, sy, sz, sx + s2 * cp * want, sy - f[1] * want, sz + c2 * cp * want, 0.26); if (t < 1) free = Math.min(free, want * mix(t, 1, Math.abs(a) / 1.15)); }
     if (first) cam.dist = free; else if (free < cam.dist) cam.dist = Math.min(free + 0.13, near(cam.dist, free, 20, dt)); else cam.dist = near(cam.dist, free, 3.6, dt); // 막히면 바로 당기고, 트이면 천천히 물러난다
     cam.x = sx - f[0] * cam.dist; cam.y = sy - f[1] * cam.dist; cam.z = sz - f[2] * cam.dist; cam.fade = mix(0.2, 1, soft(0.9, H.NEAR, Math.hypot(cam.x - body[0], cam.z - body[1], (cam.y - ay) * 0.7))) * (1 - 0.92 * thinAt(S.blinkT)); if (set) set.own.uFade.value = cam.fade;
-    const fov = v.fov + (o.more || 0); if (Math.abs(fov - cam.fov) > 0.01 || Math.abs(camera.fov - fov) > 0.01) { cam.fov = camera.fov = fov; camera.updateProjectionMatrix(); }
+    const fov = v.fov + (o.more || 0) + room(cam.dist); if (Math.abs(fov - cam.fov) > 0.01 || Math.abs(camera.fov - fov) > 0.01) { cam.fov = camera.fov = fov; camera.updateProjectionMatrix(); }
     return cam;
   };
   // 장면의 카메라가 주인공 곁을 지나는 동안 몸을 비운다. 다음 look에서 저절로 돌아온다
