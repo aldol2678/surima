@@ -1,0 +1,52 @@
+https://github.com/aldol2678/surima/actions/runs/52658305027/job/162960030442
+b057a2058e87fe12b424241e01b742e2d3b10c83
+Selected test results
+타입, Rust, 단위 시험	Rust 시험, 소스 == house.wasm == index.html	2026-12-30T01:54:40.8990526Z test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.85s
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:48.7663424Z 통과 docs/broadphase.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:49.6934628Z 통과 docs/cleave.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:49.7962239Z 통과 docs/dungeon.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:49.9084930Z 통과 docs/invasion.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:50.0425748Z 통과 docs/m45-play.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:50.1718086Z 통과 docs/regression.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:50.3339558Z 통과 docs/trials.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:50.5284318Z 통과 docs/workshop.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:55.1066453Z 통과 docs/bestiary-packs.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:55.4102196Z 통과 docs/bestiary.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:55.5634793Z 통과 docs/bolt.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:55.6926186Z 통과 docs/chain.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:54:56.6771811Z 통과 docs/dig.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:00.1825316Z 통과 docs/enemy-sense.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:00.3043522Z 통과 docs/equipment.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:00.6437035Z 통과 docs/evidence.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:08.6162942Z 통과 docs/field.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:08.9862745Z 통과 docs/forest-boss.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:09.9674468Z 통과 docs/forest-f06.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:10.0695291Z 통과 docs/forest-journey.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:10.1932091Z 통과 docs/forest-loot.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:12.0529490Z 통과 docs/giant.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:12.2952547Z 통과 docs/growth-defense.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:12.4311486Z 통과 docs/growth.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:12.7161182Z 통과 docs/hero.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:13.1729435Z 통과 docs/hud.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:13.3395034Z 통과 docs/journey.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:13.5876621Z 통과 docs/mage-tower.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:13.6551088Z 통과 docs/mill.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:15.8235061Z 통과 docs/rain.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:15.9088418Z 통과 docs/reward-recovery.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:16.2291568Z       땅 119ms, 목적지 3.8ms
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:16.2437940Z 통과 docs/route.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:21.9315020Z       적 33마리: 평균 0.0025 ms, 99% 0.0091 ms (이 컴퓨터에서 잰 값)
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:22.0495019Z 통과 docs/sense-map.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:22.1389370Z 통과 docs/settings.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:22.3772704Z 통과 docs/terrain.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:24.4742782Z 통과 docs/vfx.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:29.1767633Z 통과 docs/weather.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:29.3596968Z 통과 docs/workshop-elements.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:29.4272013Z 통과 docs/workshop-mats.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:29.5017846Z 통과 docs/workshop-motion.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:29.6674951Z 통과 docs/workshop-parts.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:29.9426407Z 통과 docs/workshop-two.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:30.0106713Z 통과 docs/workshop-vessel.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:30.1308399Z 통과 docs/workshop-wall.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:30.6962669Z       땅 38ms, 목적지 4.0ms
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:55:30.7056877Z 통과 docs/world.test.mts

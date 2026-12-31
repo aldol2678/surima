@@ -1798,6 +1798,37 @@ const FieldView = (() => {
       veil: HV.veil, hold: () => { if (ui.say.textContent === set.saidWas) ui.say.classList.remove('on'); /* 싸우던 때의 안내는 걷는다. 이번 프레임에 나온 알림(의뢰를 마침)은 둔다 */ charging = false; charge = 0; soon = 0; cleaveCancel(); view.wild.cancel(); ui.skip.textContent = (IS_TOUCH ? '눌러서' : '아무 키나 눌러') + ' 건너뛰기'; }, free: () => { aimReset(); } }); }
     set.gem = K.gemMesh(); set.hero = HV.create(); set.broom = makeBroom(); group.add(set.hero.group, set.broom); set.rubble = L.plain([0.3, 0.27, 0.24]);
   }
+  // WebGLRenderer(r186)는 compile 시 숨긴 자식까지 순회한다. PC 첫 화면에 쓸
+  // 오브젝트만 넘기고 조명과 안개는 실제 scene에서 가져온다. 원본 트리는 건드리지 않는다.
+  function warmEntry() {
+    if (IS_TOUCH) { renderer.compile(scene, camera); return; }
+    const batch = {
+      traverseVisible() { /* 조명은 아래 세 번째 인자인 scene에서 이미 모은다. */ },
+      traverse(visit) {
+        scene.traverseVisible(o => {
+          if (!o.material || o.material.visible === false || !o.layers.test(camera.layers)) return;
+          if (o.geometry?.drawRange?.count === 0) return;
+          visit(o);
+        });
+      }
+    };
+    const materials = renderer.compile(batch, camera, scene);
+    if (!materials || !renderer.properties?.get) return;
+    // 드로 사이에 첫 uniform 조회가 끼면 직전 GPU 작업까지 기다릴 수 있다.
+    // 첫 필드 프레임 직전에 링크가 끝난 프로그램의 정보만 연속해서 읽는다.
+    // 내부 캐시가 없는 버전이나 아직 준비되지 않은 프로그램은 원래 렌더 경로에 맡긴다.
+    const programs = new Set<any>();
+    for (const m of materials) renderer.properties.get(m).programs?.forEach(p => programs.add(p));
+    prepareEntry = () => {
+      for (const p of programs) if (p.isReady?.()) p.getUniforms?.();
+    };
+  }
+  let prepareEntry: (() => void) | null = null;
+  function finishEntry() {
+    const prepare = prepareEntry;
+    prepareEntry = null;
+    try { prepare?.(); } catch { /* 선택적 예열에 실패해도 Three.js가 그릴 때 초기화한다. */ }
+  }
   function enter() {
     if (!physReady) return false; leaveRange(); shopHide(); if (run) leaveInvasion(); resetInstant(); prepareKits();
     if (!set) {
@@ -1811,7 +1842,7 @@ const FieldView = (() => {
     const pole = pieces.find(p => p.mesh.userData.flag), keep = new Set([camera, projGroup, craftKit.mark, cleavePreview, pole && pole.mesh]), rest = scene.children.filter(o => !(keep.has(o) || o.isLight || o.isPoints));
     out = { children: scene.children.slice(), rest: new Set(rest), bg: scene.background.clone(), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], hemi: hemi.intensity, sun: sun.intensity, sunAt: sun.position.clone(), sunC: sun.color.clone(), shaft: wand.children.filter(o => o !== crystal && !o.isLight) };
     scene.children = scene.children.filter(o => !out.rest.has(o)); scene.add(set.group); scene.background.setRGB(0.5, 0.42, 0.4); scene.fog.color.setRGB(0.55, 0.45, 0.4); scene.fog.near = 60; scene.fog.far = 330; hemi.intensity = 0.8; sun.intensity = 2.6; sun.position.set(L.SUN[0] * 60, L.SUN[1] * 60, L.SUN[2] * 60); sun.color.setRGB(1, 0.72, 0.42);
-    for (const o of out.shaft) o.visible = false; wand.visible = false; crystalMat.visible = false; scene.onBeforeRender = (r, s, c) => { if (c === camera || view.film) set.hero.draw(r); set.land.prepareGrass(c); }; craftKit.mark.visible = false; ringOn();
+    for (const o of out.shaft) o.visible = false; wand.visible = false; crystalMat.visible = false; scene.onBeforeRender = (r, s, c) => { if (c === camera && prepareEntry) finishEntry(); if (c === camera || view.film) set.hero.draw(r); set.land.prepareGrass(c); }; craftKit.mark.visible = false; ringOn();
     view.on = true; setRule('field'); document.body.classList.add('den', 'field'); awake = 'village'; air = makeAir(); warned = -1; slide.x = slide.z = 0; rain = makeRain(); bolt = makeBolt(); makeRaised(); loadPieces(); physEngine.setWalls([]); physEngine.setGround(L.relief);
     for (const s of F.SPOTS) { layCell(s.id, cells[s.id].k); cells[s.id].all = cells[s.id].list.slice(); } for (const id in cells) { cells[id].stamp = (cells[id].stamp || 0) + 1; for (const p of cells[id].all) { p.shown = undefined; p.last = null; p.tint = undefined; p.worn = 0; } }
     for (const id of [...views.keys()]) dropFoe(id); clearFoes(); run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); view.practiceResults={}; view.practiceFindings={}; field = F.createField(); field.io = IO; field.hp = field.maxHp(); field.fill(run); run.events.length = 0; runEnd = 0; hideResult();
@@ -1832,10 +1863,14 @@ const FieldView = (() => {
     else banner(startPlace.small, startPlace.name, 3);
     fade(ui.dark, 1);
     if (!gate && !trail && !Journey.guiding()) tell('문을 나서면 들판이다. 멀리 보이는 곳부터 골라 가 보자', 5);
-    view.camera(0); drawPieces(true); try { renderer.compile(scene, camera); } catch (e) {} preStartDirty = true; return true;
+    view.camera(0); drawPieces(true);
+    prepareEntry = null;
+    try { warmEntry(); } catch { /* 첫 렌더에서 필요한 프로그램을 생성한다. */ }
+    preStartDirty = true; return true;
   }
   // leaveInvasion이 부른다: 마을을 되돌리고 본체의 장면을 다시 놓는다
   view.exit = () => {
+    prepareEntry = null;
     if (!view.on) return; if (inside) changeFloor(0); document.body.classList.remove('field-fight'); stage.off(); set.mill.off(); field.clearPractice(); Journey.leave(); view.wild.cancel(); HUD.exit(); ui.key.innerHTML = set.keyHint; aimReset(); delete scene.onBeforeRender; craftKit.mark.remove(set.ring); swap('village'); rain.clear(); bolt.clear(); set.sky.off(); set.bolt.off(); earth.off(); physEngine.setGround([]); set.air.off(); set.air.hush(); ambience(false); K.hushHum(); document.body.classList.remove('den', 'field'); ui.title.classList.remove('on'); ui.boss.classList.remove('on'); crossEl.classList.remove('foe'); ui.crossMark.className = ''; for (const m of set.signs) { m.see = false; m.el.classList.remove('on'); } fade(ui.dark, 0); fade(ui.hurt, 0); fade(ui.slow, 0); ui.lives.parentNode.style.display = '';
     cleaveCancel(); cleave.fire = false; cleave.slow = 0; cleave.plan = null; cleaveFade = 0; cleavePreview.visible = false; cleaveHud.className = ''; clearSpells(); chunks.length = 0; for (const id of [...views.keys()]) dropFoe(id);
     for (const id in cells) if (id !== 'village') { for (const p of cells[id].list) if (p.frag) { scene.remove(p.mesh); p.mesh.geometry.dispose(); } cells[id].list = []; cells[id].cuts = []; }

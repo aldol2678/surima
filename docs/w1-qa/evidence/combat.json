@@ -1,0 +1,316 @@
+{
+  "base": {
+    "first": 0,
+    "shot": {
+      "initial": {
+        "hp": 1000,
+        "mana": 60.50000000000001,
+        "active": []
+      },
+      "spent": 10,
+      "projectile": {
+        "at": 0,
+        "base": 1,
+        "layers": 1
+      },
+      "fly": [
+        "fire-bolt"
+      ],
+      "damage": {
+        "frame": 9,
+        "amount": 59.38765733082141,
+        "at": 0.15000000000000346
+      },
+      "hit": [
+        "burn",
+        "fire-hit"
+      ],
+      "warning": 1,
+      "radius": 1.15,
+      "impacts": 1
+    },
+    "gates": {
+      "counts": [
+        {
+          "mode": "off",
+          "limit": 5,
+          "cache": 0,
+          "shown": 0
+        },
+        {
+          "mode": "lite",
+          "limit": 2,
+          "cache": 1,
+          "shown": 2
+        },
+        {
+          "mode": "auto",
+          "limit": 5,
+          "cache": 2,
+          "shown": 5
+        }
+      ],
+      "dim": []
+    },
+    "logs": []
+  },
+  "web": {
+    "first": 12,
+    "shot": {
+      "initial": {
+        "hp": 1000,
+        "mana": 60.50000000000001,
+        "active": [
+          "fire-charge"
+        ]
+      },
+      "spent": 10,
+      "projectile": {
+        "at": 0,
+        "base": 1,
+        "layers": 1
+      },
+      "fly": [
+        "fire-bolt"
+      ],
+      "damage": {
+        "frame": 9,
+        "amount": 59.38765733082141,
+        "at": 0.15000000000000346
+      },
+      "hit": [
+        "burn",
+        "fire-hit"
+      ],
+      "warning": 1,
+      "radius": 1.15,
+      "impacts": 1
+    },
+    "gates": {
+      "counts": [
+        {
+          "mode": "off",
+          "limit": 5,
+          "cache": 0,
+          "shown": 0
+        },
+        {
+          "mode": "lite",
+          "limit": 2,
+          "cache": 12,
+          "shown": 2
+        },
+        {
+          "mode": "auto",
+          "limit": 5,
+          "cache": 13,
+          "shown": 5
+        }
+      ],
+      "dim": []
+    },
+    "cycle": {
+      "rows": [
+        {
+          "prop": "fire",
+          "cache": 15,
+          "evictions": 0
+        },
+        {
+          "prop": "water",
+          "cache": 15,
+          "evictions": 0
+        },
+        {
+          "prop": "wind",
+          "cache": 15,
+          "evictions": 0
+        },
+        {
+          "prop": "earth",
+          "cache": 15,
+          "evictions": 0
+        },
+        {
+          "prop": "lightning",
+          "cache": 16,
+          "evictions": 0
+        },
+        {
+          "prop": "ice",
+          "cache": 17,
+          "evictions": 0
+        },
+        {
+          "prop": "steam",
+          "cache": 18,
+          "evictions": 0
+        },
+        {
+          "prop": "storm",
+          "cache": 19,
+          "evictions": 0
+        },
+        {
+          "prop": "lava",
+          "cache": 20,
+          "evictions": 0
+        },
+        {
+          "prop": "plant",
+          "cache": 21,
+          "evictions": 0
+        },
+        {
+          "prop": "cloud",
+          "cache": 22,
+          "evictions": 0
+        },
+        {
+          "prop": "light",
+          "cache": 23,
+          "evictions": 0
+        },
+        {
+          "prop": "bubble",
+          "cache": 24,
+          "evictions": 0
+        },
+        {
+          "prop": "sound",
+          "cache": 24,
+          "evictions": 1
+        },
+        {
+          "prop": "magnet",
+          "cache": 24,
+          "evictions": 2
+        },
+        {
+          "prop": "dense-fire",
+          "cache": 24,
+          "evictions": 3
+        },
+        {
+          "prop": "dense-water",
+          "cache": 24,
+          "evictions": 4
+        },
+        {
+          "prop": "dense-wind",
+          "cache": 24,
+          "evictions": 5
+        },
+        {
+          "prop": "dense-earth",
+          "cache": 24,
+          "evictions": 6
+        },
+        {
+          "prop": "dense-lightning",
+          "cache": 24,
+          "evictions": 7
+        },
+        {
+          "prop": "wind-earth",
+          "cache": 24,
+          "evictions": 8
+        },
+        {
+          "prop": "earth-wind",
+          "cache": 24,
+          "evictions": 9
+        },
+        {
+          "prop": "dense-ice",
+          "cache": 24,
+          "evictions": 10
+        },
+        {
+          "prop": "water-ice",
+          "cache": 24,
+          "evictions": 11
+        },
+        {
+          "prop": "ice-water",
+          "cache": 24,
+          "evictions": 12
+        },
+        {
+          "prop": "wind-ice",
+          "cache": 24,
+          "evictions": 13
+        },
+        {
+          "prop": "ice-wind",
+          "cache": 24,
+          "evictions": 14
+        },
+        {
+          "prop": "lightning-ice",
+          "cache": 24,
+          "evictions": 15
+        },
+        {
+          "prop": "ice-lightning",
+          "cache": 24,
+          "evictions": 16
+        }
+      ],
+      "drops": 16
+    },
+    "logs": []
+  },
+  "fault": {
+    "first": 12,
+    "shot": {
+      "initial": {
+        "hp": 1000,
+        "mana": 60.50000000000001,
+        "active": []
+      },
+      "spent": 10,
+      "projectile": {
+        "at": 0,
+        "base": 1,
+        "layers": 1
+      },
+      "fly": [],
+      "damage": {
+        "frame": 9,
+        "amount": 59.38765733082141,
+        "at": 0.15000000000000346
+      },
+      "hit": [
+        "burn"
+      ],
+      "warning": 1,
+      "radius": 1.15,
+      "impacts": 1
+    },
+    "failures": {
+      "fire-charge": "404",
+      "fire-bolt": "mime",
+      "fire-hit": "bytes",
+      "water-bolt": "timeout"
+    },
+    "attempts": {
+      "fire-charge": 2,
+      "fire-bolt": 2,
+      "fire-hit": 2,
+      "water-bolt": 2
+    },
+    "logs": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:39259/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp' with comp",
+      "Fetch API cannot load http://127.0.0.1:39259/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp. SRI's integrity checks failed.",
+      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:39259/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp' with comp",
+      "Fetch API cannot load http://127.0.0.1:39259/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp. SRI's integrity checks failed.",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:39259/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp' with comp",
+      "Fetch API cannot load http://127.0.0.1:39259/assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp. SRI's integrity checks failed.",
+      "Failed to find a valid digest in the 'integrity' attribute for resource 'http://127.0.0.1:39259/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp' with comp",
+      "Fetch API cannot load http://127.0.0.1:39259/assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp. SRI's integrity checks failed."
+    ]
+  }
+}

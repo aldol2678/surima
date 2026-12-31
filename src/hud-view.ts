@@ -1,6 +1,7 @@
 /* 들판의 단추와 표시를 그린다. 자리와 도트의 셈은 hud-rules.ts, 누르는 것은 본편의 단추를 그대로 쓴다
    단추마다 작은 도트 그림(canvas) 하나를 얹고, 보이는 것이 바뀔 때만 다시 그린다. 다른 모드의 단추는 건드리지 않는다 */
 import U from './hud-rules.ts';
+import assets from './web-assets.ts';
 import Icons from './growth-icons.ts';
 
 const HUD = (() => {
@@ -15,8 +16,26 @@ const HUD = (() => {
 
   /* ---------------- 그림: 게임의 마법 그림을 도트로 줄여 쓴다. 새 그림 파일은 없다 ---------------- */
   const icons = [], small = new Map(), medals = []; // medals: 들판 밖에 그려 둔 단추 그림. 그림 파일이 늦게 오면 다시 그린다
-  function loadIcons() { if (icons.length) return; SPELLS.forEach((s, i) => { const m = new Image(); icons[i] = null; m.onload = () => { icons[i] = m; small.clear(); bases.clear(); for (const b of all()) b.key = ''; for (const [b, q, c] of medals) if (c.isConnected) draw(b, q); }; m.src = s.icon; }); }
+  function loadIcon(i: number) {
+    if (i in icons) return;
+    icons[i] = null;
+    const loaded = (m: HTMLImageElement) => {
+      icons[i] = m; small.clear(); bases.clear();
+      for (const b of all()) b.key = '';
+      for (const [b, q, c] of medals) if (c.isConnected) draw(b, q);
+      // 공방도 검증한 같은 그림을 쓴다. 이 7개 주소는 문서가 닫힐 때까지 유효하다.
+      if (assets.enabled) document.documentElement.style.setProperty('--hud-icon-'+i, 'url("'+m.src+'")');
+    };
+    const url = SPELLS[i].icon;
+    if (assets.enabled && !url.startsWith('data:')) {
+      assets.image(url,{keepURL:true}).then(loaded, () => console.info('마법 그림 대신 속성 글자를 표시합니다.', i));
+    } else {
+      const m = new Image(); m.onload = () => loaded(m); m.src = url;
+    }
+  }
+  function loadIcons() { if (!assets.enabled && !icons.length) SPELLS.forEach((_,i) => loadIcon(i)); }
   function icon(i, n) {
+    loadIcon(i);
     const k = i + ':' + n; if (small.has(k)) return small.get(k); if (!icons[i]) return null; let c = make('canvas'), w = 256; c.width = c.height = w; let x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(icons[i], 0, 0, w, w);
     while (w / 2 >= n) { const d = make('canvas'); d.width = d.height = w / 2; x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w / 2, w / 2); c = d; w /= 2; } // 반씩 줄여야 자글거리지 않는다
     const d = make('canvas'); d.width = d.height = n; x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n, n); const o = { n, px: x.getImageData(0, 0, n, n).data }; small.set(k, o); return o;
@@ -63,7 +82,7 @@ const HUD = (() => {
         if (s.rest > 0 && U.turn(i, j, W) < s.rest) to([10, 8, 10], 0.62); }
       else if (P.rim[k] && s.ring < 1) { if (U.turn(i, j, W) >= s.ring) to([24, 16, 14], 0.74); else to(L, 0.55); }
     }
-    b.x.putImageData(img, 0, 0); if (WORD[s.look] && (Settings.get('eyes.words') || s.pic === null)) letter(b.x, WORD[s.look], W); /* 그림이 없는 새 속성은 늘 글자를 찍는다 */
+    b.x.putImageData(img, 0, 0); if (WORD[s.look] && (Settings.get('eyes.words') || s.pic === null || (assets.enabled && typeof s.pic === 'number' && !icons[s.pic]))) letter(b.x, WORD[s.look], W); /* 그림이 없는 새 속성은 늘 글자를 찍는다 */
     if (s.hold > 0) { const x = b.x, r = b.n / 2 + 3.2; x.lineWidth = 2.4; x.strokeStyle = 'rgba(16,8,4,.7)'; x.beginPath(); x.arc(W / 2, W / 2, r, 0, 7); x.stroke(); x.lineWidth = 1.6; x.strokeStyle = s.hold >= 1 ? '#fff6d8' : lit; x.beginPath(); x.arc(W / 2, W / 2, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * s.hold); x.stroke(); }
   }
   /* ---------------- 단추에 그림을 얹고 자리를 옮긴다 ---------------- */
@@ -221,6 +240,18 @@ const HUD = (() => {
   // 들판 밖(가방)에서도 같은 단추 그림을 쓴다. 속성은 그림, 형태는 테두리
   // 속성의 그림(메달 가운데에 넣는 그 그림)의 주소. 모르는 속성이면 null
   view.iconOf = (prop) => { const c = propOf(prop); return c && SPELLS[c[2]] ? SPELLS[c[2]].icon : null; };
+  view.prepareIcon = prop => {
+    const c = propOf(prop);
+    if (c && SPELLS[c[2]]) loadIcon(c[2]);
+  };
+  view.iconCSS = (prop) => {
+    const url = view.iconOf(prop);
+    if (!url) return null;
+    if (!assets.enabled) return 'url(' + url + ')';
+    const i = propOf(prop)[2];
+    loadIcon(i);
+    return 'var(--hud-icon-' + i + ', none)';
+  };
   view.medal = (q, px, on) => { const n = U.dots(px), W = n + PAD * 2, c = make('canvas', 'hud-cv'); c.width = c.height = W; c.style.cssText = 'width:' + W * DOT + 'px;height:' + W * DOT + 'px;margin:' + -W * DOT / 2 + 'px 0 0 ' + -W * DOT / 2 + 'px'; loadIcons(); const b = { n, x: c.getContext('2d'), key: '' }, s = spell(q, null, on); draw(b, s); if (medals.length > 240) medals.splice(0, medals.length, ...medals.filter(m => m[2].isConnected)); medals.push([b, s, c]); return c; };
   view.tagged = () => tag && tag.classList.contains('on') ? tag.textContent : '';
 

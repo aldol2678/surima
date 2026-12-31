@@ -1,0 +1,21 @@
+{
+  "muted": false,
+  "title": {
+    "context": false,
+    "mute": false
+  },
+  "start": {
+    "tapped": true,
+    "state": "running",
+    "music": null,
+    "gain": 1,
+    "z": 33
+  },
+  "early": {
+    "z": 33.775275719496605,
+    "mana": 93.33333333333336,
+    "loading": true,
+    "song": null
+  },
+  "before": 6
+}

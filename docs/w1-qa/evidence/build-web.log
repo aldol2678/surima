@@ -1,0 +1,25 @@
+{
+  "source": {
+    "bytes": 11668065,
+    "sha256": "4dae295477ab366f9aec1606c0badabf23edf99e415c218d39efcc2d0c53a0d7"
+  },
+  "web": {
+    "bytes": 3742516,
+    "sha256": "6877636ad05254cd7900b2f00e2e6fefe3e2a43f0fb98784ace7ded4df79ff6d"
+  },
+  "version": "2275ce9c7a6771dcee6db5cc0b765e76ad78b72101c29fe240f687922ee59d5b",
+  "manifest": "8b5ef71b9abf0fb802178417e0452aa8257b87d44594fce6aa74fc994f71a931",
+  "sourceGzip": 6371280,
+  "webGzip": 1543203,
+  "files": 263,
+  "sheets": 234,
+  "decoded": true,
+  "identical": true,
+  "stage": true,
+  "rollback": true,
+  "rejectedCorrupt": true,
+  "rejectedOmission": true,
+  "rejectedVersion": true,
+  "rejectedDuration": true,
+  "rejectedWrongSource": true
+}

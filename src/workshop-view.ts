@@ -44,7 +44,7 @@ const PARTS: [PartKey, string][] = [['prop', '속성'], ['form', '형태'], ['ca
 const SEATS: [Seat, string][] = [['path', '먼저'], ['end', '나중']];
 const elCss = (id: string) => (CR.ELEMENTS[id] || { css: '#8a8f98' }).css;
 // 속성의 색 점: 섞은 속성은 두 색이 반씩
-const dot = (prop: string) => { const els: string[] = has(CR.PROPS, prop) ? CR.PROPS[prop].els : []; const c = els.map(elCss), pic = HUD.iconOf(prop); /* 색 바탕 위에 속성의 그림을 얹는다 (메달의 그 그림). 모르는 속성은 색만 */ return `background:${c.length > 1 ? `linear-gradient(135deg,${c[0]} 50%,${c[c.length - 1]} 50%)` : c[0] || (has(CR.PROPS, prop) ? CR.PROPS[prop].css : '#8a8f98')}${pic ? `;background-image:url(${pic});background-size:cover;background-position:center` : ''}`; };
+const dot = (prop: string) => { const els: string[] = has(CR.PROPS, prop) ? CR.PROPS[prop].els : []; const c = els.map(elCss), pic = HUD.iconCSS(prop); /* 색 바탕 위에 속성의 그림을 얹는다 (메달의 그 그림). 모르는 속성은 색만 */ return `background:${c.length > 1 ? `linear-gradient(135deg,${c[0]} 50%,${c[c.length - 1]} 50%)` : c[0] || (has(CR.PROPS, prop) ? CR.PROPS[prop].css : '#8a8f98')}${pic ? `;background-image:${pic};background-size:cover;background-position:center` : ''}`; };
 // 공방과 마법책에서 같은 원소는 같은 문양을 쓴다. 조합은 작은 문양으로 두 번째 원소를 표시한다.
 const elementsArt: Record<string, string> = {
   cloud:'rain-sign', ice:'rime', 'wind-earth':'sand', 'earth-wind':'earth',

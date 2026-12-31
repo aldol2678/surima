@@ -1,0 +1,51 @@
+https://github.com/aldol2678/surima/actions/runs/52652471595/job/162940829976
+8ccdf93caafea622d9dc03f55b71cdcdbee52c72
+Selected test results
+타입, Rust, 단위 시험	Rust 시험, 소스 == house.wasm == index.html	2026-12-30T01:13:00.1939610Z test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.82s
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:08.0930562Z 통과 docs/broadphase.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:09.0826012Z 통과 docs/cleave.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:09.1919895Z 통과 docs/dungeon.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:09.3214902Z 통과 docs/invasion.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:09.4653861Z 통과 docs/m45-play.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:09.6205281Z 통과 docs/regression.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:09.7948098Z 통과 docs/trials.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:09.9953477Z 통과 docs/workshop.test.js
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:14.5283924Z 통과 docs/bestiary-packs.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:14.8301268Z 통과 docs/bestiary.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:14.9796286Z 통과 docs/bolt.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:15.1015190Z 통과 docs/chain.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:16.0791642Z 통과 docs/dig.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:19.4815049Z 통과 docs/enemy-sense.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:19.5957756Z 통과 docs/equipment.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:19.9235703Z 통과 docs/evidence.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:27.7279714Z 통과 docs/field.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:28.1008416Z 통과 docs/forest-boss.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:29.1114976Z 통과 docs/forest-f06.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:29.2139960Z 통과 docs/forest-journey.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:29.3335638Z 통과 docs/forest-loot.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:31.1569618Z 통과 docs/giant.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:31.4077397Z 통과 docs/growth-defense.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:31.5510946Z 통과 docs/growth.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:31.8285645Z 통과 docs/hero.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:32.2733808Z 통과 docs/hud.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:32.4433457Z 통과 docs/journey.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:32.6984895Z 통과 docs/mage-tower.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:32.7675125Z 통과 docs/mill.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:34.9352096Z 통과 docs/rain.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:35.0221542Z 통과 docs/reward-recovery.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:35.3328955Z       땅 125ms, 목적지 3.3ms
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:35.3474855Z 통과 docs/route.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:41.2369892Z 통과 docs/sense-map.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:41.3319767Z 통과 docs/settings.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:41.5650744Z 통과 docs/terrain.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:43.6162392Z 통과 docs/vfx.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:48.4168271Z 통과 docs/weather.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:48.5988553Z 통과 docs/workshop-elements.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:48.6644339Z 통과 docs/workshop-mats.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:48.7376313Z 통과 docs/workshop-motion.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:48.9061159Z 통과 docs/workshop-parts.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:49.1718259Z 통과 docs/workshop-two.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:49.2416085Z 통과 docs/workshop-vessel.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:49.3674777Z 통과 docs/workshop-wall.test.mts
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:49.9416475Z       땅 36ms, 목적지 4.0ms
+타입, Rust, 단위 시험	단위 시험	2026-12-30T01:13:49.9503128Z 통과 docs/world.test.mts

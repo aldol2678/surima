@@ -1,0 +1,8 @@
+0cb353a8c1d55cca29ab1ddcc2013b8b4f1d09ad
+$ node docs/combined-qa/verify.cjs
+pc restart p95 ms (#79 / before / after) 1133.6 1334.5 1080.0 omit 1 of 10 cycles (%) -21.1 -9.8
+pc continuous p95 ms (#79 / before / after) 1134.2 1133.1 1038.7 omit 1 of 10 cycles (%) -9.7 5.1
+touch restart p95 ms (#79 / before / after) 683.7 684.8 688.0 omit 1 of 10 cycles (%) -3.7 11.4
+touch continuous p95 ms (#79 / before / after) 758.3 662.2 487.7 omit 1 of 10 cycles (%) -34.0 -8.8
+PASS combined workload, timing, images, WebGL, memory, preview, gameplay, saves and regression
+exit 0

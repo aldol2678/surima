@@ -1,0 +1,869 @@
+[
+  {
+    "build": "field",
+    "html": "86431fc66ec9ec2170f377f4d54df47bc71b826a022edc1e2781b5388f72b62b",
+    "kind": "normal",
+    "chromium": "156.0.8078.79",
+    "errors": [],
+    "scene": {
+      "locked": false,
+      "freeMouse": true,
+      "playing": true,
+      "started": true,
+      "wantPlay": false,
+      "has": false,
+      "retry": false,
+      "lab": false,
+      "paused": false,
+      "focus": "",
+      "z": 33,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 0,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 648,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 8963,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 8969,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "denied",
+          "ms": 14125,
+          "active": true,
+          "focused": true,
+          "locked": false,
+          "error": "NotAllowedError"
+        },
+        {
+          "name": "pointerlockerror",
+          "ms": 17039,
+          "active": false,
+          "focused": true,
+          "locked": false
+        }
+      ],
+      "attempts": 1,
+      "click": 14521,
+      "trusted": true
+    },
+    "paused": {
+      "locked": false,
+      "freeMouse": true,
+      "playing": false,
+      "started": true,
+      "wantPlay": false,
+      "has": false,
+      "retry": false,
+      "lab": false,
+      "paused": true,
+      "focus": "resume-btn",
+      "z": 34.509322499999996,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 0,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 648,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 8963,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 8969,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "denied",
+          "ms": 14125,
+          "active": true,
+          "focused": true,
+          "locked": false,
+          "error": "NotAllowedError"
+        },
+        {
+          "name": "pointerlockerror",
+          "ms": 17039,
+          "active": false,
+          "focused": true,
+          "locked": false
+        }
+      ],
+      "attempts": 1,
+      "click": 14521,
+      "trusted": true
+    },
+    "resumed": {
+      "locked": true,
+      "freeMouse": false,
+      "playing": true,
+      "started": true,
+      "wantPlay": false,
+      "has": true,
+      "retry": false,
+      "lab": false,
+      "paused": false,
+      "focus": "",
+      "z": 34.55529675,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 0,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 648,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 8963,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 8969,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "denied",
+          "ms": 14125,
+          "active": true,
+          "focused": true,
+          "locked": false,
+          "error": "NotAllowedError"
+        },
+        {
+          "name": "pointerlockerror",
+          "ms": 17039,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 52842,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "fulfilled",
+          "ms": 54739,
+          "active": true,
+          "focused": true,
+          "locked": true
+        },
+        {
+          "name": "pointerlockchange",
+          "ms": 56796,
+          "active": true,
+          "focused": true,
+          "locked": true
+        }
+      ],
+      "attempts": 2,
+      "click": 14521,
+      "trusted": true
+    }
+  },
+  {
+    "build": "single",
+    "html": "ecfdd13015f297f4d7b6201b984eaf41253c111985b16ca54605d2b0dab3854e",
+    "kind": "normal",
+    "chromium": "156.0.8078.79",
+    "errors": [],
+    "scene": {
+      "locked": false,
+      "freeMouse": true,
+      "playing": true,
+      "started": true,
+      "wantPlay": false,
+      "has": false,
+      "retry": false,
+      "lab": false,
+      "paused": false,
+      "focus": "",
+      "z": 33,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 0,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 466,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 11321,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 11325,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "denied",
+          "ms": 15821,
+          "active": true,
+          "focused": true,
+          "locked": false,
+          "error": "NotAllowedError"
+        },
+        {
+          "name": "pointerlockerror",
+          "ms": 18921,
+          "active": false,
+          "focused": true,
+          "locked": false
+        }
+      ],
+      "attempts": 1,
+      "click": 12655,
+      "trusted": true
+    },
+    "paused": {
+      "locked": false,
+      "freeMouse": true,
+      "playing": false,
+      "started": true,
+      "wantPlay": false,
+      "has": false,
+      "retry": false,
+      "lab": false,
+      "paused": true,
+      "focus": "resume-btn",
+      "z": 34.509322499999996,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 0,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 466,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 11321,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 11325,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "denied",
+          "ms": 15821,
+          "active": true,
+          "focused": true,
+          "locked": false,
+          "error": "NotAllowedError"
+        },
+        {
+          "name": "pointerlockerror",
+          "ms": 18921,
+          "active": false,
+          "focused": true,
+          "locked": false
+        }
+      ],
+      "attempts": 1,
+      "click": 12655,
+      "trusted": true
+    },
+    "resumed": {
+      "locked": true,
+      "freeMouse": false,
+      "playing": true,
+      "started": true,
+      "wantPlay": false,
+      "has": true,
+      "retry": false,
+      "lab": false,
+      "paused": false,
+      "focus": "",
+      "z": 34.55529675,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 0,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 466,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 11321,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 11325,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "denied",
+          "ms": 15821,
+          "active": true,
+          "focused": true,
+          "locked": false,
+          "error": "NotAllowedError"
+        },
+        {
+          "name": "pointerlockerror",
+          "ms": 18921,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 57376,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "fulfilled",
+          "ms": 59047,
+          "active": true,
+          "focused": true,
+          "locked": true
+        },
+        {
+          "name": "pointerlockchange",
+          "ms": 60614,
+          "active": true,
+          "focused": true,
+          "locked": true
+        }
+      ],
+      "attempts": 2,
+      "click": 12655,
+      "trusted": true
+    }
+  },
+  {
+    "build": "web",
+    "html": "607d126f0f74d6245719571ef0257c8393fdc49b650fec9a3528807fdd638ec7",
+    "kind": "normal",
+    "chromium": "156.0.8078.79",
+    "errors": [],
+    "scene": {
+      "locked": false,
+      "freeMouse": true,
+      "playing": true,
+      "started": true,
+      "wantPlay": false,
+      "has": false,
+      "retry": false,
+      "lab": false,
+      "paused": false,
+      "focus": "",
+      "z": 33,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 0,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 437,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 7345,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 7348,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "denied",
+          "ms": 10616,
+          "active": true,
+          "focused": true,
+          "locked": false,
+          "error": "NotAllowedError"
+        },
+        {
+          "name": "pointerlockerror",
+          "ms": 20355,
+          "active": false,
+          "focused": true,
+          "locked": false
+        }
+      ],
+      "attempts": 1,
+      "click": 5984,
+      "trusted": true
+    },
+    "paused": {
+      "locked": false,
+      "freeMouse": true,
+      "playing": false,
+      "started": true,
+      "wantPlay": false,
+      "has": false,
+      "retry": false,
+      "lab": false,
+      "paused": true,
+      "focus": "resume-btn",
+      "z": 34.509322499999996,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 0,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 437,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 7345,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 7348,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "denied",
+          "ms": 10616,
+          "active": true,
+          "focused": true,
+          "locked": false,
+          "error": "NotAllowedError"
+        },
+        {
+          "name": "pointerlockerror",
+          "ms": 20355,
+          "active": false,
+          "focused": true,
+          "locked": false
+        }
+      ],
+      "attempts": 1,
+      "click": 5984,
+      "trusted": true
+    },
+    "resumed": {
+      "locked": true,
+      "freeMouse": false,
+      "playing": true,
+      "started": true,
+      "wantPlay": false,
+      "has": true,
+      "retry": false,
+      "lab": false,
+      "paused": false,
+      "focus": "",
+      "z": 34.55529675,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 0,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 437,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 7345,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 7348,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "denied",
+          "ms": 10616,
+          "active": true,
+          "focused": true,
+          "locked": false,
+          "error": "NotAllowedError"
+        },
+        {
+          "name": "pointerlockerror",
+          "ms": 20355,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 53154,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "fulfilled",
+          "ms": 54942,
+          "active": true,
+          "focused": true,
+          "locked": true
+        },
+        {
+          "name": "pointerlockchange",
+          "ms": 56961,
+          "active": true,
+          "focused": true,
+          "locked": true
+        }
+      ],
+      "attempts": 2,
+      "click": 5984,
+      "trusted": true
+    }
+  },
+  {
+    "build": "experiment",
+    "html": "4dae295477ab366f9aec1606c0badabf23edf99e415c218d39efcc2d0c53a0d7",
+    "kind": "normal",
+    "chromium": "156.0.8078.79",
+    "errors": [],
+    "scene": {
+      "locked": true,
+      "freeMouse": false,
+      "playing": true,
+      "started": true,
+      "wantPlay": false,
+      "has": true,
+      "retry": false,
+      "lab": false,
+      "paused": false,
+      "focus": "",
+      "z": 33,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 1,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 529,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 530,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 9904,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "fulfilled",
+          "ms": 10004,
+          "active": false,
+          "focused": true,
+          "locked": true
+        },
+        {
+          "name": "pointerlockchange",
+          "ms": 14462,
+          "active": true,
+          "focused": true,
+          "locked": true
+        }
+      ],
+      "attempts": 1,
+      "click": 10909,
+      "trusted": true
+    },
+    "paused": {
+      "locked": false,
+      "freeMouse": false,
+      "playing": false,
+      "started": true,
+      "wantPlay": false,
+      "has": false,
+      "retry": false,
+      "lab": false,
+      "paused": true,
+      "focus": "resume-btn",
+      "z": 34.55529675,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 1,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 529,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 530,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 9904,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "fulfilled",
+          "ms": 10004,
+          "active": false,
+          "focused": true,
+          "locked": true
+        },
+        {
+          "name": "pointerlockchange",
+          "ms": 14462,
+          "active": true,
+          "focused": true,
+          "locked": true
+        },
+        {
+          "name": "pointerlockchange",
+          "ms": 33937,
+          "active": true,
+          "focused": true,
+          "locked": false
+        }
+      ],
+      "attempts": 1,
+      "click": 10909,
+      "trusted": true
+    },
+    "resumed": {
+      "locked": true,
+      "freeMouse": false,
+      "playing": true,
+      "started": true,
+      "wantPlay": false,
+      "has": true,
+      "retry": false,
+      "lab": false,
+      "paused": false,
+      "focus": "",
+      "z": 34.569089025,
+      "error": "",
+      "events": [
+        {
+          "name": "button",
+          "ms": 1,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 529,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "enter",
+          "ms": 530,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "entered",
+          "ms": 9904,
+          "active": false,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "fulfilled",
+          "ms": 10004,
+          "active": false,
+          "focused": true,
+          "locked": true
+        },
+        {
+          "name": "pointerlockchange",
+          "ms": 14462,
+          "active": true,
+          "focused": true,
+          "locked": true
+        },
+        {
+          "name": "pointerlockchange",
+          "ms": 33937,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "request",
+          "ms": 56460,
+          "active": true,
+          "focused": true,
+          "locked": false
+        },
+        {
+          "name": "fulfilled",
+          "ms": 58287,
+          "active": true,
+          "focused": true,
+          "locked": true
+        },
+        {
+          "name": "pointerlockchange",
+          "ms": 60488,
+          "active": true,
+          "focused": true,
+          "locked": true
+        }
+      ],
+      "attempts": 2,
+      "click": 10909,
+      "trusted": true
+    }
+  }
+]

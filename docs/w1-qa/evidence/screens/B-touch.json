@@ -1,0 +1,648 @@
+{
+  "build": "B",
+  "device": "touch",
+  "field": {
+    "buttons": [
+      {
+        "name": "slot0",
+        "cx": 225,
+        "cy": 801,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "slot1",
+        "cx": 238,
+        "cy": 740,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "slot2",
+        "cx": 343,
+        "cy": 675,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "slot3",
+        "cx": 280,
+        "cy": 692,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "가르기 · 6서클부터 사용 가능",
+        "cx": 227,
+        "cy": 653,
+        "w": 47,
+        "h": 47
+      },
+      {
+        "name": "joystick",
+        "cx": 71,
+        "cy": 759,
+        "w": 114,
+        "h": 114
+      },
+      {
+        "name": "btn-jump",
+        "cx": 290,
+        "cy": 778,
+        "w": 46,
+        "h": 46
+      },
+      {
+        "name": "btn-reset",
+        "cx": 346,
+        "cy": 796,
+        "w": 60,
+        "h": 60
+      },
+      {
+        "name": "지형 마법 펼치기",
+        "cx": 186,
+        "cy": 704,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "번개 화살 · 4서클부터 사용 가능",
+        "cx": 328,
+        "cy": 735,
+        "w": 48,
+        "h": 48
+      },
+      {
+        "name": "낙뢰 · 5서클부터 사용 가능",
+        "cx": 285,
+        "cy": 629,
+        "w": 46,
+        "h": 46
+      }
+    ],
+    "problems": [],
+    "visibleSlots": 5,
+    "taps": [
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 5408,
+        "x": 195,
+        "y": 679.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      },
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 5408.100000000559,
+        "x": 195,
+        "y": 679.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      }
+    ],
+    "expanded": "false",
+    "dpr": 3,
+    "size": [
+      390,
+      844
+    ],
+    "enters": 1,
+    "trusted": 1,
+    "from": 33,
+    "z": 33.471734839037175,
+    "playing": true,
+    "field": true,
+    "errors": ""
+  },
+  "icons": 4,
+  "expanded": {
+    "buttons": [
+      {
+        "name": "slot0",
+        "cx": 225,
+        "cy": 801,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "slot1",
+        "cx": 238,
+        "cy": 740,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "slot2",
+        "cx": 343,
+        "cy": 675,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "slot3",
+        "cx": 280,
+        "cy": 692,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "가르기 · 6서클부터 사용 가능",
+        "cx": 227,
+        "cy": 653,
+        "w": 47,
+        "h": 47
+      },
+      {
+        "name": "joystick",
+        "cx": 71,
+        "cy": 759,
+        "w": 114,
+        "h": 114
+      },
+      {
+        "name": "btn-jump",
+        "cx": 290,
+        "cy": 778,
+        "w": 46,
+        "h": 46
+      },
+      {
+        "name": "btn-reset",
+        "cx": 346,
+        "cy": 796,
+        "w": 60,
+        "h": 60
+      },
+      {
+        "name": "지형 마법 펼치기",
+        "cx": 186,
+        "cy": 704,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "소나기 · 5서클부터 사용 가능",
+        "cx": 186,
+        "cy": 612,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "돌기둥",
+        "cx": 138,
+        "cy": 640,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "등 떠밀기",
+        "cx": 95,
+        "cy": 675,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "번개 화살 · 4서클부터 사용 가능",
+        "cx": 328,
+        "cy": 735,
+        "w": 48,
+        "h": 48
+      },
+      {
+        "name": "낙뢰 · 5서클부터 사용 가능",
+        "cx": 285,
+        "cy": 629,
+        "w": 46,
+        "h": 46
+      }
+    ],
+    "problems": [],
+    "visibleSlots": 5,
+    "taps": [
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 5408,
+        "x": 195,
+        "y": 679.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      },
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 5408.100000000559,
+        "x": 195,
+        "y": 679.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      }
+    ],
+    "expanded": "true",
+    "dpr": 3,
+    "size": [
+      390,
+      844
+    ],
+    "enters": 1,
+    "trusted": 1,
+    "from": 33,
+    "z": 33.4906263730474,
+    "playing": true,
+    "field": true,
+    "errors": ""
+  },
+  "folded": {
+    "buttons": [
+      {
+        "name": "slot0",
+        "cx": 225,
+        "cy": 801,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "slot1",
+        "cx": 238,
+        "cy": 740,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "slot2",
+        "cx": 343,
+        "cy": 675,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "slot3",
+        "cx": 280,
+        "cy": 692,
+        "w": 54,
+        "h": 54
+      },
+      {
+        "name": "가르기 · 6서클부터 사용 가능",
+        "cx": 227,
+        "cy": 653,
+        "w": 47,
+        "h": 47
+      },
+      {
+        "name": "joystick",
+        "cx": 71,
+        "cy": 759,
+        "w": 114,
+        "h": 114
+      },
+      {
+        "name": "btn-jump",
+        "cx": 290,
+        "cy": 778,
+        "w": 46,
+        "h": 46
+      },
+      {
+        "name": "btn-reset",
+        "cx": 346,
+        "cy": 796,
+        "w": 60,
+        "h": 60
+      },
+      {
+        "name": "지형 마법 펼치기",
+        "cx": 186,
+        "cy": 704,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "번개 화살 · 4서클부터 사용 가능",
+        "cx": 328,
+        "cy": 735,
+        "w": 48,
+        "h": 48
+      },
+      {
+        "name": "낙뢰 · 5서클부터 사용 가능",
+        "cx": 285,
+        "cy": 629,
+        "w": 46,
+        "h": 46
+      }
+    ],
+    "problems": [],
+    "visibleSlots": 5,
+    "taps": [
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 5408,
+        "x": 195,
+        "y": 679.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      },
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 5408.100000000559,
+        "x": 195,
+        "y": 679.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      }
+    ],
+    "expanded": "false",
+    "dpr": 3,
+    "size": [
+      390,
+      844
+    ],
+    "enters": 1,
+    "trusted": 1,
+    "from": 33,
+    "z": 33.49913945802156,
+    "playing": true,
+    "field": true,
+    "errors": ""
+  },
+  "shop": {
+    "field": true,
+    "neo": true,
+    "medals": 2,
+    "overflow": 0
+  },
+  "before": {
+    "circle": 6,
+    "learned": [
+      "s001",
+      "s003",
+      "s005",
+      "s007",
+      "s002",
+      "s004",
+      "s006",
+      "s008",
+      "s011",
+      "s012",
+      "s013",
+      "s014",
+      "s015",
+      "s016",
+      "s017",
+      "s018",
+      "s019",
+      "s021",
+      "s022",
+      "s023",
+      "s028",
+      "s031",
+      "s034",
+      "s037",
+      "s038",
+      "s040",
+      "s009",
+      "s010",
+      "s025",
+      "s027",
+      "s032",
+      "s033",
+      "s035",
+      "s039",
+      "s042",
+      "s043",
+      "s044",
+      "s069",
+      "s070",
+      "s071",
+      "s073",
+      "s020",
+      "s024",
+      "s026",
+      "s029",
+      "s030",
+      "s041",
+      "s072",
+      "s078",
+      "s079",
+      "s080",
+      "s081",
+      "s082",
+      "s083",
+      "s084",
+      "s085",
+      "s086",
+      "s087",
+      "s088",
+      "s089",
+      "s090",
+      "s091",
+      "s092",
+      "s036",
+      "s097",
+      "s098",
+      "s119",
+      "s120"
+    ],
+    "techniques": [
+      "read-stone",
+      "fall-line",
+      "aftershock",
+      "rain-sign",
+      "rime",
+      "spark",
+      "sidestep",
+      "slipstream",
+      "last-breath"
+    ],
+    "equipped": {
+      "staff": "needle-staff"
+    },
+    "stone": 42,
+    "slots": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "runes": [
+      {
+        "k": "[1,\"fire\",\"bolt\",null,null,null]",
+        "r": [
+          7,
+          0,
+          4
+        ]
+      }
+    ],
+    "spells": [
+      [
+        1,
+        "fire",
+        "bolt",
+        18
+      ],
+      [
+        2,
+        "water",
+        "bolt",
+        9
+      ],
+      [
+        3,
+        "wind",
+        "blade",
+        10
+      ],
+      [
+        4,
+        "earth",
+        "bolt",
+        14
+      ]
+    ]
+  },
+  "label": "이어하기",
+  "after": {
+    "circle": 6,
+    "learned": [
+      "s001",
+      "s003",
+      "s005",
+      "s007",
+      "s002",
+      "s004",
+      "s006",
+      "s008",
+      "s011",
+      "s012",
+      "s013",
+      "s014",
+      "s015",
+      "s016",
+      "s017",
+      "s018",
+      "s019",
+      "s021",
+      "s022",
+      "s023",
+      "s028",
+      "s031",
+      "s034",
+      "s037",
+      "s038",
+      "s040",
+      "s009",
+      "s010",
+      "s025",
+      "s027",
+      "s032",
+      "s033",
+      "s035",
+      "s039",
+      "s042",
+      "s043",
+      "s044",
+      "s069",
+      "s070",
+      "s071",
+      "s073",
+      "s020",
+      "s024",
+      "s026",
+      "s029",
+      "s030",
+      "s041",
+      "s072",
+      "s078",
+      "s079",
+      "s080",
+      "s081",
+      "s082",
+      "s083",
+      "s084",
+      "s085",
+      "s086",
+      "s087",
+      "s088",
+      "s089",
+      "s090",
+      "s091",
+      "s092",
+      "s036",
+      "s097",
+      "s098",
+      "s119",
+      "s120"
+    ],
+    "techniques": [
+      "read-stone",
+      "fall-line",
+      "aftershock",
+      "rain-sign",
+      "rime",
+      "spark",
+      "sidestep",
+      "slipstream",
+      "last-breath"
+    ],
+    "equipped": {
+      "staff": "needle-staff"
+    },
+    "stone": 42,
+    "slots": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "runes": [
+      {
+        "k": "[1,\"fire\",\"bolt\",null,null,null]",
+        "r": [
+          7,
+          0,
+          4
+        ]
+      }
+    ],
+    "spells": [
+      [
+        1,
+        "fire",
+        "bolt",
+        18
+      ],
+      [
+        2,
+        "water",
+        "bolt",
+        9
+      ],
+      [
+        3,
+        "wind",
+        "blade",
+        10
+      ],
+      [
+        4,
+        "earth",
+        "bolt",
+        14
+      ]
+    ]
+  },
+  "logs": []
+}

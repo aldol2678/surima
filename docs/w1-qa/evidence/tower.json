@@ -1,0 +1,486 @@
+[
+  {
+    "build": "A",
+    "device": "pc",
+    "enter": {
+      "level": 1,
+      "inside": true,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        0,
+        1.7,
+        11
+      ],
+      "camera": [
+        1.2435,
+        3.2194,
+        16.9798
+      ],
+      "yaw": 0,
+      "pitch": -0.09,
+      "fov": 59,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "up": {
+      "level": 6,
+      "inside": true,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        0,
+        1.7,
+        11
+      ],
+      "camera": [
+        1.2435,
+        3.2194,
+        16.9798
+      ],
+      "yaw": 0,
+      "pitch": -0.09,
+      "fov": 59,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "back": {
+      "level": 0,
+      "inside": false,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        2,
+        1.7,
+        -43
+      ],
+      "camera": [
+        0.7565,
+        2.5172,
+        -47.9439
+      ],
+      "yaw": 3.1416,
+      "pitch": -0.15,
+      "fov": 50,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "moved": {
+      "level": 0,
+      "inside": false,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        2,
+        1.7,
+        -40.2882
+      ],
+      "camera": [
+        0.7565,
+        2.5172,
+        -45.2321
+      ],
+      "yaw": 3.1416,
+      "pitch": -0.15,
+      "fov": 50,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "logs": []
+  },
+  {
+    "build": "B",
+    "device": "pc",
+    "enter": {
+      "level": 1,
+      "inside": true,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        0,
+        1.7,
+        11
+      ],
+      "camera": [
+        1.2435,
+        3.2194,
+        16.9798
+      ],
+      "yaw": 0,
+      "pitch": -0.09,
+      "fov": 59,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "up": {
+      "level": 6,
+      "inside": true,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        0,
+        1.7,
+        11
+      ],
+      "camera": [
+        1.2435,
+        3.2194,
+        16.9798
+      ],
+      "yaw": 0,
+      "pitch": -0.09,
+      "fov": 59,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "back": {
+      "level": 0,
+      "inside": false,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        2,
+        1.7,
+        -43
+      ],
+      "camera": [
+        0.7565,
+        2.5172,
+        -47.9439
+      ],
+      "yaw": 3.1416,
+      "pitch": -0.15,
+      "fov": 50,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "moved": {
+      "level": 0,
+      "inside": false,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        2,
+        1.7,
+        -40.2882
+      ],
+      "camera": [
+        0.7565,
+        2.5172,
+        -45.2321
+      ],
+      "yaw": 3.1416,
+      "pitch": -0.15,
+      "fov": 50,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "logs": []
+  },
+  {
+    "build": "A",
+    "device": "small",
+    "enter": {
+      "level": 1,
+      "inside": true,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        0,
+        1.7,
+        11
+      ],
+      "camera": [
+        0.5429,
+        3.664,
+        19.4656
+      ],
+      "yaw": 0,
+      "pitch": -0.09,
+      "fov": 78,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "up": {
+      "level": 6,
+      "inside": true,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        0,
+        1.7,
+        11
+      ],
+      "camera": [
+        0.5429,
+        3.664,
+        19.4656
+      ],
+      "yaw": 0,
+      "pitch": -0.09,
+      "fov": 78,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "back": {
+      "level": 0,
+      "inside": false,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        2,
+        1.7,
+        -43
+      ],
+      "camera": [
+        1.4571,
+        4.1702,
+        -51.4046
+      ],
+      "yaw": 3.1416,
+      "pitch": -0.15,
+      "fov": 78,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "moved": {
+      "level": 0,
+      "inside": false,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        2,
+        1.7,
+        -40.2882
+      ],
+      "camera": [
+        1.4571,
+        4.1702,
+        -48.6928
+      ],
+      "yaw": 3.1416,
+      "pitch": -0.15,
+      "fov": 78,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "logs": []
+  },
+  {
+    "build": "B",
+    "device": "small",
+    "enter": {
+      "level": 1,
+      "inside": true,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        0,
+        1.7,
+        11
+      ],
+      "camera": [
+        0.5429,
+        3.664,
+        19.4656
+      ],
+      "yaw": 0,
+      "pitch": -0.09,
+      "fov": 78,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "up": {
+      "level": 6,
+      "inside": true,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        0,
+        1.7,
+        11
+      ],
+      "camera": [
+        0.5429,
+        3.664,
+        19.4656
+      ],
+      "yaw": 0,
+      "pitch": -0.09,
+      "fov": 78,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "back": {
+      "level": 0,
+      "inside": false,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        2,
+        1.7,
+        -43
+      ],
+      "camera": [
+        1.4571,
+        4.1702,
+        -51.4046
+      ],
+      "yaw": 3.1416,
+      "pitch": -0.15,
+      "fov": 78,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "moved": {
+      "level": 0,
+      "inside": false,
+      "playing": true,
+      "charging": false,
+      "held": false,
+      "pos": [
+        2,
+        1.7,
+        -40.2882
+      ],
+      "camera": [
+        1.4571,
+        4.1702,
+        -48.6928
+      ],
+      "yaw": 3.1416,
+      "pitch": -0.15,
+      "fov": 78,
+      "field": true,
+      "gate": {
+        "x": 2,
+        "z": -43,
+        "yaw": 3.141592653589793,
+        "pitch": -0.15
+      },
+      "follows": true,
+      "error": ""
+    },
+    "logs": []
+  }
+]

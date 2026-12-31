@@ -1,0 +1,49 @@
+{
+  "notes": [
+    "마법 그림 대신 속성 글자를 표시합니다. 0",
+    "효과음을 풀지 못해 코드 소리로 대신한다: cast_projectile"
+  ],
+  "first": [
+    "fire-hit",
+    "water-charge",
+    "water-bolt",
+    "water-hit",
+    "wind-charge",
+    "wind-blade",
+    "wind-hit",
+    "earth-charge",
+    "earth-bolt",
+    "earth-hit"
+  ],
+  "second": [
+    "fire-hit",
+    "water-charge",
+    "water-bolt",
+    "water-hit",
+    "wind-charge",
+    "wind-blade",
+    "wind-hit",
+    "earth-charge",
+    "earth-bolt",
+    "earth-hit",
+    "fire-bolt"
+  ],
+  "play": {
+    "badImages": 2,
+    "missingIcon": true,
+    "sound": false,
+    "other": true,
+    "song": "field",
+    "playing": true,
+    "mana": 93.33333333333343,
+    "z": 33.775275719496626,
+    "error": ""
+  },
+  "attempts": {
+    "image": 2,
+    "temporary": 2,
+    "icon": 1,
+    "sound": 1
+  },
+  "logs": []
+}

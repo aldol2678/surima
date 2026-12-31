@@ -1,0 +1,136 @@
+{
+  "faults": [
+    {
+      "type": "404",
+      "blockedState": {
+        "playing": false,
+        "started": false,
+        "physReady": false,
+        "disabled": true,
+        "code": "load · fetch assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327d -> Failed to fetch",
+        "retry": "phys-fail-btn"
+      },
+      "before": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
+      "after": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
+      "label": "이어하기",
+      "requests": 2,
+      "logs": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to find a valid digest in the 'integrity' attribute for resource '/assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5.wasm' with computed SHA-256 integrity '47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='. ",
+        "Fetch API cannot load /assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5.wasm. SRI's integrity checks failed."
+      ],
+      "errors": []
+    },
+    {
+      "type": "mime",
+      "blockedState": {
+        "playing": false,
+        "started": false,
+        "physReady": false,
+        "disabled": true,
+        "code": "load · fetch assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327d -> assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5.wasm HTTP 200 t",
+        "retry": "phys-fail-btn"
+      },
+      "before": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
+      "after": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
+      "label": "이어하기",
+      "requests": 2,
+      "logs": [],
+      "errors": []
+    },
+    {
+      "type": "html",
+      "blockedState": {
+        "playing": false,
+        "started": false,
+        "physReady": false,
+        "disabled": true,
+        "code": "load · fetch assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327d -> Failed to fetch",
+        "retry": "phys-fail-btn"
+      },
+      "before": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
+      "after": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
+      "label": "이어하기",
+      "requests": 2,
+      "logs": [
+        "Failed to find a valid digest in the 'integrity' attribute for resource '/assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5.wasm' with computed SHA-256 integrity 'jg7fDuQxO3OOY6wqTQSr/1ebUgYIXJ/m/ZZQB7J6yRk='. ",
+        "Fetch API cannot load /assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5.wasm. SRI's integrity checks failed."
+      ],
+      "errors": []
+    },
+    {
+      "type": "corrupt",
+      "blockedState": {
+        "playing": false,
+        "started": false,
+        "physReady": false,
+        "disabled": true,
+        "code": "load · fetch assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327d -> Failed to fetch",
+        "retry": "phys-fail-btn"
+      },
+      "before": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
+      "after": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
+      "label": "이어하기",
+      "requests": 2,
+      "logs": [
+        "Failed to find a valid digest in the 'integrity' attribute for resource '/assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5.wasm' with computed SHA-256 integrity 'SuNvVyxyjiT0sPtUFGkQcODane7teyZqcfkaIGJg4g8='. ",
+        "Fetch API cannot load /assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5.wasm. SRI's integrity checks failed."
+      ],
+      "errors": []
+    },
+    {
+      "type": "timeout",
+      "blockedState": {
+        "playing": false,
+        "started": false,
+        "physReady": false,
+        "disabled": true,
+        "code": "load · fetch assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327d -> signal is aborted without reason",
+        "retry": "phys-fail-btn"
+      },
+      "before": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
+      "after": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
+      "label": "이어하기",
+      "requests": 2,
+      "logs": [],
+      "errors": []
+    }
+  ],
+  "tabs": {
+    "versions": [
+      {
+        "version": "2275ce9c7a6771dcee6db5cc0b765e76ad78b72101c29fe240f687922ee59d5b",
+        "sheets": 234,
+        "web": true,
+        "label": "이어하기"
+      },
+      {
+        "version": "97dd39b1e804d32c631e714edf01e9640871f25b351218f2aa12ef76c9e0826f",
+        "sheets": 234,
+        "web": true,
+        "label": "이어하기"
+      },
+      {
+        "version": null,
+        "sheets": 234,
+        "web": false,
+        "label": "이어하기"
+      }
+    ],
+    "oldDuringNew": "assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp",
+    "newAfterRollback": "assets/sheets/c2024ae4dd500dbef583c2090400728fdcab5562a2f756dfabdd0f6c445aca2e.webp",
+    "rollback": "4dae295477ab366f9aec1606c0badabf23edf99e415c218d39efcc2d0c53a0d7",
+    "recovered": "178c50a6c5318e24e0ea5f66508cfbacd1f61b293d91b11c9b4d66c79aab44b4",
+    "errors": [],
+    "requests": [
+      "index.html",
+      "assets/physics/3fb1ec0ce0e6a1c11aa75ce0264c8327ddc328a16007695d91d6b3d15e5f9ed5.wasm",
+      "index.html",
+      "assets/sheets/8f3bfa87f946a7c59f9270b5775fbe0f39f433fae886de427cad94841ad6fe1f.webp",
+      "assets/sheets/59c93e11a14bb5a6c49246717aaf45b51ab9f2b93e5dce6fddcda174da2b0132.webp",
+      "assets/sheets/447c1aaaf8e00520e89a980adbaccde861d6fc10ff42be5d8481ed2dc7cbd081.webp",
+      "assets/sheets/c2024ae4dd500dbef583c2090400728fdcab5562a2f756dfabdd0f6c445aca2e.webp",
+      "index.html"
+    ]
+  }
+}

@@ -1,0 +1,387 @@
+{
+  "build": "B",
+  "device": "small",
+  "field": {
+    "buttons": [
+      {
+        "name": "slot0",
+        "cx": 163,
+        "cy": 527,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "slot1",
+        "cx": 175,
+        "cy": 469,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "slot2",
+        "cx": 275,
+        "cy": 408,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "slot3",
+        "cx": 216,
+        "cy": 424,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "가르기 · 6서클부터 사용 가능",
+        "cx": 165,
+        "cy": 387,
+        "w": 45,
+        "h": 45
+      },
+      {
+        "name": "joystick",
+        "cx": 62,
+        "cy": 512,
+        "w": 96,
+        "h": 96
+      },
+      {
+        "name": "btn-jump",
+        "cx": 225,
+        "cy": 505,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "btn-reset",
+        "cx": 278,
+        "cy": 522,
+        "w": 57,
+        "h": 57
+      },
+      {
+        "name": "지형 마법 펼치기",
+        "cx": 126,
+        "cy": 435,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "번개 화살 · 4서클부터 사용 가능",
+        "cx": 261,
+        "cy": 465,
+        "w": 45,
+        "h": 45
+      },
+      {
+        "name": "낙뢰 · 5서클부터 사용 가능",
+        "cx": 220,
+        "cy": 364,
+        "w": 44,
+        "h": 44
+      }
+    ],
+    "problems": [],
+    "visibleSlots": 5,
+    "taps": [
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 3456.399999999441,
+        "x": 160.0078125,
+        "y": 403.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      },
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 3456.5,
+        "x": 160.0078125,
+        "y": 403.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      }
+    ],
+    "expanded": "false",
+    "dpr": 1,
+    "size": [
+      320,
+      568
+    ],
+    "enters": 1,
+    "trusted": 1,
+    "from": 33,
+    "z": 33.97865957534123,
+    "playing": true,
+    "field": true,
+    "errors": ""
+  },
+  "icons": 4,
+  "expanded": {
+    "buttons": [
+      {
+        "name": "slot0",
+        "cx": 163,
+        "cy": 527,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "slot1",
+        "cx": 175,
+        "cy": 469,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "slot2",
+        "cx": 275,
+        "cy": 408,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "slot3",
+        "cx": 216,
+        "cy": 424,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "가르기 · 6서클부터 사용 가능",
+        "cx": 165,
+        "cy": 387,
+        "w": 45,
+        "h": 45
+      },
+      {
+        "name": "joystick",
+        "cx": 62,
+        "cy": 512,
+        "w": 96,
+        "h": 96
+      },
+      {
+        "name": "btn-jump",
+        "cx": 225,
+        "cy": 505,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "btn-reset",
+        "cx": 278,
+        "cy": 522,
+        "w": 57,
+        "h": 57
+      },
+      {
+        "name": "지형 마법 펼치기",
+        "cx": 126,
+        "cy": 435,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "소나기 · 5서클부터 사용 가능",
+        "cx": 126,
+        "cy": 348,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "돌기둥",
+        "cx": 81,
+        "cy": 375,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "등 떠밀기",
+        "cx": 40,
+        "cy": 407,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "번개 화살 · 4서클부터 사용 가능",
+        "cx": 261,
+        "cy": 465,
+        "w": 45,
+        "h": 45
+      },
+      {
+        "name": "낙뢰 · 5서클부터 사용 가능",
+        "cx": 220,
+        "cy": 364,
+        "w": 44,
+        "h": 44
+      }
+    ],
+    "problems": [],
+    "visibleSlots": 5,
+    "taps": [
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 3456.399999999441,
+        "x": 160.0078125,
+        "y": 403.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      },
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 3456.5,
+        "x": 160.0078125,
+        "y": 403.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      }
+    ],
+    "expanded": "true",
+    "dpr": 1,
+    "size": [
+      320,
+      568
+    ],
+    "enters": 1,
+    "trusted": 1,
+    "from": 33,
+    "z": 34.0178518908584,
+    "playing": true,
+    "field": true,
+    "errors": ""
+  },
+  "folded": {
+    "buttons": [
+      {
+        "name": "slot0",
+        "cx": 163,
+        "cy": 527,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "slot1",
+        "cx": 175,
+        "cy": 469,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "slot2",
+        "cx": 275,
+        "cy": 408,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "slot3",
+        "cx": 216,
+        "cy": 424,
+        "w": 51,
+        "h": 51
+      },
+      {
+        "name": "가르기 · 6서클부터 사용 가능",
+        "cx": 165,
+        "cy": 387,
+        "w": 45,
+        "h": 45
+      },
+      {
+        "name": "joystick",
+        "cx": 62,
+        "cy": 512,
+        "w": 96,
+        "h": 96
+      },
+      {
+        "name": "btn-jump",
+        "cx": 225,
+        "cy": 505,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "btn-reset",
+        "cx": 278,
+        "cy": 522,
+        "w": 57,
+        "h": 57
+      },
+      {
+        "name": "지형 마법 펼치기",
+        "cx": 126,
+        "cy": 435,
+        "w": 44,
+        "h": 44
+      },
+      {
+        "name": "번개 화살 · 4서클부터 사용 가능",
+        "cx": 261,
+        "cy": 465,
+        "w": 45,
+        "h": 45
+      },
+      {
+        "name": "낙뢰 · 5서클부터 사용 가능",
+        "cx": 220,
+        "cy": 364,
+        "w": 44,
+        "h": 44
+      }
+    ],
+    "problems": [],
+    "visibleSlots": 5,
+    "taps": [
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 3456.399999999441,
+        "x": 160.0078125,
+        "y": 403.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      },
+      {
+        "trusted": true,
+        "playing": false,
+        "enter": 0,
+        "at": 3456.5,
+        "x": 160.0078125,
+        "y": 403.84375,
+        "target": "field-btn",
+        "button": "field-btn"
+      }
+    ],
+    "expanded": "false",
+    "dpr": 1,
+    "size": [
+      320,
+      568
+    ],
+    "enters": 1,
+    "trusted": 1,
+    "from": 33,
+    "z": 34.035513109484235,
+    "playing": true,
+    "field": true,
+    "errors": ""
+  },
+  "shop": {
+    "field": true,
+    "neo": true,
+    "medals": 2,
+    "overflow": 0
+  },
+  "logs": []
+}
