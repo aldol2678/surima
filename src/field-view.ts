@@ -1246,7 +1246,7 @@ const FieldView = (() => {
     field && field.quickUntil > field.time ? Isle.link.charge : 1;
   view.time = (wdt, dt) => { if (K.hold > 0) { K.hold -= dt; if (K.hold <= 0 || dt > 0.03) K.hold = 0; return 0; } return field && field.slow > 0 && ctl.slow ? wdt * F.SLOW.rate : wdt; };
   view.dress = (u, kind, cast, o) => { DV.dress(u, kind, cast, o); u.den.cast = cast; return u; };
-  view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; const was = low(at.x, at.z), floor = () => cast.plan.crater ? was : low(at.x, at.z); /* 분화구는 떨어지기 전의 땅에 닿은 것이다 */ if (field) scar(cast, at, r, size, dir); DV.splash(cast, at, r, size, dir); if (field && size > 0) {
+  view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; const was = low(at.x, at.z), floor = () => cast.plan.crater ? was : low(at.x, at.z); /* 분화구는 떨어지기 전의 땅에 닿은 것이다 */ if (field) scar(cast, at, r, size, dir); DV.splash(cast.arc ? { ...cast, plan: { ...cast.plan, form: 'arc' } } : cast, at, r, size, dir); /* 큰 마법은 소리와 손맛만 게임의 것을 쓴다 */ if (field && size > 0) {
       field.noiseAt(at.x, at.z, SPLASH);
       if (at.y - floor() <= 1.4) {field.sweep(cast.plan.prop,at.x,at.z,r);field.forestImpact(cast,at,r,size);}
     } if (!air || !(size > 0) || at.y - floor() > 1.4) return; const p = WorkshopRules.PROPS[cast.plan.prop]; if (p.ignite) air.ignite(at.x, at.z); else if (p.extinguish) air.douse(at.x, at.z, r); };
