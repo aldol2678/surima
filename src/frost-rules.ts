@@ -74,8 +74,8 @@ function create(e:Env) {
             seen.add(o);
           } else if (id===170) {
             if (i===1) chained.add(o);
-            else hit(o,[14,0,20,damage-34][i],i===3?undefined:false);
-          } else hit(o,i===0?28:damage-28,i===0?false:undefined);
+            else hit(o,[14,0,20,damage-34][i],i===3?undefined:true);
+          } else hit(o,i===0?28:damage-28,i===0?true:undefined);
         }
       });
       return;

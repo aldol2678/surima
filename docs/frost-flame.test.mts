@@ -102,6 +102,26 @@ test('세 대형 주문 · 늦은 진입, 이탈, 후방, 틱과 반응 수',()=
     }
   }
 });
+test('빙옥 첫 창·폐쇄와 균열 정점만 얼음 반응을 일으킨다',()=>{
+  for(const id of [170,173]){
+    const dry=foe(),wet=foe(1,6,2),immune=foe(2,6,3);
+    wet.wet=immune.wet=3; immune.thaw=5;
+    const b=battle(dry,wet,immune), ticks=id===170?[52,89,178,251]:[143,205];
+    b.cast(id,dry,{x:0,z:6},{ticks,covers:()=>true,advance:()=>{}});
+    b.step(ticks[0]);
+    assert.equal(dry.frozen,0);assert.equal(wet.frozen,1.8);assert.equal(immune.frozen,0);
+    dry.nip=wet.nip=1;
+    wet.frozen=0;wet.thaw=5;
+    if(id===170){
+      b.step(178-52);
+      assert.equal(dry.frozen,1.8);assert.equal(wet.frozen,0);
+      dry.frozen=0;
+    }
+    b.step(id===170?251-178:205-143);
+    assert.equal(dry.frozen,0);assert.equal(wet.frozen,0);assert.equal(immune.frozen,0);
+    assert.equal(dry.chill,id===170?2:1);
+  }
+});
 test('빙붕과 행진 · 중앙선 고정, 겹친 능선 첫 적중 1회',()=>{
   const a=foe(),b=foe(-1,8,2),x=battle(a,b);x.cast(174);x.step(27);
   assert.equal(a.x,-3);assert.equal(b.x,-4);

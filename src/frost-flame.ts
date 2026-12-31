@@ -6,6 +6,8 @@ import FireView from './flame-view.ts';
 import type {Aim, Point} from './frost-rules.ts';
 
 const {point,dist}=Frost;
+// 준비한 주문과 지연 타격이 같은 속성을 쓴다. 블리자드의 얼음·바람도 공방 조합표를 따른다.
+const property=(skill:{elements:string[]})=>CR.mixOf(skill.elements)??skill.elements[0];
 const large=(id:number)=>id===169||id===170||id===173;
 const lock=[166,176,177,178,179,182,184,186,187,192,194];
 const area:Record<number,number>={168:10,170:18,172:14,173:22,180:16,188:14,189:16,190:16,191:18,195:18,196:18};
@@ -85,7 +87,7 @@ function session(){
       let cast=casts.get(a);
       if(!cast){
         const skill=Growth.data.spells.find((s:any)=>s.id==='s'+id);
-        cast={plan:{skill,ff:id,prop:id<181?'ice':'fire',form:skill.form}};
+        cast={plan:{skill,ff:id,prop:property(skill),form:skill.form}};
         casts.set(a,cast);
       }
       const power=FieldView.weak(f,cast.plan.prop)*Growth.multiplier(f,cast,f);
@@ -276,7 +278,7 @@ function quick(){
   banner.onclick=()=>location.replace(location.pathname);
   document.body.append(banner);
 }
-export default {large,describe,radius,trial,tick,reset,dispose,prepare,begin,commit,draw,quick,
+export default {property,large,describe,radius,trial,tick,reset,dispose,prepare,begin,commit,draw,quick,
   contact:(at:Point,r:number)=>current?.ice.contact(at,r),
   wet:(f:any)=>current?.fire.wet(f),block:(s:any,x:number,z:number)=>current?.ice.block(s,x,z)??false,
   slow:(f:any)=>current?.ice.slow(f)??1,windup:(f:any,m:boolean)=>current?.ice.windup(f,m)??false,

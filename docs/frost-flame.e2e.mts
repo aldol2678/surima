@@ -141,6 +141,24 @@ async function test(){
         }
         return result;
       },
+      reactions(){
+        // 같은 날씨에서 물기만 다르게 시작한다. 면역과 후속타는 실제 필드 시계로 흘린다.
+        const row=(id:number,sky:string)=>{
+          setup(id);FieldView.air.hold(sky);
+          if(sky==='clear')g.wet=6;
+          cast(id,f,true);
+          const first=id===170?52:id===173?143:87;
+          frames(first);
+          const wet=[g.wet,g.frozen], dry=f.frozen;
+          frames((id===170?178:id===173?205:207)-first);
+          const next=[f.frozen,g.frozen,g.thaw];
+          if(id===170)frames(251-178);
+          return {id,sky,prop:curPlan().prop,wet,dry,next,last:f.frozen,
+            damage:hits.filter(h=>h[1]===f.id).map(h=>h[2])};
+        };
+        try{return [row(170,'clear'),row(173,'clear'),...['clear','gale','cold'].map(k=>row(169,k))];}
+        finally{FieldView.air.hold(null);}
+      },
       extra(){
         setup(196);cast(185);frames(46);cast(192);frames(10);cast(196);frames(21);
         const m=mana;mouse('mousedown');mouse('mouseup');mouse('mousedown');mouse('mouseup');
@@ -166,6 +184,21 @@ async function test(){
       if(!state.pass||state.gl!==0)failures.push(id);
       if(id===196)await shot(p,'s196-open');
     } catch(e) {console.error(id,String(e).slice(0,500));failures.push(id);}
+  }
+  const [prison,glacier,...storms]=await p.evaluate(()=>window.suite.reactions());
+  console.log('빙결·날씨',JSON.stringify([prison,glacier,...storms]));
+  for(const a of [prison,glacier,storms[0]]){
+    assert.deepEqual(a.wet,[0,1.8]);assert.equal(a.dry,0);
+  }
+  assert.deepEqual(prison.damage,[14,20,30]);
+  assert.equal(prison.next[0],1.8);assert.equal(prison.next[1],0);assert.ok(prison.next[2]>0);
+  assert.ok(prison.last>0&&prison.last<1.8);
+  assert.deepEqual(glacier.damage,[28,52]);
+  assert.equal(glacier.next[0],0);assert.ok(glacier.next[1]>0&&glacier.next[1]<1.8);
+  for(const storm of storms){
+    assert.equal(storm.prop,'ice-wind');
+    assert.deepEqual(storm.damage,Array(5).fill(storm.sky==='clear'?15:18.75));
+    assert.equal(storm.last,0);
   }
   await p.evaluate(()=>window.suite.extra());
   assert.deepEqual(failures,[]);

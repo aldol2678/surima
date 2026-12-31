@@ -69,7 +69,7 @@ function adjust(p: any) {
 function named(s: Spell) {
   const ff = +s.id.slice(1);
   if (ff>=165 && ff<=196) {
-    const prop = ff<=180 ? 'ice' : 'fire';
+    const prop = FrostFlame.property(s);
     const form = [165,166,176,177,178,179,181,182,184,186,187,192,194].includes(ff) ? 'bolt' :
       [168,170,172,173,180,188,189,190,191,195,196].includes(ff) ? 'erupt' : 'blade';
     const p = CR.compile(CR.recipe(prop,form,null,null,null,s.name));
