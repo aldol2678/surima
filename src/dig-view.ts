@@ -74,7 +74,7 @@ function makeView(land: any, zone: Zone, o: { group: any; phone: boolean; core: 
   const at = (x: number, z: number) => near(x, z) ? o.core().digHeight(x, z) : 0;
   const look = (x: number, z: number) => near(x, z) ? o.core().digLook(x, z) : 0;
   function flush() { while (queue.size) { const [x, z] = queue.values().next().value!; queue.delete(key(x, z)); build(x, z); } }
-  function dig(list: Dig[], standing: Keep[]) { for (const d of list) { o.core().dig(d, DigRules.keeps(zone, d, standing)); if (d.deep > T.deep) deep = Math.max(deep, d.most); } if (list.length) gather(); if (list.some(d => d.deep > T.deep)) flush(); }
+  function dig(list: Dig[], standing: Keep[]) { for (const d of list) { o.core().dig(d, DigRules.keeps(zone, d, standing)); if (d.deep > T.deep) deep = Math.max(deep, d.most); } if (list.length) gather(); if (list.some(d => d.whole)) flush(); }
   /** 모두 메운다. 메운 것이 있으면 true */
   function fill(): boolean { const any = touched.size > 0; o.core().clearDig(); gather(); touched.clear(); deep = 0; return any; }
   function frame(dt: number, me: P): boolean {
