@@ -28,6 +28,7 @@ void main() {
   else if (a2.y < 1.5) { a = s * TAU + t * (3.0 + 6.0 * s) * (s < 0.5 ? 1.0 : -1.0); size *= 1.0 - k * k * k; vC.w = 0.5 + 0.5 * sin(t * 11.0 + s * 40.0); }
   else if (a2.y < 2.5) { a = s * TAU + t * (s - 0.5); size *= 0.55 + 1.5 * (1.0 - exp(-3.0 * k)); }
   else vC.w = 0.5 + 0.5 * sin(uTime * (1.4 + 2.6 * s) + s * 60.0);
+  if (uTame.x > 0.0) vC.z *= smoothstep(0.0, 1.0, (far - size) / uTame.x); // 코앞의 먼지 한 덩이가 화면을 덮었다 걷히지 않는다
   if (a2.y < 1.5 || a2.y > 2.5) vC.z *= 1.0 - 0.75 * seeWarn(p); // 적의 예고를 가리는 자리에서는 옅다. 작은 조각은 가운데 한 점만 묻고, 큰 먼지는 칸마다 묻는다
   vec3 X = (R * cos(a) + U * sin(a)) * size, Y = (-R * sin(a) + U * cos(a)) * size; if (pull > 0.0) { vec3 o = a1.xyz - cameraPosition; vec2 d = vec2(dot(o, R), dot(o, U)) / max(length(o), 0.1) - vec2(dot(view, R), dot(view, U)) / max(far, 0.1); float l = length(d); d = l > 1e-4 ? d / l : vec2(1.0, 0.0); float long_ = 1.0 + 26.0 * pull * pull * (1.0 - pull * pull * pull) * min(1.0, l * 5.0); X = (R * d.x + U * d.y) * size * long_; Y = (-R * d.y + U * d.x) * size * mix(1.0, 0.55, pull); vC.y = pull; } // 끌려가는 쪽으로 늘어난다
 #ifdef NIGHT

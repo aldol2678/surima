@@ -14,6 +14,9 @@ mat3 quat(vec4 q) { vec3 a = q.xyz * 2.0, x = a * q.x, y = a * q.y, z = a * q.z,
 mat3 about(vec3 u, float a) { float c = cos(a), s = sin(a), k = 1.0 - c; return mat3(c + u.x * u.x * k, u.y * u.x * k + u.z * s, u.z * u.x * k - u.y * s, u.x * u.y * k - u.z * s, c + u.y * u.y * k, u.z * u.y * k + u.x * s, u.x * u.z * k + u.y * s, u.y * u.z * k - u.x * s, c + u.z * u.z * k); }
 /* 적의 예고가 놓인 자리와 그 앞에서는 낮게 솟는다 (0~1). 비치지 않는 몸이라 옅어질 수 없다. 높이 h까지의 몸 어디로든 예고를 가리면 비켜야 하므로 네 군데를 묻는다 */
 float low(vec3 p, float h) { if (uKeepOn.x < 0.5) return 0.0; float k = 0.0; for (int i = 1; i < 5; i++) k = max(k, seeWarn(p + vec3(0.0, h * 0.25 * float(i), 0.0))); return max(onWarn(p.xz), min(1.0, 2.0 * k)); }
+/* 카메라 코앞이면 0, uTame.x보다 멀면 1. 코앞을 지나는 돌 하나가 화면을 통째로 가렸다 열면 그것이 번쩍임이 된다 */
+float clear(vec3 p, float r) { return uTame.x > 0.0 ? smoothstep(0.35, 1.0, (length(p - cameraPosition) - r) / uTame.x) : 1.0; }
+float calmed(vec3 p) { return uTame.x > 0.0 ? smoothstep(0.30, 1.15, length(p.xz - cameraPosition.xz) / uTame.x * 0.6) : 1.0; } // 솟는 땅은 더 멀리서부터 낮아진다
 /* 던져진 조각이 rel초 뒤에 있는 자리. 땅에 닿으면 한 번 튀고 미끄러지다 멎는다. 돌려주는 값: 구른 정도, 땅에 닿은 뒤의 시간 */
 vec2 fling(inout vec3 p, vec3 v, float rel, float G, float half_) {
   float low = groundAt(p.xz + v.xz * 0.5) + half_, h = max(p.y - low, 0.0), tl = (v.y + sqrt(v.y * v.y + 2.0 * G * h)) / G, q1 = min(rel, tl), r2 = max(rel - tl, 0.0), vb = (G * tl - v.y) * 0.24;
@@ -33,7 +36,7 @@ void main() {
     if (a1.w > 36.5) hot = max(hot, act.y * clamp(0.40 + 0.42 * dot(d, uFace) + 0.34 * (rnd.x - 0.5) + 0.05 * sin(uTime * 9.0 + seed * 60.0), 0.0, 1.0)); // 유성의 돌: 바람을 맞는 앞쪽이 희게 달아오르고 뒤는 검게 탄다
     vec4 cut = uCut[g], hit = uHit[g]; float b = uT - cut.x; if (b > 0.0) { // 가르기: 한 줄로 갈라져 두 쪽이 미끄러지고, 벤 자리부터 조각으로 부서진다. 깨진 채 멈춘 듯 떠 있다가 뒤늦게 날아가기도 한다
       b = b < hit.x ? b * 0.12 : b - hit.x * 0.88; vec3 off = home - c; float side = dot(off, uRight), way = side < 0.0 ? -1.0 : 1.0, far = abs(side) / (3.5 * k), rel = b - (0.05 + 0.16 * min(far, 1.4)) * hit.w - 0.10 * rnd.x; p += uRight * way * cut.y * (1.0 - exp(-7.0 * min(b, b - max(rel, 0.0))));
-      if (rel > 0.0) { vec3 v = normalize(off + 0.001) * (3.0 + 8.0 * rnd.y) * k + uRight * way * (3.0 + 7.0 * rnd.z) * k + vec3(0.0, (0.5 + 5.0 * rnd.x) * k, 0.0) + uFace * (rnd.z - 0.35) * 7.0 * k; vec2 roll = fling(p, v * hit.z, rel, 33.0 * k, s.y); if (a1.w > 36.5) size *= 1.0 - 0.38 * smoothstep(0.0, 0.5, rel); Q = about(ax, roll.x * (5.0 + 9.0 * rnd.y)) * Q; hot = max(hot * exp(-rel * 3.0), 0.70 * hit.y * exp(-rel * (a1.w > 36.5 ? 1.1 + 0.8 * rnd.z : 2.4 + 1.5 * rnd.z))); } // 유성의 파편은 더 오래 달아 있다
+      if (rel > 0.0) { vec3 v = normalize(off + 0.001) * (3.0 + 8.0 * rnd.y) * k + uRight * way * (3.0 + 7.0 * rnd.z) * k + vec3(0.0, (0.5 + 5.0 * rnd.x) * k, 0.0) + uFace * (rnd.z - 0.35) * 7.0 * k; vec2 roll = fling(p, v * hit.z, rel, 33.0 * k, s.y); if (a1.w > 36.5) size *= uTame.x > 0.0 ? 1.0 - (0.70 + 0.18 * uTame.w) * smoothstep(0.0, 0.22 - 0.16 * uTame.w, rel) : 1.0 - 0.38 * smoothstep(0.0, 0.5, rel); Q = about(ax, roll.x * (5.0 + 9.0 * rnd.y)) * Q; hot = max(hot * exp(-rel * 3.0), 0.70 * hit.y * exp(-rel * (a1.w > 36.5 ? 1.1 + 0.8 * rnd.z : 2.4 + 1.5 * rnd.z))); } // 유성의 파편은 더 오래 달아 있다
      
       else hot = max(hot, 0.74 * hit.y * exp(-far * 3.5) * smoothstep(0.0, 0.05, b)); size *= 1.0 - smoothstep(0.0, 0.16, uT - cut.z - 0.34 * rnd.y); }
     M = Q;
@@ -42,9 +45,9 @@ void main() {
     if (a3.w > 0.0) { vec2 r = square(u * TAU * 3.0 + q * 7.0 + a0.w) * a3.w * (0.5 + 0.9 * z); p += X * r.x + Y * r.y; M = mat3(X, Y, d) * about(ax, q * 9.0); } else { p += (X * (rnd.y - 0.5) + Y * (rnd.z - 0.5)) * z * z * 1.6 * k; M = mat3(X, Y, d) * about(vec3(0.0, 0.0, 1.0), a0.w + z * (rnd.y - 0.5) * 3.0); }
     size = smoothstep(0.0, 0.03, q) * (1.0 - z * z); hot = 1.0 - 0.75 * z; gild = 1.0;
   } else if (mode < 4.5) { // 기둥. a2.z: 솟는 동안, a3.x: 무너지는 때, a3.y: 처음의 열
-    float f = min(t / a2.z, 1.0), g = f - 1.0, up = 1.0 + 3.2 * g * g * g + 2.2 * g * g, end = smoothstep(a3.x, a3.x + 0.22, uT); p = a0.xyz; up *= 1.0 - 0.8 * low(p, 2.0 * s.y); p.y += (2.0 * up * (1.0 - end) - 1.0) * s.y; size = 1.0; hot = a3.y * exp(-t * 2.6) + 0.9 * end; if (end >= 1.0) return; gild = a3.z;
+    float f = min(t / a2.z, 1.0), g = f - 1.0, up = 1.0 + 3.2 * g * g * g + 2.2 * g * g, end = smoothstep(a3.x, a3.x + 0.22, uT); p = a0.xyz; up *= (1.0 - 0.8 * low(p, 2.0 * s.y)) * clear(p, s.x); p.y += (2.0 * up * (1.0 - end) - 1.0) * s.y; size = 1.0; hot = a3.y * exp(-t * 2.6) + 0.9 * end; if (end >= 1.0) return; gild = a3.z;
   } else if (mode < 5.5) { // 파동을 타고 솟았다 가라앉는 땅. a2.y: 물마루가 닿는 때, a2.z: 높이, a3.x: 밑이 꺼진 깊이, a3.y: 뚜껑으로 덮기 시작하는 때
-    float q = t - 0.05, lid = a3.y, sink = lid > 0.0 ? max(a0.y - groundAt(a0.xz), 0.0) + 0.6 : a3.x, w = smoothstep(-0.05, 0.04, q) * (1.0 - smoothstep(0.04, 0.27, q)) * (1.0 - low(a0.xyz, a2.z)); if (w < 0.01 && (sink <= 0.0 || q > 0.30 || (q < 0.0 && lid <= 0.0))) return; float near = lid > 0.0 ? smoothstep(-0.16, 0.0, q) : 1.0; p = a0.xyz; p.y += w * a2.z - s.y - sink * smoothstep(0.06, 0.30, q); hot = (an.y > 0.5 ? 0.62 : 0.50) * exp(-max(q, 0.0) * 9.0) * near; glow = 0.9 * exp(-max(q, 0.0) * 3.5) * near;
+    float q = t - 0.05, lid = a3.y, sink = lid > 0.0 ? max(a0.y - groundAt(a0.xz), 0.0) + 0.6 : a3.x, w = smoothstep(-0.05, 0.04, q) * (1.0 - smoothstep(0.04, 0.27, q)) * (1.0 - low(a0.xyz, a2.z)) * calmed(a0.xyz) * (1.0 - 0.45 * uTame.w); if (w < 0.01 && (sink <= 0.0 || q > 0.30 || (q < 0.0 && lid <= 0.0))) return; float near = lid > 0.0 ? smoothstep(-0.16, 0.0, q) : 1.0; p = a0.xyz; p.y += w * a2.z - s.y - sink * smoothstep(0.06, 0.30, q); if (uTame.x > 0.0 && q > 0.0) size *= mix(1.0, clear(p + vec3(0.0, s.y, 0.0), s.x), smoothstep(0.0, 0.06, q)); hot = (an.y > 0.5 ? 0.62 : 0.50) * exp(-max(q, 0.0) * 9.0) * near; glow = 0.9 * exp(-max(q, 0.0) * 3.5) * near; if (uTame.x > 0.0) { float far = calmed(a0.xyz); hot *= far; glow *= mix(0.25, 1.0, far); }
   } else if (mode < 6.5) { // 계단. a3: 각·반지름·흩어지는 때
     float end = smoothstep(a3.z, a3.z + 0.32, uT), a = a3.x + 5.0 * (1.0 - exp(-1.4 * t)); vec3 X = uRight * cos(a) + vec3(-uRight.z, 0.0, uRight.x) * sin(a), Z = vec3(-X.z, 0.0, X.x); if (end >= 1.0) return; p = a0.xyz + X * a3.y * (1.0 + 1.6 * end * end) + vec3(0.0, 1.5 * end * k, 0.0); M = mat3(X, vec3(0.0, 1.0, 0.0), cross(X, vec3(0.0, 1.0, 0.0))) * about(ax, end * 5.0); size = smoothstep(0.0, 0.07, t) * (1.0 - end * end); hot = 0.80 * exp(-t * 7.0) + 0.6 * end; glow = 0.9; gild = 1.0;
   }
@@ -64,6 +67,7 @@ void main() {
   }
   if (mode < 3.5 || mode > 5.5) size *= 1.0 - 0.75 * min(1.0, 2.0 * seeWarn(p)); // 날리는 조각은 예고 앞에서 작아진다
   if (a1.w > 36.5 || mode > 6.5) size *= smoothstep(2.0, 9.0, length(p - cameraPosition) - 2.0 * max(s.x, s.z)); // 큰 파편이 눈앞을 가로막지 않는다
+  if (uTame.x > 0.0 && (mode < 3.5 || mode > 5.5)) size *= clear(p, max(s.x, max(s.y, s.z)));
   vec3 w = p + M * (position * s * size), n = M * normal, eye = normalize(cameraPosition - w); vec3 r = reflect(-eye, n);
   float key = max(dot(n, uKey), 0.0);
 #ifdef NIGHT
@@ -87,7 +91,7 @@ void main() {
     vec2 g = floor(vE / least * 3.0 + 0.5); float h = hash2(g + vK.w * 71.0); vec3 soil = mix(uSoil * 0.62, uSoil * 1.35, h * h), turf_ = mix(vec3(0.075, 0.125, 0.045), vec3(0.19, 0.27, 0.085), h); c = mix(soil, turf_, max(vK.z, 0.0)) * grain * (0.45 + 0.95 * light) * (1.0 + 0.28 * bevel) + uRim * vI.z * 0.12; c += mix(uPal[1], uPal[2], 0.5) * vL.y * (0.30 + 0.35 * h) + uPal[2] * max(bevel, 0.0) * vL.y * 0.5; }
 #endif
   else if (kind > 36.5) { c = mix(uSoil * 0.55, uStone * 0.8, vK.w) * grain * (0.35 + 0.9 * light) + uRim * vI.z * 0.16; c *= 1.0 + 0.35 * bevel; // 유성의 돌: 테가 없는 거친 현무암. 네모 칸마다 저마다의 때에 타올라, 갈라진 틈으로 속불이 새는 숯이 된다
-    vec2 g = floor(vE / least * 2.0 + 0.5); float h = hash2(g + vK.w * 71.0), h2 = hash2(floor(g * 0.5) + vK.w * 23.0), fine = smoothstep(0.9, 0.25, px / least * 2.0), on = hot * 1.35 - mix(0.36, 0.44 * h + 0.28 * h2, fine), lit = smoothstep(0.0, 0.16, on); c = mix(c, heat(clamp(0.14 + on * 0.80, 0.0, 1.0)) * (0.80 + 0.20 * min(light, 1.0)), lit); hot = 0.0; }
+    vec2 g = floor(vE / least * 2.0 + 0.5); float h = hash2(g + vK.w * 71.0), h2 = hash2(floor(g * 0.5) + vK.w * 23.0), fine = smoothstep(0.9, 0.25, px / least * 2.0), on = hot * 1.35 - mix(0.36, 0.44 * h + 0.28 * h2, fine), lit = smoothstep(0.0, 0.16, on); c = mix(c, heat(clamp(0.14 + on * 0.80, 0.0, 1.0)) * (0.80 + 0.20 * min(light, 1.0)), lit); if (uTame.x > 0.0) c = mix(mix(c, uPal[1] * 0.62, uTame.y * 0.6), uPal[3], uTame.z); hot = 0.0; }
   else if (kind > 35.5) { c = mix(uSoil * (0.5 + 0.9 * light) * grain, stone, 0.55); c = mix(c, gold, band * 0.8); }
   else {
     c = mix(stone, gold, vK.z * 0.85); c = mix(c, gold * (1.0 + 0.3 * bevel), band * (0.55 + 0.45 * vL.z)); // 금테
@@ -97,6 +101,7 @@ void main() {
   /* 달아오르면 모서리부터 안쪽으로 금빛이 차오른다. 돌빛과 섞지 않고 경계를 두어, 식을 때도 재처럼 뜨지 않고 이음매로 물러난다 */
   if (vL.y > 0.0 && kind < 36.5) c = mix(c, heat(0.35 + 0.55 * vL.y), band * min(vL.y * 0.8, 0.85));
   if (hot > 0.02) { float in0 = 1.0 - clamp(e / least, 0.0, 1.0), lead = in0 + hot * 1.25 - 1.0, cover = smoothstep(0.0, 0.10 + px / least, lead) * smoothstep(0.02, 0.16, hot); vec3 glow = heat(clamp(0.20 + hot * 0.55 + lead * 0.35, 0.0, 1.0)); c = mix(c, glow * (0.80 + 0.20 * min(light, 1.0) + 0.10 * bevel), cover); }
+  if (uTame.y > 0.0 && kind > 35.5 && kind < 36.5) c = mix(c, uPal[1] * (0.62 + 0.26 * min(light, 1.0) + 0.12 * band) * (0.92 + 0.16 * (grain - 0.86)), uTame.y); // 불빛에 잠긴 돌은 검게 남지 않는다. 밝은 불 앞을 지나도 어두워졌다 밝아지지 않는다
   color = vec4(c, 1.0);
 }
 #endif

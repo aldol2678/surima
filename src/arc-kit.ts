@@ -76,7 +76,7 @@ class Kit {
   constructor(o: { detail: Detail; more?: More[] }) {
     const D = this.detail = o.detail, more = o.more ?? [], on: Record<string, string> = Object.assign({}, ...more.map(m => m.defines)), v3 = (): any => ({ value: new THREE.Vector3() }), v4 = (): any => ({ value: new THREE.Vector4() }), four = (n: number): any => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), field = new THREE.DataTexture(this.heights, FIELD, FIELD, THREE.RedFormat, THREE.FloatType), grain = noise(), marks = inlay();
     field.minFilter = field.magFilter = THREE.NearestFilter; field.needsUpdate = true; this.maps = [field, grain, marks];
-    const U = this.u = { uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uStone: v3(), uRim: v3(), uSoil: v3(), uDust: v3(), uNoise: { value: grain }, uField: { value: field }, uInlay: { value: marks }, uFieldAt: { value: new THREE.Vector4(0, 0, 1, 0) },
+    const U = this.u = { uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uStone: v3(), uRim: v3(), uSoil: v3(), uDust: v3(), uNoise: { value: grain }, uField: { value: field }, uInlay: { value: marks }, uFieldAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uTame: { value: new THREE.Vector4(0, 0, 0, 0) },
       uSpot: four(D.groups), uSpin: four(D.groups), uAct: four(D.groups), uCut: four(D.groups), uHit: four(D.groups), uSize: { value: 1 }, uDay: v4(), uRight: v3(), uFace: v3(), uKey: v3(), uMark: v4(), uWave: v4(), uUnder: { value: new THREE.Vector2(1, 0) }, uPit: v3(), uRound: { value: 0 }, uReach: { value: 1e4 }, uMarkAt: { value: new THREE.Vector2(0, 64) }, uAt: v3(), uSpan: { value: 1 }, uHalo: v4(), uHaloK: v4(), ...ArcWarn.own(), ...Object.assign({}, ...more.map(m => m.uniforms())) } as any;
     this.halo = new THREE.Mesh(plain(quad()), material('halo', ArcWarn.GLSL + HALO, on, U)); this.sheet = new THREE.Mesh(plain(grid(72, D.sheet)), material('sheet', ArcWarn.GLSL + SHEET, on, U));
     [this.halo, this.sheet].forEach((m, i) => { m.name = i ? 'arc-sheet' : 'arc-halo'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 20 + i; });
@@ -102,7 +102,7 @@ class Kit {
   /* 층마다 빈 조각 하나를 그리게 둔다. 화면 밖에 접혀 보이지 않지만, 그림 장치는 이때 층의 채비를 마친다 (Safari는 옮긴 셰이더도 처음 그릴 때 한 번 더 엮는다) */
   prime(): void { this.u.uT.value = -1; const none = new Array(16).fill(0); for (const l of this.layers) { l.begin(); l.put(...none.slice(0, l.stride)); l.end(); } for (const m of this.sheets) m.visible = true; }
   /* 아무것도 그리지 않는다. 버리지는 않는다 */
-  clear(): void { for (const l of this.layers) { l.begin(); l.end(); } for (const m of this.sheets) m.visible = false; }
+  clear(): void { for (const l of this.layers) { l.begin(); l.end(); } for (const m of this.sheets) m.visible = false; this.u.uTame.value.set(0, 0, 0, 0); }
   /* 지금 그리는 것의 수. 0이면 화면에 남은 것이 없다 */
   live(): { calls: number; items: number } { const on = this.layers.filter(l => l.mesh.visible); return { calls: on.length + this.sheets.filter(m => m.visible).length, items: on.reduce((n, l) => n + l.n, 0) }; }
   dispose(): void { this.group.removeFromParent(); for (const l of this.layers) l.dispose(); for (const m of this.sheets) { m.geometry.dispose(); m.material.dispose(); } for (const t of this.maps) t.dispose(); }

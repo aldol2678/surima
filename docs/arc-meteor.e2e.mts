@@ -6,6 +6,9 @@ import { ready, VP } from './meteor.bots.mts';
 const pick = process.argv[2] || '', tests: [string, any, (p: any) => Promise<void>][] = [], test = (name: string, opt: any, f: (p: any) => Promise<void>) => tests.push([name, opt, f]);
 const LOW = { vp: VP }, HIGH = { vp: VP, gfx: { v: 1, preset: 'custom', shadows: false, particles: 1, resolution: 1, fpsCap: 60 } };
 
+/* 번쩍임(flicker)은 WCAG 2.3.1을 따라 센다. 봇의 한 프레임은 1/60초이고 모든 프레임을 본다. 칸의 평균 상대 휘도가 0.1 이상 뒤집히고 어두운 쪽이 0.8 아래면 한 번의 전환이고, 두 번이 번쩍임 하나다. 1초(60프레임) 안에 일곱 번째 전환이 오면 세 번을 넘은 것이다.
+ * bad: 16×9칸 가운데 넘은 칸. area: 화면의 3분의 1 네모(1024×768에서 341×256) 안에서 같은 때에 넘은 자리의 몫. 규격은 25%까지 받는다. 띄엄띄엄(30fps로) 재거나 멀리서만 재면 훨씬 적게 나온다 */
+
 /* 4초를 나누어떨어뜨리지 않는 길이로 흘려야 닿는 프레임이 어긋날 수 있다 */
 for (const ms of [1000 / 60, 34, 77]) test(`${Math.round(1000 / ms)}fps에서도 그림이 땅에 닿는 순간과 피해가 들어가는 순간이 같은 프레임이다`, LOW, async (p) => {
   await ready(p); const r = await p.evaluate((ms: number) => {
@@ -27,15 +30,25 @@ test('정적: 빛과 소리가 모두 꺼진다. 그 앞뒤보다 훨씬 어둡�
   assert.deepEqual(r.full.map((g: any) => [g[0], g[1]]), [['효과음', 0], ['음악', 0], ['효과음', 1], ['음악', 1]]); assert.ok(Math.abs(r.full[0][2] - 2.5) < 0.03 && Math.abs(r.full[2][2] - 2.88) < 0.03); assert.deepEqual(r.made.filter((m: any) => m[1] > 2.51 && m[1] < 2.87), [], '정적에 새 소리가 없다'); assert.ok(r.made.some((m: any) => m[1] >= 4 && m[1] < 4.05)); assert.deepEqual(r.cut, [false, [0, 0, 1, 1]]);
 });
 
-for (const [name, opt, calm] of [['높음', HIGH, false], ['낮음+눈 보호', LOW, true]] as [string, any, boolean][]) test(`${name}: 별과 고리와 착탄이 보이고 자리가 모자라지 않는다. 1초에 세 번 넘게 번쩍이는 넓은 자리가 없다`, { ...opt, vp: { width: 320, height: 180 } }, async (p) => {
+const FLASH = (r: any): string => `1초에 밝기가 뒤집힌 횟수 최대 ${r.top}번(여섯 번이 번쩍임 셋), 넘은 칸 ${r.bad}/144, 넘은 자리가 모인 넓이 ${(100 * r.area).toFixed(0)}%(한도 25%), 하얀 화면 최대 ${(100 * r.white).toFixed(0)}%`;
+const steady = (r: any): void => { assert.ok(r.bad <= 1, `1초에 세 번 넘게 번쩍이는 칸 ${r.bad}`); assert.ok(r.area <= 0.25, `번쩍이는 자리가 모인 넓이 ${r.area}`); };
+
+for (const [name, opt, calm] of [['높음', HIGH, false], ['낮음+눈 보호', LOW, true]] as [string, any, boolean][]) test(`${name}: 별과 고리와 착탄이 보이고 자리가 모자라지 않는다. 처음부터 끝까지 1초에 세 번 넘게 번쩍이지 않는다`, { ...opt, vp: { width: 320, height: 180 } }, async (p) => {
   await ready(p); const r = await p.evaluate((calm: boolean) => {
-    Settings.set('eyes.flash', calm); __T.frames(3); const base = light(shot(), 16, 9).c; fire(8, 196); const X = 16, Y = 9, rows: number[][] = []; let white = 0, most = 0, lost = 0, calls = 0, n = 0, glow = 0; const sky: number[] = [];
-    while (H.live && n++ < 400) { V.field.hp = 100; __frame(); const g = light(shot(), X, Y), s = ArcCast.stats(); rows.push(g.c); white = Math.max(white, g.white); most = Math.max(most, s.motes); lost = Math.max(lost, ...s.lost); calls = Math.max(calls, s.calls); if (now() > 1 && now() < 2.4) sky.push(Math.max(...g.c.slice(X * 5))); if (now() > 4 && now() < 4.2) glow = Math.max(glow, ...g.c); }
-    const { bad, top } = flash(rows);
-    Settings.set('eyes.flash', false); return { grade: ArcCast.grade, frames: rows.length, bad, top, white, most, lost, calls, sky: Math.max(...sky), base: Math.max(...base), glow, cap: ArcMeteorRules.GRADES[ArcCast.grade].motes };
+    Settings.set('eyes.flash', calm); __T.frames(3); const base = light(shot(), 16, 9).c, rows: number[][] = [light(shot(), 32, 18, 1).c]; fire(8, 196); let white = 0, most = 0, lost = 0, calls = 0, n = 0, glow = 0; const sky: number[] = [];
+    while (H.live && n++ < 700) { V.field.hp = 100; const pic = shot(), g = light(pic, 16, 9), s = ArcCast.stats(); rows.push(light(pic, 32, 18, 1).c); white = Math.max(white, g.white); most = Math.max(most, s.motes); lost = Math.max(lost, ...s.lost); calls = Math.max(calls, s.calls); if (now() > 1 && now() < 2.4) sky.push(Math.max(...g.c.slice(16 * 5))); if (now() > 4 && now() < 4.2) glow = Math.max(glow, ...g.c); }
+    Settings.set('eyes.flash', false); return { ...flicker(rows), grade: ArcCast.grade, frames: rows.length, white, most, lost, calls, sky: Math.max(...sky), base: Math.max(...base), glow, cap: ArcMeteorRules.GRADES[ArcCast.grade].motes };
   }, calm);
-  console.log(`      ${r.grade}: 입자 최대 ${r.most}/${r.cap}, 그리기 ${r.calls}, 밝기의 오르내림 1초에 최대 ${r.top}번(여섯 번이 번쩍임 셋), 번쩍이는 칸 ${(100 * r.bad).toFixed(1)}%, 하얀 화면 최대 ${(100 * r.white).toFixed(1)}% (${r.frames}장면)`);
-  assert.equal(r.grade, calm ? 'low' : 'high'); assert.ok(r.most <= r.cap + 7 && r.lost === 0 && r.calls <= 6); /* WCAG 2.3.1의 넓이: 1024×768에서 341×256 네모의 4분의 1, 화면의 2.8% (달의 시험은 25%까지 받는다) */ assert.ok(r.bad <= 0.028, `번쩍이는 자리 ${r.bad}`); assert.ok(r.sky > 0.15, `하늘의 별 ${r.sky}`); assert.ok(r.glow > 0.4, `착탄 ${r.glow}`); if (calm) assert.ok(r.white < 0.15, `눈 보호의 하얀 화면 ${r.white}`);
+  console.log(`      ${r.grade}: 입자 최대 ${r.most}/${r.cap}, 그리기 ${r.calls}, ${FLASH(r)} (${r.frames}장면)`);
+  assert.equal(r.grade, calm ? 'low' : 'high'); assert.ok(r.frames > 540, '모든 프레임을 본다'); assert.ok(r.most <= r.cap + 7 && r.lost === 0 && r.calls <= 6); steady(r); assert.ok(r.sky > 0.15, `하늘의 별 ${r.sky}`); assert.ok(r.glow > 0.4, `착탄 ${r.glow}`); if (calm) assert.ok(r.white < 0.15, `눈 보호의 하얀 화면 ${r.white}`);
+});
+
+/* 분화구의 반지름은 14 m다. 그 안에 서면 폭발과 꺼지는 땅이 화면을 채워, 멀리서 볼 때보다 훨씬 심하게 번쩍일 수 있다. 착탄 앞뒤만 본다 */
+for (const [name, opt, calm, vp] of [['높음', HIGH, false, [320, 180]], ['낮음+눈 보호', LOW, true, [320, 180]], ['낮음, 세로 화면', LOW, false, [180, 320]]] as [string, any, boolean, number[]][]) test(`10 m 앞(${name}): 폭발 안에 서 있어도 1초에 세 번 넘게 번쩍이지 않는다`, { ...opt, vp: { width: vp[0], height: vp[1] } }, async (p) => {
+  await ready(p); const r = await p.evaluate((calm: boolean) => {
+    Settings.set('eyes.flash', calm); at(8, 186); __T.frames(30); fire(8, 196); until(3.6); const rows: number[][] = []; let white = 0, glow = 0; while (H.live && now() < 5.9) { V.field.hp = 100; const g = light(shot(), 32, 18, 1); rows.push(g.c); white = Math.max(white, g.white); if (now() > 4 && now() < 4.2) glow = Math.max(glow, ...g.c); }
+    Settings.set('eyes.flash', false); return { ...flicker(rows), white, glow, frames: rows.length };
+  }, calm); console.log(`      ${name}: ${FLASH(r)}`); assert.ok(r.frames > 130); steady(r); assert.ok(r.glow > 0.6, `착탄 ${r.glow}`); assert.ok(r.white < (calm ? 0.15 : 0.5), `하얀 화면 ${r.white}`);
 });
 
 test('코앞 6 m에 떨어뜨려도 화면의 절반 넘게 하얘지지 않는다. 눈 보호에서는 거의 하얘지지 않는다', { ...HIGH, vp: { width: 320, height: 180 } }, async (p) => {

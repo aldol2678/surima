@@ -25,7 +25,7 @@ function act(S: Stage, t: number): Act {
 /* 울림. 고리가 잠길 때 작게, 떨어지는 동안 점점 크게 떨고, 떨어지면 달의 두 배쯤 크게 밀렸다가 천천히 잦아든다. 정적에는 아무 울림도 없다. 겨누는 쪽은 바꾸지 않는다 */
 function jolt(S: Stage, t: number): Jolt {
   const o = { pitch: 0, yaw: 0, roll: 0, back: 0 }, k = clamp(24 / Math.max(S.dist, 10), 0.6, 1.5) * (0.35 + 0.65 * S.k), sway = (e: number, h: number): void => { o.pitch += e * Math.cos(TAU * 9 * h); o.yaw += e * 0.7 * Math.sin(TAU * 11 * h + 1.1); o.roll += e * 0.5 * Math.sin(TAU * 7 * h); };
-  for (const v of T.locks) { const h = t - v; if (h > 0 && h < 0.5) sway(0.0022 * Math.exp(-9 * h) * k, h); } const near = smooth(T.wake + 0.25, T.fall, t); if (near > 0 && t <= T.fall) sway(0.0058 * near * near * k, t);
+  for (const v of T.locks) { const h = t - v; if (h > 0 && h < 0.5) sway(0.0022 * Math.exp(-9 * h) * k, h); } const near = smooth(T.wake + 0.25, T.fall, t); if (near > 0 && t <= T.fall) sway(0.0042 * near * near * Math.min(k, 0.8), t); // 가깝다고 더 떨지 않는다. 검은 땅의 밝은 무늬가 떨림을 따라 깜빡인다
   const q = t - T.fall - 0.02; if (q <= 0 || q > 2.4) return o; const e = smooth(0, 0.025, q) * k, a = Math.exp(-3.1 * q), b = 0.16 * Math.exp(-1.1 * q) * smooth(2.4, 1.6, q);
   o.pitch += e * (0.024 * a * Math.cos(TAU * 5.4 * q) + 0.010 * (a + b) * Math.sin(TAU * 11.3 * q)); o.yaw += e * 0.013 * (a + b) * Math.sin(TAU * 7.1 * q + 0.7); o.roll += e * 0.015 * a * Math.sin(TAU * 4.3 * q + 0.3); o.back = 0.55 * k * swell(q, 0.05, 0.05, 1.1); return o;
 }
