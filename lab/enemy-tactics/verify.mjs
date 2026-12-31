@@ -33,6 +33,16 @@ const solo=(id,options={})=>game(rules,{ids:[id],...options});
 const steps=(g,n,input={})=>{for(let i=0;i<n;i++) g.step(input);};
 const wound=f=>f.act==='windup';
 
+function observed(skill,x,z) {
+  const g=solo(roster.find(id=>Bestiary.byKind['isle-'+id].skill===skill));
+  const k=g.kind(g.foes[0]);
+  const state={id:1,self:point(x,z),home:point(x,z),skill,hpRatio:1,radius:k.radius,
+    leash:k.leash,mates:[],seen:true,age:2,tick:120,sample:2,spot:point(-1,81)};
+  return patch=>g.team.decide({...state,...patch});
+}
+const next={age:2.2,tick:132,sample:2.2,spot:point(0,81)};
+
+
 check('C01',()=>{
   const hashes=[];
   for(let index=0;index<3;index++) for(let style=0;style<3;style++) {
@@ -117,7 +127,13 @@ check('C04',()=>{
   const wall=solo('029',{index:2,spawns:[[0,73]]});
   until(wall,wound);wall.step({gate:2});
   until(wall,o=>{assert.ok(o.z<75);return o.act==='rest';});
-  return {warn,locked,land,at:xyz(f),hero:xyz(g.me),closedGate:xyz(wall.foes[0])};
+  const choose=observed('hop',0,76);
+  choose({});
+  const lateral=choose(next);
+  assert.ok(lateral.attack && lateral.aim.x>0 && lateral.aim.x<1);
+  assert.ok(lateral.aim.z<80 && dist(lateral.aim,next.spot)<1.55);
+  return {warn,locked,land,at:xyz(f),hero:xyz(g.me),closedGate:xyz(wall.foes[0]),
+    lateral:lateral.aim};
 });
 check('C05',()=>{
   const setup=()=>solo('057',{index:1,spawns:[[-2,73]]});
@@ -145,7 +161,21 @@ check('C05',()=>{
     assert.ok(Math.abs(shrimp.x)+gate.kind(shrimp).radius<2);
     return {seed,tick,at:xyz(shrimp)};
   });
-  return {at,power,exposed,afterRemoval:b.foes[0].plan?.reason,passage};
+  const occupied=[37,47].map(seed=>{
+    const gate=game(rules,{index:2,seed,smart:true});
+    const shrimp=gate.foes.find(o=>gate.kind(o).id==='057');
+    const inputs=tape(seed,2,1);
+    const bypass=until(gate,()=>shrimp.plan?.reason.includes('모서리 양보'),380,i=>inputs[i]);
+    const cross=until(gate,()=>shrimp.z>=76,150,()=>inputs[gate.tick]);
+    assert.ok(cross<470);
+    return {seed,bypass,cross};
+  });
+  const hold=observed('cover',2.25,81);
+  hold({});
+  const guard=hold(next);
+  assert.ok(!guard.attack && !guard.go);
+  assert.ok(hold({...next,age:2.7,tick:162,sample:2.7}).attack);
+  return {at,power,exposed,afterRemoval:b.foes[0].plan?.reason,passage,occupied,guard:guard.reason};
 });
 check('C06',()=>{
   const off=solo('031');off.me.eye.has=()=>false;
@@ -180,7 +210,16 @@ check('C07',()=>{
   const quit=solo('058',{spawns:[[-8,78]]});
   until(quit,wound);quit.me.x=12;quit.step();
   assert.equal(quit.foes[0].act,'back');assert.equal(quit.field.shots.length,0);
-  return {start,warn,angle,shots,exit:xyz(g.me),leash:quit.foes[0].act};
+  const select=observed('jet',0,72);
+  assert.ok(!select({}).attack);
+  assert.ok(!select({tick:126,age:2.1}).attack);
+  const moving=select(next);
+  assert.ok(moving.attack && !moving.go);
+  assert.ok(Math.abs(Math.atan2(moving.aim.x,moving.aim.z-72)-.4)<1e-6);
+  assert.ok(!select({...next,seen:false,tick:138,sample:null}).attack);
+  assert.ok(!select({...next,tick:144,sample:2.4}).attack);
+  assert.ok(select({...next,tick:156,sample:2.6}).attack);
+  return {start,warn,angle,shots,exit:xyz(g.me),leash:quit.foes[0].act,edge:moving.aim};
 });
 check('C08',()=>{
   function hidden(id,x) {
@@ -264,9 +303,13 @@ check('C13',()=>{
   assert.equal(base.n,60);assert.equal(candidate.n,60);
   assert.ok(base.moved && candidate.moved);
   assert.ok(candidate.evaded*base.moved>=base.evaded*candidate.moved);
+  const side=[summary['횡이동 기존'],summary['횡이동 개선']];
+  assert.ok(side.every(row=>row.n===60 && row.moved));
+  assert.ok(side[1].evaded*side[0].moved>=side[0].evaded*side[1].moved);
   assert.equal(summary['전체 개선'].stalls,0);
   return {runs:rows.length,duels:duels.length,stalls:summary['전체 개선'].stalls,
-    sight:[base,candidate].map(({evaded,moved})=>({evaded,moved}))};
+    sight:[base,candidate].map(({evaded,moved})=>({evaded,moved})),
+    strafe:side.map(({evaded,moved})=>({evaded,moved}))};
 });
 check('C14',()=>{
   const load=json('load.json');

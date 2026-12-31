@@ -108,6 +108,9 @@ export function squad(map) {
       m.sample={...spot,time:o.sample};
       if(m.velocity) lead=point(spot.x+m.velocity.x,spot.z+m.velocity.z);
     } else {m.velocity=null;m.sample=null;}
+    const moving=m.velocity && Math.hypot(m.velocity.x,m.velocity.z)>.25;
+    const track=moving ? Math.atan2(m.velocity.x,m.velocity.z) : null;
+    const along=moving ? Math.cos(a-track) : 0;
     function free(p) {
       return !map.blocked(p.x,p.z,radius) && dist(home,p)<o.leash &&
         ![...claims].some(([key,c])=>key!==id && dist(c.point,p)<1.6);
@@ -133,14 +136,12 @@ export function squad(map) {
       target=o.returning?home:called?.point || spot;
       reason=o.returning?'귀환':called?'동료 신호':'마지막 단서 수색';
     } else if(skill==='weave') {
-      const motion=m.velocity && Math.hypot(m.velocity.x,m.velocity.z)>.25 ?
-        Math.atan2(m.velocity.x,m.velocity.z) : null;
-      const inline=motion!==null && Math.abs(Math.cos(a-motion))>.85;
+      const inline=Math.abs(along)>.8;
       if(o.hpRatio<.35 && !m.retreated) {m.retreated=true;m.until=tick+42;}
       if(tick<m.until) {
         target=pick([0,.8,-.8].map(v=>offset(self,a+v,2)),p=>-dist(p,spot)) || self;
         reason='저체력 이탈'; attack=false; release(id);
-      } else if((d<5.5 || inline && d<8) && age<1.65) {
+      } else if((d<5.5 || inline && d<10) && age<1.65) {
         // A short lateral approach leaves room to sidestep the weaving dash.
         // Pick one reachable side, without moving the warning once it starts.
         let p=claims.get(id)?.point;
@@ -148,8 +149,8 @@ export function squad(map) {
           !pathOpen(map,self,p,radius) || !map.clear(p,spot)) {
           p=pick([.85,-.85,.48,-.48,0].map(s=>offset(spot,a+s*m.side,6)),
             q=>pathOpen(map,self,q,radius) && map.clear(q,spot) ?
-              dist(self,q)*.2+(motion===null ? Math.cos(bearing(spot,q)-a) :
-                Math.abs(Math.cos(bearing(spot,q)-motion)))*3 : Infinity);
+              dist(self,q)*.2+(track===null ? Math.cos(bearing(spot,q)-a) :
+                Math.abs(Math.cos(bearing(spot,q)-track)))*3 : Infinity);
         }
         if(p) {reserve(p);target=p;attack=false;reason='돌진 거리 확보';}
       } else if(near.length && age<1.55 && d>=5.5) {
@@ -169,6 +170,12 @@ export function squad(map) {
         if(d<=8) {target=null;reason='돌진 준비';}
       }
     } else if(skill==='hop') {
+      // Land on the shoulder of the observed route, without cutting off
+      // the entire lane. Keep the centre of the warning within melee range.
+      if(moving) {
+        const side=Math.sin(a-track)<0?-1:1;
+        lead=offset(offset(spot,track,.38),track+side*Math.PI/2,1.18);
+      }
       const pads=[lead,spot,...Array.from({length:8},(_,i)=>offset(lead,i*Math.PI/4,1.43))];
       const p=d<=7 && pick(pads,q=>dist(self,q)>6.94 || map.hotPad(q) || !pathOpen(map,self,q,radius) ? Infinity :
         dist(q,lead)+.15*dist(self,q));
@@ -178,12 +185,19 @@ export function squad(map) {
       // Cover is a short diversion. A pile around a blind corner would
       // alternate with searching the last sighting at every LOS crossing.
       const cover=!o.exposed && age<1.85 && d>2.5 &&
-        pick(map.debris.filter(p=>dist(self,p)<7 && pathOpen(map,self,p,radius)
-          && map.clear(p,spot)),p=>dist(self,p)+dist(p,spot)*.64);
+        pick(map.debris.filter(p=>dist(self,p)<7 && dist(p,spot)<=d+1 &&
+          pathOpen(map,self,p,radius) && map.clear(p,spot)),p=>dist(self,p)+dist(p,spot)*.64);
       if(cover) {
         reserve(cover);target=dist(self,cover)>.7?cover:null;
         reason=o.covered?'잔해 방어':'잔해로 이동';
       } else {release(id); reason=o.exposed?'노출 중 접근':'근접 압박';}
+      // Wait a moment at contact instead of starting the wide swing
+      // across the approach. Reset only outside contact range.
+      if(d>3.5) m.brace=0;
+      if(d<2.6 && along>.35 && !m.brace) m.brace=tick+30;
+      if(d<2.6 && tick<m.brace) {
+        attack=false;target=null;reason='근접 간격 유지';
+      }
     } else if(skill==='veil') {
       let p=pick([0,.44,-.44,.82,-.82].map(v=>offset(spot,a+v,9)),
         q=>!map.clear(q,spot)?Infinity:dist(q,self)*.48+
@@ -204,14 +218,20 @@ export function squad(map) {
       reason=o.casting?'시전 견제':'사선 분리';
       attack=o.casting || age>.92 || !target;
     } else if(skill==='jet') {
-      // Score three volleys. One ray always covers the last observed lane.
+      // On a crossing, place the sighting on the edge of the fan. Leave
+      // one side open without changing any of the three shot offsets.
       const base=bearing(self,spot);
+      const lateral=moving ? Math.sin(track-base) : 0;
       const p=pick([0,-.4,.4].map(v=>offset(self,base+v,Math.min(d,10))),q=>{
         const dir=bearing(self,q);
-        return [-.4,0,.4].filter(v=>!map.clear(self,offset(self,dir+v,d))).length*3+
+        const spread=Math.abs(lateral)>.35 ? 3*(1-lateral*Math.sin(dir-base)/Math.sin(.4)) : 0;
+        return [-.4,0,.4].filter(v=>!map.clear(self,offset(self,dir+v,d))).length*3+spread+
           dist(q,lead)*.25+near.filter(n=>Math.cos(bearing(self,n)-dir)>.96).length;
       });
       aim=p||spot; target=null; reason='세 갈래 고정';
+      // Do not open a three-shot barrage on a single, newly acquired
+      // sighting. The next distinct sample may also confirm a still target.
+      if(!m.velocity) {attack=false;reason='통로 재확인';}
     }
     // Small, local delay for overlapping melee approaches, never after windup.
     if(attack && age<.85 && near.some(p=>p.winding && p.id<id)) {
@@ -244,6 +264,29 @@ export function squad(map) {
           go=avoid;reason+=' · 양보';
         }
       }
+    }
+    // A corner can be occupied throughout an ally's windup and rest.
+    // If separation cancels our walk for a while, step around the ally.
+    if(m.lastPlan!==undefined && tick-m.lastPlan>6) m.block=m.bypass=null;
+    m.lastPlan=tick;
+    if(go && !o.returning && go!==target) {
+      const blocker=near.find(p=>dist(p,go)<.5 && dist(self,p)<1.35);
+      if(!blocker) m.block=null;
+      else if(m.block?.id!==blocker.id || dist(self,m.block.start)>.35) {
+        m.block={id:blocker.id,start:pos(self),tick};
+      } else if(tick-m.block.tick>=48) {
+        const side=bearing(blocker,self);
+        const around=pick([1,-1].map(s=>offset(blocker,side+s*1.3,1.75)),
+          q=>pathOpen(map,self,q,radius) && !bad(map.surface(q)) ? dist(q,target) : Infinity);
+        if(around) m.bypass={point:around,end:tick+36};
+        m.block=null;
+      }
+    } else m.block=null;
+    if(m.bypass) {
+      const p=m.bypass.point;
+      if(!go || o.returning || tick>=m.bypass.end || dist(self,p)<.28 ||
+          !free(p) || bad(map.surface(p)) || !pathOpen(map,self,p,radius)) m.bypass=null;
+      else {go=p;reason+=' · 모서리 양보';}
     }
     return {go,aim,attack,reason,target,candidates,count:stats.nodes+candidates.length};
   }

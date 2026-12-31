@@ -8,7 +8,7 @@ suite = node docs/<suite>.test.mts
 diff = git diff --check
 probe = node packet/probe.mjs vs reference.json
 exit code 0 = success
-comparison = enemy-4 / 0cb353a8, parent 995228067913eeddb6d4d4fa8f6710c29f53bbc9
+comparison = enemy-5 / 0cb353a8, parent d74619aa516ff6baa7133468093e47f795798339
 
 [base]
 ci=0
@@ -43,3 +43,46 @@ field=0
 terrain=0
 diff=0
 probe=0
+
+[compatibility ff396eef3d30da89a66e777d18dafffa78b0b9c5]
+latest.ci=0
+latest.scripts 107 107 mismatch [] wasm true
+latest.embedded=0
+latest.check=0
+latest.42가지 확인. 실패 없음
+latest.enemy-sense=0
+latest.20가지 확인
+latest.bestiary=0
+latest.무리 편성 1280 회 확인 · 첫 타 비교 가능 198 회(3마리) 329 회(2마리)
+latest.bestiary-packs=0
+latest.모두 확인 29가지
+latest.field=0
+latest.terrain=0
+latest.diff=0
+latest.probe=0
+
+[lab copy on latest base, browser/load/replay evidence reused for byte-identical HTML and rules]
+overlay.scripts 107 WASM 1 일치
+overlay.embedded=0
+overlay.rules true true html true
+overlay.compare=0
+overlay.matrix=0
+overlay.matrixDiff=0
+overlay.duelsDiff=0
+overlay.C01 PASS
+overlay.C02 PASS
+overlay.C03 PASS
+overlay.C04 PASS
+overlay.C05 PASS
+overlay.C06 PASS
+overlay.C07 PASS
+overlay.C08 PASS
+overlay.C09 PASS
+overlay.C10 PASS
+overlay.C12 PASS
+overlay.C13 PASS
+overlay.C14 PASS
+overlay.verify=0
+overlay.accept=0
+overlay.{"PASS":16,"FAIL":0,"BLOCKED":0,"NOT_RUN":0}
+overlay.packet=0

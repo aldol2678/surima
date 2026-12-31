@@ -21,13 +21,13 @@
     "id": "C04",
     "status": "PASS",
     "evidence": "lab/enemy-tactics/evidence/tests.json",
-    "note": "점화된 목표를 피하고 착지를 고정, 횡이동 회피 및 도중 수문 폐쇄 검사"
+    "note": "진행선 옆 착지·화염 회피, 예고 뒤 고정·횡이동 회피·수문 폐쇄 확인"
   },
   {
     "id": "C05",
     "status": "PASS",
     "evidence": "lab/enemy-tactics/evidence/tests.json",
-    "note": "잔해 방어 0.32, 물 노출 1.35, 소실 뒤 재선택과 수문 16·28 중앙 통과"
+    "note": "잔해 방어 0.32, 물 노출 1.35, 철거·근접 대기 해제와 수문 16·28·37·47 통과"
   },
   {
     "id": "C06",
@@ -39,7 +39,7 @@
     "id": "C07",
     "status": "PASS",
     "evidence": "lab/enemy-tactics/evidence/tests.json",
-    "note": "좌표 고정, 예고 방향 기준 3발·옆 통로 회피 및 추격 한계 취소"
+    "note": "좌표 고정과 재목격 확인, 예고 기준 3발·옆 통로 회피·추격 한계 취소"
   },
   {
     "id": "C08",
@@ -75,7 +75,7 @@
     "id": "C13",
     "status": "PASS",
     "evidence": "lab/enemy-tactics/evidence/matrix.jsonl",
-    "note": "360행과 1대1 30행, 개선판 정체 0건과 시야 끊기 이동 후 무피격 비율 비교"
+    "note": "360행과 1대1 30행, 개선판 정체 0건과 시야 끊기·횡이동 무피격 비율 비교"
   },
   {
     "id": "C14",
