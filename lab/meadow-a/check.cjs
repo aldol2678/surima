@@ -1,11 +1,11 @@
-// QA_CHROMIUM=/path/to/chromium node lab/meadow-a/check.cjs old.html index.html output
-// 양쪽에 같은 시계와 입력을 보내 DOM 아래 WebGL 색 버퍼와 전투 상태를 비교한다.
+// QA_CHROMIUM=/path/to/chromium node lab/meadow-a/check.cjs base.html first.html index.html output [base|first|new|compare]
+// 세 버전에 같은 시계와 입력을 보내 DOM 아래 WebGL 색 버퍼와 전투 상태를 비교한다.
 const B = require('../../docs/invasion.bot.js');
 const fs = require('node:fs'), http = require('node:http'), crypto = require('node:crypto');
 const assert = require('node:assert/strict');
-const [, , base, candidate, dir] = process.argv;
+const [, , base, first, candidate, dir, stage] = process.argv;
 const hash = b => crypto.createHash('sha256').update(b).digest('hex');
-const pages = { base:fs.readFileSync(base), a:fs.readFileSync(candidate) };
+const pages = { base:fs.readFileSync(base), first:fs.readFileSync(first), new:fs.readFileSync(candidate) };
 fs.mkdirSync(dir,{recursive:true});
 const server = http.createServer((q,r) => {
   const body = pages[q.url.slice(1)];
@@ -18,6 +18,7 @@ async function sample(b, touch, tag) {
   const p = await B.open(b,'http://127.0.0.1:'+server.address().port+'/'+tag,
     {fieldOnly:true,touch,vp:viewport,gfx:{v:1,preset:touch?'low':'high'}});
   try {
+    p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,1100))});
     await p.evaluate(() => {
       canvas.requestPointerLock=()=>{}; __seed(11); __T.prepareCircle(6);
       enterField(); locked=playing=started=true; document.body.classList.add('playing');
@@ -49,11 +50,15 @@ async function sample(b, touch, tag) {
       };
     });
     const rows={};
-    const shots={village:[1.2,33,Math.PI,0.045],camp:[-2,100,-1.57,-.09],
+    const shots={
+      ridge:[9,106,-1.24,0.065],oak:[9,109,-2.61,0.036],
+      pine:[-12,98,0.79,.045],backlight:[-7,100,1.10,0.018],
+      village:[1.2,33,Math.PI,0.045],camp:[-2,100,-1.57,-.09],
       river:[-12,112,1.96,-.05],rain:[4,99,2.58,-.19,'rain'],
       edge:[6,72.5,Math.PI,-.06],outside:[6,62,Math.PI,-.04],return:[1.2,33,Math.PI,.045],
       cast:null,chain:null};
     for (const [name,point] of Object.entries(shots)) {
+      if (process.env.PROBE && !process.env.PROBE.split(',').includes(name)) continue;
       const data = await p.evaluate(({name,point})=>{
         if(point) pan(point); else if(name==='cast') battle(); else __T.frames(45);
         const gl=renderer.getContext(),now=()=>Performance.prototype.now.call(performance);
@@ -75,24 +80,40 @@ async function sample(b, touch, tag) {
     fs.writeFileSync(dir+'/'+key+'.json',JSON.stringify(summary,null,2));return summary;
   } finally {await p.context().close()}
 }
-(async()=>{
-  server.listen(0,'127.0.0.1');
-  const b=await B.launch(process.env.QA_CHROMIUM);
-  try {
-    for (const touch of [false,true]) {
-      const old=await sample(b,touch,'base'),newer=await sample(b,touch,'a');
-      for (const r of [old,newer]) {
-        assert.deepEqual(r.logs,[]);
-        assert.ok(r.rows.chain.state.fox<99999 && r.rows.chain.state.auto>=1);
-      }
-      for(const name of Object.keys(old.rows)){
-        const a=old.rows[name], c=newer.rows[name];
-        assert.ok(!a.err && !c.err && !a.box && !c.box,name);
-        assert.deepEqual(a.state,c.state,name);
-        const outside=['village','outside','return'].includes(name);
-        assert.equal(a.hash===c.hash,outside,name);
-        assert.equal(c.weight,outside?0:name==='edge'?.5:1,name);
-      }
+function compare(touch) {
+  const [base,first,fresh]=Object.keys(pages).map(tag=>{
+    const s=JSON.parse(fs.readFileSync(dir+'/'+(touch?'phone':'pc')+'-'+tag+'.json','utf8'));
+    assert.equal(s.build,hash(pages[tag]));
+    assert.deepEqual(s.logs,[]);
+    assert.ok(s.rows.chain.state.fox<99999 && s.rows.chain.state.auto===1);
+    return s;
+  });
+  const state = ({calls,triangles,...rest}) => rest;
+  for (const name of Object.keys(first.rows)) {
+    const a=base.rows[name], b=first.rows[name], c=fresh.rows[name];
+    for (const row of [a,b,c]) assert.ok(!row.err&&!row.box,name);
+    assert.deepEqual(state(a.state),state(c.state),name);
+    assert.deepEqual(state(b.state),state(c.state),name);
+    const outside=['village','outside','return'].includes(name);
+    if(outside){
+      assert.equal(a.hash,c.hash,name);assert.equal(b.hash,c.hash,name);
+      assert.deepEqual(a.state,c.state,name);
+    } else {
+      assert.notEqual(a.hash,c.hash,name);assert.notEqual(b.hash,c.hash,name);
     }
-  } finally {await b.close();server.close()}
+    assert.equal(c.weight,outside?0:name==='edge'?.5:1,name);
+    console.log(touch?'touch':'pc',name,b.state.calls,c.state.calls,b.state.triangles,c.state.triangles);
+  }
+}
+(async()=>{
+  if (stage!=='compare') {
+    const b=await B.launch(process.env.QA_CHROMIUM);
+    try {
+      await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+      for(const tag of stage?[stage]:Object.keys(pages)) {
+        for(const touch of process.env.PROBE?[false]:[false,true])await sample(b,touch,tag);
+      }
+    } finally {await b.close();server.close()}
+  }
+  if (!stage || stage==='compare') {compare(false);compare(true)}
 })().catch(e=>{console.error(e);process.exitCode=1});

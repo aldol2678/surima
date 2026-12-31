@@ -1,7 +1,8 @@
-// 배포 전용. 두 원본은 커밋과 SHA-256으로 고정한다. 조회 문자열로 원격 경로를 바꿀 수 없다.
+// 배포 전용. 세 원본은 커밋과 SHA-256으로 고정한다. 조회 문자열로 원격 경로를 바꿀 수 없다.
 import preview from './preview.js'; // Workers Text 모듈
 const versions = {
-  a:['fa66d8f75c72b0069b2ba5574d84318bfa09686c','79e95a1c5e2980c6f40b3145d875a618ef3dc3311d69741660cd50516091f56e'],
+  a:['a239429cc2841ac1cedd7233d3030cf5b043ec1d','0e869c6c73b7492a9832a210f286a41f6a37a75143f264d51c529429e6db10a7'],
+  first:['fa66d8f75c72b0069b2ba5574d84318bfa09686c','79e95a1c5e2980c6f40b3145d875a618ef3dc3311d69741660cd50516091f56e'],
   base:['0cb353a8c1d55cca29ab1ddcc2013b8b4f1d09ad','86431fc66ec9ec2170f377f4d54df47bc71b826a022edc1e2781b5388f72b62b']
 };
 async function game(req,ctx,version) {
@@ -31,10 +32,14 @@ export default {
       'content-type':'application/javascript; charset=utf-8','cache-control':'no-store'
     }});
     if(path==='/favicon.ico') return new Response(null,{status:204});
-    if(!['/','/a.html','/base.html'].includes(path)) return new Response(null,{status:404});
+    if(!['/','/a.html','/first.html','/base.html'].includes(path)) return new Response(null,{status:404});
     try {
-      const response=await game(req,ctx,path==='/base.html'?'base':'a');
-      if (path!=='/') return response;
+      const response=await game(req,ctx,path==='/base.html'?'base':path==='/first.html'?'first':'a');
+      if (path!=='/') {
+        const direct = new Response(response.body, response);
+        direct.headers.set('cache-control','no-cache');
+        return direct;
+      }
       const html = new HTMLRewriter().on('body',{element(e) {
         e.append('<script src="/preview.js"></script>',{html:true});
       }}).transform(response);

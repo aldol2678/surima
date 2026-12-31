@@ -1,31 +1,33 @@
 # 해 지는 들녘의 픽셀 풍경
 
-[같은 자리에서 전환](https://surima-meadow-a-1231-preview.aldol-lab.workers.dev/) · [게임 전체 A안](https://surima-meadow-a-1231-preview.aldol-lab.workers.dev/a.html) · [기존 원본](https://surima-meadow-a-1231-preview.aldol-lab.workers.dev/base.html)
+[같은 자리에서 전환](https://surima-meadow-a-1231-preview.aldol-lab.workers.dev/) · [개선판](https://surima-meadow-a-1231-preview.aldol-lab.workers.dev/a.html?v=a239429) · [첫 A안](https://surima-meadow-a-1231-preview.aldol-lab.workers.dev/first.html) · [기존 원본](https://surima-meadow-a-1231-preview.aldol-lab.workers.dev/base.html)
 
-비교 페이지에서 노을 개울, 여우 야영지, 망루 길을 순서대로 볼 수 있다. ‘기존’은 같은 프레임 구성에서 실험 재질 강도를 0으로 내린다. ‘여기서 플레이’는 선택한 스타일로 시작한다. 빠른 비교에서는 맑은 날을 고정한다. 날씨 변화와 정상 시작 동선은 게임 전체 링크를 이용한다. 모두 별도 프리뷰 호스트에서 실행하므로 운영 저장과 분리된다.
+여우 들녘에서 시작한다. ‘다음’을 누르면 개울가 나무, 솔숲 절벽, 여우 야영지, 노을 개울, 망루 길 순으로 돌아간다. 주소의 ?view=1~6으로도 각 장소를 열 수 있다. ‘기존’은 두 효과를 끄고 ‘첫 A안’은 수목과 절벽 변경만 끈다. ‘플레이’는 선택한 모습 그대로 시작한다. 비교 페이지에서는 맑은 날을 고정한다. 일반 날씨와 정상 시작 동선은 위 세 게임 파일에서 확인한다. 같은 프리뷰 호스트에서 저장 공간을 공유하며 운영 호스트와 분리된다.
 
 ## 적용 범위
 
-- 발 위치 (6,106) 중심. 반경 27m까지 100%, 그 뒤 13m는 점차 줄고 40m부터 0%다. 마을로 돌아오면 원래 풍경으로 보인다.
-- 지형과 물에는 월드 좌표를, 수목에는 흔들리기 전의 가지 좌표를 쓴다. 근거리 풀잎은 기존 정점과 삼각형 수를 유지하며 윤곽을 바꾼다. 지형 충돌, 자원·몬스터, 시점, 전투 규칙과 HUD를 공유한다.
-- 범위 안에서 보는 하늘과 먼 산도 바뀐다. 색 띠와 윤곽을 처리하는 셰이더 비용은 남아 있다. 동일한 드로 콜 수가 GPU 시간의 동일함을 보장하지 않는다.
+- 발 위치 (6,106) 중심 반경 27m까지 강도 100%, 다음 13m에서 점차 줄어 40m부터 0%다. 첫 A안의 풀, 물, 지형색과 하늘을 유지한다.
+- 처음 진입할 때 48×48 무늬 여덟 장을 한 장에 생성한다. 가지 위치와 줄기는 3D이고 작은 잎 묶음만 카메라를 바라본다. 나무는 기존 배치, 크기 배율과 판정을 공유한다. 금빛 큰나무는 원래 뿌리와 줄기를 그대로 그린다. 멀리 보이는 능선에 숲을 두 겹 겹친다.
+- 외곽의 마른 비탈에 바위와 잔디 턱을 더한다. 높이 함수, 이동·시야 판정, 적, 저장과 전투 규칙은 변경하지 않는다. 절벽은 타거나 파는 물리 지형으로 쓸 수 없다.
+- 경계에서는 절벽 높이를 낮추고 나무를 개체별로 교체한다. 빠르게 왕복하면 교체가 보일 수 있다. 추가 도형과 잎 투명도 처리 및 초기 생성 비용이 있다.
 
 ## 비교 재현
 
-저장소 루트에서 Node와 Playwright, Chromium을 준비한다. 기준 파일은 0cb353a 커밋에서 읽는다.
+저장소 루트에서 Node와 Playwright, Chromium을 준비한다.
 
 ```sh
 npm ci
 npm run scripts
 git show 0cb353a8c1d55cca29ab1ddcc2013b8b4f1d09ad:index.html > /tmp/surima-base.html
-node lab/meadow-a/check.cjs /tmp/surima-base.html index.html /tmp/surima-pair
+git show fa66d8f75c72b0069b2ba5574d84318bfa09686c:index.html > /tmp/surima-first.html
+node lab/meadow-a/check.cjs /tmp/surima-base.html /tmp/surima-first.html index.html /tmp/surima-compare
 ```
 
-다른 Chromium 경로는 QA_CHROMIUM 환경 변수로 지정한다. PC 960×540 및 터치 390×844에서 난수와 가상 60Hz 시계를 고정한다. 각 환경에서 마을, 야영지, 개울, 비, 경계 중간, 바깥, 복귀, 물 탄, 자동 연계를 검사한다. 화면은 HUD 전의 WebGL 색 버퍼다. 소프트웨어 렌더러의 단일 프레임 소요 시간으로 실기기 FPS를 추정하지 않는다.
+다른 Chromium 경로는 QA_CHROMIUM 환경 변수로 지정한다. PC 960×540 및 터치 390×844에서 난수와 가상 60Hz 시계를 고정한다. 각 환경에서 절벽·활엽수·소나무·역광, 마을, 야영지, 개울, 비, 경계 중간, 바깥, 복귀, 물 탄, 자동 연계 등 13장면을 비교한다. 화면은 HUD 전의 WebGL 색 버퍼다. 소프트웨어 렌더러의 단일 프레임 소요 시간으로 실기기 FPS를 추정하지 않는다.
 
 ## 배포 구조
 
-게임의 실제 변경은 fa66d8f이고 이후 확인용 파일은 빌드에 들어가지 않는다. 독립 Worker는 두 커밋의 단일 HTML을 해시 검사 후 캐시하고, 루트에만 preview.js를 덧붙인다. 배포 시 worker.mjs가 preview.js를 문자열로 읽도록 번들한다. 같은 디렉터리에서 아래 명령으로 단일 모듈을 만들 수 있다.
+개선판 빌드 커밋은 a239429다. 프리뷰와 검증 파일은 본편에 들어가지 않는다. 독립 Worker는 세 HTML의 SHA-256을 검사하고 캐시한다. 루트에만 preview.js를 덧붙인다. 아래 명령은 이 문서가 있는 디렉터리에서 실행한다.
 
 ```sh
 node --input-type=module -e 'import fs from "node:fs";const read=f=>fs.readFileSync(f,"utf8");process.stdout.write(read("worker.mjs").replace(/^import preview .*$/m,()=>"const preview="+JSON.stringify(read("preview.js"))+";"))' > /tmp/meadow-preview.mjs
