@@ -74,6 +74,8 @@ node "$T/browser.mjs" "$TMP/baseline" "$OUT" ui
 node "$T/browser.mjs" "$TMP/baseline" "$OUT" bench
 node "$T/invalidation.mjs" > "$OUT/invalidation.json"
 node "$T/summary.mjs" "$OUT" > "$OUT/summary.json"
+node docs/map.e2e.mts
+node docs/sense-map.e2e.mts
 ```
 
 - `ui`는 로컬 HTTP의 본편에서 입력 크기별로 새 컨텍스트를 연다. 시험 도우미로 필드를 시작하고 덤불여우 의뢰를 수락한다. PC의 M과 마우스, 터치 모의의 미니맵과 탭으로 의뢰 길 찾기, 장비 상점, 깃발 뽑기, 잠긴 숲, 열린 숲, 다시 잠근 숲을 확인한다. 실험일지 완료 여부만 테스트 저장에서 바꾸며 게임 프레임이 잠금을 갱신한다. 실제 기기와 일지 전체 진행은 이 시험 범위 밖이다.

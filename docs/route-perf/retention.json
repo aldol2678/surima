@@ -1,0 +1,27 @@
+{
+  "node": "v24.24.0",
+  "repeats": 100,
+  "transitions": 100,
+  "entries": 1,
+  "roadBytes": 36570,
+  "edgeBytes": 36570,
+  "edgeCalls": 36570,
+  "currentGridBytes": 146280,
+  "currentFieldBytes": 146280,
+  "before": {
+    "heapUsed": 11790592,
+    "arrayBuffers": 509623,
+    "external": 12979948
+  },
+  "after100": {
+    "heapUsed": 11839552,
+    "arrayBuffers": 509623,
+    "external": 12979988
+  },
+  "after100Locks": {
+    "heapUsed": 11864552,
+    "arrayBuffers": 655903,
+    "external": 13126268
+  },
+  "reference": "b38c7b0fdb879a434b8d8b1b4ed1852dbc60313c797cd870d7cf06d835989ef9"
+}
