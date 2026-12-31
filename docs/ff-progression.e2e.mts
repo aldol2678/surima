@@ -126,18 +126,18 @@ async function runClass({width,height,job,paths,mentor}:typeof shapes[number]) {
         __frame(5100);
         if(hold() || Growth.state().usedClass || Growth.readyIn(plan)) throw Error('5초 경고 만료 실패');
       }
-      const target=run.foes.find(f=>!f.dead && f.kind==='horn');
+      const target=run.foes.find(f=>!f.dead && f.kind==='horn' && f.hp===f.max && (early || f.hz>140));
       if (!target) throw Error('들판 뿔멧 없음');
       let spent=0, rest=0;
       if(cast) {
-        const y=FieldRules.groundY(0,134);
-        Object.assign(target,{x:0,hx:0,z:134,hz:134,y,floor:y});
+        const y=FieldRules.groundY(0,131);
+        Object.assign(target,{x:0,hx:0,z:131,hz:131,y,floor:y,act:'idle',wander:10});
         spent=hold();
         rest=Growth.readyIn(plan);
         __T.frames(36);
         const hit=id==='s165' ? target.chill>0 : FrostFlame.mark(target)==='ember';
         if (!hit || Math.abs(spent-plan.mana)>1e-5 || rest!==plan.skill.cooldownSec || !Growth.state().usedClass)
-          throw Error(JSON.stringify({hit,id,spent,rest,used:Growth.state().usedClass}));
+          throw Error(JSON.stringify({hit,id,spent,rest,used:Growth.state().usedClass,x:target.x,z:target.z,hp:target.hp,act:target.act,hold:target.hold,player:[player.pos.x,player.pos.z,player.yaw],aim:FieldView.aimAt()?.foe?.id,near:run.foes.filter(f=>Math.abs(f.x)<6 && Math.abs(f.z-130)<13).map(f=>[f.id,f.hp,f.chill,FrostFlame.mark(f)])}));
       }
       const {x,z}=MageTowerRules.GATE;
       place(x,z+4);
