@@ -132,7 +132,12 @@ const cases=[...fieldRuns,...runs.filter(r=>!['search','pairDash','move','dash']
 const distinct=new Set(cases.map(r=>r.caseId))
 assert.equal(cases.length,distinct.size)
 const synergy=reportSynergy(root,save,csv)
-const material={book,stats,loans,cases,synergy}
+const comparison={trace:read('field-trace.json').rows,summary:read('field-summary.json'),probes:read('probes.json').rows,
+  data:raw('evidence/field-observations.jsonl').trim().split('\n').map(JSON.parse)}
+assert.equal(comparison.summary.revision,revision)
+assert.equal(comparison.summary.source,synergy.meta.sha256)
+assert.deepEqual(comparison.data.map(b=>b.id),synergy.sample.filter(b=>b.rank).map(b=>b.id))
+const material={book,stats,loans,cases,synergy,comparison}
 const encode=x=>gzipSync(JSON.stringify(x),{level:9,mtime:0}).toString('base64')
 const template=raw('index.html')
 const html=x=>template.replace(/(<script id="data" type="application\/octet-stream">)[^<]*/,(_,start)=>start+encode(x))

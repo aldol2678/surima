@@ -238,3 +238,178 @@ dashSolo 4532
   count: 36496,
   sha256: '370348c31f37d8d4fb83bda2544c273ceeff96952f145b6f0186926d3651257d'
 }
+
+본편 보스 대조 추가 후 독립 재실행 및 재개, 조합·대시보드·인수 검사
+[fresh3-run]
+{
+  planned: 22040,
+  validationCount: 450,
+  books: 126,
+  pairs: 72,
+  game: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710'
+}
+{
+  revision: 'eb9a249440356c4f880b0a59553211d069336623',
+  node: 'v24.24.0',
+  gameBefore: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  gameAfter: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  stamp: '528bfbc05e8dd9999a2872b31a50ff95143e561b0a040b245c98e4390f8925bc',
+  count: 22040,
+  unique: 22040,
+  sha256: '414348dedd0113ddfb45f339938b06ea63a5cc74140560df6d577439b35b485c'
+}
+
+[fresh3-run-resume]
+{
+  planned: 22040,
+  validationCount: 450,
+  books: 126,
+  pairs: 72,
+  game: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710'
+}
+{
+  revision: 'eb9a249440356c4f880b0a59553211d069336623',
+  node: 'v24.24.0',
+  gameBefore: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  gameAfter: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  stamp: '528bfbc05e8dd9999a2872b31a50ff95143e561b0a040b245c98e4390f8925bc',
+  count: 22040,
+  unique: 22040,
+  sha256: '414348dedd0113ddfb45f339938b06ea63a5cc74140560df6d577439b35b485c'
+}
+
+[fresh3-synergy]
+{
+  paths: 15,
+  books: 1920,
+  sample: 5760,
+  champions: 45,
+  moveSeeds: [
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37,
+    38, 39, 40
+  ],
+  dashSeeds: [
+    101, 102, 103, 104, 105, 106,
+    107, 108, 109, 110, 111, 112,
+    113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124,
+    125, 126, 127, 128, 129, 130
+  ],
+  maxRuns: 40440
+}
+sample 5760
+isolated 4696
+move 8100
+moveSolo 5308
+dash 8100
+dashSolo 4532
+{
+  paths: 15,
+  books: 1920,
+  sample: 5760,
+  champions: 45,
+  moveSeeds: [
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37,
+    38, 39, 40
+  ],
+  dashSeeds: [
+    101, 102, 103, 104, 105, 106,
+    107, 108, 109, 110, 111, 112,
+    113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124,
+    125, 126, 127, 128, 129, 130
+  ],
+  maxRuns: 40440,
+  version: 'e3e87dff8bb2fb3378e31934389ea0cd172d7320a1ed4d540e5d96b78c9e6ad9',
+  revision: 'eb9a249440356c4f880b0a59553211d069336623',
+  game: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  gameAfter: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  node: 'v24.24.0',
+  count: 36496,
+  sha256: '370348c31f37d8d4fb83bda2544c273ceeff96952f145b6f0186926d3651257d'
+}
+
+[fresh3-synergy-resume]
+{
+  paths: 15,
+  books: 1920,
+  sample: 5760,
+  champions: 45,
+  moveSeeds: [
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37,
+    38, 39, 40
+  ],
+  dashSeeds: [
+    101, 102, 103, 104, 105, 106,
+    107, 108, 109, 110, 111, 112,
+    113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124,
+    125, 126, 127, 128, 129, 130
+  ],
+  maxRuns: 40440
+}
+sample 5760
+isolated 4696
+move 8100
+moveSolo 5308
+dash 8100
+dashSolo 4532
+{
+  paths: 15,
+  books: 1920,
+  sample: 5760,
+  champions: 45,
+  moveSeeds: [
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37,
+    38, 39, 40
+  ],
+  dashSeeds: [
+    101, 102, 103, 104, 105, 106,
+    107, 108, 109, 110, 111, 112,
+    113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124,
+    125, 126, 127, 128, 129, 130
+  ],
+  maxRuns: 40440,
+  version: 'e3e87dff8bb2fb3378e31934389ea0cd172d7320a1ed4d540e5d96b78c9e6ad9',
+  revision: 'eb9a249440356c4f880b0a59553211d069336623',
+  game: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  gameAfter: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  node: 'v24.24.0',
+  count: 36496,
+  sha256: '370348c31f37d8d4fb83bda2544c273ceeff96952f145b6f0186926d3651257d'
+}
+
+[end-audit]
+PASS 45 books / 180 valid replacements / 1575 inputs + 45 reverse / 1260 paired contrasts
+PASS paired seeds / reversal thresholds / observed trace stages / 30 isolated probe pairs
+PASS 18 instrumented repeats / HP loss by spell / interrupted charge
+Replay 54 exact 54 max HP delta 0 same timing 54
+
+[end-test]
+PASS 8 jobs / 15 paths / 190 supported / 1920 distinct books / invalid loadouts rejected
+PASS 36496 unique runs / isolated casts / 45 x 2 x 30 paired tests / 135 exact replays
+PASS 5970 equipped / 196 known / 15 x 7 field inputs
+
+[end-ui]
+1280 720 PASS
+390 844 PASS
+844 390 PASS
+360 800 PASS
+
+[end-all]
+1280 720 PASS
+390 844 PASS
+844 390 PASS
+360 800 PASS
+
+[end-16]
+{"PASS":16,"FAIL":0,"BLOCKED":0,"NOT_RUN":0}

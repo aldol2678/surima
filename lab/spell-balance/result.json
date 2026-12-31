@@ -33,7 +33,7 @@
     "id": "B06",
     "status": "PASS",
     "evidence": "evidence/stats.json",
-    "note": "1·3·5·10 밀집/분산과 이동·돌진 시드 11~40. 초과 피해·미처치 포함."
+    "note": "기본 밀집·분산, 이동·돌진 모형. 본편 이끼거인은 950 HP로 101·114·120 시드에서 두 시작 조건을 대조. 실제 돌진 틱 별도."
   },
   {
     "id": "B07",
@@ -56,8 +56,8 @@
   {
     "id": "B10",
     "status": "PASS",
-    "evidence": "evidence/synergy.json",
-    "note": "15경로 1,920세트, 장착 5,970건. 상위 45개 이동·돌진 각 30쌍과 네 칸별 교체, 경로별 1위 필드 105건. 기존 72쌍·무작위 36쌍·126세트 별도."
+    "evidence": "evidence/field-summary.json",
+    "note": "15경로 1,920세트, 장착 5,970건, 경로별 상위 3개씩 45개와 교체안 180개. 본편 보스 1,080쌍 및 밀집 180쌍. 초기 대조 105건과 분리."
   },
   {
     "id": "B11",
@@ -69,7 +69,7 @@
     "id": "B12",
     "status": "PASS",
     "evidence": "evidence/field.json",
-    "note": "신규 32종 및 기존 8개 유형 164종. 고정 9개 교차 검사, 모형은 확정 순위 제외."
+    "note": "196종의 입력과 고정 9개 교차 검사. 본편 보스의 HP·동선·시각 대조는 field-observations.jsonl, 선택 후 단독 대조 30쌍은 probes.json."
   },
   {
     "id": "B13",
@@ -81,13 +81,13 @@
     "id": "B14",
     "status": "PASS",
     "evidence": "evidence/runs.txt",
-    "note": "전체 2회와 재개 1회 SHA-256 동일, 22040건 고유. tests.txt의 잘린 행 복구 시험 포함. 확장 36,496건도 독립 실행과 재개 일치."
+    "note": "22,040건과 36,496건 각각 독립 실행 및 재개 SHA-256 일치. 잘린 행 복구와 보스 한 후보의 별도 브라우저 재실행 차이(field-replay.json) 확인."
   },
   {
     "id": "B15",
     "status": "PASS",
     "evidence": "evidence/ui-index.html.json",
-    "note": "오프라인 파일 및 HTTP의 4가지 화면. 필터·상세·비교·CSV/JSON. 전체판은 ui-dashboard.html.json. 경로·교체·본편 반례·기존 대조군 확인."
+    "note": "파일 및 HTTP, 4개 화면. 본편 대조의 필터·시드·교체 칸·단독 검증·도표·CSV/JSON. 전체판은 ui-dashboard.html.json."
   },
   {
     "id": "B16",

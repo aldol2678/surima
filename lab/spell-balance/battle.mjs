@@ -26,7 +26,7 @@ export function battle(spec) {
   finally { Math.random=previous }
 }
 function simulate({caseId,seed,slots,circle=9,gear='',count=1,spread=false,motion='still',
-  terrain='dry',ticks=1800,hp=2000,once=false,sequence,early=false,reaction=0,path='',startAt=0}) {
+  terrain='dry',ticks=1800,hp=2000,once=false,sequence,early=false,reaction=0,path='',startAt=0,replay=null}) {
   if(slots.some(id=>special.includes(id))) throw Error('필드 전용 입력은 field.mjs에서 실행')
   const g=profile(slots,circle,gear,reaction,path),boss=motion!=='still'
   const {a,pos,air,run,field,targets,plans,rng,view}=setup(g,seed,count,boss,hp,spread,terrain)
@@ -162,6 +162,21 @@ function simulate({caseId,seed,slots,circle=9,gear='',count=1,spread=false,motio
   const left=targets.map(()=>hp)
   let next=startAt
   function attempt(){
+    // Timing counterfactual only. Try the observed releases, retaining model costs,
+    // cooldowns, target checks and contact physics. Never copy observed damage.
+    if(replay?.casts){
+      const c=replay.casts[index]
+      if(!c)return
+      if(t===c.start){m.requests++;log('요청',c.id,c.end)}
+      if(t===c.end){
+        const p=plans[c.i]
+        if(p.id!==c.id)throw Error('실측 칸 불일치')
+        const error=t<ready?'후딜':cast(p)
+        if(error){m.failures++;log('실패',p.id,error)}
+        index++
+      }
+      return
+    }
     if(pending && pending.end<=t) {
       const p=pending.p, error=cast(p)
       if(error){
@@ -190,8 +205,11 @@ function simulate({caseId,seed,slots,circle=9,gear='',count=1,spread=false,motio
   for(t=0;t<=ticks;t++) {
     if(boss){
       const f=targets[0]
-      Object.assign(f,route(motion,t,offset))
-      f.hold=motion==='dash' && (t/60+offset)%6<.25
+      if(replay?.path){
+        const [x,z]=replay.path[t]
+        Object.assign(f,{x:pos.x+x,z:pos.z+z})
+      }else Object.assign(f,route(motion,t,offset))
+      f.hold=!replay?.vulnerable && motion==='dash' && (t/60+offset)%6<.25
       if(f.hold&&t<ticks)m.immuneTicks++
     }
     if(t){
@@ -214,7 +232,7 @@ function simulate({caseId,seed,slots,circle=9,gear='',count=1,spread=false,motio
       if(air.sky!=='clear'||t<rainUntil)m.skyTicks++
     }
     if(scheduled.has(t))for(const fn of scheduled.get(t))fn()
-    if((t<ticks||pending)&&targets.some(f=>!f.dead))attempt()
+    if((t<ticks||pending||replay?.casts)&&targets.some(f=>!f.dead))attempt()
     for(const e of run.events) {
       if(!['hurt','die'].includes(e.type))continue
       const i=ids.get(e.foe)

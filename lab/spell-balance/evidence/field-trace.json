@@ -1,0 +1,525 @@
+{
+  "game": "5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710",
+  "chrome": "159.0.8154.113",
+  "rows": [
+    {
+      "id": "meteor-107",
+      "motion": "move",
+      "seed": 101,
+      "slot": 3,
+      "spell": "s137",
+      "exact": true,
+      "gap": 0,
+      "direct": {
+        "s001": {
+          "calls": 1,
+          "damage": 52.64355,
+          "first": 52.64355,
+          "prop": "fire"
+        },
+        "s137": {
+          "calls": 1,
+          "damage": 286.07794,
+          "first": 286.07794,
+          "prop": "magnet"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 106.0326,
+          "first": 106.0326,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "meteor-107",
+      "motion": "move",
+      "seed": 101,
+      "slot": 3,
+      "spell": "s126",
+      "exact": false,
+      "gap": 0.00047,
+      "direct": {
+        "s001": {
+          "calls": 1,
+          "damage": 52.64353,
+          "first": 52.64353,
+          "prop": "fire"
+        },
+        "s126": {
+          "calls": 32,
+          "damage": 288.73037,
+          "first": 264,
+          "prop": "lava"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 108.02419,
+          "first": 108.02419,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "meteor-107",
+      "motion": "move",
+      "seed": 114,
+      "slot": 3,
+      "spell": "s137",
+      "exact": false,
+      "gap": 0.00037,
+      "direct": {
+        "s001": {
+          "calls": 1,
+          "damage": 54.36178,
+          "first": 54.36178,
+          "prop": "fire"
+        },
+        "s137": {
+          "calls": 1,
+          "damage": 281.574,
+          "first": 281.574,
+          "prop": "magnet"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 109.89733,
+          "first": 109.89733,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "meteor-107",
+      "motion": "move",
+      "seed": 114,
+      "slot": 3,
+      "spell": "s126",
+      "exact": false,
+      "gap": -0.00019,
+      "direct": {
+        "s001": {
+          "calls": 1,
+          "damage": 54.36169,
+          "first": 54.36169,
+          "prop": "fire"
+        },
+        "s126": {
+          "calls": 32,
+          "damage": 288.72863,
+          "first": 264,
+          "prop": "lava"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 109.94417,
+          "first": 109.94417,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "meteor-107",
+      "motion": "move",
+      "seed": 120,
+      "slot": 3,
+      "spell": "s137",
+      "exact": false,
+      "gap": -0.00083,
+      "direct": {
+        "s001": {
+          "calls": 1,
+          "damage": 54.37256,
+          "first": 54.37256,
+          "prop": "fire"
+        },
+        "s137": {
+          "calls": 1,
+          "damage": 287.04827,
+          "first": 287.04827,
+          "prop": "magnet"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 106.88927,
+          "first": 106.88927,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "meteor-107",
+      "motion": "move",
+      "seed": 120,
+      "slot": 3,
+      "spell": "s126",
+      "exact": false,
+      "gap": -0.00022,
+      "direct": {
+        "s001": {
+          "calls": 1,
+          "damage": 54.37257,
+          "first": 54.37257,
+          "prop": "fire"
+        },
+        "s126": {
+          "calls": 151,
+          "damage": 429.00001,
+          "first": 264,
+          "prop": "lava"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 111.18313,
+          "first": 111.18313,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "inkwork-062",
+      "motion": "dash",
+      "seed": 101,
+      "slot": 1,
+      "spell": "s002",
+      "exact": false,
+      "gap": 0.00173,
+      "direct": {
+        "s116": {
+          "calls": 1,
+          "damage": 176.17939,
+          "first": 176.17939,
+          "prop": "dense-water"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 106.77856,
+          "first": 106.77856,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": [
+        {
+          "source": "knocked",
+          "before": "windup",
+          "after": "rest",
+          "move": "charge"
+        }
+      ]
+    },
+    {
+      "id": "inkwork-062",
+      "motion": "dash",
+      "seed": 101,
+      "slot": 1,
+      "spell": "s004",
+      "exact": false,
+      "gap": -0.0004,
+      "direct": {
+        "s116": {
+          "calls": 1,
+          "damage": 184.27533,
+          "first": 184.27533,
+          "prop": "dense-water"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 113.57845,
+          "first": 113.57845,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "inkwork-062",
+      "motion": "dash",
+      "seed": 114,
+      "slot": 1,
+      "spell": "s002",
+      "exact": false,
+      "gap": -0.00004,
+      "direct": {
+        "s116": {
+          "calls": 1,
+          "damage": 179.81988,
+          "first": 179.81988,
+          "prop": "dense-water"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 109.69872,
+          "first": 109.69872,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": [
+        {
+          "source": "knocked",
+          "before": "windup",
+          "after": "rest",
+          "move": "charge"
+        }
+      ]
+    },
+    {
+      "id": "inkwork-062",
+      "motion": "dash",
+      "seed": 114,
+      "slot": 1,
+      "spell": "s004",
+      "exact": false,
+      "gap": 0.00006,
+      "direct": {
+        "s116": {
+          "calls": 1,
+          "damage": 178.99721,
+          "first": 178.99721,
+          "prop": "dense-water"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 117.6249,
+          "first": 117.6249,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "inkwork-062",
+      "motion": "dash",
+      "seed": 120,
+      "slot": 1,
+      "spell": "s002",
+      "exact": false,
+      "gap": 0.00111,
+      "direct": {
+        "s116": {
+          "calls": 1,
+          "damage": 179.8287,
+          "first": 179.8287,
+          "prop": "dense-water"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 109.87847,
+          "first": 109.87847,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": [
+        {
+          "source": "knocked",
+          "before": "windup",
+          "after": "rest",
+          "move": "charge"
+        }
+      ]
+    },
+    {
+      "id": "inkwork-062",
+      "motion": "dash",
+      "seed": 120,
+      "slot": 1,
+      "spell": "s004",
+      "exact": false,
+      "gap": 0.00053,
+      "direct": {
+        "s116": {
+          "calls": 1,
+          "damage": 186.11427,
+          "first": 186.11427,
+          "prop": "dense-water"
+        },
+        "s071": {
+          "calls": 1,
+          "damage": 110.38371,
+          "first": 110.38371,
+          "prop": "dense-wind"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "meteor-052",
+      "motion": "move",
+      "seed": 101,
+      "slot": 2,
+      "spell": "s092",
+      "exact": false,
+      "gap": 0.00057,
+      "direct": {
+        "s086": {
+          "calls": 1,
+          "damage": 32.07862,
+          "first": 32.07862,
+          "prop": "bubble"
+        },
+        "s092": {
+          "calls": 1,
+          "damage": 156,
+          "first": 156,
+          "prop": "magnet"
+        },
+        "s159": {
+          "calls": 1,
+          "damage": 40.17455,
+          "first": 40.17455,
+          "prop": "magnet"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "meteor-052",
+      "motion": "move",
+      "seed": 101,
+      "slot": 2,
+      "spell": "s088",
+      "exact": false,
+      "gap": 0.00014,
+      "direct": {
+        "s086": {
+          "calls": 1,
+          "damage": 32.07865,
+          "first": 32.07865,
+          "prop": "bubble"
+        },
+        "s159": {
+          "calls": 1,
+          "damage": 40.5855,
+          "first": 40.5855,
+          "prop": "magnet"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "meteor-052",
+      "motion": "move",
+      "seed": 114,
+      "slot": 2,
+      "spell": "s092",
+      "exact": false,
+      "gap": -0.0007,
+      "direct": {
+        "s086": {
+          "calls": 1,
+          "damage": 33.02834,
+          "first": 33.02834,
+          "prop": "bubble"
+        },
+        "s092": {
+          "calls": 1,
+          "damage": 156,
+          "first": 156,
+          "prop": "magnet"
+        },
+        "s159": {
+          "calls": 1,
+          "damage": 42.36075,
+          "first": 42.36075,
+          "prop": "magnet"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "meteor-052",
+      "motion": "move",
+      "seed": 114,
+      "slot": 2,
+      "spell": "s088",
+      "exact": false,
+      "gap": 0.00009,
+      "direct": {
+        "s086": {
+          "calls": 1,
+          "damage": 33.02841,
+          "first": 33.02841,
+          "prop": "bubble"
+        },
+        "s088": {
+          "calls": 1,
+          "damage": 180,
+          "first": 180,
+          "prop": "cloud"
+        },
+        "s159": {
+          "calls": 1,
+          "damage": 55.64127,
+          "first": 55.64127,
+          "prop": "magnet"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "meteor-052",
+      "motion": "move",
+      "seed": 120,
+      "slot": 2,
+      "spell": "s092",
+      "exact": false,
+      "gap": -0.00133,
+      "direct": {
+        "s086": {
+          "calls": 1,
+          "damage": 33.02644,
+          "first": 33.02644,
+          "prop": "bubble"
+        },
+        "s092": {
+          "calls": 1,
+          "damage": 156,
+          "first": 156,
+          "prop": "magnet"
+        },
+        "s159": {
+          "calls": 1,
+          "damage": 39.73714,
+          "first": 39.73714,
+          "prop": "magnet"
+        },
+        "s126": {
+          "calls": 151,
+          "damage": 429.00001,
+          "first": 264,
+          "prop": "lava"
+        }
+      },
+      "actions": []
+    },
+    {
+      "id": "meteor-052",
+      "motion": "move",
+      "seed": 120,
+      "slot": 2,
+      "spell": "s088",
+      "exact": false,
+      "gap": -0.00026,
+      "direct": {
+        "s086": {
+          "calls": 1,
+          "damage": 33.02639,
+          "first": 33.02639,
+          "prop": "bubble"
+        },
+        "s159": {
+          "calls": 1,
+          "damage": 43.2387,
+          "first": 43.2387,
+          "prop": "magnet"
+        }
+      },
+      "actions": []
+    }
+  ]
+}

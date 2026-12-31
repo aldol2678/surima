@@ -1,0 +1,242 @@
+{
+  "revision": "eb9a249440356c4f880b0a59553211d069336623",
+  "game": "5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710",
+  "source": "370348c31f37d8d4fb83bda2544c273ceeff96952f145b6f0186926d3651257d",
+  "chrome": [
+    "159.0.8154.113"
+  ],
+  "stamps": {
+    "boss": "70af01aad4c460f42e3dbf41b372a681129ed569067fb41875eb14275a44cb66",
+    "pack": "41b158ce6779b4c2ec44e67e6a7e90d7f37f22e0fdcb8916783f94e9065b9388"
+  },
+  "seeds": [
+    101,
+    114,
+    120
+  ],
+  "threshold": 5,
+  "hashes": {
+    "boss": "0f3f7b39102bd4a15c0372f7041f7ddb6f2dc7462100cf891d9fa6f5729197ee",
+    "pack": "647a8057733e6a89d1f3006d7319189032b9e69bc0b176107123824614acd552"
+  },
+  "boss": {
+    "motions": [
+      "move",
+      "dash"
+    ],
+    "originals": 270,
+    "trials": 1350,
+    "swaps": 1080,
+    "singles": 1080,
+    "reverse": 0,
+    "complete": 1318,
+    "pairedGains": 253,
+    "gainFlips": 36,
+    "modelPositive": 246,
+    "positive": 129,
+    "swapFlips": 262,
+    "stages": {
+      "censored": 8,
+      "exposed": 9,
+      "actual": 226,
+      "tracked": 16,
+      "timed": 3
+    },
+    "modelPreferred": 211,
+    "fullyCast": 944,
+    "fullyCastFlips": 239,
+    "sensitive": [
+      {
+        "hp": 1,
+        "flips": 291
+      },
+      {
+        "hp": 5,
+        "flips": 262
+      },
+      {
+        "hp": 10,
+        "flips": 210
+      }
+    ],
+    "bothDash": 891,
+    "bothDashFlips": 214,
+    "mixedDash": 77,
+    "mixedDashFlips": 24,
+    "longerHitSeries": 148,
+    "allLongerHitSeries": 298,
+    "meanFlips": 90,
+    "groups": 360,
+    "stable": 57,
+    "first": {
+      "slam": 675,
+      "charge": 675
+    },
+    "charged": 1154,
+    "outcomes": {
+      "미처치": 1280,
+      "처치": 70
+    }
+  },
+  "move": {
+    "motions": [
+      "move"
+    ],
+    "originals": 135,
+    "trials": 675,
+    "swaps": 540,
+    "singles": 540,
+    "reverse": 0,
+    "complete": 657,
+    "pairedGains": 134,
+    "gainFlips": 24,
+    "modelPositive": 131,
+    "positive": 81,
+    "swapFlips": 134,
+    "stages": {
+      "censored": 5,
+      "actual": 122,
+      "tracked": 5,
+      "timed": 2
+    },
+    "modelPreferred": 108,
+    "fullyCast": 521,
+    "fullyCastFlips": 134,
+    "sensitive": [
+      {
+        "hp": 1,
+        "flips": 143
+      },
+      {
+        "hp": 5,
+        "flips": 134
+      },
+      {
+        "hp": 10,
+        "flips": 117
+      }
+    ],
+    "bothDash": 372,
+    "bothDashFlips": 91,
+    "mixedDash": 65,
+    "mixedDashFlips": 23,
+    "longerHitSeries": 103,
+    "allLongerHitSeries": 181,
+    "meanFlips": 45,
+    "groups": 180,
+    "stable": 34,
+    "first": {
+      "slam": 675
+    },
+    "charged": 500,
+    "outcomes": {
+      "미처치": 636,
+      "처치": 39
+    }
+  },
+  "dash": {
+    "motions": [
+      "dash"
+    ],
+    "originals": 135,
+    "trials": 675,
+    "swaps": 540,
+    "singles": 540,
+    "reverse": 0,
+    "complete": 661,
+    "pairedGains": 119,
+    "gainFlips": 12,
+    "modelPositive": 115,
+    "positive": 48,
+    "swapFlips": 128,
+    "stages": {
+      "exposed": 9,
+      "actual": 104,
+      "tracked": 11,
+      "censored": 3,
+      "timed": 1
+    },
+    "modelPreferred": 103,
+    "fullyCast": 423,
+    "fullyCastFlips": 105,
+    "sensitive": [
+      {
+        "hp": 1,
+        "flips": 148
+      },
+      {
+        "hp": 5,
+        "flips": 128
+      },
+      {
+        "hp": 10,
+        "flips": 93
+      }
+    ],
+    "bothDash": 519,
+    "bothDashFlips": 123,
+    "mixedDash": 12,
+    "mixedDashFlips": 1,
+    "longerHitSeries": 45,
+    "allLongerHitSeries": 117,
+    "meanFlips": 45,
+    "groups": 180,
+    "stable": 23,
+    "first": {
+      "charge": 675
+    },
+    "charged": 654,
+    "outcomes": {
+      "미처치": 644,
+      "처치": 31
+    }
+  },
+  "still": {
+    "motions": [
+      "still"
+    ],
+    "originals": 45,
+    "trials": 225,
+    "swaps": 180,
+    "singles": 180,
+    "reverse": 45,
+    "complete": 220,
+    "pairedGains": 45,
+    "gainFlips": 36,
+    "modelPositive": 45,
+    "positive": 9,
+    "swapFlips": 53,
+    "stages": {
+      "still": 53
+    },
+    "modelPreferred": 44,
+    "fullyCast": 175,
+    "fullyCastFlips": 53,
+    "sensitive": [
+      {
+        "hp": 1,
+        "flips": 61
+      },
+      {
+        "hp": 5,
+        "flips": 53
+      },
+      {
+        "hp": 10,
+        "flips": 52
+      }
+    ],
+    "bothDash": 0,
+    "bothDashFlips": 0,
+    "mixedDash": 0,
+    "mixedDashFlips": 0,
+    "longerHitSeries": 37,
+    "allLongerHitSeries": 47,
+    "meanFlips": 53,
+    "groups": 180,
+    "stable": 0,
+    "first": {},
+    "charged": 0,
+    "outcomes": {}
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "sha256": "c6d49939b6c4074fceb551f2b710b3c5a1e97d9b45380872e5f08256168a45af",
+  "sha256": "c339faaa4b911d3f93c75a2ef676e180d4f91140856fd7056b20c9d190b2463e",
   "chrome": "159.0.8154.113",
   "logs": [
     {
@@ -23,6 +23,12 @@
       "swapWins": 33,
       "legacy": 126,
       "expandedLookup": true,
+      "fieldBooks": 45,
+      "fieldSwaps": 180,
+      "fieldFilters": 4,
+      "shortcuts": 6,
+      "trace": true,
+      "probes": true,
       "errors": []
     },
     {
@@ -46,6 +52,12 @@
       "swapWins": 33,
       "legacy": 126,
       "expandedLookup": true,
+      "fieldBooks": 45,
+      "fieldSwaps": 180,
+      "fieldFilters": 4,
+      "shortcuts": 6,
+      "trace": true,
+      "probes": true,
       "errors": []
     },
     {
@@ -69,6 +81,12 @@
       "swapWins": 33,
       "legacy": 126,
       "expandedLookup": true,
+      "fieldBooks": 45,
+      "fieldSwaps": 180,
+      "fieldFilters": 4,
+      "shortcuts": 6,
+      "trace": true,
+      "probes": true,
       "errors": []
     },
     {
@@ -92,6 +110,12 @@
       "swapWins": 33,
       "legacy": 126,
       "expandedLookup": true,
+      "fieldBooks": 45,
+      "fieldSwaps": 180,
+      "fieldFilters": 4,
+      "shortcuts": 6,
+      "trace": true,
+      "probes": true,
       "errors": []
     }
   ]

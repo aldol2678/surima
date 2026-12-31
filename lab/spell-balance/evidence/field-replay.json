@@ -1,0 +1,334 @@
+{
+  "id": "meteor-107",
+  "count": 54,
+  "exact": 54,
+  "maxDamageDiff": 0,
+  "sameTiming": 54,
+  "samePath": 54,
+  "deltas": [
+    {
+      "i": 0,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 1,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 2,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 3,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 4,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 5,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 6,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 7,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 8,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 9,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 10,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 11,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 12,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 13,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 14,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 15,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 16,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 17,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 18,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 19,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 20,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 21,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 22,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 23,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 24,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 25,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 26,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 27,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 28,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 29,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 30,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 31,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 32,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 33,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 34,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 35,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 36,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 37,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 38,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 39,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 40,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 41,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 42,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 43,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 44,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 45,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 46,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 47,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 48,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 49,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 50,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 51,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 52,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    },
+    {
+      "i": 53,
+      "damage": 0,
+      "sameTiming": true,
+      "samePath": true
+    }
+  ]
+}
