@@ -5,18 +5,25 @@ const fs = require('node:fs'), http = require('node:http'), crypto = require('no
 const assert = require('node:assert/strict');
 const [, , base, first, candidate, dir, stage] = process.argv;
 const hash = b => crypto.createHash('sha256').update(b).digest('hex');
-const pages = { base:fs.readFileSync(base), first:fs.readFileSync(first), new:fs.readFileSync(candidate) };
+// MOBILE_COMPARE=1 uses the two most recent builds with identical WebGL buffers required.
+const mobile = process.env.MOBILE_COMPARE === '1';
+const pages = mobile ? {before:fs.readFileSync(first), new:fs.readFileSync(candidate)} : { base:fs.readFileSync(base), first:fs.readFileSync(first), new:fs.readFileSync(candidate) };
 fs.mkdirSync(dir,{recursive:true});
 const server = http.createServer((q,r) => {
   const body = pages[q.url.slice(1)];
   if (!body) return r.writeHead(404).end();
   r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}); r.end(body);
 });
-async function sample(b, touch, tag) {
-  const viewport = touch ? {width:390,height:844} : {width:960,height:540};
-  const key = (touch?'phone':'pc')+'-'+tag;
+const profiles = {
+  pc:[960,540,'high'], phone:[390,844,'low'],
+  medium:[390,844,'medium'], wide:[844,390,'medium']
+};
+async function sample(b, profile, tag) {
+  const [width,height,preset]=profiles[profile];
+  const touch=profile!=='pc', viewport={width,height};
+  const key = profile+'-'+tag;
   const p = await B.open(b,'http://127.0.0.1:'+server.address().port+'/'+tag,
-    {fieldOnly:true,touch,vp:viewport,gfx:{v:1,preset:touch?'low':'high'}});
+    {fieldOnly:true,touch,vp:viewport,gfx:{v:1,preset}});
   try {
     p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,1100))});
     await p.evaluate(() => {
@@ -80,14 +87,16 @@ async function sample(b, touch, tag) {
     fs.writeFileSync(dir+'/'+key+'.json',JSON.stringify(summary,null,2));return summary;
   } finally {await p.context().close()}
 }
-function compare(touch) {
-  const [base,first,fresh]=Object.keys(pages).map(tag=>{
-    const s=JSON.parse(fs.readFileSync(dir+'/'+(touch?'phone':'pc')+'-'+tag+'.json','utf8'));
+function compare(profile) {
+  const builds=Object.keys(pages).map(tag=>{
+    const s=JSON.parse(fs.readFileSync(dir+'/'+profile+'-'+tag+'.json','utf8'));
     assert.equal(s.build,hash(pages[tag]));
     assert.deepEqual(s.logs,[]);
     assert.ok(s.rows.chain.state.fox<99999 && s.rows.chain.state.auto===1);
     return s;
   });
+  const [base,first,fresh] = mobile ? [builds[0], ...builds] : builds;
+  assert.equal(Object.keys(first.rows).length,13);
   const state = ({calls,triangles,...rest}) => rest;
   for (const name of Object.keys(first.rows)) {
     const a=base.rows[name], b=first.rows[name], c=fresh.rows[name];
@@ -95,25 +104,30 @@ function compare(touch) {
     assert.deepEqual(state(a.state),state(c.state),name);
     assert.deepEqual(state(b.state),state(c.state),name);
     const outside=['village','outside','return'].includes(name);
-    if(outside){
+    if (mobile) {
+      assert.equal(b.hash,c.hash,profile+' '+name);
+      if (outside || profile==='pc') assert.deepEqual(b.state,c.state,name);
+      else assert.ok(c.state.triangles <= b.state.triangles, name);
+    } else if(outside){
       assert.equal(a.hash,c.hash,name);assert.equal(b.hash,c.hash,name);
       assert.deepEqual(a.state,c.state,name);
     } else {
       assert.notEqual(a.hash,c.hash,name);assert.notEqual(b.hash,c.hash,name);
     }
     assert.equal(c.weight,outside?0:name==='edge'?.5:1,name);
-    console.log(touch?'touch':'pc',name,b.state.calls,c.state.calls,b.state.triangles,c.state.triangles);
+    console.log(profile,name,b.state.calls,c.state.calls,b.state.triangles,c.state.triangles);
   }
 }
+const runs=process.env.PROFILE?[process.env.PROFILE]:mobile?Object.keys(profiles):['pc','phone'];
 (async()=>{
   if (stage!=='compare') {
     const b=await B.launch(process.env.QA_CHROMIUM);
     try {
       await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
       for(const tag of stage?[stage]:Object.keys(pages)) {
-        for(const touch of process.env.PROBE?[false]:[false,true])await sample(b,touch,tag);
+        for(const profile of runs)await sample(b,profile,tag);
       }
     } finally {await b.close();server.close()}
   }
-  if (!stage || stage==='compare') {compare(false);compare(true)}
+  if (!stage || stage==='compare') {runs.forEach(compare)}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,5 +1,6 @@
-// 비교 페이지에서만 불러온다. /a.html, /first.html, /base.html은 수정하지 않은 단일 파일이다.
+// 비교 페이지에서만 불러온다. /a.html, /before.html, /first.html, /base.html은 수정하지 않은 단일 파일이다.
 (() => {
+  const prior = new URLSearchParams(location.search).get('version')==='before';
   const spots = [
     ['여우 들녘', 9, 106, -1.24, .065],
     ['개울가 나무', 9, 109, -2.61, .036],
@@ -35,6 +36,7 @@
   const buttons = bar.querySelectorAll('button');
   const [old, first, next, cycle, play] = buttons;
   const status = bar.querySelector('p');
+  if (prior) next.textContent = '최적화 전';
   document.body.append(bar);
   document.body.classList.add('lookbook');
   let index = 0, mode = 2;
@@ -44,7 +46,7 @@
     FieldLand.ridgeEnabled = mode === 2;
     preStartDirty = true;  // 비교 중에는 전환할 때만 다시 그린다.
     [old, first, next].forEach((button, i) => button.setAttribute('aria-pressed', String(i === mode)));
-    status.textContent = '해 지는 들녘  ·  ' + spots[index][0] + '  ' + (index + 1) + '/' + spots.length;
+    status.textContent = (mode===2 ? prior ? '최적화 전' : '최적화 후' : '해 지는 들녘') + '  ·  ' + spots[index][0] + '  ' + (index + 1) + '/' + spots.length;
   }
   function go(i) {
     index = i;

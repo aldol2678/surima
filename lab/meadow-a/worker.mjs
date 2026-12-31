@@ -1,7 +1,9 @@
-// 배포 전용. 세 원본은 커밋과 SHA-256으로 고정한다. 조회 문자열로 원격 경로를 바꿀 수 없다.
+// 배포 전용. 네 원본은 커밋과 SHA-256으로 고정한다. 조회 문자열로 원격 경로를 바꿀 수 없다.
+import benchmark from './fps.js';
 import preview from './preview.js'; // Workers Text 모듈
 const versions = {
-  a:['a239429cc2841ac1cedd7233d3030cf5b043ec1d','0e869c6c73b7492a9832a210f286a41f6a37a75143f264d51c529429e6db10a7'],
+  a:['94aef7f186ac69ea6c560905fa55dfb346982325','26454ba96259270e5aa3823d193d19d51b1969e83f5f4992802c28417cc4b971'],
+  before:['a239429cc2841ac1cedd7233d3030cf5b043ec1d','0e869c6c73b7492a9832a210f286a41f6a37a75143f264d51c529429e6db10a7'],
   first:['fa66d8f75c72b0069b2ba5574d84318bfa09686c','79e95a1c5e2980c6f40b3145d875a618ef3dc3311d69741660cd50516091f56e'],
   base:['0cb353a8c1d55cca29ab1ddcc2013b8b4f1d09ad','86431fc66ec9ec2170f377f4d54df47bc71b826a022edc1e2781b5388f72b62b']
 };
@@ -27,21 +29,28 @@ async function game(req,ctx,version) {
 export default {
   async fetch(req,env,ctx) {
     if(!['GET','HEAD'].includes(req.method)) return new Response(null,{status:405});
-    const path = new URL(req.url).pathname;
-    if(path==='/preview.js') return new Response(preview,{headers:{
+    const { pathname:path, searchParams:params } = new URL(req.url);
+    if(path==='/preview.js'||path==='/fps.js') return new Response(path==='/fps.js'?benchmark:preview,{headers:{
       'content-type':'application/javascript; charset=utf-8','cache-control':'no-store'
     }});
     if(path==='/favicon.ico') return new Response(null,{status:204});
-    if(!['/','/a.html','/first.html','/base.html'].includes(path)) return new Response(null,{status:404});
+    const directPaths = new Map([['/a.html','a'],['/before.html','before'],['/first.html','first'],['/base.html','base']]);
+    if(path!=='/' && path!=='/fps' && !directPaths.has(path)) return new Response(null,{status:404});
+    const order = params.get('order')==='baab'?'baab':'abba';
+    const step = Number(params.get('step')||0);
+    if (path==='/fps' && (!Number.isInteger(step)||step<0||step>3)) return new Response(null,{status:400});
+    const before = path==='/fps' ? order[step]==='a' : params.get('version')==='before';
+    const version = directPaths.get(path) || (before?'before':'a');
     try {
-      const response=await game(req,ctx,path==='/base.html'?'base':path==='/first.html'?'first':'a');
-      if (path!=='/') {
+      const response=await game(req,ctx,version);
+      if (directPaths.has(path)) {
         const direct = new Response(response.body, response);
         direct.headers.set('cache-control','no-cache');
         return direct;
       }
       const html = new HTMLRewriter().on('body',{element(e) {
-        e.append('<script src="/preview.js"></script>',{html:true});
+        const script = path==='/fps' ? '<script src="/fps.js" data-build="'+order[step]+'"></script>' : '<script src="/preview.js"></script>';
+        e.append(script,{html:true});
       }}).transform(response);
       html.headers.set('cache-control','no-store');
       return html;
