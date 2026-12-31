@@ -19,13 +19,14 @@ void main() {
     float x = fract(arm * uArms) - 0.5, id = mod(floor(arm * uArms), uArms), gap = d * TAU / uArms / sqrt(1.0 + SPIN * SPIN), wide = 0.26 * R / 14.0 * (0.45 + 0.75 * u), one = band(x * gap, wide, px), two = band((abs(x) - 0.27) * gap, wide * 0.32, px);
     float run = fract(tide * 2.2 + hash1(id) * 7.0), cut = step(0.16, fract(tide * 17.0 + hash1(id + 3.0))), beat = pow(run, 2.2), fade = smoothstep(0.02, 0.12, u) * inside, e = uGround.y * (0.30 + 0.70 * beat); vec3 c = heat(clamp(0.18 + 0.62 * e + 0.20 * (1.0 - u), 0.0, 1.0)); // 빛의 머리가 앞서고 꼬리가 따른다
     o = over(o, mix(uPal[0] * 1.3, uPal[1], 0.4), exp(-abs(x) * gap * 1.7) * 0.34 * uGlow * e * fade); o = over(o, c, one * mix(cut, 0.8, smoothstep(0.02, 0.10, px / R * 14.0)) * min(1.0, 0.25 + e) * fade * min(1.0, uGround.y * 1.5)); o = over(o, heat(0.34 + 0.3 * e), two * (0.30 + 0.55 * e) * fade * min(1.0, uGround.y * 1.5)); }
-  if (uGround.w > 0.0) { // 둘레: 바깥 끝이 정확히 판정 반지름이다. 끌림과 같은 쪽으로 도는 이가 안쪽에 선다
-    float w = 0.17 * max(R / 14.0, 0.45), a = wa / TAU, n = floor(R * 5.0), tooth = step(0.42, fract(a * n - uT * 0.9 * n / R)), big = step(0.86, fract(a * floor(uArms) + uT * 0.05)), rim = band(d - (R - w), w, px), teeth = band(d - (R - 3.9 * w), w * 0.95, px) * tooth, hook = band(d - (R - 6.4 * w), w * 1.6, px) * big, e = uGround.w;
+  if (uGround.w > 0.0) { // 둘레: 바깥 끝이 정확히 판정 반지름이다. 끌림과 같은 쪽으로 도는 이가 안쪽에 선다. 한 자리를 1초에 세 번 넘게 지나지 않는 빠르기다
+    float w = 0.17 * max(R / 14.0, 0.45), a = wa / TAU, n = floor(R * 5.0), tooth = step(0.42, fract(a * n - uT * 0.5 * n / R)), big = step(0.86, fract(a * floor(uArms) + uT * 0.05)), rim = band(d - (R - w), w, px), teeth = band(d - (R - 3.9 * w), w * 0.95, px) * tooth, hook = band(d - (R - 6.4 * w), w * 1.6, px) * big, e = uGround.w;
     o = over(o, mix(uPal[0] * 1.3, uPal[1], 0.5), exp(-abs(d - R + w) * 1.9) * 0.40 * uGlow * e * smoothstep(R + 1.2, R, d)); o = over(o, heat(clamp(0.45 + 0.35 * e, 0.0, 1.0)), max(max(rim, teeth * 0.85), hook) * min(1.0, e * 1.35)); }
   if (uShock.y > 0.0) { float x = d - uShock.x, back = exp(-max(-x, 0.0) * 0.42) * step(x, 0.0), lip = band(x + 0.35, 0.35 + 0.3 * uShock.y, px); o = over(o, mix(uPal[1], uPal[2], back), back * back * 0.75 * uShock.y * inside); o = over(o, uPal[3], lip * min(1.0, uShock.y * 1.4) * inside); } // 물결은 둘레에서 멎는다
   if (uShock.z > 0.0 && vLow > -1.9) { // 비탈에 남은 나선: 삼킨 자리가 식으며, 흙과 함께 빛이 아래로 흘러내린다
     float x = fract(arm * uArms * 2.0) - 0.5, id = mod(floor(arm * uArms * 2.0), uArms * 2.0), gap = d * TAU / (uArms * 2.0) / sqrt(1.0 + SPIN * SPIN), run = fract(u * u * 1.6 + uT * 0.22 + hash1(id) * 5.0), left = clamp(uShock.z * 1.5 - 0.5 * hash1(id + 9.0), 0.0, 1.0), on = band(x * gap, 0.10 * R / 14.0, px) * step(0.5, run + 0.25 * hash1(floor(u * 40.0) + id)) * smoothstep(1.0, 0.86, u);
     o = over(o, mix(uPal[0] * 1.2, uPal[1], 0.3), exp(-u * 3.2) * 0.50 * uShock.z * uGlow); o = over(o, heat(0.16 + 0.44 * left * run), on * left * 0.85); }
+  if (uShock.x > 0.0) o *= smoothstep(2.0, 9.0, length(vW - cameraPosition)); // 반지름 안에 선 시전자는 꺼지는 땅과 함께 내려가고, 둘레와 물결이 렌즈를 스친다. 화면을 통째로 덮었다 열면 그것이 번쩍임이 된다
   color = o * smoothstep(uSpan, uSpan * 0.93, d) * (1.0 - 0.82 * max(onWarn(vW.xz), seeWarn(vW))); if (color.a < 0.003 && max(color.r, color.b) < 0.004) discard;
 }
 #endif

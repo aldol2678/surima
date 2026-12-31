@@ -32,14 +32,24 @@ test('압축: 효과음의 문이 6%까지, 음악이 0까지 닫히고, 새로 
   assert.deepEqual(r.full.map((g: any) => [g[0], g[1]]), [['효과음', 0.06], ['음악', 0], ['효과음', 1], ['음악', 1]]); assert.ok(Math.abs(r.full[0][2] - 3.5) < 0.03 && Math.abs(r.full[2][2] - 4.5) < 0.03); assert.deepEqual(r.made.filter((m: any) => m[1] > 3.6 && m[1] < 4.47), [], '압축에 새 소리가 없다'); assert.equal(r.made.filter((m: any) => m[1] >= 3.49 && m[1] < 3.56 && m[0] === 'tone' && m[2] > 2000).length, 1); assert.ok(r.made.filter((m: any) => m[1] >= 4.5 && m[1] < 4.55).length > 4); assert.deepEqual(r.cut, [false, [0.06, 0, 1, 1]]);
 });
 
-for (const [name, opt, calm] of WAYS) test(`${name}: 구멍의 고리와 방출이 보이고 자리가 모자라지 않는다. 1초에 세 번 넘게 번쩍이는 넓은 자리가 없다`, { ...opt, vp: { width: 320, height: 180 } }, async (p) => {
+const FLASH = (r: any): string => `1초에 밝기가 뒤집힌 횟수 최대 ${r.top}번(여섯 번이 번쩍임 셋), 넘은 칸 ${r.bad}/144, 넘은 자리가 모인 넓이 ${(100 * r.area).toFixed(0)}%(한도 25%), 하얀 화면 최대 ${(100 * r.white).toFixed(0)}%`;
+const steady = (r: any): void => { assert.equal(r.bad, 0, `1초에 세 번 넘게 번쩍이는 칸 ${r.bad}`); assert.ok(r.area <= 0.25, `번쩍이는 자리가 모인 넓이 ${r.area}`); };
+for (const [name, opt, calm] of WAYS) test(`${name}: 구멍의 고리와 방출이 보이고 자리가 모자라지 않는다. 처음부터 끝까지 1초에 세 번 넘게 번쩍이지 않는다`, { ...opt, vp: { width: 320, height: 180 } }, async (p) => {
   await ready(p); const r = await p.evaluate((calm: boolean) => {
-    Settings.set('eyes.flash', calm); __T.frames(3); fire(8, 196); const X = 16, Y = 9, rows: number[][] = []; let white = 0, most = 0, lost = 0, calls = 0, n = 0, glow = 0, ring = 0, over: number[] = [];
-    while (H.live && n++ < 500) { V.field.hp = 100; __frame(); const g = light(shot(), X, Y), s = ArcCast.stats(); rows.push(g.c); white = Math.max(white, g.white); most = Math.max(most, s.motes); lost = Math.max(lost, ...s.lost); calls = Math.max(calls, s.calls); if (now() > 2.5 && now() < 3.4) ring = Math.max(ring, ...g.c.slice(X * 4)); if (now() > 4.5 && now() < 4.7) glow = Math.max(glow, ...g.c); if (now() < 4.45) over.push(Math.max(...g.c)); }
-    const { bad, top } = flash(rows); Settings.set('eyes.flash', false); return { grade: ArcCast.grade, frames: rows.length, bad, top, white, most, lost, calls, ring, glow, before: Math.max(...over), cap: ArcNightRules.GRADES[ArcCast.grade].motes };
+    Settings.set('eyes.flash', calm); __T.frames(3); fire(8, 196); const rows: number[][] = [light(shot(), 32, 18, 1).c]; let white = 0, most = 0, lost = 0, calls = 0, n = 0, glow = 0, ring = 0, over: number[] = [];
+    while (H.live && n++ < 700) { V.field.hp = 100; const g = light(shot(), 32, 18, 1), s = ArcCast.stats(); rows.push(g.c); white = Math.max(white, g.white); most = Math.max(most, s.motes); lost = Math.max(lost, ...s.lost); calls = Math.max(calls, s.calls); if (now() > 2.5 && now() < 3.4) ring = Math.max(ring, ...g.c.slice(32 * 8)); if (now() > 4.5 && now() < 4.7) glow = Math.max(glow, ...g.c); if (now() < 4.45) over.push(Math.max(...g.c)); }
+    Settings.set('eyes.flash', false); return { ...flicker(rows), grade: ArcCast.grade, frames: rows.length, white, most, lost, calls, ring, glow, before: Math.max(...over), cap: ArcNightRules.GRADES[ArcCast.grade].motes };
   }, calm);
-  console.log(`      ${r.grade}: 입자 최대 ${r.most}/${r.cap}, 그리기 ${r.calls}, 밝기의 오르내림 1초에 최대 ${r.top}번(여섯 번이 번쩍임 셋), 번쩍이는 칸 ${(100 * r.bad).toFixed(1)}%, 하얀 화면 최대 ${(100 * r.white).toFixed(1)}% (${r.frames}장면), 고리 ${(100 * r.ring).toFixed(0)}%, 방출 ${(100 * r.glow).toFixed(0)}%`);
-  assert.equal(r.grade, calm ? 'low' : 'high'); assert.ok(r.most <= r.cap + 7 && r.lost === 0 && r.calls <= 10, `${r.most} ${r.lost} ${r.calls}`); /* WCAG 2.3.1의 넓이. 유성과 같은 문턱이다 */ assert.ok(r.bad <= 0.028, `번쩍이는 자리 ${r.bad}`); assert.ok(r.ring > 0.08, `고리 ${r.ring}`); assert.ok(r.glow > 0.4, `방출 ${r.glow}`); if (calm) assert.ok(r.white < 0.15, `눈 보호의 하얀 화면 ${r.white}`);
+  console.log(`      ${r.grade}: 입자 최대 ${r.most}/${r.cap}, 그리기 ${r.calls}, ${FLASH(r)} (${r.frames}장면), 고리 ${(100 * r.ring).toFixed(0)}%, 방출 ${(100 * r.glow).toFixed(0)}%`);
+  assert.equal(r.grade, calm ? 'low' : 'high'); assert.ok(r.most <= r.cap + 7 && r.lost === 0 && r.calls <= 10, `${r.most} ${r.lost} ${r.calls}`); steady(r); assert.ok(r.ring > 0.08, `고리 ${r.ring}`); assert.ok(r.glow > 0.4, `방출 ${r.glow}`); if (calm) assert.ok(r.white < 0.15, `눈 보호의 하얀 화면 ${r.white}`);
+});
+
+/* 판정 반지름은 14 m다. 그 안에 서면 시전자는 꺼지는 땅과 함께 내려가고, 둘레의 표식과 둑과 물결이 렌즈 앞을 지난다. 멀리서만 재면 이 번쩍임을 놓친다 */
+for (const [name, opt, calm, d, vp] of [['12 m, 높음', HIGH, false, 12, [320, 180]], ['10 m, 높음', HIGH, false, 10, [320, 180]], ['10 m, 낮음+눈 보호', LOW, true, 10, [320, 180]], ['12 m, 낮음, 세로 화면', LOW, false, 12, [180, 320]]] as [string, any, boolean, number, number[]][]) test(`반지름 안(${name})에 서 있어도 1초에 세 번 넘게 번쩍이지 않는다`, { ...opt, vp: { width: vp[0], height: vp[1] } }, async (p) => {
+  await ready(p); const r = await p.evaluate(([calm, d]: [boolean, number]) => {
+    Settings.set('eyes.flash', calm); at(8, 196 - d); __T.frames(30); fire(8, 196); until(3.4); const rows: number[][] = []; let white = 0, glow = 0, before = 0; while (H.live && now() < 5.7) { V.field.hp = 100; const g = light(shot(), 32, 18, 1); rows.push(g.c); white = Math.max(white, g.white); if (now() < 4.49) before = Math.max(before, ...g.c); else glow = Math.max(glow, ...g.c); }
+    Settings.set('eyes.flash', false); return { ...flicker(rows), white, glow, before, frames: rows.length };
+  }, [calm, d]); console.log(`      ${FLASH(r)} (${r.frames}장면), 방출 ${(100 * r.glow).toFixed(0)}%`); steady(r); assert.ok(r.frames > 130 && r.glow > 0.5 && r.glow > r.before, `방출 ${r.glow} ${r.before}`);
 });
 
 test('코앞 6 m에 열어도 화면의 절반 넘게 하얘지지 않는다. 눈 보호에서는 거의 하얘지지 않는다', { ...HIGH, vp: { width: 320, height: 180 } }, async (p) => {

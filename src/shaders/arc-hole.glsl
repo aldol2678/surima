@@ -5,7 +5,8 @@
 in vec2 position; out vec2 vP; out vec3 vW; flat out vec4 vE; flat out vec3 vC, vX, vY; // vE: 판의 반지름(m), 구멍의 반지름(m), 칸(m), 카메라까지의 거리
 void main() {
   vec3 c = cameraPosition - uHole.xyz; float l = length(c), late = step(uNight.y, uT), S = mix(max(7.5 * uHole.w, 3.4 * uNight.x / 14.0), 1.25 * uNight.x, late); c /= l; vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), c)), Y = cross(c, X); S = min(S, 0.9 * l);
-  vP = position * S; vE = vec4(S, uHole.w, max(mix(0.085 * max(uHole.w, 0.5), 0.30 * uNight.x / 14.0, late), l * 0.0036), l); vC = c; vX = X; vY = Y; vW = uHole.xyz + X * vP.x + Y * vP.y; vec4 v = viewMatrix * vec4(vW, 1.0); v.xyz *= 1.0 - min(0.8 / l, 0.2); gl_Position = projectionMatrix * v;
+  /* 터지는 빛은 솟는 흙덩이보다 앞에 둔다. 보이는 크기는 같다. 흰빛 앞을 돌이 지나가면 돌마다 한 번씩 번쩍인다. 돌은 빛이 사그라들며 그 속에서 드러난다 */
+  vP = position * S; vE = vec4(S, uHole.w, max(mix(0.085 * max(uHole.w, 0.5), 0.30 * uNight.x / 14.0, late), l * 0.0036), l); vC = c; vX = X; vY = Y; vW = uHole.xyz + X * vP.x + Y * vP.y; vec4 v = viewMatrix * vec4(vW, 1.0); v.xyz *= 1.0 - min((0.8 + 5.0 * late) / l, mix(0.2, 0.5, late)); gl_Position = projectionMatrix * v;
 }
 #else
 in vec2 vP; in vec3 vW; flat in vec4 vE; flat in vec3 vC, vX, vY; uniform vec3 uTilt; out vec4 color;

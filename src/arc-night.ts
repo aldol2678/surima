@@ -39,6 +39,9 @@ function more(grade: Grade): More {
 /* 밤빛: 짙은 보라 → 청보라 → 하늘빛 → 흰빛 */
 const NIGHT: Palette = { deep: [0.135, 0.045, 0.40], body: [0.42, 0.33, 1], pale: [0.62, 0.86, 1], core: [0.92, 0.985, 1], stone: [0.085, 0.080, 0.165], rim: [0.50, 0.46, 1], soil: [0.25, 0.19, 0.145], dust: [0.33, 0.30, 0.40], light: [0.56, 0.60, 1] };
 
+/* 판정 반지름 안에 선 시전자에게 충격파와, 땅과 하늘을 밝히는 빛을 눅이는 정도 */
+const NEAR = [0.5, 0.4] as const;
+
 class Night {
   readonly stage: Stage; readonly most: number; private kit: ArcKitBox; private o: Seat; private key: V3; private base: number | null = null;
   constructor(kit: ArcKitBox, stage: Stage, o: Seat) {
@@ -53,6 +56,7 @@ class Night {
     U.uT.value = t; U.uTime.value = time; U.uGlow.value = calm ? 0.66 : 1; K.paint(NIGHT); K.begin(); K.play(t); if (t >= T.end) { K.clear(); return none; } if (t >= T.rest) { K.end(); return none; }
     /* dusk 하늘이 저문 정도, pull 끌림이 세진 정도, press 압축의 깊이, home 삼킨 별이 돌아온 정도, back 아직 밤인 정도 */
     const dusk = smooth(0, 0.42, t), pull = smooth(T.pull - 0.15, T.shut - 0.2, t), press = smooth(T.shut - 0.08, T.shut + 0.32, t) * (fin < 0 ? 1 : 0), home = fin > 0 ? out(fin / (T.home - T.burst), 2.4) : 0, back = 1 - smooth(T.home + 0.2, T.day, t), burst = swell(fin + 0.012, 0.012, 0.09, 0.80), g = gape(t);
+    const near = 1 - smooth(1.2 * r, 1.6 * r, Math.hypot(camera.position.x - S.target.x, camera.position.z - S.target.z)), hush = mix(1, NEAR[0], near), dull = mix(1, NEAR[1], near); // 판정 반지름 안에 서 있으면 꺼지는 땅과 둑이 렌즈 앞을 지난다. 그 뒤가 너무 밝으면 가렸다 열릴 때마다 번쩍인다
     U.uHole.value.set(S.hole.x, S.hole.y, S.hole.z, S.hole.r * g); U.uNight.value.set(r, T.burst, press, whirl(t)); U.uPress.value.set(tight(t), (0.62 * smooth(0.1, 0.7, t) + 0.30 * pull + 0.55 * press) * mix(1, 0.8, calm), disk(t), burst * mix(1, 0.62, calm));
     { const a = 0.24 + 0.05 * Math.sin(time * 0.7), b = 0.13 * Math.cos(time * 0.53), n = unit(add(add({ x: 0, y: 1, z: 0 }, S.ahead, -a), S.right, b)); U.uTilt.value.set(n.x, n.y, n.z); } // 고리의 판은 시전자 쪽으로 조금 기울어 천천히 비틀거린다
 
@@ -63,9 +67,9 @@ class Night {
     /* ---- 땅 ---- */
     const base = this.base ?? S.target.y, held = 0.42 + 0.58 * smooth(T.pull - 0.5, T.pull, t); U.uAt.value.set(S.target.x, base, S.target.z); U.uSpan.value = 1.36 * r;
     if (fin < 0) { U.uGround.value.set(0.80 * smooth(0.2, 1.2, t) + 0.14 * press, (0.55 * smooth(0.35, 1.0, t) + 0.50 * pull) * (1 - 0.80 * press), smooth(1.25, T.shut, t) * (1 - 0.30 * press), smooth(0.15, 0.6, t) * held * (1 - 0.42 * press)); U.uShock.value.set(0, 0, 0, base); }
-    else { U.uGround.value.set(0, 0, 0, 0.75 * (1 - smooth(0.35, 0.9, fin))); U.uShock.value.set(crest(t, r), Math.pow(clamp(1 - fin / 0.85, 0, 1), 1.3) * mix(1.1, 0.7, calm), smooth(0.25, 0.7, fin) * (1 - smooth(6.6, T.day + 0.3, t)), base); }
-    M.whirl.visible = t > 0.1; M.hole.visible = (fin < 0 ? g > 0.004 : U.uPress.value.w > 0.003);
-    { const e = fin > 0 ? 1 - smooth(0.16, 0.62, fin) : 0; U.uShell.value.set(crest(t, r), e * mix(1, 0.6, calm), smooth(0.2, 0.62, fin), 0); M.shell.visible = e > 0.003; }
+    else { U.uGround.value.set(0, 0, 0, 0.75 * (1 - smooth(0.35, 0.9, fin))); U.uShock.value.set(crest(t, r), Math.pow(clamp(1 - fin / 0.85, 0, 1), 1.3) * mix(1.1, 0.7, calm) * hush, smooth(0.25, 0.7, fin) * (1 - smooth(6.6, T.day + 0.3, t)), base); }
+    M.whirl.visible = t > 0.1; M.hole.visible = (fin < 0 ? g > 0.004 : U.uPress.value.w > 0.003); M.hole.material.depthTest = fin < 0 || near < 0.5; // 가까이서 터지면 눈부심이다. 렌즈를 스치는 둑과 지팡이가 흰빛을 가렸다 열지 않는다
+    { const e = fin > 0 ? 1 - smooth(0.16, 0.62, fin) : 0; U.uShell.value.set(crest(t, r), e * mix(1, 0.6, calm) * hush, smooth(0.2, 0.62, fin), 0); M.shell.visible = e > 0.003; }
 
     /* ---- 뜯긴 땅과 붙들린 것 ---- */
     U.uDay.value.set((1 - 0.52 * dusk * back) * (1 - 0.30 * press) + 0.40 * burst, 0.10 * pull * (fin < 0 ? 1 : 0) + 0.10 * press, 0, 0); U.uSize.value = Math.max(0.6, k); U.uRight.value.set(S.right.x, 0, S.right.z); U.uFace.value.set(-S.ahead.x, 0, -S.ahead.z); U.uKey.value.set(this.key.x, this.key.y, this.key.z);
@@ -75,9 +79,9 @@ class Night {
     K.end();
 
     /* ---- 세계에 주는 것 ---- */
-    const lamps: Lamp[] = [], lamp = (p: V3, y: number, range: number, v: number): void => { if (v > 0.01) lamps.push({ x: p.x, y: p.y + y, z: p.z, range, k: v }); }; lamp(S.hole, fin < 0 ? 0.4 : 4 * k, fin < 0 ? mix(16, 30, pull) * Math.max(0.6, k) : 70 * Math.max(0.6, k), fin < 0 ? (1.1 * smooth(0.1, 0.7, t) + 2.3 * pull) * (1 - 0.45 * press) : 10 * burst * soft); lamp({ x: S.from.x, y: S.target.y, z: S.from.z }, 5, 15, (0.55 + 0.25 * pull) * dusk * (1 - smooth(0.2, 1.2, fin))); // 압축에서도 주인공은 보인다
+    const lamps: Lamp[] = [], lamp = (p: V3, y: number, range: number, v: number): void => { if (v > 0.01) lamps.push({ x: p.x, y: p.y + y, z: p.z, range, k: v }); }; lamp(S.hole, fin < 0 ? 0.4 : 4 * k, fin < 0 ? mix(16, 30, pull) * Math.max(0.6, k) : 70 * Math.max(0.6, k), fin < 0 ? (1.1 * smooth(0.1, 0.7, t) + 2.3 * pull) * (1 - 0.45 * press) : 10 * burst * soft * dull); lamp({ x: S.from.x, y: S.target.y, z: S.from.z }, 5, 15, (0.55 + 0.25 * pull) * dusk * (1 - smooth(0.2, 1.2, fin))); // 압축에서도 주인공은 보인다
     lamp(S.target, 1.5, 24 * Math.max(0.7, k), 1.5 * smooth(0.4, 1.0, fin) * (1 - smooth(6.8, T.day, t)));
-    const gloom = Math.max(0.90 * dusk, press), flash = burst * soft; return {
+    const gloom = Math.max(0.90 * dusk, press), flash = burst * soft * dull; return {
       lamps, light: NIGHT.light, dim: gloom * back * (1 - 0.55 * flash), veil: (0.84 * dusk + 0.36 * press) * back * (1 - 0.85 * flash),
       press: [[S.target.x, S.target.z, r * mix(0.3, 1.06, smooth(0.3, T.pull + 0.8, t)), 0.92 * smooth(0.3, 1.4, t) * (1 - smooth(6.8, T.day, t)), 0]], act: ArcNightAct.act(S, t), jolt: ArcNightAct.jolt(S, t),
     };
