@@ -25,10 +25,15 @@ function detail(grade: Grade): Detail { const D = GRADES[grade]; return { bricks
 const STAR: Palette = { deep: [0.06, 0.12, 0.40], body: [0.30, 0.54, 0.98], pale: [0.62, 0.80, 1], core: [0.80, 0.90, 1], stone: [0.105, 0.135, 0.335], rim: [0.42, 0.56, 1], soil: [0.26, 0.22, 0.20], dust: [0.40, 0.44, 0.58], light: [0.50, 0.70, 1] };
 const FIRE: Palette = { deep: [0.44, 0.055, 0.012], body: [1, 0.33, 0.05], pale: [1, 0.66, 0.22], core: [1, 0.86, 0.52], stone: [0.090, 0.085, 0.135], rim: [1, 0.46, 0.20], soil: [0.25, 0.18, 0.14], dust: [0.44, 0.35, 0.30], light: [1, 0.55, 0.22] };
 const PEAK: Palette = { ...FIRE, pale: [1, 0.84, 0.50], core: [1, 0.99, 0.95], light: [1, 0.72, 0.40] };
+/* 떨어진 뒤 곧 식은 불. 불기둥이 희게 남아 있으면 그 앞을 지나는 돌마다 어두워졌다 밝아져 1초에 세 번 넘게 번쩍인다 */
+const COOL: Palette = { ...FIRE, pale: [1, 0.56, 0.17], core: [1, 0.70, 0.36] };
 const blend = (a: Palette, b: Palette, k: number): Palette => k <= 0 ? a : k >= 1 ? b : Object.fromEntries((Object.keys(a) as (keyof Palette)[]).map(n => [n, a[n].map((v, i) => mix(v, b[n][i]!, k))])) as unknown as Palette;
 /* 색은 정적 속에서 갈아입는다. 그때는 무늬의 빛까지 낮추므로 바뀌는 것이 보이지 않는다 */
 const dim = (p: Palette, k: number): Palette => k >= 1 ? p : Object.fromEntries((Object.keys(p) as (keyof Palette)[]).map(n => [n, p[n].map(v => v * k)])) as unknown as Palette;
-const hue = (t: number): Palette => dim(t < (T.hush + T.wake) / 2 ? STAR : blend(FIRE, PEAK, swell(t - T.fall + 0.01, 0.01, 0.10, 0.5)), 1 - 0.72 * smooth(T.hush - 0.02, T.hush + 0.07, t) * (1 - smooth(T.wake - 0.02, T.wake + 0.10, t)));
+const hue = (t: number, near: number): Palette => dim(t < (T.hush + T.wake) / 2 ? STAR : blend(blend(FIRE, PEAK, swell(t - T.fall + 0.01, 0.01, 0.10, 0.5)), COOL, smooth(T.fall + 0.12 - 0.05 * near, T.fall + 0.42 - 0.17 * near, t)), 1 - 0.72 * smooth(T.hush - 0.02, T.hush + 0.07, t) * (1 - smooth(T.wake - 0.02, T.wake + 0.10, t)));
+
+/* 번쩍임을 누르는 정도. NEAR: 카메라에서 이만큼(m) 안의 돌은 작아진다. SOAK: 떨어진 뒤 돌이 불빛에 물드는 정도 */
+const NEAR = 7, SOAK = 0.35;
 
 export interface Seat { tip: () => V3; ground: (x: number, z: number) => number; sun: V3 }
 class Meteor {
@@ -43,8 +48,8 @@ class Meteor {
 
   /* time: 흐르는 결의 시각(초). calm: 눈 보호 (번쩍임과 번짐을 줄인다), night: 밤이라 어두운 정도 */
   draw(t: number, time: number, o: { calm?: boolean; night?: number } = {}): Air {
-    const K = this.kit, S = this.stage, U = K.u, k = S.k, r = S.r, calm = o.calm ? 1 : 0, soft = calm ? 0.5 : 1, night = o.night || 0, fin = t - T.fall, none: Air = { lamps: [], dim: 0, veil: 0, press: [], act: null, jolt: null }, P = hue(t);
-    U.uT.value = t; U.uTime.value = time; U.uGlow.value = (1 - 0.35 * night) * (calm ? 0.66 : 1); K.paint(P); K.begin(); K.play(t); if (t >= T.end) { K.clear(); return none; } if (t >= T.rest) { K.end(); return none; }
+    const K = this.kit, S = this.stage, U = K.u, k = S.k, r = S.r, calm = o.calm ? 1 : 0, soft = calm ? 0.5 : 1, night = o.night || 0, fin = t - T.fall, none: Air = { lamps: [], dim: 0, veil: 0, press: [], act: null, jolt: null }, off = Math.hypot(camera.position.x - S.target.x, camera.position.z - S.target.z), near = Math.max(1 - smooth(1.15 * r, 1.65 * r, off), 0.5 * calm), P = hue(t, near); // off: 카메라와 떨어질 곳의 거리, near: 폭발에 가까이 선 정도
+    U.uT.value = t; U.uTime.value = time; U.uGlow.value = (1 - 0.35 * night) * (calm ? 0.66 : 1); K.paint(P); K.begin(); K.play(t); U.uTame.value.set(0, 0, 0, 0); if (t >= T.end) { K.clear(); return none; } if (t >= T.rest) { K.end(); return none; } if (fin > 0) U.uTame.value.set(NEAR * (1 + 0.4 * near) * smooth(0, 0.08, fin), (SOAK + 0.35 * near) * smooth(0.02, 0.16, fin), (1 - smooth(0.05, 0.20, fin)) * mix(1, calm ? 0.25 : 0.55, near), near);
     /* lit: 별빛이 켜진 정도. hush에서 한 번에 꺼진다. black: 정적. heat: 유성이 다가온 정도 */
     const lit = 1 - smooth(T.hush - 0.04, T.hush + 0.05, t), dusk = smooth(0.05, 0.95, t), black = smooth(T.hush - 0.02, T.hush + 0.08, t) * (1 - smooth(T.wake, T.wake + 0.5, t)), q = clamp((t - T.wake) / (T.fall - T.wake), 0, 1), heat = Math.pow(q, 2.2), back = 1 - smooth(5.0, T.day, t), up = fin > 0 ? Math.exp(-fin * 2.4) : 0;
     let pulse = 0; T.locks.forEach((v, i) => { if (i < S.hoops.length) pulse = Math.max(pulse, swell(t - v, 0.05, 0.04, 0.32)); }); const grow = smooth(0.35, T.gather, t), star = lit * grow;
@@ -73,7 +78,7 @@ class Meteor {
 
     /* ---- 유성 ---- */
     const M = where(S, t), body = S.body; if (t > T.wake - 0.04) {
-      const wake = smooth(T.wake - 0.04, T.wake + 0.12, t), flick = 0.95 + 0.05 * Math.sin(time * 11), a = t * 2.3; K.pose(G.rock, M, wake, mul(mul(mul(this.face, spin(0, -a)), spin(2, 0.4 * a)), spin(1, 0.7)), null, (0.72 + 0.28 * heat) * flick * (fin > 0 ? Math.exp(-fin * 1.1) : 1), 0, 0); K.cut(G.rock, T.fall + 0.015, T.fall + 1.7, { heat: 1.35, force: 2.7 * Math.max(0.6, k), sweep: 0 });
+      const wake = smooth(T.wake - 0.04, T.wake + 0.12, t), flick = 0.95 + 0.05 * Math.sin(time * 11), a = t * 1.1; K.pose(G.rock, M, wake, mul(mul(mul(this.face, spin(0, -a)), spin(2, 0.4 * a)), spin(1, 0.7)), null, (0.72 + 0.28 * heat) * flick * (fin > 0 ? Math.exp(-fin * 1.1) : 1), 0, 0); K.cut(G.rock, T.fall + 0.015, T.fall + 1.7, { heat: 1.35, force: 2.7 * Math.max(0.6, k), sweep: 0 });
       if (fin < 0.10) { // 불꼬리 두 겹과 머리의 빛
         const e = wake * (1 - smooth(0.02, 0.10, fin)), L = body * mix(9, 6.2, heat), tail = add(M, S.path.n, L), tail2 = add(M, S.path.n, L * 0.62); K.beams.put(M.x, M.y, M.z, body * 1.62, tail.x, tail.y, tail.z, 0.23, 1, 0, 1, 2, 2.1, e * 0.94, 0, 0); K.beams.put(M.x, M.y, M.z, body * 1.12, tail2.x, tail2.y, tail2.z, 0.71, 1, 0, 1, 2, 1.7, e * 0.95, 0, 0);
         for (let i = this.rich + 1; i >= 0; i--) { const p = add(M, S.path.n, body * 2.3 * i * (0.4 + 0.6 * smooth(0, 0.3, q))), w = 1 - 0.13 * i; K.flares.put(p.x, p.y, p.z, body * 2.55 * w, 6, 1 - 0.10 * i, 0, 0.13 + 0.29 * i, e * (1 - 0.12 * i), 0, 1, 0); } // 카메라를 보는 불길을 길을 따라 겹친다
@@ -83,10 +88,10 @@ class Meteor {
 
     /* ---- 떨어지는 순간: 네모난 빛기둥 하나가 하늘까지 서고, 물결을 따라 작은 기둥이 둘러 솟는다 ---- */
     if (fin > 0 && fin < 1.35) {
-      const wide = 0.42 * r * settle(fin / 0.10, 2.2) * (1 - 0.80 * smooth(0.30, 1.0, fin)); K.beams.put(S.target.x, S.target.y + 110 * Math.max(0.6, k), S.target.z, Math.max(0.05, wide), S.target.x, S.target.y - 0.4 * r, S.target.z, 0.61, 1, 0, 1.3, 1.25, 3.4 - calm, (1 - smooth(1.0, 1.32, fin)) * mix(1, 0.8, calm), 0.35 + fin * 1.1, smooth(0.42, 1.25, fin));
-      const n = COLUMNS[S.grade], w0 = S.seed % 7; for (let i = 0; i < n; i++) { const d = r * (i % 2 ? 0.74 : 0.52), a = (i / n) * TAU + w0, h = t - reached(d, r); if (h <= 0 || h > 0.75) continue; const x = S.target.x + Math.cos(a) * d, z = S.target.z + Math.sin(a) * d, tall = (i % 2 ? 11 : 17) * k * out(h / 0.12, 2); K.beams.put(x, S.target.y - 3 * k, z, 0.055 * r * (1 - 0.7 * smooth(0.2, 0.7, h)), x, S.target.y + tall, z, i * 0.13, 1, 0, 1, 1, 4, 1 - smooth(0.35, 0.72, h), h * 2 + i, smooth(0.15, 0.7, h)); }
-      const g = Math.exp(-fin * 3.6), q = Math.min(1, Math.hypot(camera.position.x - S.target.x, camera.position.z - S.target.z) / (1.35 * r)); // 코앞에 떨어뜨려도 화면이 온통 하얘지지 않게, 가까우면 보이는 크기를 묶는다
-        K.flares.put(S.target.x, S.target.y + 0.30 * r, S.target.z, 1.9 * r * q, 7, g * soft, 0, 0.5, (1 - smooth(0.45, 0.85, fin)) * mix(1, 0.7, calm), 0, 1, 0.55 * r * q);
+      const wide = 0.42 * r * settle(fin / 0.10, 2.2) * (1 - 0.80 * smooth(0.30, 1.0, fin)); K.beams.put(S.target.x, S.target.y + 110 * Math.max(0.6, k), S.target.z, Math.max(0.05, wide), S.target.x, S.target.y - 0.4 * r, S.target.z, 0.61, 1, 0, 1.3, 1.25, 3.4 - calm, (1 - smooth(mix(0.35, 0.10, near), mix(1.12, 0.72, near), fin)) * mix(1, 0.8, calm), 0.35 + fin * 1.1, smooth(0.72, 1.12, fin) * (1 - near)); // 먼저 고르게 옅어지고, 어두워진 뒤에 칸으로 흩어진다. 밝은 채로 흩어지면 칸마다 깜빡인다
+      const n = COLUMNS[S.grade], w0 = S.seed % 7; for (let i = 0; i < n; i++) { const d = r * (i % 2 ? 0.74 : 0.52), a = (i / n) * TAU + w0, h = t - reached(d, r); if (h <= 0 || h > 0.75) continue; const x = S.target.x + Math.cos(a) * d, z = S.target.z + Math.sin(a) * d; if (Math.hypot(x - camera.position.x, z - camera.position.z) < NEAR * (1 + near)) continue; const tall = (i % 2 ? 11 : 17) * k * out(h / 0.12, 2); K.beams.put(x, S.target.y - 3 * k, z, 0.055 * r * (1 - 0.7 * smooth(0.2, 0.7, h)), x, S.target.y + tall, z, i * 0.13, 1, 0, 1, 1, 4, (1 - smooth(0.35, 0.72, h)) * (1 - (0.4 + 0.25 * calm) * near), h * 2 + i, smooth(0.15, 0.7, h)); }
+      const g = Math.exp(-fin * 3.6), q = Math.min(1, off / (1.35 * r)); // 코앞에 떨어뜨려도 화면이 온통 하얘지지 않게, 가까우면 보이는 크기를 묶는다
+        const pull = 0.55 * r * q, front = Math.max(pull, Math.min(0.95 * r, off - 6.5)); K.flares.put(S.target.x, S.target.y + 0.30 * r, S.target.z, 1.9 * r * q * (off - front) / Math.max(off - pull, 1), 7, g * soft, 0, 0.5, (1 - smooth(mix(0.45, 0.14, near), mix(0.85, 0.46, near), fin)) * mix(1, 0.7, calm), 0, 1, front); // 터져 나오는 조각보다 앞에 둔다. 조각은 섬광이 사그라들며 그 속에서 드러난다
     }
     /* ---- 여운: 구덩이 위로 올라오는 잉걸빛 ---- */
     { const warm = smooth(4.35, 4.9, t) * (1 - smooth(6.6, T.rest, t)); if (warm > 0.01) K.flares.put(S.target.x, S.target.y + 0.02 * r, S.target.z, 1.5 * r, 4, warm * (0.8 + 0.06 * Math.sin(time * 5)), 0, 0.6, warm, 0, 0.42, 1.5); }
@@ -94,7 +99,7 @@ class Meteor {
     /* ---- 땅 한 장: 별의 표식, 다가오는 그림자, 물결의 빛, 식어 가는 구덩이 ---- */
     { const seen = smooth(0.1, T.gather, t), ember = smooth(T.wake + 0.15, T.fall, t), m = t < T.wake ? (0.46 + 0.45 * pulse) * lit + 0.03 * black : 0.10 + 0.75 * ember * (fin < 0 ? 1 : 1 - smooth(0.05, 0.5, fin)), base = this.base ?? S.target.y;
       U.uAt.value.set(S.target.x, S.target.y, S.target.z); U.uSpan.value = 1.42 * r; U.uMarkAt.value.set(MARKS.star[0], MARKS.star[1]); U.uMark.value.set(r / 0.955, seen, m, fin > 0 ? smooth(0, 0.35, fin) : 0); U.uRound.value = 1; U.uReach.value = 1.02 * r; U.uWave.value.set(fin > 0.01 ? crest(t, r) : 0, fin > 0.01 ? Math.pow(clamp(1 - fin / 1.1, 0, 1), 1.2) * 1.15 : 0, this.tile(), 0);
-      U.uPit.value.set(0.99 * smooth(T.fall + 0.05, T.fall + 0.3, t) * (1 - smooth(5.8, 8.0, t)), base, 0.55 * this.tile()); U.uUnder.value.set(r * mix(0.30, 1.0, Math.pow(q, 0.8)), 0.80 * smooth(T.wake - 0.05, T.wake + 0.35, t) * (1 - smooth(0, 0.18, fin))); K.sheet.visible = seen > 0; }
+      U.uPit.value.set(0.99 * (0.40 * smooth(T.fall + 0.05, T.fall + 0.3, t) + 0.60 * smooth(T.fall + 0.75, T.fall + 1.9, t)) * (1 - smooth(5.8, 8.0, t)), base, 0.55 * this.tile()); U.uUnder.value.set(r * mix(0.30, 1.0, Math.pow(q, 0.8)), 0.80 * smooth(T.wake - 0.05, T.wake + 0.35, t) * (1 - smooth(0, 0.18, fin))); K.sheet.visible = seen > 0; }
     K.end();
 
     /* ---- 세계에 주는 것 ---- */
