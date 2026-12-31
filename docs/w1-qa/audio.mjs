@@ -99,14 +99,29 @@ async function exercise(p,s,muted,deliver) {
     await wait(p,()=>Settings.out(AC).gain.value < 0.2);
     r.quiet=await p.evaluate(()=>({music:Settings.music(),gain:Settings.out(AC).gain.value,same:oldSong===Music.source()}));
     assert(r.quiet.same && r.quiet.gain<r.normal.gain && r.quiet.music<r.normal.music);
-    // 별도 탭이 전면에 오면 Chromium이 보낸 visibilitychange로 중단하고 같은 곡에서 이어간다.
-    const other=await p.context().newPage();
-    await other.bringToFront();
-    await p.waitForTimeout(1000);
-    r.hidden=await p.evaluate(()=>({hidden:document.hidden, music:Music.playing(),state:AC.state,bgm,visibility,time:AC.currentTime}));
-    assert(r.hidden.hidden && r.hidden.music===null);
-    await p.bringToFront();
-    await other.close();
+    if (process.env.QA_FREEZE === '1') {
+      // 헤드리스에서는 창 전환 대신 Chromium의 숨김·동결과 포커스 에뮬레이션에 의한 복귀를 요청한다.
+      const lifecycle=await p.context().newCDPSession(p);
+      await p.evaluate(()=>document.addEventListener('visibilitychange',()=>{
+        if (document.hidden)window.atFreeze={hidden:document.hidden,music:Music.playing(),state:AC.state,time:AC.currentTime};
+      }));
+      await lifecycle.send('Page.setWebLifecycleState',{state:'frozen'});
+      await p.waitForTimeout(1000);
+      await lifecycle.send('Page.setWebLifecycleState',{state:'active'});
+      await lifecycle.send('Emulation.setFocusEmulationEnabled',{enabled:true});
+      await p.bringToFront();
+      r.hidden=await p.evaluate(()=>window.atFreeze);
+      assert(r.hidden?.hidden && r.hidden.music===null);
+    } else {
+      // 별도 탭이 전면에 오면 Chromium이 보낸 visibilitychange로 중단하고 같은 곡에서 이어간다.
+      const other=await p.context().newPage();
+      await other.bringToFront();
+      await p.waitForTimeout(1000);
+      r.hidden=await p.evaluate(()=>({hidden:document.hidden, music:Music.playing(),state:AC.state,bgm,visibility,time:AC.currentTime}));
+      assert(r.hidden.hidden && r.hidden.music===null);
+      await p.bringToFront();
+      await other.close();
+    }
     await wait(p,()=>!document.hidden && Music.playing()==='field' && bgm[0]?.end>0);
     const prev=await p.evaluate(()=>player.pos.z);
     await controls.walk();
@@ -124,7 +139,7 @@ async function exercise(p,s,muted,deliver) {
     assert.deepEqual(r.logs,[]);
     return r;
   } finally {
-    save('audio-'+(muted?'muted':'on')+'.json',r);
+    save((process.env.QA_FREEZE==='1'?'freeze-':'audio-')+(muted?'muted':'on')+'.json',r);
   }
 }
 for (const muted of [true,false]) {

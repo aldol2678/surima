@@ -68,9 +68,10 @@ test('받지 못하면: 게임은 오류 없이 돌고, 첫 화면을 대신 주
   }
 });
 test('떠나면 끄고 돌아오면 듣던 곳부터, 멈춤 화면에서는 줄인다', async (b) => {
-  const p = await open(b), r = await p.evaluate(`(async () => { audio(); go(); await until('field'); await wait(700); let hid = true; Object.defineProperty(document, 'hidden', { get: () => hid, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); const off = Music.playing(); hid = false;
-    const start = AudioBufferSourceNode.prototype.start; let from = 0; AudioBufferSourceNode.prototype.start = function (t, o) { from = o; return start.call(this, t, o); }; document.dispatchEvent(new Event('visibilitychange')); const on = Music.playing();
-    const T = AudioParam.prototype.setTargetAtTime, to = []; AudioParam.prototype.setTargetAtTime = function (v, ...a) { to.push(+v.toFixed(3)); return T.call(this, v, ...a); }; playing = false; stepMusic(); playing = true; stepMusic(); stepMusic(); return { off, on, from, to }; })()`);
+  const p = await open(b), r = await p.evaluate(`(async () => { audio(); go(); await until('field'); await wait(700); const first = Music.source(); let ended = false; first.addEventListener('ended', () => { ended = true; }); let hid = true; Object.defineProperty(document, 'hidden', { get: () => hid, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); const off = Music.playing(); hid = false;
+    const start = AudioBufferSourceNode.prototype.start; let from = 0, overlap = false; AudioBufferSourceNode.prototype.start = function (t, o) { if (!ended) overlap = true; from = o; return start.call(this, t, o); }; document.dispatchEvent(new Event('visibilitychange')); const on = await until('field', 1500);
+    const T = AudioParam.prototype.setTargetAtTime, to = []; AudioParam.prototype.setTargetAtTime = function (v, ...a) { to.push(+v.toFixed(3)); return T.call(this, v, ...a); }; playing = false; stepMusic(); playing = true; stepMusic(); stepMusic(); return { off, on, from, to, overlap }; })()`);
+  assert.equal(r.overlap, false);
   assert.deepEqual(r.to, [0.12, 0.3]);
   assert.equal(r.off, null); assert.equal(r.on, 'field'); assert.ok(r.from > 0.5 && r.from < 5, '이어 튼 자리 ' + r.from);
 });

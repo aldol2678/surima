@@ -55,10 +55,18 @@ function head(b: AudioBuffer, sec: number): number {
   const d = b.getChannelData(0), n = Math.floor(Math.min(room, 0.1) * b.sampleRate); let i = 0; while (i < n && Math.abs(d[i]) < 1e-4) i++;
   return i / b.sampleRate;
 }
+// 탭을 숨기면서 오디오 시계까지 멈추면 복귀 직후에도 이전 곡의 끝이 남아 있다.
+// 장면 간 크로스페이드는 그대로 두고 화면을 떠날 때만 이전 소스의 종료를 기다린다.
+let fadingOut: AudioBufferSourceNode | null = null;
 function stop(ac: BaseAudioContext, fade: number) {
   if (!now) return; const { song, src, gain, at, from } = now, t = ac.currentTime;
   left.set(song, (from + t - at) % SONGS[song].sec);
-  gain.gain.cancelScheduledValues(t); gain.gain.setTargetAtTime(0, t, fade / 4); src.stop(t + fade * 1.5); src.onended = () => gain.disconnect(); now = null;
+  gain.gain.cancelScheduledValues(t); gain.gain.setTargetAtTime(0, t, fade / 4); src.stop(t + fade * 1.5);
+  src.onended = () => {
+    gain.disconnect();
+    if (fadingOut === src) fadingOut = null;
+  };
+  now = null;
 }
 function start(ac: BaseAudioContext, song: Song, buf: AudioBuffer) {
   const src = ac.createBufferSource(), gain = ac.createGain(), { sec, gain: g } = SONGS[song], h = head(buf, sec), from = song === 'battle' ? 0 : left.get(song) || 0, t = ac.currentTime; // 전투는 늘 처음부터, 나머지는 듣던 곳부터
@@ -68,7 +76,7 @@ function start(ac: BaseAudioContext, song: Song, buf: AudioBuffer) {
 }
 // 자주 부른다(1초에 네 번). 곡이 준비될 때까지는 듣던 곡을 이어 간다. 단일 HTML만 다음 곡도 미리 받는다.
 function follow(ac: BaseAudioContext | null, song: Song | null, loud = 1, next?: Song) {
-  if (!ac || ac.state !== 'running') return;
+  if (!ac || ac.state !== 'running' || fadingOut?.context === ac) return;
   want = song;
   if (now && now.song !== song && (!song || buffers.has(song))) stop(ac, FADE);
   if (loud !== level) { level = loud; if (now) now.gain.gain.setTargetAtTime(SONGS[now.song].gain * level, ac.currentTime, 0.15); }
@@ -77,6 +85,10 @@ function follow(ac: BaseAudioContext | null, song: Song | null, loud = 1, next?:
   const buf = buffers.get(song); if (buf) start(ac, song, buf); else void load(ac, song);
 }
 // 화면을 떠날 때. 돌아오면 follow가 다시 튼다
-function hush(ac: BaseAudioContext | null) { if (ac) stop(ac, CUT); }
+function hush(ac: BaseAudioContext | null) {
+  if (!ac || !now) return;
+  fadingOut = now.src;
+  stop(ac, CUT);
+}
 
 export default { songOf, prepare:load, follow, hush, SONGS, held: () => [...buffers.keys()], source: () => now && now.src, playing: (): Song | null => (now && now.song) || null };
