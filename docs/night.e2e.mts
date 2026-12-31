@@ -46,16 +46,34 @@ test('60 · 30 · 15프레임에서 피해의 합과 맞는 횟수가 같고, �
   for (const o of r) { console.log(`      ${o.fps}프레임: 0 · 7 · 14 m에 붙들어 ${o.fix.map((x: number) => x.toFixed(1)).join(' · ')}, 13 m에서 끌려오며 ${o.free.toFixed(1)}, 방출 때 가운데에서 ${Math.hypot(...(o.end as [number, number])).toFixed(2)} m`); assert.equal(o.n, 6); assert.equal(o.free_n, 6); o.fix.forEach((x: number, i: number) => assert.ok(Math.abs(x - r[0].fix[i]) < 0.01, o.fps + ' ' + x)); assert.ok(Math.abs(o.free - r[0].free) < 5, `${o.free} ${r[0].free}`); }
 });
 
-test('잡몹은 가운데로 끌려와 압축 동안 붙들리고, 방출 때 바깥으로 밀린다. 14 m 밖의 적과 주인공은 끌리지 않는다', PC, async (p) => {
+test('잡몹은 가운데로 끌려와 압축 동안 붙들리고, 방출 때 바깥으로 밀린다. 14 m 밖의 적은 끌리지 않는다', PC, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => {
     const fs = V.field.packs.flatMap((q: any) => q.foes).filter((f: any) => !f.dead && ['fox', 'horn', 'spore'].includes(f.kind)).slice(0, 7); run.foes = run.foes.filter((f: any) => fs.includes(f) || (V.dropFoe(f.id), false)); at(8, 184); __T.frames(3); const s = fire(8, 194), spots = [[3, 0], [0, 8], [-10, 0], [6, 9], [-8, -8], [13, 0], [0, 15.5]];
-    fs.forEach((f: any, i: number) => { pin(f, s[0]! + spots[i]![0]!, s[1]! + spots[i]![1]!); f.hp = f.max = 5000; f.face = 0; }); const d = (f: any) => Math.hypot(f.x - s[0]!, f.z - s[1]!), start = fs.map(d), path: number[][] = [], acts = new Set<string>(); at(s[0]! + 9, s[1]! - 6); const me = [player.pos.x, player.pos.z];
-    let t = 0; pass(1000 / 60, () => { t = clock; path.push([t, ...fs.map(d)]); if (t > 3.6 && t < 4.4) for (const f of fs.slice(0, 6)) acts.add(f.act); }); const moved = Math.hypot(player.pos.x - me[0]!, player.pos.z - me[1]!), out: any = { kinds: fs.map((f: any) => f.kind), start, moved, acts: [...acts], at1: path.find(q => q[0]! > 0.98)!.slice(1), shut: path.find(q => q[0]! > 3.5)!.slice(1), end: path.at(-1)!.slice(1), kick: fs.map((f: any) => (f.kx * (f.x - s[0]!) + f.kz * (f.z - s[1]!)) / (d(f) || 1)) };
+    fs.forEach((f: any, i: number) => { pin(f, s[0]! + spots[i]![0]!, s[1]! + spots[i]![1]!); f.hp = f.max = 5000; f.face = 0; }); const d = (f: any) => Math.hypot(f.x - s[0]!, f.z - s[1]!), start = fs.map(d), path: number[][] = [], acts = new Set<string>();
+    let t = 0; pass(1000 / 60, () => { t = clock; path.push([t, ...fs.map(d)]); if (t > 3.6 && t < 4.4) for (const f of fs.slice(0, 6)) acts.add(f.act); }); const out: any = { kinds: fs.map((f: any) => f.kind), start, acts: [...acts], at1: path.find(q => q[0]! > 0.98)!.slice(1), shut: path.find(q => q[0]! > 3.5)!.slice(1), end: path.at(-1)!.slice(1), kick: fs.map((f: any) => (f.kx * (f.x - s[0]!) + f.kz * (f.z - s[1]!)) / (d(f) || 1)) };
     out.near = fs.map((_: any, i: number) => path.find(q => q[i + 1]! < 2)?.[0] ?? null); return out;
   });
   r.kinds.forEach((k: string, i: number) => console.log(`      ${k} ${r.start[i].toFixed(1)} m → 3.5초에 ${r.shut[i].toFixed(1)} m → 방출 때 ${r.end[i].toFixed(1)} m (2 m 안에 든 때 ${r.near[i]?.toFixed(2) ?? '-'}초, 방출의 밀림 ${r.kick[i].toFixed(1)} m/s)`));
-  assert.ok(r.moved < 0.05, '주인공이 끌렸다 ' + r.moved); for (let i = 0; i < 6; i++) { assert.ok(r.shut[i] < 2.6 && r.end[i] < 2.2, r.kinds[i] + ' ' + r.shut[i]); assert.ok(r.kick[i] > 0.5, '밖으로 밀리지 않았다 ' + r.kick[i]); } assert.ok(r.end[6] > 13, '14 m 밖의 적이 끌렸다'); assert.ok(!r.acts.includes('windup') && !r.acts.includes('leap'), '붙들린 적이 공격을 준비한다 ' + r.acts);
+  for (let i = 0; i < 6; i++) { assert.ok(r.shut[i] < 2.6 && r.end[i] < 2.2, r.kinds[i] + ' ' + r.shut[i]); assert.ok(r.kick[i] > 0.5, '밖으로 밀리지 않았다 ' + r.kick[i]); } assert.ok(r.end[6] > 13, '14 m 밖의 적이 끌렸다'); assert.ok(!r.acts.includes('windup') && !r.acts.includes('leap'), '붙들린 적이 공격을 준비한다 ' + r.acts);
+});
+
+test('주인공도 약하게 끌린다: 가만히 서면 5 m 앞까지만, 프레임 수와 무관하게. 걸어도 벗어나고, 블링크가 나가고, 다치지 않는다. 14 m 밖은 그대로다', PC, async (p) => {
+  await enter(p);
+  const r = await p.evaluate(() => {
+    only('none'); const far = (s: number[]) => Math.hypot(player.pos.x - s[0]!, player.pos.z - s[1]!), go = (d: number, ms = 1000 / 60, each?: (s: number[], t: number) => void, c = 1) => {
+      at(8, 180); __T.frames(3); const s = fire(8, 194, c) as number[]; at(s[0]!, s[1]! - d); let was = 100, hurt = 0, at1 = d; pass(ms, () => { if (clock < 1) at1 = far(s); hurt = Math.max(hurt, was - V.field.hp); each?.(s, clock); was = 100; });
+      const q = { d, at1, end: far(s), aside: Math.abs(player.pos.x - s[0]!), hurt }; __T.walk(0, 0); at(0, 20); __T.frames(30); return q; };
+    const still = [14.5, 13.9, 12, 10, 8, 6, 4].map(d => go(d)), fps = [1000 / 30, 1000 / 15, 77].map(ms => go(12, ms)), half = go(6, 1000 / 60, undefined, 0.4);
+    const out = [12, 8, 5.5].map(d => { let t0 = -1; keys.KeyC = true; const q = go(d, 1000 / 60, (s, t) => { if (t > 1.4) { __T.walk(0, -1); if (t0 < 0 && far(s) > 14) t0 = t - 1.4; } }); keys.KeyC = false; return [d, t0, q.end]; });
+    const hops = [1.2, 2.5, 4].map(when => { let from = -1, to = -1; go(9, 1000 / 60, (s, t) => { player.yaw = 0; if (from < 0 && t > when) { from = far(s); keys.KeyW = true; V.roll(); keys.KeyW = false; to = far(s); } }); return [when, from, to]; });
+    return { still, fps, half, out, hops };
+  });
+  for (const q of r.still) console.log(`      ${q.d} m에 가만히: 방출 때 ${q.end.toFixed(2)} m`); console.log(`      12 m에서 30·15·13프레임: ${r.fps.map((q: any) => q.end.toFixed(2)).join(' · ')} m, 40% 충전의 6 m에서 ${r.half.end.toFixed(2)} m`);
+  for (const [d, t, end] of r.out) console.log(`      ${d} m에서 흡입 중에 걸어 14 m 밖까지 ${t < 0 ? '못 나감' : t.toFixed(2) + '초'} (방출 때 ${end.toFixed(1)} m)`); for (const [t, a, b] of r.hops) console.log(`      ${t}초의 블링크: ${a.toFixed(1)} → ${b.toFixed(1)} m`);
+  assert.ok(Math.abs(r.still[0].end - 14.5) < 0.02, '밖에서 끌렸다 ' + r.still[0].end); for (const q of r.still.slice(1)) { assert.ok(Math.abs(q.at1 - q.d) < 0.05, '점화에 끌렸다 ' + q.at1); assert.ok(q.end > Math.min(q.d, 5) - 0.1, `${q.d} m → ${q.end}`); assert.ok(q.aside < 0.1 && q.hurt === 0, JSON.stringify([q.aside, q.hurt])); }
+  assert.ok(r.still[1].end < 12.5 && r.still[3].end < 8, '거의 끌리지 않는다'); assert.ok(Math.abs(r.still.at(-1).end - 4) < 0.05); for (const q of r.fps) assert.ok(Math.abs(q.end - r.still[2].end) < 0.1, `${q.end} ${r.still[2].end}`);
+  for (const [d, t] of r.out) assert.ok(t > 0 && t < 3, `${d} m에서 걸어 나오지 못한다 ${t}`); for (const [t, a, b] of r.hops) assert.ok(b - a > 4, `${t}초의 블링크 ${a} → ${b}`);
 });
 
 test('그릇은 반지름 14 m, 깊이 11 m로 매끈하고, 그 반지름에 2 m 둑의 마루가 선다. 가운데에 있던 주인공은 다치지 않고 여덟 방향으로 걸어 나온다', PC, async (p) => {

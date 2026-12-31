@@ -1,7 +1,7 @@
 /* 9서클 "바닥 없는 밤"(s155)의 판정: 언제, 얼마나 넓게, 얼마나 세게 당기고 때리는가. 순수 함수뿐이고 화면도 물리도 모른다.
  * 점화(0~1초) → 흡입(1~3.5초, 끌림과 지속 피해) → 압축(3.5~4.5초, 붙든 채 정적) → 방출(4.5초, 한 번의 큰 피해와 그릇 모양의 땅).
  * 차례대로 부르는 것은 index.html의 swallow, 남는 땅은 dig-rules.ts의 bowl, 주문의 계획에 적는 것은 growth-magic.ts다.
- * T의 값은 모아의 제안에서 시작한 기본값이다. 알돌이 정한 것은 깊이 11 m(dig-rules.ts)뿐이다. */
+ * T의 값은 모아의 제안에서 시작한 기본값이다. 알돌이 정한 것은 깊이 11 m(dig-rules.ts)와 '주인공도 약하게 끌린다'뿐이다. 얼마나 약한지(hero)는 우리가 고른 값이다. */
 const T = {
   /** 끌림과 피해의 반지름(m): [충전 0, 완전 충전에서 더해지는 만큼]. 완전 충전 14 m. 유성과 같다 */
   radius: [2.5, 11.5] as [number, number],
@@ -15,6 +15,9 @@ const T = {
       spin: 안쪽으로 가는 빠르기에 대한 옆으로 도는 빠르기의 몫(둘이 합쳐 나선이 된다), ease: 다 세지기까지의 초
       ring: 끌려온 적이 맴도는 고리의 반지름(m), soft: 고리에 이만큼(m) 다가오면 안쪽으로 가던 것이 도는 것으로 바뀐다, whirl: 고리를 도는 빠르기 [흡입, 압축] */
   drag: { edge: 3.5, most: 12, spin: 0.7, ease: 0.35, ring: 1.2, soft: 1.5, whirl: [6, 10] as [number, number] },
+  /** 쏜 주인공도 약하게 끌린다. hold: 같은 자리의 적이 안쪽으로 끌리는 빠르기의 몫(0이면 끌리지 않는다). 옆으로는 돌리지 않는다: 가려는 쪽과 어긋나면 조작이 미끄럽다
+      stop: 완전 충전에서 가운데로부터 이만큼(m) 앞에서 멎는다(좁은 밤은 그만큼 가깝다). 가만히 서 있어도 제 마법의 한가운데로 빨려 들지 않는다, soft: 이만큼(m) 앞에서부터 느려진다 */
+  hero: { hold: 1 / 3, stop: 5, soft: 1.5 },
   /** 방출이 바깥으로 미는 속도(m/s)와 띄우는 비율. 우두머리는 밀리지 않는다 */
   out: { push: 4, lift: 0.6 },
 };
@@ -40,4 +43,12 @@ function drag(x: number, z: number, r: number, a: number, b: number): [number, n
   return [Math.sin(w) * d, Math.cos(w) * d];
 }
 
-export default { T, grips, drag };
+/** 가운데에서 본 자리 (x, z)에 있던 주인공이 a초에서 b초까지 끌려간 자리. 가운데로 곧장, 적의 hold배로. 몸의 한가운데가 반지름 안에 있어야 끌린다 */
+function tug(x: number, z: number, r: number, a: number, b: number): [number, number] {
+  a = Math.max(a, T.pull); b = Math.min(b, T.burst); const D = T.drag, H = T.hero, k = r / 14, from = Math.hypot(x, z), stop = H.stop * k; if (!(b > a) || from > r || from <= stop) return [x, z];
+  const n = Math.ceil((b - a) / STEP - 1e-9), h = (b - a) / n; let d = from;
+  for (let i = 0; i < n; i++) d -= H.hold * Math.min(D.most, D.edge * r * k / d) * Math.min(1, (a + (i + 0.5) * h - T.pull) / D.ease) * Math.min(1, (d - stop) / (H.soft * k)) * h;
+  return [x * d / from, z * d / from];
+}
+
+export default { T, grips, drag, tug };
