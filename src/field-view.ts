@@ -1182,6 +1182,20 @@ const FieldView = (() => {
     player.onGround = pos.y <= BODY.eye;
     if (player.onGround) vel.y = 0;
   }
+  // 주인공을 이만큼 옮긴다. 벽과 턱, 비탈, 비켜설 것, 물가를 살핀다. 닿은 자리를 돌려준다
+  function carry(dx: number, dy: number, dz: number) {
+    const was = feet(), o = physEngine.walk(player.pos.x, was, player.pos.z, dx, dy, dz, BODY.r, BODY.h, BODY.step);
+    if (player.onGround && Math.abs(o[1] - was) > 0.02 && Math.abs(o[1] - was) < 0.5) eyeY += o[1] - was;
+    if (player.onGround && player.vel.y <= 0 && o[1] - o[3] < 0.36) { if (o[1] > o[3]) eyeY -= o[1] - o[3]; o[1] = o[3]; }
+    const by = field.aside(o[0], o[2]);
+    if (by) { o[0] = by.x; o[2] = by.z; }
+    const s = F.slide(o[0], o[2], BODY.r, o[1]);
+    if (F.forestEnabled && !field.forestOpen() && s.x < -70 && s.z >= 221 && s.z <= 292) s.x = -69.7;
+    player.pos.set(s.x, Math.max(low(s.x, s.z), o[1]) + BODY.eye, s.z); if (o[1] <= o[3] + 1e-6 && player.vel.y <= 0) { player.vel.y = 0; player.onGround = true; } else player.onGround = false;
+    return s;
+  }
+  // 바깥의 힘이 땅을 따라 끈다(바닥 없는 밤). 장면 중이거나 쓰러졌으면 끌지 않고, 탑의 문으로 밀어 넣지 않는다
+  view.tow = (dx: number, dz: number) => { const P = player.pos; if (inside || !field || !playing || field.scene || field.phase !== 'play' || TowerRules.crossesGate(P.x, P.z, P.x + dx, P.z + dz, BODY.r)) return; carry(dx, 0, dz); };
   view.move = (dt) => {
     if (inside) { walkHall(dt); return; }
     const beforeX = player.pos.x, beforeZ = player.pos.z;
@@ -1195,14 +1209,7 @@ const FieldView = (() => {
       walking && !packed(x,z) ? mix(1, RainRules.T.soft.hero, rain.softAt(x,z)) : 1;
     const [vx,vz] = skid(push ? push[0] : player.vel.x, push ? push[1] : player.vel.z,
       wade * (push ? 1 : speed * field.drag), slick, push, dt);
-    const o = physEngine.walk(player.pos.x, was, player.pos.z, vx * dt, player.vel.y * dt, vz * dt, BODY.r, BODY.h, BODY.step);
-    if (player.onGround && Math.abs(o[1] - was) > 0.02 && Math.abs(o[1] - was) < 0.5) eyeY += o[1] - was;
-    if (player.onGround && player.vel.y <= 0 && o[1] - o[3] < 0.36) { if (o[1] > o[3]) eyeY -= o[1] - o[3]; o[1] = o[3]; }
-    const by = field.aside(o[0], o[2]);
-    if (by) { o[0] = by.x; o[2] = by.z; }
-    const s = F.slide(o[0], o[2], BODY.r, o[1]);
-    if (F.forestEnabled && !field.forestOpen() && s.x < -70 && s.z >= 221 && s.z <= 292) s.x = -69.7;
-    player.pos.set(s.x, Math.max(low(s.x, s.z), o[1]) + BODY.eye, s.z); if (o[1] <= o[3] + 1e-6 && player.vel.y <= 0) { player.vel.y = 0; player.onGround = true; } else player.onGround = false;
+    const s = carry(vx * dt, player.vel.y * dt, vz * dt);
     if (TowerRules.crossesGate(beforeX,beforeZ,s.x,s.z,BODY.r) && canEnter()) { changeFloor(1); return; }
     if (awake === 'bridge' && inField() && !field.broom && Growth.state().awake === 'whetstone-gloves') {
       crossBridge(s.x, s.z);

@@ -23,6 +23,13 @@ test('끌림: 가장자리에서도 압축이 시작되기 전에 한가운데�
 test('끌림은 프레임의 길이에 거의 매이지 않는다: 60·30·15 프레임에서 5 cm 안에서 같다', () => {
   for (const [x, z] of [[14, 0], [-6, 8], [1, 0.4]]) { const ends = [1 / 60, 1 / 30, 1 / 15, 0.05].map(h => { let p: [number, number] = [x!, z!]; for (let t = 0; t < 4.4 - 1e-9; t += h) p = N.drag(p[0], p[1], 14, t, Math.min(4.4, t + h)); return p; }); for (const e of ends) assert.ok(Math.hypot(e[0] - ends[0]![0], e[1] - ends[0]![1]) < 0.05, JSON.stringify(ends)); }
 });
+test('주인공: 반지름 안에서만, 적의 3분의 1로 곧장 끌린다. 어디서나 걸음(6.2 m/s)보다 느리고, 가만히 있어도 반지름의 절반(7 m)에서 멎는다. 프레임의 길이에 매이지 않는다', () => {
+  const v = (d: number, r = 14) => (d - Math.hypot(...N.tug(d, 0, r, 2, 2.01))) / 0.01, foe = (d: number) => (d - Math.hypot(...N.drag(d, 0, 14, 2, 2.01))) / 0.01;
+  for (const d of [14, 12, 10, 9]) assert.ok(Math.abs(v(d) / foe(d) - T.hero.hold) < 0.01, `${d} m ${v(d)} ${foe(d)}`); for (let d = 0; d <= 14; d += 0.1) assert.ok(v(d) < 6.2 / 2, `${d} m에서 ${v(d)}`);
+  assert.deepEqual(N.tug(14.01, 0, 14, 0, T.burst), [14.01, 0], '밖은 끌지 않는다'); assert.deepEqual(N.tug(3, 4, 14, 0, T.burst), [3, 4], '멎는 자리 안쪽은 끌지 않는다'); assert.deepEqual(N.tug(7, 7, 14, 0, T.pull), [7, 7]); assert.deepEqual(N.tug(7, 7, 14, T.burst, 9), [7, 7]);
+  const [x, z] = N.tug(6, 8, 14, 0, T.burst); assert.ok(Math.abs(x / z - 6 / 8) < 1e-9, '옆으로 돌았다'); for (const d of [14, 12, 10, 8, 7.1]) assert.ok(Math.hypot(...N.tug(d, 0, 14, 0, T.burst)) >= T.hero.stop - 1e-6); for (const r of [T.radius[0], 7]) assert.ok(Math.hypot(...N.tug(r, 0, r, 0, T.burst)) >= T.hero.stop * r / 14 - 1e-6);
+  const ends = [1 / 60, 1 / 30, 1 / 15, 0.05].map(h => { let p: [number, number] = [12, 0]; for (let t = 0; t < T.burst - 1e-9; t += h) p = N.tug(p[0], p[1], 14, t, t + h); return p[0]; }); for (const e of ends) assert.ok(Math.abs(e - ends[0]!) < 0.02, JSON.stringify(ends));
+});
 test('덜 충전해 좁아도 고리는 판정 안에 있다', () => { const r = T.radius[0], e = Math.hypot(...N.drag(r, 0, r, 0, T.burst)); assert.ok(e < r * 0.5, '' + e); });
 test('땅: 완전히 충전하면 반지름 14 m, 깊이 11 m의 매끈한 그릇이다. 마루가 판정 반지름에 서는 2 m 둑을 두르고 그을음은 없다. 덜 충전하면 좁은 만큼 얕고 낮다. 작은 조각은 남기지 않는다', () => {
   const cast = { c: 1, plan: { prop: 'magnet', look: 'earth', form: 'erupt', night: true } }, at = { x: 3, y: 0.5, z: -2 }, [d, ...more] = D.scars(cast, at, 14, 1, null); assert.equal(more.length, 0);
