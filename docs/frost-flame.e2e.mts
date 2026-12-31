@@ -116,7 +116,7 @@ async function test(){
           194:f.hp===1847&&g.hp===1847,195:f.hp===1817,196:f.hp===1592
         };
         const result={pass:results[id],id,foe:f.id,t,hp:f.hp,hp2:g.hp,act:f.act,mark:FrostFlame.mark(f),x:f.x,z:f.z,
-          chill:f.chill,dx,dz,hits:hits.slice(0,10),gl:0};
+          chill:f.chill,dx,dz,hits:hits.slice(),gl:0};
         if(!imagesCaptured.has(id))__draw();
         result.gl=renderer.getContext().getError();
         function refused(n:number){

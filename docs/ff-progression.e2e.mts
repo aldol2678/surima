@@ -96,8 +96,10 @@ async function runClass({width,height,job,paths,mentor}:typeof shapes[number]) {
   // 빠른 체험에 들어가지 않고 마법책과 터치 입력으로 들판의 뿔멧에게 시전한다.
   // 한 경로는 5서클에 사용을 확정하고 다른 경로는 경고 뒤 취소한 채 승급한다.
   const earlyUse=job==='frost-mage';
+  const attack=earlyUse ? 's165' : 's181';
+  const remaining=()=>p.evaluate(id=>Growth.readyIn({ff:+id.slice(1),skill:Growth.data.spells.find(s=>s.id===id)}),attack);
   const outing=async(early:boolean)=>{
-    const id=job==='frost-mage' ? 's165' : 's181';
+    const id=attack;
     await p.evaluate(spellId=>Growth.open('book',spellId),id);
     await click('#growth-win [data-do=slot][data-slot="0"]');
     await act('close'); await key('Backspace'); await key('Digit1');
@@ -139,6 +141,7 @@ async function runClass({width,height,job,paths,mentor}:typeof shapes[number]) {
       }
       const {x,z}=MageTowerRules.GATE;
       place(x,z+4);
+      if (early && cast) __T.frames(Math.ceil(rest*60));
       return {id,cast,spent,rest,used:Growth.state().usedClass,foe:target.id};
     },{id,early,cast:!early || earlyUse});
     console.log('통과',early ? '5초 경고·취소·재확인' : '승급 후 교전',JSON.stringify(observed));
@@ -196,13 +199,17 @@ async function runClass({width,height,job,paths,mentor}:typeof shapes[number]) {
     assert.equal((await state()).bookSlots[0],mentor);
     await talk('close'); await key('KeyU');
     for(const n of [7,8,9]) await exam(n);
-    if (!earlyUse) await outing(false);
+    await outing(false);
+    const timer=await remaining();
+    assert.ok(timer>0,attack+' 재사용 대기시간이 사라짐');
     const saved=await state();
     assert.equal(saved.originOpen,!earlyUse);
     assert.ok(saved.masters.includes(paths[1]) && !saved.masters.includes(paths[0]));
     assert.equal(await p.evaluate(()=>Growth.available().filter(s=>s.class===Growth.state().job).length),11);
     await p.reload(); await B.wait(p,()=>typeof physReady!=='undefined' && physReady);
     assert.deepEqual(await state(),saved);
+    const resumed=await remaining();
+    assert.ok(Math.abs(resumed-timer)<1e-5,attack+' 재접속 시 재사용 시간 '+timer+' → '+resumed);
     assert.deepEqual(p.logs,[]);
     console.log('통과',job,width+'×'+height,'타이틀·1~9서클·두 갈래·전수·장착·대가·저장 왕복');
   } catch(e){

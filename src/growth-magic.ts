@@ -13,19 +13,45 @@ const looks: Record<string, string> = {
 const fieldSpells: Record<string, string> = {s006:'push', s008:'stone', s009:'bolt', s020:'thunder', s030:'rain'};
 const skies: Record<string, string> = {s121:'rain', s122:'drought', s123:'gale', s124:'cold', s125:'clear'};
 const cooldown = new Map<string, number>();
+// 전용 주문은 마법책 교체·서클 체험·타이틀 복귀로 대기시간을 지울 수 없다.
+// 같은 탭에서 새로 고칠 때 남은 전투 시간만 보관한다. 기존 저장과 WS1에는 추가하지 않는다.
+const fieldRest = new Map<string, number>();
+const sessionKey = 'wizard-sandbox:spell-rest:v1';
+if (!ffMode) {
+  try {
+    const rows = JSON.parse(sessionStorage.getItem(sessionKey) || '[]');
+    if (Array.isArray(rows)) for (const row of rows) {
+      if (!Array.isArray(row)) continue;
+      const [id,t] = row;
+      if (typeof id==='string' && /^s(16[5-9]|17[0-9]|18[0-9]|19[0-6])$/.test(id) &&
+          Number.isFinite(t) && t>0 && t<=180) fieldRest.set(id,t);
+    }
+  } catch { /* 저장소가 닫힌 탭에서도 현재 교전의 시간은 유지한다. */ }
+  window.addEventListener('pagehide',()=>{
+    try {
+      if (fieldRest.size) sessionStorage.setItem(sessionKey,JSON.stringify([...fieldRest]));
+      else sessionStorage.removeItem(sessionKey);
+    } catch { /* 저장소를 사용할 수 없는 사생활 모드 */ }
+  });
+}
+const timers = (p:any) => p.ff && !Growth.sandbox() && !FieldView.field?.practice ? fieldRest : cooldown;
 let weather = 0, warning = '', until = 0;
 const key = (s: Spell) => skies[s.id] ? 'weather' : s.id;
 function readyIn(p: any) {
   if (!p?.skill) return 0;
   const wild = fieldSpells[p.skill.id];
-  return wild ? FieldView.wildState(wild).rest * p.skill.cooldownSec : cooldown.get(key(p.skill)) || 0;
+  return wild ? FieldView.wildState(wild).rest * p.skill.cooldownSec : timers(p).get(key(p.skill)) || 0;
+}
+function advance(map: Map<string,number>, dt:number) {
+  for (const [k,t] of map) {
+    if (t<=dt) map.delete(k); else map.set(k,t-dt);
+  }
 }
 function tick(dt: number) {
   if (dt <= 0) return;
   gear.tick(dt);
-  for (const [k, t] of cooldown) {
-    if (t <= dt) cooldown.delete(k); else cooldown.set(k, t - dt);
-  }
+  advance(cooldown,dt);
+  if (fieldRest.size && !Growth.sandbox() && !FieldView.field?.practice) advance(fieldRest,dt);
   if (weather > 0 && (weather -= dt) <= 0) FieldView.air.hold(null, false);
 }
 function reset() {
@@ -260,7 +286,7 @@ function onCast(p: any, c: number, shot: any) {
   if (!p.ff) gear.guide(p,shot);
   if (!s) return true;
   if (usesJob(s)) Growth.event('castClass');
-  if (rest(s)) cooldown.set(key(s), rest(s));
+  if (rest(s)) timers(p).set(key(s), rest(s));
   if (p.ff) { warning=''; until=0; return false; }
   if (s.access === 'item') {
     gear.cast(p,c,shot,()=>cooldown.set(s.id, Math.min(1, cooldown.get(s.id) || 0)));
