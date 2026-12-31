@@ -45,7 +45,7 @@
     "id": "B08",
     "status": "PASS",
     "evidence": "evidence/tests.txt",
-    "note": "s169·170·173 시각·대상·피해·MP·대기 및 종료 냉기 대조."
+    "note": "s169·170·173 시각·대상·피해·MP·대기 및 종료 냉기 대조. 최신 #92의 첫 타 빙결과 복합 날씨는 evidence/reactions.json 참조."
   },
   {
     "id": "B09",
@@ -56,8 +56,8 @@
   {
     "id": "B10",
     "status": "PASS",
-    "evidence": "evidence/stats.json",
-    "note": "역순 포함 72쌍, 무작위 대조 36쌍, 126세트, 유보 450건 및 한 칸 교체."
+    "evidence": "evidence/synergy.json",
+    "note": "15경로 1,920세트, 장착 5,970건. 상위 45개 이동·돌진 각 30쌍과 네 칸별 교체, 경로별 1위 필드 105건. 기존 72쌍·무작위 36쌍·126세트 별도."
   },
   {
     "id": "B11",
@@ -81,13 +81,13 @@
     "id": "B14",
     "status": "PASS",
     "evidence": "evidence/runs.txt",
-    "note": "전체 2회와 재개 1회 SHA-256 동일, 22040건 고유. tests.txt의 잘린 행 복구 시험 포함."
+    "note": "전체 2회와 재개 1회 SHA-256 동일, 22040건 고유. tests.txt의 잘린 행 복구 시험 포함. 확장 36,496건도 독립 실행과 재개 일치."
   },
   {
     "id": "B15",
     "status": "PASS",
     "evidence": "evidence/ui-index.html.json",
-    "note": "오프라인 파일 및 HTTP의 4가지 화면. 필터·상세·비교·CSV/JSON. 전체판은 ui-dashboard.html.json."
+    "note": "오프라인 파일 및 HTTP의 4가지 화면. 필터·상세·비교·CSV/JSON. 전체판은 ui-dashboard.html.json. 경로·교체·본편 반례·기존 대조군 확인."
   },
   {
     "id": "B16",

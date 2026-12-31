@@ -1,13 +1,13 @@
 {
   "manifest": {
-    "revision": "058c2a893c4f28e1a943e32a9044c40dfd77ac5e",
+    "revision": "eb9a249440356c4f880b0a59553211d069336623",
     "node": "v24.24.0",
-    "gameBefore": "69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433",
-    "gameAfter": "69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433",
-    "stamp": "6a53b08cf618926f1b893292dcf83e976cf477baf899f99ebae94d078aecdf2e",
+    "gameBefore": "5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710",
+    "gameAfter": "5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710",
+    "stamp": "415fcdcebc194b625a748b82a994b252c04ee40d5cf77c06898b525747555f2f",
     "count": 22040,
     "unique": 22040,
-    "sha256": "78ee38e8a88b9a88a9b36d1daddebfad0043e1727b6b55007bf403245f090e8c"
+    "sha256": "414348dedd0113ddfb45f339938b06ea63a5cc74140560df6d577439b35b485c"
   },
   "totals": {
     "first": 190,

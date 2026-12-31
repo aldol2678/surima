@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto'
+import {reportSynergy} from './synergy-report.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {gzipSync} from 'node:zlib'
@@ -13,11 +15,19 @@ const root=resolve(process.env.BALANCE_OUT||join(here,'.runs'),'full')
 const raw=f=>readFileSync(join(here,f),'utf8')
 const read=f=>JSON.parse(raw('evidence/'+f))
 const save=(f,v)=>writeFileSync(join(here,'evidence',f),typeof v==='string'?v:JSON.stringify(v,null,2)+'\n')
-const runs=readFileSync(join(root,'runs.jsonl'),'utf8').trim().split('\n').map(JSON.parse)
+const readRuns=(path,meta)=>{
+  assert.equal(meta.revision,revision)
+  const text=readFileSync(path,'utf8')
+  assert.equal(createHash('sha256').update(text).digest('hex'),meta.sha256)
+  return text.trim().split('\n')
+}
 const manifest=JSON.parse(readFileSync(join(root,'manifest.json')))
+const runs=readRuns(join(root,'runs.jsonl'),manifest).map(JSON.parse)
 assert.equal(manifest.count,runs.length)
 assert.equal(manifest.unique,runs.length)
-const field=read('field.json').rows
+const observations=read('field.json')
+assert.equal(observations.revision,revision)
+const field=observations.rows
 const pairs=read('pairs.json')
 const group=r=>r.caseId.split('.')[0]
 const groups=Object.groupBy(runs,group)
@@ -121,12 +131,21 @@ const cases=[...fieldRuns,...runs.filter(r=>!['search','pairDash','move','dash']
   !group(r).startsWith('hold')||r.seed===11||r.seed===101)]
 const distinct=new Set(cases.map(r=>r.caseId))
 assert.equal(cases.length,distinct.size)
-const material={book,stats,loans,cases}
+const synergy=reportSynergy(root,save,csv)
+const material={book,stats,loans,cases,synergy}
 const encode=x=>gzipSync(JSON.stringify(x),{level:9,mtime:0}).toString('base64')
 const template=raw('index.html')
 const html=x=>template.replace(/(<script id="data" type="application\/octet-stream">)[^<]*/,(_,start)=>start+encode(x))
 writeFileSync(join(here,'index.html'),html(material))
-writeFileSync(join(here,'dashboard.html'),html({...material,cases:[...fieldRuns,...runs]}))
+// Decompress just the selected path when a full-edition case is requested.
+const expanded=readRuns(join(root,'../synergy/runs.jsonl'),synergy.meta)
+assert.equal(expanded.length,synergy.meta.count)
+const paths=Object.groupBy(expanded,line=>JSON.parse(line).caseId.split('.')[0].slice(0,-4))
+assert.equal(Object.keys(paths).length,synergy.paths.length)
+const chunks=Object.entries(paths).map(([path,lines])=>
+  '<script id="runs-'+path+'" type="application/octet-stream">'+encode(lines.map(JSON.parse))+'</script>').join('\n')
+const full=html({...material,cases:[...fieldRuns,...runs]}).replace('<script id="data"',chunks+'\n<script id="data"')
+writeFileSync(join(here,'dashboard.html'),full)
 writeFileSync(join(root,'metrics.csv'),'\ufeff'+csv(runs.map(r=>({caseId:r.caseId,seed:r.seed,
   slots:r.slots.join('/'),circle:r.profile.circle,job:r.profile.job,gear:Object.values(r.gear).join('/'),
   terrain:r.terrain,motion:r.targets.motion,ticks:r.ticks,evidence:r.evidenceLevel,outcome:r.outcome,...r.metrics}))))

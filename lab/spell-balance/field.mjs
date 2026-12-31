@@ -113,6 +113,12 @@ if(!only || only.some(x=>x>=165)){
     'docs/frost-flame.e2e.mts'],{encoding:'utf8',env:{...process.env,BALANCE_VP:'1280x720',FF_URL:'',FF_SHOTS:''}})
   assert.equal(r.status,0,r.stderr.slice(-1000))
   for(const line of r.stdout.trim().split(/\r?\n/)) {
+    if(line.startsWith('빙결·날씨 ')){
+      const storms=JSON.parse(line.slice(line.indexOf(' ')+1))
+      assert.equal(storms.length,5)
+      if(!only)writeFileSync(join(here,'evidence/reactions.json'),JSON.stringify(storms,null,2)+'\n')
+      continue
+    }
     const x=JSON.parse(line)
     rows.push({...x,id:sid(x.id),paid:+(x.before-x.after).toFixed(4)})
   }

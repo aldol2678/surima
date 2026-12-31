@@ -26,9 +26,9 @@ export function battle(spec) {
   finally { Math.random=previous }
 }
 function simulate({caseId,seed,slots,circle=9,gear='',count=1,spread=false,motion='still',
-  terrain='dry',ticks=1800,hp=2000,once=false,sequence,early=false,reaction=0}) {
+  terrain='dry',ticks=1800,hp=2000,once=false,sequence,early=false,reaction=0,path='',startAt=0}) {
   if(slots.some(id=>special.includes(id))) throw Error('필드 전용 입력은 field.mjs에서 실행')
-  const g=profile(slots,circle,gear,reaction),boss=motion!=='still'
+  const g=profile(slots,circle,gear,reaction,path),boss=motion!=='still'
   const {a,pos,air,run,field,targets,plans,rng,view}=setup(g,seed,count,boss,hp,spread,terrain)
   const offset=6*rng(), actions=[], scheduled=new Map(), initial=targets.map(f=>[f.id,f.kind,f.x,f.z,hp])
   const order=sequence||slots
@@ -46,8 +46,9 @@ function simulate({caseId,seed,slots,circle=9,gear='',count=1,spread=false,motio
   const seen=new WeakMap()
   const direct=(f,n,id,cast)=>{
     if(f.dead||f.hold) return
-    const plan={skill:spells[sid(id)],prop:id<181?'ice':'fire',ff:id,form:spells[sid(id)].form}
-    const factor=air.power([plan.prop])*hooks.multiplier(f,{plan},f)
+    const skill=spells[sid(id)]
+    const plan={skill,prop:FrostFlame.property(skill),ff:id,form:skill.form}
+    const factor=air.power(CR.PROPS[plan.prop].els)*hooks.multiplier(f,{plan},f)
     if(!seen.has(cast))seen.set(cast,new Set())
     if(seen.get(cast).has(f))m.overlap++
     seen.get(cast).add(f)
@@ -159,7 +160,7 @@ function simulate({caseId,seed,slots,circle=9,gear='',count=1,spread=false,motio
 
   const states=targets.map(()=>''), ids=new Map(targets.map((f,i)=>[f,i]))
   const left=targets.map(()=>hp)
-  let next=0
+  let next=startAt
   function attempt(){
     if(pending && pending.end<=t) {
       const p=pending.p, error=cast(p)

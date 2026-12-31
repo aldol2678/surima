@@ -75,6 +75,20 @@ for(const n of [165,169,170,173,175,181,185,194,196]){
   assert.equal(state.includes('ember'),f.mark==='ember')
   console.log('B08 B09 B12',id,hits.filter(h=>h[1]===1).map(h=>[h[0],h[2]]),cost,rest,state)
 }
+const reactions=read('reactions.json')
+for(const row of reactions){
+  if(row.sky==='cold')continue // Cold is only exercised in the browser weather suite.
+  const terrain=row.sky==='gale'?'gale':'dry'
+  const dry=battle({seed:37,slots:[sid(row.id)],terrain,once:true,ticks:480})
+  const hits=dry.actions.filter(a=>a[1]==='적중').map(a=>a[3])
+  assert.deepEqual(hits,row.damage)
+  if(row.sky!=='clear')continue
+  const wet=battle({seed:37,slots:[sid(row.id)],terrain:'wet',once:true,ticks:480})
+  const first=wet.actions.find(a=>a[1]==='적중')[0]
+  assert.ok(wet.actions.some(a=>a[0]===first&&a[1]==='상태'&&a[3].includes('frozen')))
+  assert.deepEqual(row.wet,[0,1.8])
+}
+console.log('B07 B08 · 젖은 s169·170·173 첫 타 빙결, s169 맑음 및 강풍 5회 타격 대조')
 const early=run('early')
 assert.equal(early.actions.filter(a=>a[1]==='적중'&&a[2]===1&&a[3]===220).length,1)
 assert.equal(run('twins').actions.filter(a=>a[1]==='적중'&&a[3]===105).length,4)

@@ -44,7 +44,8 @@ export function setup(g,seed,count,boss,hp,spread,terrain) {
   const FieldView={field,air,atHome:()=>false,fighting:()=>true,cast:noop,
     rain:{pillars:[]},low:()=>0,set:{group:new THREE.Group()},watch:(_,go)=>go(),
     weak:()=>1, tell:noop, wildState:()=>({rest:0}),spot:()=>targets[0]}
-  Object.assign(globalThis,{Growth,FieldView,run,player:{pos,yaw:Math.PI},FrostFlame:{reset:noop,radius:{}}})
+  Object.assign(globalThis,{Growth,FieldView,run,player:{pos,yaw:Math.PI},// Same property resolver as frost-flame.ts. Its view imports require the GLSL bundler.
+    FrostFlame:{reset:noop,radius:{},property:s=>CR.mixOf(s.elements)??s.elements[0]}})
   // Quick mode only changes bootstrap storage. Use the normal timers, including fieldRest.
   magic.reset()
   magic.tick(181)

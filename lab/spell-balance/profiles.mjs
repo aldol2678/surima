@@ -7,7 +7,7 @@ const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url)))
 export const data = read('../../src/growth.json')
 export const equipment = read('../../src/equipment.json')
 export const rules = Rules.create(data, equipment, F.forestEnabled)
-export const revision = '058c2a893c4f28e1a943e32a9044c40dfd77ac5e'
+export const revision = 'eb9a249440356c4f880b0a59553211d069336623'
 export const spells = Object.fromEntries(data.spells.map(s => [s.id, s]))
 export const sid = n => 's'+String(n).padStart(3,'0')
 export const circles = Array.from({length:9},(_,i)=>i+1)
@@ -15,11 +15,13 @@ const gearFor = s => data.gear.find(x=>x.element===s.elements[0])?.id
 const cache = new Map()
 
 // Synthetic XP, gold and completed item goals. Never load or save a player.
-export function profile(ids, circle=9, gear='', reaction=0) {
+export function profile(ids, circle=9, gear='', reaction=0, path='') {
   assert.ok(ids.length>=1 && ids.length<=4 && new Set(ids).size===ids.length)
   const list = ids.map(id=>spells[id])
-  const job = list.find(s=>s.class)?.class || (circle>=6 ? 'origin' : null)
-  const branch = list.find(s=>s.branch)?.branch || (job==='flame-mage'?'detonation':data.branches.find(b=>b.class===job)?.id)
+  const forced = data.branches.find(b=>b.id===path)
+  if(path) assert.ok(forced || path==='origin','직업 경로 '+path)
+  const job = forced?.class || path || list.find(s=>s.class)?.class || (circle>=6 ? 'origin' : null)
+  const branch = forced?.id || list.find(s=>s.branch)?.branch || (job==='flame-mage'?'detonation':data.branches.find(b=>b.class===job)?.id)
   const item = list.find(s=>s.access==='item')
   if(item) {
     if(gear && gear!==gearFor(item)) throw Error('각성 해제')
@@ -43,7 +45,7 @@ export function profile(ids, circle=9, gear='', reaction=0) {
       const trade = action => assert.equal(rules.eq.trade(g,rules.level(g).level,action,{id:gear,grade:'rare'}),'')
       trade('buy')
       trade('equip')
-      if(item) {
+      if(data.gear.some(x=>x.id===gear)) {
         trade('awake')
         rules.eq.progress(g,gear,rules.eq.goals[gear].target)
       }
@@ -58,6 +60,10 @@ export function profile(ids, circle=9, gear='', reaction=0) {
     if(err) throw Error(id+' '+err)
   }
   assert.ok(rules.clean(g) && ids.every((id,i)=>g.bookSlots[i]===id && rules.allowed(g,spells[id])))
+  if(path) {
+    assert.equal(g.branch || g.job,path)
+    assert.ok(ids.every(id=>rules.available(g).includes(spells[id])))
+  }
   return g
 }
 

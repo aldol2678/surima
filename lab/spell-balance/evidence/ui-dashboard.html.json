@@ -1,5 +1,5 @@
 {
-  "sha256": "df0b6d2635ccdec6b847cf41f01c11e14c432d609d72d139b9f5b905e2e4aa1f",
+  "sha256": "c6d49939b6c4074fceb551f2b710b3c5a1e97d9b45380872e5f08256168a45af",
   "chrome": "159.0.8154.113",
   "logs": [
     {
@@ -17,7 +17,12 @@
         "json"
       ],
       "compare": true,
-      "books": 126,
+      "books": 1920,
+      "paths": 15,
+      "leaders": 45,
+      "swapWins": 33,
+      "legacy": 126,
+      "expandedLookup": true,
       "errors": []
     },
     {
@@ -35,7 +40,12 @@
         "json"
       ],
       "compare": true,
-      "books": 126,
+      "books": 1920,
+      "paths": 15,
+      "leaders": 45,
+      "swapWins": 33,
+      "legacy": 126,
+      "expandedLookup": true,
       "errors": []
     },
     {
@@ -53,7 +63,12 @@
         "json"
       ],
       "compare": true,
-      "books": 126,
+      "books": 1920,
+      "paths": 15,
+      "leaders": 45,
+      "swapWins": 33,
+      "legacy": 126,
+      "expandedLookup": true,
       "errors": []
     },
     {
@@ -71,7 +86,12 @@
         "json"
       ],
       "compare": true,
-      "books": 126,
+      "books": 1920,
+      "paths": 15,
+      "leaders": 45,
+      "swapWins": 33,
+      "legacy": 126,
+      "expandedLookup": true,
       "errors": []
     }
   ]

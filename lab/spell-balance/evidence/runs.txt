@@ -4,123 +4,237 @@ small
   validationCount: 0,
   books: 2,
   pairs: 2,
-  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+  game: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710'
 }
 {
-  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  revision: 'eb9a249440356c4f880b0a59553211d069336623',
   node: 'v24.24.0',
-  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  stamp: '2858c757a8c416e46c7efce003580869fa3de5c548dfe7068c76f81e35303300',
+  gameBefore: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  gameAfter: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  stamp: '415fcdcebc194b625a748b82a994b252c04ee40d5cf77c06898b525747555f2f',
   count: 533,
   unique: 533,
-  sha256: 'aef40b4bfda1fd5d6b1406b8f11c1e127bd868434f544fe65ee3f1eea7730e0d'
+  sha256: '93d4409c5a5cb87f44729550435b597753e74fae203fcb1a755e042e22f57ce8'
 }
-natural
+
+full
 {
   planned: 22040,
   validationCount: 450,
   books: 126,
   pairs: 72,
-  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+  game: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710'
 }
 {
-  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  revision: 'eb9a249440356c4f880b0a59553211d069336623',
   node: 'v24.24.0',
-  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  stamp: '2858c757a8c416e46c7efce003580869fa3de5c548dfe7068c76f81e35303300',
+  gameBefore: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  gameAfter: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  stamp: '415fcdcebc194b625a748b82a994b252c04ee40d5cf77c06898b525747555f2f',
   count: 22040,
   unique: 22040,
-  sha256: '78ee38e8a88b9a88a9b36d1daddebfad0043e1727b6b55007bf403245f090e8c'
+  sha256: '414348dedd0113ddfb45f339938b06ea63a5cc74140560df6d577439b35b485c'
 }
-natural-repeat
+
+repeat2
 {
   planned: 22040,
   validationCount: 450,
   books: 126,
   pairs: 72,
-  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+  game: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710'
 }
 {
-  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  revision: 'eb9a249440356c4f880b0a59553211d069336623',
   node: 'v24.24.0',
-  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  stamp: '2858c757a8c416e46c7efce003580869fa3de5c548dfe7068c76f81e35303300',
+  gameBefore: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  gameAfter: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  stamp: '415fcdcebc194b625a748b82a994b252c04ee40d5cf77c06898b525747555f2f',
   count: 22040,
   unique: 22040,
-  sha256: '78ee38e8a88b9a88a9b36d1daddebfad0043e1727b6b55007bf403245f090e8c'
+  sha256: '414348dedd0113ddfb45f339938b06ea63a5cc74140560df6d577439b35b485c'
 }
-natural-resume
+
+resume2
 {
   planned: 22040,
   validationCount: 450,
   books: 126,
   pairs: 72,
-  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+  game: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710'
 }
 {
-  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  revision: 'eb9a249440356c4f880b0a59553211d069336623',
   node: 'v24.24.0',
-  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  stamp: '2858c757a8c416e46c7efce003580869fa3de5c548dfe7068c76f81e35303300',
+  gameBefore: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  gameAfter: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  stamp: '415fcdcebc194b625a748b82a994b252c04ee40d5cf77c06898b525747555f2f',
   count: 22040,
   unique: 22040,
-  sha256: '78ee38e8a88b9a88a9b36d1daddebfad0043e1727b6b55007bf403245f090e8c'
+  sha256: '414348dedd0113ddfb45f339938b06ea63a5cc74140560df6d577439b35b485c'
 }
-lf-small
+
+synergy
 {
-  planned: 533,
-  validationCount: 0,
-  books: 2,
-  pairs: 2,
-  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+  paths: 15,
+  books: 1920,
+  sample: 5760,
+  champions: 45,
+  moveSeeds: [
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37,
+    38, 39, 40
+  ],
+  dashSeeds: [
+    101, 102, 103, 104, 105, 106,
+    107, 108, 109, 110, 111, 112,
+    113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124,
+    125, 126, 127, 128, 129, 130
+  ],
+  maxRuns: 40440
 }
+sample 5760
+isolated 4696
+move 8100
+moveSolo 5308
+dash 8100
+dashSolo 4532
 {
-  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  paths: 15,
+  books: 1920,
+  sample: 5760,
+  champions: 45,
+  moveSeeds: [
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37,
+    38, 39, 40
+  ],
+  dashSeeds: [
+    101, 102, 103, 104, 105, 106,
+    107, 108, 109, 110, 111, 112,
+    113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124,
+    125, 126, 127, 128, 129, 130
+  ],
+  maxRuns: 40440,
+  version: 'f810a3d34500d67f016a6d176207b543cc05db6bcec4fa252af58cc14b8c2c31',
+  revision: 'eb9a249440356c4f880b0a59553211d069336623',
+  game: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  gameAfter: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
   node: 'v24.24.0',
-  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  stamp: '6a53b08cf618926f1b893292dcf83e976cf477baf899f99ebae94d078aecdf2e',
-  count: 533,
-  unique: 533,
-  sha256: 'aef40b4bfda1fd5d6b1406b8f11c1e127bd868434f544fe65ee3f1eea7730e0d'
+  count: 36496,
+  sha256: '370348c31f37d8d4fb83bda2544c273ceeff96952f145b6f0186926d3651257d'
 }
-lf
+
+repeat
 {
-  planned: 22040,
-  validationCount: 450,
-  books: 126,
-  pairs: 72,
-  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+  paths: 15,
+  books: 1920,
+  sample: 5760,
+  champions: 45,
+  moveSeeds: [
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37,
+    38, 39, 40
+  ],
+  dashSeeds: [
+    101, 102, 103, 104, 105, 106,
+    107, 108, 109, 110, 111, 112,
+    113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124,
+    125, 126, 127, 128, 129, 130
+  ],
+  maxRuns: 40440
 }
+sample 5760
+isolated 4696
+move 8100
+moveSolo 5308
+dash 8100
+dashSolo 4532
 {
-  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  paths: 15,
+  books: 1920,
+  sample: 5760,
+  champions: 45,
+  moveSeeds: [
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37,
+    38, 39, 40
+  ],
+  dashSeeds: [
+    101, 102, 103, 104, 105, 106,
+    107, 108, 109, 110, 111, 112,
+    113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124,
+    125, 126, 127, 128, 129, 130
+  ],
+  maxRuns: 40440,
+  version: 'f810a3d34500d67f016a6d176207b543cc05db6bcec4fa252af58cc14b8c2c31',
+  revision: 'eb9a249440356c4f880b0a59553211d069336623',
+  game: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  gameAfter: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
   node: 'v24.24.0',
-  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  stamp: '6a53b08cf618926f1b893292dcf83e976cf477baf899f99ebae94d078aecdf2e',
-  count: 22040,
-  unique: 22040,
-  sha256: '78ee38e8a88b9a88a9b36d1daddebfad0043e1727b6b55007bf403245f090e8c'
+  count: 36496,
+  sha256: '370348c31f37d8d4fb83bda2544c273ceeff96952f145b6f0186926d3651257d'
 }
-lf-resume
+
+resume
 {
-  planned: 22040,
-  validationCount: 450,
-  books: 126,
-  pairs: 72,
-  game: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433'
+  paths: 15,
+  books: 1920,
+  sample: 5760,
+  champions: 45,
+  moveSeeds: [
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37,
+    38, 39, 40
+  ],
+  dashSeeds: [
+    101, 102, 103, 104, 105, 106,
+    107, 108, 109, 110, 111, 112,
+    113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124,
+    125, 126, 127, 128, 129, 130
+  ],
+  maxRuns: 40440
 }
+sample 5760
+isolated 4696
+move 8100
+moveSolo 5308
+dash 8100
+dashSolo 4532
 {
-  revision: '058c2a893c4f28e1a943e32a9044c40dfd77ac5e',
+  paths: 15,
+  books: 1920,
+  sample: 5760,
+  champions: 45,
+  moveSeeds: [
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37,
+    38, 39, 40
+  ],
+  dashSeeds: [
+    101, 102, 103, 104, 105, 106,
+    107, 108, 109, 110, 111, 112,
+    113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124,
+    125, 126, 127, 128, 129, 130
+  ],
+  maxRuns: 40440,
+  version: 'f810a3d34500d67f016a6d176207b543cc05db6bcec4fa252af58cc14b8c2c31',
+  revision: 'eb9a249440356c4f880b0a59553211d069336623',
+  game: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
+  gameAfter: '5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710',
   node: 'v24.24.0',
-  gameBefore: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  gameAfter: '69de46d271af3cbf220d0a6aafecb188c9ec3814e40fd05c88195b8b39366433',
-  stamp: '6a53b08cf618926f1b893292dcf83e976cf477baf899f99ebae94d078aecdf2e',
-  count: 22040,
-  unique: 22040,
-  sha256: '78ee38e8a88b9a88a9b36d1daddebfad0043e1727b6b55007bf403245f090e8c'
+  count: 36496,
+  sha256: '370348c31f37d8d4fb83bda2544c273ceeff96952f145b6f0186926d3651257d'
 }
