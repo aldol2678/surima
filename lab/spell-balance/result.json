@@ -1,0 +1,98 @@
+[
+  {
+    "id": "B01",
+    "status": "PASS",
+    "evidence": "evidence/coverage.csv",
+    "note": "기준 CSV 전 행 일치. 164+16+16, 고유 ID 196개."
+  },
+  {
+    "id": "B02",
+    "status": "PASS",
+    "evidence": "evidence/tests.txt",
+    "note": "실제 최초 장착 1~9서클, 전수·대가·분기·각성 잠금, 대여 별도 분모."
+  },
+  {
+    "id": "B03",
+    "status": "PASS",
+    "evidence": "evidence/field.json",
+    "note": "196종 본편 입력. 조건부 14종은 단독 실패를 남기고 준비 후 별도 확인. s036은 가르기 모드 전환."
+  },
+  {
+    "id": "B04",
+    "status": "PASS",
+    "evidence": "evidence/coverage.csv",
+    "note": "피해 0인 95행 모두 역할 지표와 범위 표시. 필드 전용은 추정치 제외."
+  },
+  {
+    "id": "B05",
+    "status": "PASS",
+    "evidence": "evidence/tests.txt",
+    "note": "첫 시전, 30·240초, s175 확정 150·11100틱과 날씨 대기 확인."
+  },
+  {
+    "id": "B06",
+    "status": "PASS",
+    "evidence": "evidence/stats.json",
+    "note": "기본 밀집·분산, 이동·돌진 모형. 본편 이끼거인은 950 HP로 101·114·120 시드에서 두 시작 조건을 대조. 실제 돌진 틱 별도."
+  },
+  {
+    "id": "B07",
+    "status": "PASS",
+    "evidence": "evidence/terrain.json",
+    "note": "젖음·연소·결빙은 tests.txt와 field.json, 지면·전도 3명과 종료는 대여 기록. 귀환 시 심지 제거."
+  },
+  {
+    "id": "B08",
+    "status": "PASS",
+    "evidence": "evidence/tests.txt",
+    "note": "s169·170·173 시각·대상·피해·MP·대기 및 종료 냉기 대조. 최신 #92의 첫 타 빙결과 복합 날씨는 evidence/reactions.json 참조."
+  },
+  {
+    "id": "B09",
+    "status": "PASS",
+    "evidence": "evidence/field.json",
+    "note": "s194 중복 대상 4명 각 105, s196 조기 220과 자동 360, 귀환 후 지연 폭발 없음."
+  },
+  {
+    "id": "B10",
+    "status": "PASS",
+    "evidence": "evidence/field-summary.json",
+    "note": "15경로 1,920세트, 장착 5,970건, 경로별 상위 3개씩 45개와 교체안 180개. 본편 보스 1,080쌍 및 밀집 180쌍. 초기 대조 105건과 분리."
+  },
+  {
+    "id": "B11",
+    "status": "PASS",
+    "evidence": "evidence/tests.txt",
+    "note": "각 480골드 희귀 지팡이와 무장비 대조. 각성 12종 해제 시 잠금."
+  },
+  {
+    "id": "B12",
+    "status": "PASS",
+    "evidence": "evidence/field.json",
+    "note": "196종의 입력과 고정 9개 교차 검사. 본편 보스의 HP·동선·시각 대조는 field-observations.jsonl, 선택 후 단독 대조 30쌍은 probes.json."
+  },
+  {
+    "id": "B13",
+    "status": "PASS",
+    "evidence": "evidence/tests.txt",
+    "note": "0 소모, 상한, 무적·제어 합집합, 미처치와 실패율 분모 확인."
+  },
+  {
+    "id": "B14",
+    "status": "PASS",
+    "evidence": "evidence/runs.txt",
+    "note": "22,040건과 36,496건 각각 독립 실행 및 재개 SHA-256 일치. 잘린 행 복구와 보스 한 후보의 별도 브라우저 재실행 차이(field-replay.json) 확인."
+  },
+  {
+    "id": "B15",
+    "status": "PASS",
+    "evidence": "evidence/ui-index.html.json",
+    "note": "파일 및 HTTP, 4개 화면. 본편 대조의 필터·시드·교체 칸·단독 검증·도표·CSV/JSON. 전체판은 ui-dashboard.html.json."
+  },
+  {
+    "id": "B16",
+    "status": "PASS",
+    "evidence": "evidence/notes.md",
+    "note": "기준·후보 회귀 명령 모두 종료 0. 내장본 및 본편 해시 불변. 격리 프로필만 사용."
+  }
+]

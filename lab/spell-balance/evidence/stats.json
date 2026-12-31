@@ -1,0 +1,3532 @@
+{
+  "manifest": {
+    "revision": "eb9a249440356c4f880b0a59553211d069336623",
+    "node": "v24.24.0",
+    "gameBefore": "5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710",
+    "gameAfter": "5d315d969fdfac827ee62b0f43af7fc9b1e61829e68a62bba1d1d1fd22d65710",
+    "stamp": "528bfbc05e8dd9999a2872b31a50ff95143e561b0a040b245c98e4390f8925bc",
+    "count": 22040,
+    "unique": 22040,
+    "sha256": "414348dedd0113ddfb45f339938b06ea63a5cc74140560df6d577439b35b485c"
+  },
+  "totals": {
+    "first": 190,
+    "single": 190,
+    "long": 190,
+    "c1": 4,
+    "c2": 21,
+    "c3": 50,
+    "c4": 79,
+    "c5": 105,
+    "c6": 140,
+    "c7": 160,
+    "c8": 175,
+    "c9": 190,
+    "pack3": 190,
+    "wide3": 190,
+    "pack5": 190,
+    "wide5": 190,
+    "pack10": 190,
+    "wide10": 190,
+    "blade-staff": 178,
+    "bolt-staff": 178,
+    "dry": 190,
+    "wet": 190,
+    "burn": 190,
+    "frozen": 190,
+    "gale": 190,
+    "creek": 190,
+    "move": 5700,
+    "dash": 5700,
+    "twins": 1,
+    "early": 1,
+    "auto": 1,
+    "shared": 1,
+    "primed": 1,
+    "reverse": 1,
+    "spread": 1,
+    "firebreak": 1,
+    "wetice": 1,
+    "snow": 1,
+    "storm": 1,
+    "cap": 1,
+    "pair": 72,
+    "pairDash": 2160,
+    "random": 36,
+    "search": 3780,
+    "hold0x0": 30,
+    "hold0x1": 30,
+    "hold0x2": 30,
+    "hold0x3": 30,
+    "hold0x4": 30,
+    "hold1x0": 30,
+    "hold1x1": 30,
+    "hold1x2": 30,
+    "hold1x3": 30,
+    "hold1x4": 30,
+    "hold2x0": 30,
+    "hold2x1": 30,
+    "hold2x2": 30,
+    "hold2x3": 30,
+    "hold2x4": 30
+  },
+  "observed": [
+    {
+      "count": 1,
+      "s005": 66,
+      "s003": 44.62489,
+      "n": 30,
+      "delta": 21.37511,
+      "min": 14.5995,
+      "max": 45.0288,
+      "wins": 30,
+      "ties": 0
+    },
+    {
+      "count": 5,
+      "s005": 195.8,
+      "s003": 199.27469,
+      "n": 30,
+      "delta": -3.47469,
+      "min": -76.5451,
+      "max": 126.2355,
+      "wins": 1,
+      "ties": 0
+    }
+  ],
+  "search": [
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s182",
+        "s195"
+      ],
+      "caseId": "search.s181-s192-s182-s195.11",
+      "n": 30,
+      "damage": 294.4,
+      "mp": 164.73333,
+      "failures": 22.8,
+      "uncleared": 30,
+      "min": 192,
+      "max": 384
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s182",
+        "s186"
+      ],
+      "caseId": "search.s181-s192-s182-s186.11",
+      "n": 30,
+      "damage": 290.13333,
+      "mp": 178.8,
+      "failures": 26.26667,
+      "uncleared": 30,
+      "min": 192,
+      "max": 384
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s182",
+        "s184"
+      ],
+      "caseId": "search.s181-s192-s182-s184.11",
+      "n": 30,
+      "damage": 279.46667,
+      "mp": 174.8,
+      "failures": 26.9,
+      "uncleared": 30,
+      "min": 192,
+      "max": 384
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s182",
+        "s196"
+      ],
+      "caseId": "search.s181-s192-s182-s196.11",
+      "n": 30,
+      "damage": 238.93333,
+      "mp": 112.8,
+      "failures": 16.8,
+      "uncleared": 30,
+      "min": 64,
+      "max": 384
+    },
+    {
+      "slots": [
+        "s181",
+        "s182",
+        "s186",
+        "s195"
+      ],
+      "caseId": "search.s181-s182-s186-s195.11",
+      "n": 30,
+      "damage": 205.8,
+      "mp": 113.2,
+      "failures": 26.9,
+      "uncleared": 30,
+      "min": 126,
+      "max": 252
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s182",
+        "s184"
+      ],
+      "caseId": "search.s185-s192-s182-s184.11",
+      "n": 30,
+      "damage": 205.33333,
+      "mp": 99,
+      "failures": 5.46667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 336
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s182",
+        "s186"
+      ],
+      "caseId": "search.s185-s192-s182-s186.11",
+      "n": 30,
+      "damage": 205.33333,
+      "mp": 99,
+      "failures": 5.46667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 336
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s182",
+        "s193"
+      ],
+      "caseId": "search.s185-s192-s182-s193.11",
+      "n": 30,
+      "damage": 205.33333,
+      "mp": 138.66667,
+      "failures": 2.6,
+      "uncleared": 30,
+      "min": 0,
+      "max": 336
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s182",
+        "s195"
+      ],
+      "caseId": "search.s185-s192-s182-s195.11",
+      "n": 30,
+      "damage": 205.33333,
+      "mp": 99,
+      "failures": 5.46667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 336
+    },
+    {
+      "slots": [
+        "s181",
+        "s182",
+        "s184",
+        "s195"
+      ],
+      "caseId": "search.s181-s182-s184-s195.11",
+      "n": 30,
+      "damage": 201.6,
+      "mp": 112.6,
+      "failures": 26.66667,
+      "uncleared": 30,
+      "min": 126,
+      "max": 252
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s182",
+        "s196"
+      ],
+      "caseId": "search.s185-s192-s182-s196.11",
+      "n": 30,
+      "damage": 201.6,
+      "mp": 97.66667,
+      "failures": 5.46667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 336
+    },
+    {
+      "slots": [
+        "s181",
+        "s182",
+        "s184",
+        "s186"
+      ],
+      "caseId": "search.s181-s182-s184-s186.11",
+      "n": 30,
+      "damage": 197.4,
+      "mp": 116.4,
+      "failures": 30.8,
+      "uncleared": 30,
+      "min": 126,
+      "max": 252
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s192",
+        "s182"
+      ],
+      "caseId": "search.s181-s185-s192-s182.11",
+      "n": 30,
+      "damage": 193.06667,
+      "mp": 122.13333,
+      "failures": 2.96667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 336
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s182",
+        "s193"
+      ],
+      "caseId": "search.s181-s192-s182-s193.11",
+      "n": 30,
+      "damage": 179.2,
+      "mp": 161.8,
+      "failures": 7,
+      "uncleared": 30,
+      "min": 64,
+      "max": 320
+    },
+    {
+      "slots": [
+        "s185",
+        "s182",
+        "s184",
+        "s186"
+      ],
+      "caseId": "search.s185-s182-s184-s186.11",
+      "n": 30,
+      "damage": 165,
+      "mp": 84.33333,
+      "failures": 7.3,
+      "uncleared": 30,
+      "min": 0,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s185",
+        "s182",
+        "s184",
+        "s193"
+      ],
+      "caseId": "search.s185-s182-s184-s193.11",
+      "n": 30,
+      "damage": 165,
+      "mp": 124,
+      "failures": 4.43333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s185",
+        "s182",
+        "s184",
+        "s195"
+      ],
+      "caseId": "search.s185-s182-s184-s195.11",
+      "n": 30,
+      "damage": 165,
+      "mp": 84.33333,
+      "failures": 7.26667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s185",
+        "s182",
+        "s186",
+        "s193"
+      ],
+      "caseId": "search.s185-s182-s186-s193.11",
+      "n": 30,
+      "damage": 165,
+      "mp": 123.06667,
+      "failures": 4.5,
+      "uncleared": 30,
+      "min": 0,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s185",
+        "s182",
+        "s186",
+        "s195"
+      ],
+      "caseId": "search.s185-s182-s186-s195.11",
+      "n": 30,
+      "damage": 165,
+      "mp": 84.33333,
+      "failures": 7.26667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s185",
+        "s182",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s185-s182-s193-s195.11",
+      "n": 30,
+      "damage": 165,
+      "mp": 124.46667,
+      "failures": 4.36667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s185",
+        "s182",
+        "s184",
+        "s196"
+      ],
+      "caseId": "search.s185-s182-s184-s196.11",
+      "n": 30,
+      "damage": 162,
+      "mp": 83.26667,
+      "failures": 7.26667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s185",
+        "s182",
+        "s186",
+        "s196"
+      ],
+      "caseId": "search.s185-s182-s186-s196.11",
+      "n": 30,
+      "damage": 162,
+      "mp": 83.26667,
+      "failures": 7.26667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s185",
+        "s182",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s185-s182-s193-s196.11",
+      "n": 30,
+      "damage": 162,
+      "mp": 123.4,
+      "failures": 4.4,
+      "uncleared": 30,
+      "min": 0,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s185",
+        "s182",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s185-s182-s195-s196.11",
+      "n": 30,
+      "damage": 162,
+      "mp": 83.26667,
+      "failures": 7.23333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s182",
+        "s184"
+      ],
+      "caseId": "search.s181-s185-s182-s184.11",
+      "n": 30,
+      "damage": 159.8,
+      "mp": 107.4,
+      "failures": 4.86667,
+      "uncleared": 30,
+      "min": 42,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s182",
+        "s186"
+      ],
+      "caseId": "search.s181-s185-s182-s186.11",
+      "n": 30,
+      "damage": 159.8,
+      "mp": 107.4,
+      "failures": 4.86667,
+      "uncleared": 30,
+      "min": 42,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s182",
+        "s193"
+      ],
+      "caseId": "search.s181-s185-s182-s193.11",
+      "n": 30,
+      "damage": 159.8,
+      "mp": 147.93333,
+      "failures": 1.8,
+      "uncleared": 30,
+      "min": 42,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s182",
+        "s195"
+      ],
+      "caseId": "search.s181-s185-s182-s195.11",
+      "n": 30,
+      "damage": 152.8,
+      "mp": 106.13333,
+      "failures": 4.63333,
+      "uncleared": 30,
+      "min": 42,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s185",
+        "s184",
+        "s186",
+        "s195"
+      ],
+      "caseId": "search.s185-s184-s186-s195.11",
+      "n": 30,
+      "damage": 149.2,
+      "mp": 91.53333,
+      "failures": 7.23333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 251
+    },
+    {
+      "slots": [
+        "s185",
+        "s184",
+        "s186",
+        "s193"
+      ],
+      "caseId": "search.s185-s184-s186-s193.11",
+      "n": 30,
+      "damage": 147.68333,
+      "mp": 131.06667,
+      "failures": 4.56667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 251
+    },
+    {
+      "slots": [
+        "s185",
+        "s184",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s185-s184-s193-s195.11",
+      "n": 30,
+      "damage": 147.6,
+      "mp": 129.66667,
+      "failures": 4.63333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 251
+    },
+    {
+      "slots": [
+        "s181",
+        "s182",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s181-s182-s195-s196.11",
+      "n": 30,
+      "damage": 147,
+      "mp": 74.6,
+      "failures": 16.9,
+      "uncleared": 30,
+      "min": 84,
+      "max": 210
+    },
+    {
+      "slots": [
+        "s185",
+        "s184",
+        "s186",
+        "s196"
+      ],
+      "caseId": "search.s185-s184-s186-s196.11",
+      "n": 30,
+      "damage": 146.8,
+      "mp": 90.33333,
+      "failures": 7.26667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 251
+    },
+    {
+      "slots": [
+        "s185",
+        "s184",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s185-s184-s195-s196.11",
+      "n": 30,
+      "damage": 146.8,
+      "mp": 90,
+      "failures": 7.26667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 251
+    },
+    {
+      "slots": [
+        "s181",
+        "s182",
+        "s186",
+        "s196"
+      ],
+      "caseId": "search.s181-s182-s186-s196.11",
+      "n": 30,
+      "damage": 145.6,
+      "mp": 77.86667,
+      "failures": 18.33333,
+      "uncleared": 30,
+      "min": 84,
+      "max": 210
+    },
+    {
+      "slots": [
+        "s185",
+        "s184",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s185-s184-s193-s196.11",
+      "n": 30,
+      "damage": 145.2,
+      "mp": 128.46667,
+      "failures": 4.56667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 251
+    },
+    {
+      "slots": [
+        "s181",
+        "s182",
+        "s184",
+        "s196"
+      ],
+      "caseId": "search.s181-s182-s184-s196.11",
+      "n": 30,
+      "damage": 142.8,
+      "mp": 74.2,
+      "failures": 18,
+      "uncleared": 30,
+      "min": 84,
+      "max": 210
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s182",
+        "s196"
+      ],
+      "caseId": "search.s181-s185-s182-s196.11",
+      "n": 30,
+      "damage": 141.8,
+      "mp": 97.93333,
+      "failures": 4.53333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 270
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s184",
+        "s196"
+      ],
+      "caseId": "search.s185-s192-s184-s196.11",
+      "n": 30,
+      "damage": 138.4,
+      "mp": 93.33333,
+      "failures": 6.5,
+      "uncleared": 30,
+      "min": 0,
+      "max": 456
+    },
+    {
+      "slots": [
+        "s181",
+        "s182",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s181-s182-s193-s196.11",
+      "n": 30,
+      "damage": 137.2,
+      "mp": 134.6,
+      "failures": 8.1,
+      "uncleared": 30,
+      "min": 0,
+      "max": 210
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s184",
+        "s193"
+      ],
+      "caseId": "search.s181-s185-s184-s193.11",
+      "n": 30,
+      "damage": 137.13333,
+      "mp": 152.26667,
+      "failures": 2.13333,
+      "uncleared": 30,
+      "min": 31.5,
+      "max": 251
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s186",
+        "s196"
+      ],
+      "caseId": "search.s185-s192-s186-s196.11",
+      "n": 30,
+      "damage": 136.8,
+      "mp": 95,
+      "failures": 6.36667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 456
+    },
+    {
+      "slots": [
+        "s181",
+        "s182",
+        "s184",
+        "s193"
+      ],
+      "caseId": "search.s181-s182-s184-s193.11",
+      "n": 30,
+      "damage": 135.8,
+      "mp": 137.06667,
+      "failures": 9.86667,
+      "uncleared": 30,
+      "min": 42,
+      "max": 210
+    },
+    {
+      "slots": [
+        "s181",
+        "s182",
+        "s186",
+        "s193"
+      ],
+      "caseId": "search.s181-s182-s186-s193.11",
+      "n": 30,
+      "damage": 134.4,
+      "mp": 137.13333,
+      "failures": 9.83333,
+      "uncleared": 30,
+      "min": 42,
+      "max": 210
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s184",
+        "s195"
+      ],
+      "caseId": "search.s181-s185-s184-s195.11",
+      "n": 30,
+      "damage": 134.26667,
+      "mp": 110.93333,
+      "failures": 4.83333,
+      "uncleared": 30,
+      "min": 31.5,
+      "max": 251
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s184",
+        "s186"
+      ],
+      "caseId": "search.s181-s185-s184-s186.11",
+      "n": 30,
+      "damage": 133.93333,
+      "mp": 111.33333,
+      "failures": 4.96667,
+      "uncleared": 30,
+      "min": 31.5,
+      "max": 251
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s184",
+        "s196"
+      ],
+      "caseId": "search.s181-s185-s184-s196.11",
+      "n": 30,
+      "damage": 123.53333,
+      "mp": 102,
+      "failures": 4.8,
+      "uncleared": 30,
+      "min": 0,
+      "max": 251
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s192",
+        "s196"
+      ],
+      "caseId": "search.s181-s185-s192-s196.11",
+      "n": 30,
+      "damage": 120.8,
+      "mp": 110.4,
+      "failures": 3.96667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 456
+    },
+    {
+      "slots": [
+        "s185",
+        "s193",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s185-s193-s195-s196.11",
+      "n": 30,
+      "damage": 118.9,
+      "mp": 135.93333,
+      "failures": 5.1,
+      "uncleared": 30,
+      "min": 0,
+      "max": 274
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s185-s192-s195-s196.11",
+      "n": 30,
+      "damage": 114.4,
+      "mp": 90.66667,
+      "failures": 6.5,
+      "uncleared": 30,
+      "min": 0,
+      "max": 456
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s181-s185-s193-s195.11",
+      "n": 30,
+      "damage": 112.5,
+      "mp": 155.26667,
+      "failures": 2.63333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 274
+    },
+    {
+      "slots": [
+        "s185",
+        "s186",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s185-s186-s195-s196.11",
+      "n": 30,
+      "damage": 105.9,
+      "mp": 89.26667,
+      "failures": 6.7,
+      "uncleared": 30,
+      "min": 0,
+      "max": 209
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s181-s185-s195-s196.11",
+      "n": 30,
+      "damage": 98.56667,
+      "mp": 111.93333,
+      "failures": 5.13333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 274
+    },
+    {
+      "slots": [
+        "s181",
+        "s184",
+        "s186",
+        "s196"
+      ],
+      "caseId": "search.s181-s184-s186-s196.11",
+      "n": 30,
+      "damage": 97.8,
+      "mp": 75.93333,
+      "failures": 14.9,
+      "uncleared": 30,
+      "min": 65.5,
+      "max": 138.5
+    },
+    {
+      "slots": [
+        "s181",
+        "s182",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s181-s182-s193-s195.11",
+      "n": 30,
+      "damage": 96.6,
+      "mp": 126.4,
+      "failures": 9.83333,
+      "uncleared": 30,
+      "min": 42,
+      "max": 210
+    },
+    {
+      "slots": [
+        "s181",
+        "s184",
+        "s186",
+        "s193"
+      ],
+      "caseId": "search.s181-s184-s186-s193.11",
+      "n": 30,
+      "damage": 95.03333,
+      "mp": 144.6,
+      "failures": 9.83333,
+      "uncleared": 30,
+      "min": 34,
+      "max": 167.5
+    },
+    {
+      "slots": [
+        "s185",
+        "s186",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s185-s186-s193-s195.11",
+      "n": 30,
+      "damage": 94.5,
+      "mp": 124,
+      "failures": 4.76667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 209
+    },
+    {
+      "slots": [
+        "s181",
+        "s184",
+        "s186",
+        "s195"
+      ],
+      "caseId": "search.s181-s184-s186-s195.11",
+      "n": 30,
+      "damage": 92.2,
+      "mp": 84.46667,
+      "failures": 20.86667,
+      "uncleared": 30,
+      "min": 65.5,
+      "max": 107
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s186",
+        "s195"
+      ],
+      "caseId": "search.s181-s185-s186-s195.11",
+      "n": 30,
+      "damage": 88.66667,
+      "mp": 106.8,
+      "failures": 4.76667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 209
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s184",
+        "s186"
+      ],
+      "caseId": "search.s185-s192-s184-s186.11",
+      "n": 30,
+      "damage": 88,
+      "mp": 80.66667,
+      "failures": 7.3,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s184",
+        "s193"
+      ],
+      "caseId": "search.s185-s192-s184-s193.11",
+      "n": 30,
+      "damage": 88,
+      "mp": 119.4,
+      "failures": 4.5,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s184",
+        "s195"
+      ],
+      "caseId": "search.s185-s192-s184-s195.11",
+      "n": 30,
+      "damage": 88,
+      "mp": 80.66667,
+      "failures": 7.26667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s186",
+        "s193"
+      ],
+      "caseId": "search.s185-s192-s186-s193.11",
+      "n": 30,
+      "damage": 88,
+      "mp": 118.93333,
+      "failures": 4.53333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s186",
+        "s195"
+      ],
+      "caseId": "search.s185-s192-s186-s195.11",
+      "n": 30,
+      "damage": 88,
+      "mp": 80.66667,
+      "failures": 7.26667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s185-s192-s193-s195.11",
+      "n": 30,
+      "damage": 88,
+      "mp": 120.8,
+      "failures": 4.36667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s185",
+        "s186",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s185-s186-s193-s196.11",
+      "n": 30,
+      "damage": 86.4,
+      "mp": 112.93333,
+      "failures": 5.43333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s185",
+        "s192",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s185-s192-s193-s196.11",
+      "n": 30,
+      "damage": 86.4,
+      "mp": 119.8,
+      "failures": 4.4,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s181",
+        "s184",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s181-s184-s195-s196.11",
+      "n": 30,
+      "damage": 86,
+      "mp": 70.2,
+      "failures": 14.36667,
+      "uncleared": 30,
+      "min": 31.5,
+      "max": 136
+    },
+    {
+      "slots": [
+        "s181",
+        "s184",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s181-s184-s193-s196.11",
+      "n": 30,
+      "damage": 82.76667,
+      "mp": 135.66667,
+      "failures": 8.3,
+      "uncleared": 30,
+      "min": 0,
+      "max": 141
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s186",
+        "s193"
+      ],
+      "caseId": "search.s181-s185-s186-s193.11",
+      "n": 30,
+      "damage": 80,
+      "mp": 139.46667,
+      "failures": 2.66667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s192",
+        "s184"
+      ],
+      "caseId": "search.s181-s185-s192-s184.11",
+      "n": 30,
+      "damage": 80,
+      "mp": 103.86667,
+      "failures": 4.83333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s192",
+        "s186"
+      ],
+      "caseId": "search.s181-s185-s192-s186.11",
+      "n": 30,
+      "damage": 80,
+      "mp": 104.26667,
+      "failures": 4.76667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s192",
+        "s193"
+      ],
+      "caseId": "search.s181-s185-s192-s193.11",
+      "n": 30,
+      "damage": 80,
+      "mp": 144.4,
+      "failures": 1.76667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s192",
+        "s195"
+      ],
+      "caseId": "search.s181-s185-s192-s195.11",
+      "n": 30,
+      "damage": 80,
+      "mp": 102.93333,
+      "failures": 4.76667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s181",
+        "s184",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s181-s184-s193-s195.11",
+      "n": 30,
+      "damage": 70.53333,
+      "mp": 133.2,
+      "failures": 9.86667,
+      "uncleared": 30,
+      "min": 31.5,
+      "max": 167.5
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s186",
+        "s196"
+      ],
+      "caseId": "search.s181-s185-s186-s196.11",
+      "n": 30,
+      "damage": 70.4,
+      "mp": 89,
+      "failures": 5.46667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s181",
+        "s185",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s181-s185-s193-s196.11",
+      "n": 30,
+      "damage": 70.4,
+      "mp": 120.6,
+      "failures": 3.4,
+      "uncleared": 30,
+      "min": 0,
+      "max": 144
+    },
+    {
+      "slots": [
+        "s181",
+        "s193",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s181-s193-s195-s196.11",
+      "n": 30,
+      "damage": 32.5,
+      "mp": 110.2,
+      "failures": 6.56667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 130
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s184",
+        "s196"
+      ],
+      "caseId": "search.s181-s192-s184-s196.11",
+      "n": 30,
+      "damage": 24,
+      "mp": 104.4,
+      "failures": 16.3,
+      "uncleared": 30,
+      "min": 0,
+      "max": 360
+    },
+    {
+      "slots": [
+        "s181",
+        "s186",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s181-s186-s195-s196.11",
+      "n": 30,
+      "damage": 15.16667,
+      "mp": 61.8,
+      "failures": 11.9,
+      "uncleared": 30,
+      "min": 0,
+      "max": 65
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s186",
+        "s196"
+      ],
+      "caseId": "search.s181-s192-s186-s196.11",
+      "n": 30,
+      "damage": 12,
+      "mp": 107,
+      "failures": 15.13333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 360
+    },
+    {
+      "slots": [
+        "s181",
+        "s186",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s181-s186-s193-s195.11",
+      "n": 30,
+      "damage": 2.16667,
+      "mp": 117.8,
+      "failures": 10.66667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 65
+    },
+    {
+      "slots": [
+        "s181",
+        "s186",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s181-s186-s193-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 110.26667,
+      "failures": 10.03333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s184",
+        "s186"
+      ],
+      "caseId": "search.s181-s192-s184-s186.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 122.33333,
+      "failures": 38.23333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s184",
+        "s193"
+      ],
+      "caseId": "search.s181-s192-s184-s193.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 131.66667,
+      "failures": 10.06667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s184",
+        "s195"
+      ],
+      "caseId": "search.s181-s192-s184-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 103.93333,
+      "failures": 32.1,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s186",
+        "s193"
+      ],
+      "caseId": "search.s181-s192-s186-s193.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 131.46667,
+      "failures": 10.16667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s186",
+        "s195"
+      ],
+      "caseId": "search.s181-s192-s186-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 104,
+      "failures": 32.1,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s181-s192-s193-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 124.2,
+      "failures": 9.4,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s181-s192-s193-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 130.93333,
+      "failures": 7.53333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s181",
+        "s192",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s181-s192-s195-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 73.2,
+      "failures": 17.53333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s184",
+        "s186",
+        "s193"
+      ],
+      "caseId": "search.s182-s184-s186-s193.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 70,
+      "failures": 19.1,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s184",
+        "s186",
+        "s195"
+      ],
+      "caseId": "search.s182-s184-s186-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 47,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s184",
+        "s186",
+        "s196"
+      ],
+      "caseId": "search.s182-s184-s186-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 28,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s184",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s182-s184-s193-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 70,
+      "failures": 17.53333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s184",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s182-s184-s193-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 66.26667,
+      "failures": 17.26667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s184",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s182-s184-s195-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 27,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s186",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s182-s186-s193-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 70,
+      "failures": 17.7,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s186",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s182-s186-s193-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 66.73333,
+      "failures": 17.23333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s186",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s182-s186-s195-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 27,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s193",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s182-s193-s195-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 68.6,
+      "failures": 16.1,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s184",
+        "s186",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s184-s186-s193-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 70,
+      "failures": 17.4,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s184",
+        "s186",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s184-s186-s193-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 67.2,
+      "failures": 17.2,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s184",
+        "s186",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s184-s186-s195-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 26,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s184",
+        "s193",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s184-s193-s195-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 68.6,
+      "failures": 16.1,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s186",
+        "s193",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s186-s193-s195-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 68.6,
+      "failures": 16.1,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s182",
+        "s184",
+        "s186"
+      ],
+      "caseId": "search.s192-s182-s184-s186.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 60,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s182",
+        "s184",
+        "s193"
+      ],
+      "caseId": "search.s192-s182-s184-s193.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 70,
+      "failures": 19.46667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s182",
+        "s184",
+        "s195"
+      ],
+      "caseId": "search.s192-s182-s184-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 50,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s182",
+        "s184",
+        "s196"
+      ],
+      "caseId": "search.s192-s182-s184-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 31,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s182",
+        "s186",
+        "s193"
+      ],
+      "caseId": "search.s192-s182-s186-s193.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 70,
+      "failures": 19.46667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s182",
+        "s186",
+        "s195"
+      ],
+      "caseId": "search.s192-s182-s186-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 51,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s182",
+        "s186",
+        "s196"
+      ],
+      "caseId": "search.s192-s182-s186-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 31,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s182",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s192-s182-s193-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 70,
+      "failures": 17.5,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s182",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s192-s182-s193-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 67.66667,
+      "failures": 17.33333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s182",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s192-s182-s195-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 28,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s184",
+        "s186",
+        "s193"
+      ],
+      "caseId": "search.s192-s184-s186-s193.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 70,
+      "failures": 18.9,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s184",
+        "s186",
+        "s195"
+      ],
+      "caseId": "search.s192-s184-s186-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 48,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s184",
+        "s186",
+        "s196"
+      ],
+      "caseId": "search.s192-s184-s186-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 29,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s184",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s192-s184-s193-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 70,
+      "failures": 17.7,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s184",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s192-s184-s193-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 66.73333,
+      "failures": 17.23333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s184",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s192-s184-s195-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 27,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s186",
+        "s193",
+        "s195"
+      ],
+      "caseId": "search.s192-s186-s193-s195.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 70,
+      "failures": 17.6,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s186",
+        "s193",
+        "s196"
+      ],
+      "caseId": "search.s192-s186-s193-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 67.2,
+      "failures": 17.2,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s186",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s192-s186-s195-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 0,
+      "failures": 28,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s193",
+        "s195",
+        "s196"
+      ],
+      "caseId": "search.s192-s193-s195-s196.11",
+      "n": 30,
+      "damage": 0,
+      "mp": 68.6,
+      "failures": 16.1,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0
+    }
+  ],
+  "validation": [
+    {
+      "rank": 1,
+      "swap": 0,
+      "slots": [
+        "s181",
+        "s192",
+        "s182",
+        "s195"
+      ],
+      "caseId": "hold0x0.s181-s192-s182-s195.101",
+      "n": 30,
+      "damage": 277.33333,
+      "mp": 158.8,
+      "failures": 23.66667,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0,
+      "delta": 0,
+      "wins": 0,
+      "ties": 30
+    },
+    {
+      "rank": 1,
+      "swap": 1,
+      "slots": [
+        "s185",
+        "s192",
+        "s182",
+        "s195"
+      ],
+      "caseId": "hold0x1.s185-s192-s182-s195.101",
+      "n": 30,
+      "damage": 246.4,
+      "mp": 105.6,
+      "failures": 5,
+      "uncleared": 30,
+      "min": -320,
+      "max": 144,
+      "delta": -30.93333,
+      "wins": 16,
+      "ties": 0
+    },
+    {
+      "rank": 1,
+      "swap": 2,
+      "slots": [
+        "s181",
+        "s185",
+        "s182",
+        "s195"
+      ],
+      "caseId": "hold0x2.s181-s185-s182-s195.101",
+      "n": 30,
+      "damage": 213.2,
+      "mp": 112.13333,
+      "failures": 3.96667,
+      "uncleared": 30,
+      "min": -294,
+      "max": 78,
+      "delta": -64.13333,
+      "wins": 13,
+      "ties": 0
+    },
+    {
+      "rank": 1,
+      "swap": 3,
+      "slots": [
+        "s181",
+        "s192",
+        "s185",
+        "s195"
+      ],
+      "caseId": "hold0x3.s181-s192-s185-s195.101",
+      "n": 30,
+      "damage": 140.73333,
+      "mp": 143.4,
+      "failures": 4,
+      "uncleared": 30,
+      "min": -384,
+      "max": 18,
+      "delta": -136.6,
+      "wins": 3,
+      "ties": 0
+    },
+    {
+      "rank": 1,
+      "swap": 4,
+      "slots": [
+        "s181",
+        "s192",
+        "s182",
+        "s185"
+      ],
+      "caseId": "hold0x4.s181-s192-s182-s185.101",
+      "n": 30,
+      "damage": 263.46667,
+      "mp": 133.33333,
+      "failures": 3.23333,
+      "uncleared": 30,
+      "min": -272,
+      "max": 144,
+      "delta": -13.86667,
+      "wins": 16,
+      "ties": 0
+    },
+    {
+      "rank": 2,
+      "swap": 0,
+      "slots": [
+        "s181",
+        "s192",
+        "s182",
+        "s186"
+      ],
+      "caseId": "hold1x0.s181-s192-s182-s186.101",
+      "n": 30,
+      "damage": 245.33333,
+      "mp": 169.66667,
+      "failures": 28.23333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0,
+      "delta": 0,
+      "wins": 0,
+      "ties": 30
+    },
+    {
+      "rank": 2,
+      "swap": 1,
+      "slots": [
+        "s185",
+        "s192",
+        "s182",
+        "s186"
+      ],
+      "caseId": "hold1x1.s185-s192-s182-s186.101",
+      "n": 30,
+      "damage": 246.4,
+      "mp": 105.6,
+      "failures": 5,
+      "uncleared": 30,
+      "min": -320,
+      "max": 208,
+      "delta": 1.06667,
+      "wins": 19,
+      "ties": 0
+    },
+    {
+      "rank": 2,
+      "swap": 2,
+      "slots": [
+        "s181",
+        "s185",
+        "s182",
+        "s186"
+      ],
+      "caseId": "hold1x2.s181-s185-s182-s186.101",
+      "n": 30,
+      "damage": 217.4,
+      "mp": 113.53333,
+      "failures": 4,
+      "uncleared": 30,
+      "min": -230,
+      "max": 142,
+      "delta": -27.93333,
+      "wins": 15,
+      "ties": 0
+    },
+    {
+      "rank": 2,
+      "swap": 3,
+      "slots": [
+        "s181",
+        "s192",
+        "s185",
+        "s186"
+      ],
+      "caseId": "hold1x3.s181-s192-s185-s186.101",
+      "n": 30,
+      "damage": 112,
+      "mp": 118.2,
+      "failures": 3.8,
+      "uncleared": 30,
+      "min": -288,
+      "max": 16,
+      "delta": -133.33333,
+      "wins": 2,
+      "ties": 0
+    },
+    {
+      "rank": 2,
+      "swap": 4,
+      "slots": [
+        "s181",
+        "s192",
+        "s182",
+        "s185"
+      ],
+      "caseId": "hold1x4.s181-s192-s182-s185.101",
+      "n": 30,
+      "damage": 263.46667,
+      "mp": 133.33333,
+      "failures": 3.23333,
+      "uncleared": 30,
+      "min": -160,
+      "max": 208,
+      "delta": 18.13333,
+      "wins": 17,
+      "ties": 0
+    },
+    {
+      "rank": 3,
+      "swap": 0,
+      "slots": [
+        "s181",
+        "s192",
+        "s182",
+        "s184"
+      ],
+      "caseId": "hold2x0.s181-s192-s182-s184.101",
+      "n": 30,
+      "damage": 251.73333,
+      "mp": 166.73333,
+      "failures": 28.43333,
+      "uncleared": 30,
+      "min": 0,
+      "max": 0,
+      "delta": 0,
+      "wins": 0,
+      "ties": 30
+    },
+    {
+      "rank": 3,
+      "swap": 1,
+      "slots": [
+        "s185",
+        "s192",
+        "s182",
+        "s184"
+      ],
+      "caseId": "hold2x1.s185-s192-s182-s184.101",
+      "n": 30,
+      "damage": 246.4,
+      "mp": 105.6,
+      "failures": 5,
+      "uncleared": 30,
+      "min": -384,
+      "max": 208,
+      "delta": -5.33333,
+      "wins": 18,
+      "ties": 0
+    },
+    {
+      "rank": 3,
+      "swap": 2,
+      "slots": [
+        "s181",
+        "s185",
+        "s182",
+        "s184"
+      ],
+      "caseId": "hold2x2.s181-s185-s182-s184.101",
+      "n": 30,
+      "damage": 217.4,
+      "mp": 113.33333,
+      "failures": 4.03333,
+      "uncleared": 30,
+      "min": -294,
+      "max": 142,
+      "delta": -34.33333,
+      "wins": 16,
+      "ties": 0
+    },
+    {
+      "rank": 3,
+      "swap": 3,
+      "slots": [
+        "s181",
+        "s192",
+        "s185",
+        "s184"
+      ],
+      "caseId": "hold2x3.s181-s192-s185-s184.101",
+      "n": 30,
+      "damage": 178.23333,
+      "mp": 131.26667,
+      "failures": 3.63333,
+      "uncleared": 30,
+      "min": -302,
+      "max": 118,
+      "delta": -73.5,
+      "wins": 8,
+      "ties": 0
+    },
+    {
+      "rank": 3,
+      "swap": 4,
+      "slots": [
+        "s181",
+        "s192",
+        "s182",
+        "s185"
+      ],
+      "caseId": "hold2x4.s181-s192-s182-s185.101",
+      "n": 30,
+      "damage": 263.46667,
+      "mp": 133.33333,
+      "failures": 3.23333,
+      "uncleared": 30,
+      "min": -192,
+      "max": 208,
+      "delta": 11.73333,
+      "wins": 16,
+      "ties": 0
+    }
+  ],
+  "ordered": [
+    {
+      "slots": [
+        "s185",
+        "s195"
+      ],
+      "caseId": "pair.s185-s195.37",
+      "damage": 645,
+      "mp": 52,
+      "base": [
+        240,
+        0
+      ],
+      "gain": 405,
+      "orderDelta": 405
+    },
+    {
+      "slots": [
+        "s181",
+        "s195"
+      ],
+      "caseId": "pair.s181-s195.37",
+      "damage": 195,
+      "mp": 36,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 195,
+      "orderDelta": 195
+    },
+    {
+      "slots": [
+        "s181",
+        "s192"
+      ],
+      "caseId": "pair.s181-s192.37",
+      "damage": 192,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 192,
+      "orderDelta": 192
+    },
+    {
+      "slots": [
+        "s185",
+        "s192"
+      ],
+      "caseId": "pair.s185-s192.37",
+      "damage": 432,
+      "mp": 30,
+      "base": [
+        240,
+        0
+      ],
+      "gain": 192,
+      "orderDelta": 192
+    },
+    {
+      "slots": [
+        "s181",
+        "s182"
+      ],
+      "caseId": "pair.s181-s182.37",
+      "damage": 126,
+      "mp": 16,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 126,
+      "orderDelta": 126
+    },
+    {
+      "slots": [
+        "s185",
+        "s182"
+      ],
+      "caseId": "pair.s185-s182.37",
+      "damage": 366,
+      "mp": 32,
+      "base": [
+        240,
+        0
+      ],
+      "gain": 126,
+      "orderDelta": 126
+    },
+    {
+      "slots": [
+        "s181",
+        "s184"
+      ],
+      "caseId": "pair.s181-s184.37",
+      "damage": 34,
+      "mp": 20,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 34,
+      "orderDelta": 34
+    },
+    {
+      "slots": [
+        "s185",
+        "s184"
+      ],
+      "caseId": "pair.s185-s184.37",
+      "damage": 274,
+      "mp": 36,
+      "base": [
+        240,
+        0
+      ],
+      "gain": 34,
+      "orderDelta": 34
+    },
+    {
+      "slots": [
+        "s181",
+        "s193"
+      ],
+      "caseId": "pair.s181-s193.37",
+      "damage": 28,
+      "mp": 20,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 28,
+      "orderDelta": 28
+    },
+    {
+      "slots": [
+        "s185",
+        "s193"
+      ],
+      "caseId": "pair.s185-s193.37",
+      "damage": 268,
+      "mp": 36,
+      "base": [
+        240,
+        0
+      ],
+      "gain": 28,
+      "orderDelta": 28
+    },
+    {
+      "slots": [
+        "s181",
+        "s185"
+      ],
+      "caseId": "pair.s181-s185.37",
+      "damage": 240,
+      "mp": 28,
+      "base": [
+        0,
+        240
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s185",
+        "s181"
+      ],
+      "caseId": "pair.s185-s181.37",
+      "damage": 240,
+      "mp": 28,
+      "base": [
+        240,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s181"
+      ],
+      "caseId": "pair.s192-s181.37",
+      "damage": 0,
+      "mp": 6,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": -192
+    },
+    {
+      "slots": [
+        "s182",
+        "s181"
+      ],
+      "caseId": "pair.s182-s181.37",
+      "damage": 0,
+      "mp": 6,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": -126
+    },
+    {
+      "slots": [
+        "s184",
+        "s181"
+      ],
+      "caseId": "pair.s184-s181.37",
+      "damage": 0,
+      "mp": 6,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": -34
+    },
+    {
+      "slots": [
+        "s181",
+        "s186"
+      ],
+      "caseId": "pair.s181-s186.37",
+      "damage": 0,
+      "mp": 16,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s186",
+        "s181"
+      ],
+      "caseId": "pair.s186-s181.37",
+      "damage": 0,
+      "mp": 6,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s193",
+        "s181"
+      ],
+      "caseId": "pair.s193-s181.37",
+      "damage": 0,
+      "mp": 20,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": -28
+    },
+    {
+      "slots": [
+        "s195",
+        "s181"
+      ],
+      "caseId": "pair.s195-s181.37",
+      "damage": 0,
+      "mp": 6,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": -195
+    },
+    {
+      "slots": [
+        "s181",
+        "s196"
+      ],
+      "caseId": "pair.s181-s196.37",
+      "damage": 0,
+      "mp": 6,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s196",
+        "s181"
+      ],
+      "caseId": "pair.s196-s181.37",
+      "damage": 0,
+      "mp": 6,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s185"
+      ],
+      "caseId": "pair.s192-s185.37",
+      "damage": 240,
+      "mp": 22,
+      "base": [
+        0,
+        240
+      ],
+      "gain": 0,
+      "orderDelta": -192
+    },
+    {
+      "slots": [
+        "s182",
+        "s185"
+      ],
+      "caseId": "pair.s182-s185.37",
+      "damage": 240,
+      "mp": 22,
+      "base": [
+        0,
+        240
+      ],
+      "gain": 0,
+      "orderDelta": -126
+    },
+    {
+      "slots": [
+        "s184",
+        "s185"
+      ],
+      "caseId": "pair.s184-s185.37",
+      "damage": 240,
+      "mp": 22,
+      "base": [
+        0,
+        240
+      ],
+      "gain": 0,
+      "orderDelta": -34
+    },
+    {
+      "slots": [
+        "s185",
+        "s186"
+      ],
+      "caseId": "pair.s185-s186.37",
+      "damage": 240,
+      "mp": 32,
+      "base": [
+        240,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s186",
+        "s185"
+      ],
+      "caseId": "pair.s186-s185.37",
+      "damage": 240,
+      "mp": 22,
+      "base": [
+        0,
+        240
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s193",
+        "s185"
+      ],
+      "caseId": "pair.s193-s185.37",
+      "damage": 240,
+      "mp": 36,
+      "base": [
+        0,
+        240
+      ],
+      "gain": 0,
+      "orderDelta": -28
+    },
+    {
+      "slots": [
+        "s195",
+        "s185"
+      ],
+      "caseId": "pair.s195-s185.37",
+      "damage": 240,
+      "mp": 22,
+      "base": [
+        0,
+        240
+      ],
+      "gain": 0,
+      "orderDelta": -405
+    },
+    {
+      "slots": [
+        "s185",
+        "s196"
+      ],
+      "caseId": "pair.s185-s196.37",
+      "damage": 240,
+      "mp": 22,
+      "base": [
+        240,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s196",
+        "s185"
+      ],
+      "caseId": "pair.s196-s185.37",
+      "damage": 240,
+      "mp": 22,
+      "base": [
+        0,
+        240
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s182"
+      ],
+      "caseId": "pair.s192-s182.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s192"
+      ],
+      "caseId": "pair.s182-s192.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s184"
+      ],
+      "caseId": "pair.s192-s184.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s184",
+        "s192"
+      ],
+      "caseId": "pair.s184-s192.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s186"
+      ],
+      "caseId": "pair.s192-s186.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s186",
+        "s192"
+      ],
+      "caseId": "pair.s186-s192.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s193"
+      ],
+      "caseId": "pair.s192-s193.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s193",
+        "s192"
+      ],
+      "caseId": "pair.s193-s192.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s195"
+      ],
+      "caseId": "pair.s192-s195.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s195",
+        "s192"
+      ],
+      "caseId": "pair.s195-s192.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s192",
+        "s196"
+      ],
+      "caseId": "pair.s192-s196.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s196",
+        "s192"
+      ],
+      "caseId": "pair.s196-s192.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s184"
+      ],
+      "caseId": "pair.s182-s184.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s184",
+        "s182"
+      ],
+      "caseId": "pair.s184-s182.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s186"
+      ],
+      "caseId": "pair.s182-s186.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s186",
+        "s182"
+      ],
+      "caseId": "pair.s186-s182.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s193"
+      ],
+      "caseId": "pair.s182-s193.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s193",
+        "s182"
+      ],
+      "caseId": "pair.s193-s182.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s195"
+      ],
+      "caseId": "pair.s182-s195.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s195",
+        "s182"
+      ],
+      "caseId": "pair.s195-s182.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s182",
+        "s196"
+      ],
+      "caseId": "pair.s182-s196.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s196",
+        "s182"
+      ],
+      "caseId": "pair.s196-s182.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s184",
+        "s186"
+      ],
+      "caseId": "pair.s184-s186.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s186",
+        "s184"
+      ],
+      "caseId": "pair.s186-s184.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s184",
+        "s193"
+      ],
+      "caseId": "pair.s184-s193.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s193",
+        "s184"
+      ],
+      "caseId": "pair.s193-s184.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s184",
+        "s195"
+      ],
+      "caseId": "pair.s184-s195.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s195",
+        "s184"
+      ],
+      "caseId": "pair.s195-s184.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s184",
+        "s196"
+      ],
+      "caseId": "pair.s184-s196.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s196",
+        "s184"
+      ],
+      "caseId": "pair.s196-s184.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s186",
+        "s193"
+      ],
+      "caseId": "pair.s186-s193.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s193",
+        "s186"
+      ],
+      "caseId": "pair.s193-s186.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s186",
+        "s195"
+      ],
+      "caseId": "pair.s186-s195.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s195",
+        "s186"
+      ],
+      "caseId": "pair.s195-s186.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s186",
+        "s196"
+      ],
+      "caseId": "pair.s186-s196.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s196",
+        "s186"
+      ],
+      "caseId": "pair.s196-s186.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s193",
+        "s195"
+      ],
+      "caseId": "pair.s193-s195.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s195",
+        "s193"
+      ],
+      "caseId": "pair.s195-s193.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s193",
+        "s196"
+      ],
+      "caseId": "pair.s193-s196.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s196",
+        "s193"
+      ],
+      "caseId": "pair.s196-s193.37",
+      "damage": 0,
+      "mp": 14,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s195",
+        "s196"
+      ],
+      "caseId": "pair.s195-s196.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    },
+    {
+      "slots": [
+        "s196",
+        "s195"
+      ],
+      "caseId": "pair.s196-s195.37",
+      "damage": 0,
+      "mp": 0,
+      "base": [
+        0,
+        0
+      ],
+      "gain": 0,
+      "orderDelta": 0
+    }
+  ],
+  "pool": [
+    "s181",
+    "s185",
+    "s192",
+    "s182",
+    "s184",
+    "s186",
+    "s193",
+    "s195",
+    "s196"
+  ],
+  "outcomes": {
+    "미처치": 19014,
+    "처치": 493,
+    "실패": 2533
+  },
+  "requests": 204148,
+  "failures": 116877
+}
