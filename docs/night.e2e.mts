@@ -58,21 +58,21 @@ test('잡몹은 가운데로 끌려와 압축 동안 붙들리고, 방출 때 �
   for (let i = 0; i < 6; i++) { assert.ok(r.shut[i] < 2.6 && r.end[i] < 2.2, r.kinds[i] + ' ' + r.shut[i]); assert.ok(r.kick[i] > 0.5, '밖으로 밀리지 않았다 ' + r.kick[i]); } assert.ok(r.end[6] > 13, '14 m 밖의 적이 끌렸다'); assert.ok(!r.acts.includes('windup') && !r.acts.includes('leap'), '붙들린 적이 공격을 준비한다 ' + r.acts);
 });
 
-test('주인공도 약하게 끌린다: 가만히 서면 5 m 앞까지만, 프레임 수와 무관하게. 걸어도 벗어나고, 블링크가 나가고, 다치지 않는다. 14 m 밖은 그대로다', PC, async (p) => {
+test('주인공도 약하게 끌린다: 가만히 서면 7 m 앞까지만, 프레임 수와 무관하게. 걸어도 벗어나고, 블링크가 나가고, 다치지 않는다. 14 m 밖은 그대로다', PC, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => {
     only('none'); const far = (s: number[]) => Math.hypot(player.pos.x - s[0]!, player.pos.z - s[1]!), go = (d: number, ms = 1000 / 60, each?: (s: number[], t: number) => void, c = 1) => {
       at(8, 180); __T.frames(3); const s = fire(8, 194, c) as number[]; at(s[0]!, s[1]! - d); let was = 100, hurt = 0, at1 = d; pass(ms, () => { if (clock < 1) at1 = far(s); hurt = Math.max(hurt, was - V.field.hp); each?.(s, clock); was = 100; });
       const q = { d, at1, end: far(s), aside: Math.abs(player.pos.x - s[0]!), hurt }; __T.walk(0, 0); at(0, 20); __T.frames(30); return q; };
-    const still = [14.5, 13.9, 12, 10, 8, 6, 4].map(d => go(d)), fps = [1000 / 30, 1000 / 15, 77].map(ms => go(12, ms)), half = go(6, 1000 / 60, undefined, 0.4);
+    const still = [14.5, 13.9, 12, 10, 8, 7, 4].map(d => go(d)), fps = [1000 / 30, 1000 / 15, 77].map(ms => go(12, ms)), half = go(6.5, 1000 / 60, undefined, 0.4);
     const out = [12, 8, 5.5].map(d => { let t0 = -1; keys.KeyC = true; const q = go(d, 1000 / 60, (s, t) => { if (t > 1.4) { __T.walk(0, -1); if (t0 < 0 && far(s) > 14) t0 = t - 1.4; } }); keys.KeyC = false; return [d, t0, q.end]; });
     const hops = [1.2, 2.5, 4].map(when => { let from = -1, to = -1; go(9, 1000 / 60, (s, t) => { player.yaw = 0; if (from < 0 && t > when) { from = far(s); keys.KeyW = true; V.roll(); keys.KeyW = false; to = far(s); } }); return [when, from, to]; });
     return { still, fps, half, out, hops };
   });
-  for (const q of r.still) console.log(`      ${q.d} m에 가만히: 방출 때 ${q.end.toFixed(2)} m`); console.log(`      12 m에서 30·15·13프레임: ${r.fps.map((q: any) => q.end.toFixed(2)).join(' · ')} m, 40% 충전의 6 m에서 ${r.half.end.toFixed(2)} m`);
+  for (const q of r.still) console.log(`      ${q.d} m에 가만히: 방출 때 ${q.end.toFixed(2)} m`); console.log(`      12 m에서 30·15·13프레임: ${r.fps.map((q: any) => q.end.toFixed(2)).join(' · ')} m, 40% 충전의 6.5 m에서 ${r.half.end.toFixed(2)} m`);
   for (const [d, t, end] of r.out) console.log(`      ${d} m에서 흡입 중에 걸어 14 m 밖까지 ${t < 0 ? '못 나감' : t.toFixed(2) + '초'} (방출 때 ${end.toFixed(1)} m)`); for (const [t, a, b] of r.hops) console.log(`      ${t}초의 블링크: ${a.toFixed(1)} → ${b.toFixed(1)} m`);
-  assert.ok(Math.abs(r.still[0].end - 14.5) < 0.02, '밖에서 끌렸다 ' + r.still[0].end); for (const q of r.still.slice(1)) { assert.ok(Math.abs(q.at1 - q.d) < 0.05, '점화에 끌렸다 ' + q.at1); assert.ok(q.end > Math.min(q.d, 5) - 0.1, `${q.d} m → ${q.end}`); assert.ok(q.aside < 0.1 && q.hurt === 0, JSON.stringify([q.aside, q.hurt])); }
-  assert.ok(r.still[1].end < 12.5 && r.still[3].end < 8, '거의 끌리지 않는다'); assert.ok(Math.abs(r.still.at(-1).end - 4) < 0.05); for (const q of r.fps) assert.ok(Math.abs(q.end - r.still[2].end) < 0.1, `${q.end} ${r.still[2].end}`);
+  assert.ok(Math.abs(r.still[0].end - 14.5) < 0.02, '밖에서 끌렸다 ' + r.still[0].end); for (const q of r.still.slice(1)) { assert.ok(Math.abs(q.at1 - q.d) < 0.05, '점화에 끌렸다 ' + q.at1); assert.ok(q.end > Math.min(q.d, 7) - 0.1, `${q.d} m → ${q.end}`); assert.ok(q.aside < 0.1 && q.hurt === 0, JSON.stringify([q.aside, q.hurt])); }
+  assert.ok(r.still[1].end < 12.5 && r.still[3].end < 7.6, '거의 끌리지 않는다'); assert.ok(Math.abs(r.still.at(-1).end - 4) < 0.05); for (const q of r.fps) assert.ok(Math.abs(q.end - r.still[2].end) < 0.1, `${q.end} ${r.still[2].end}`);
   for (const [d, t] of r.out) assert.ok(t > 0 && t < 3, `${d} m에서 걸어 나오지 못한다 ${t}`); for (const [t, a, b] of r.hops) assert.ok(b - a > 4, `${t}초의 블링크 ${a} → ${b}`);
 });
 
