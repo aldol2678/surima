@@ -1459,6 +1459,20 @@ const FieldView = (() => {
     const aimNow = view.wild.shown(); set.sky.frame(dt, rain, player.pos, camera.position, aimNow && !isBolt(aimNow.spell as Wild) ? aimNow : null, air, stage.quiet, !!field.scene); for (const e of rain.events.splice(0)) onRain(e);
     if (earth.frame(wdt, player.pos)) refloor(); set.bolt.frame(dt, bolt, boltShown()); for (const e of bolt.events.splice(0)) onBolt(e); if (titleT <= -FADE) for (let i = hints.length - 1; i >= 0; i--) if ((hints[i].t -= dt) <= 0) { say(hints[i].text, 3); hints.splice(i, 1); }
     set.land.grass(gfx.particles < 0.5 ? 0 : gfx.particles < 0.99 ? 1 : 2); const towerSays = set.land.step(dt, camera.position, camera.rotation.y, camera.fov, camera.aspect * (shop.open ? 2 : 1), { x: HV.root.x, z: HV.root.z, high: Math.max(0, HV.root.y - (HV.state.base || 0)) }); if (towerSays) tell(towerSays, 2.6);
+    if (IS_TOUCH) {
+      const clip = L.U.uRidge.value > 0;
+      if (set.props.perObjectFrustumCulled !== clip) {
+        for (const mesh of [set.trade.mesh, set.props, set.town, set.beasts]) {
+          mesh.perObjectFrustumCulled = clip;
+          if (!clip) {
+            // 컬링을 끄면 BatchedMesh는 마지막 표시 목록을 재사용한다. 다음 그리기에서
+            // 전체 목록을 복구하도록 공개 API로 캐시를 무효화하고 표시 상태는 보존한다.
+            const visible = mesh.getVisibleAt(0);
+            mesh.setVisibleAt(0, !visible); mesh.setVisibleAt(0, visible);
+          }
+        }
+      }
+    }
     drawFoes(wdt > 0 ? dt : 0); drawShots();
     if(forestLockedNear()){
       const P=player.pos;for(let i=-4;i<=4;i++){const z=P.z+i*1.35;if(z<222||z>=291||F.edge(-70,z)>-.5)continue;glow(-70,low(-70,z)+.75,z,.5,[1,.72,.2],.55);now(-70,low(-70,z)+1.2,z,.12,[1,.8,.4],.28);}

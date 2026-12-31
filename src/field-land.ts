@@ -522,6 +522,7 @@ const FieldLand = (() => {
     return canopy(g, clusters, pine, white, r);
   }
   function canopy(g: G, clusters: number[][], pine: boolean, white: boolean, r: () => number) {
+    const firstLeaf = g.p.length / 3;
     const frond = new Float32Array((g.p.length / 3 + 6 * clusters.length) * 4);
     let k = g.p.length / 3 * 4;
     const up = [0, 1, 0];
@@ -536,6 +537,11 @@ const FieldLand = (() => {
     }
     const geo = g.build();
     geo.setAttribute('aFrond', new THREE.BufferAttribute(frond, 4));
+    // 각 잎 사각형의 두 번째 삼각형은 같은 위치·UV의 두 꼭짓점을 공유한다.
+    if (IS_TOUCH) for (let i = firstLeaf; i < geo.index.count; i += 6) {
+      geo.index.array[i + 3] = i;
+      geo.index.array[i + 4] = i + 2;
+    }
     return geo;
   }
 
@@ -580,7 +586,40 @@ const FieldLand = (() => {
     geo.setAttribute('aShelf', new THREE.Float32BufferAttribute(data, 2));
     return geo;
   }
-  function makeRidge(kit, group, sets, count) {
+  // 같은 메시 안에서 연속된 면을 작은 묶음으로 검사한다. 원래 순서를 유지하며
+  // 보이는 묶음의 인덱스만 앞에 모은다. 카메라가 움직여도 목록이 같으면 전송하지 않는다.
+  function visibleRanges(geo, stride: number) {
+    const index = geo.index, full = index.array.slice(), xyz = geo.attributes.position;
+    const spans = [];
+    for (let first = 0; first < full.length; first += stride) {
+      const end = Math.min(full.length, first + stride);
+      const bounds = new THREE.Box3(), point = new THREE.Vector3();
+      for (let i = first; i < end; i++) bounds.expandByPoint(point.fromBufferAttribute(xyz, full[i]));
+      spans.push({ part: full.subarray(first, end), bounds, keep: true });
+    }
+    index.setUsage(THREE.DynamicDrawUsage);
+    const box = new THREE.Box3();
+    return (frustum, dy: number, pad: number) => {
+      let dirty = false;
+      for (const span of spans) {
+        box.copy(span.bounds).expandByScalar(pad);
+        box.min.y += dy; box.max.y += dy;
+        const keep = !frustum || frustum.intersectsBox(box);
+        if (keep !== span.keep) { span.keep = keep; dirty = true; }
+      }
+      if (!dirty) return;
+      let count = 0;
+      for (const span of spans) if (span.keep) {
+        index.array.set(span.part, count);
+        count += span.part.length;
+      }
+      geo.setDrawRange(0, count);
+      if (count > 0) {
+        index.clearUpdateRanges(); index.addUpdateRange(0, count); index.needsUpdate = true;
+      }
+    };
+  }
+  function makeRidge(kit, group, sets, count, phone) {
     const material = solidMat({ INST: 1, CANOPY: 1 });
     material.uniforms.uFronds = { value: leafAtlas() };
     for (const name of ['pine','oak','birch']) {
@@ -623,9 +662,10 @@ const FieldLand = (() => {
     gold.a.iR.set([1,0,.6,1]);
     gold.n = 1; gold.flush();
     group.add(gold.m);
-    return { cliff, crown: gold.m };
+    // 한 바위는 여덟 면 × 면당 다섯 삼각형. 셰이더의 높이 이동도 검사에 포함한다.
+    return { cliff, crown: gold.m, clip: phone ? visibleRanges(cliff.geometry, 8 * 5 * 3) : null };
   }
-  function makeWoods(kit, group, phone, goldTree) {
+  function makeWoods(kit, group, phone, goldTree, scenery) {
     const plain = solidMat({ INST: 1 }), mossy = solidMat({ INST: 1, MOSS: 1 }), sets = {}, set = (name, cap, mat?) => { const src = SHAPES[name]().build(), s = kit.inst(src, cap, [['iP', 4], ['iR', 4]], mat || plain); s.g.setAttribute('aC', src.attributes.aC); s.g.setAttribute('aK', src.attributes.aK); group.add(s.m); return sets[name] = s; };
     const { trees, rocks } = F.scenery(), n = (k) => trees.filter(t => t.kind === k).length;
     set('oak', 70); set('pine', 90); set('birch', 40); set('oakFar', n('oak')); set('pineFar', n('pine')); set('birchFar', n('birch')); set('bush', 150); set('fern', 170); set('rock', rocks.length, mossy); set('slabrock', rocks.length, mossy);
@@ -639,24 +679,51 @@ const FieldLand = (() => {
     let art;
     const objectIds = F.rng(917739);
     const NEAR = phone ? 40 : 62, tuft = phone ? 38 : 60, q = phone ? 190 : 235;
-    return (eye, fx, fz, tan) => {
+    // 들녘의 시야에 들어올 수 있는 후보만 미리 고른다. 원래 순서와 거리 판정은 그대로 둔다.
+    // 고공 비행이나 별도 카메라가 이 범위를 벗어나면 전체 목록을 쓴다.
+    const local = phone ? list.filter(t => Math.abs(t.z - 106) <= 60 + (t.far ? q : tuft)) : list;
+    let clipScenery;
+    let pending = false, dirX = 0, dirZ = 0, slope = 0;
+    function prepare(frustum) {
+      if (pending) {
+        pending = false;
+        instances(U.uEye.value, dirX, dirZ, slope);
+      }
+      if (!phone || !art) return;
+      if (ridge.value > 0) {
+        art.clip(frustum, -12 * (1 - ridge.value), .02);
+        // 표지판·야영지·갈대는 같은 지오메트리다. 흔들리는 갈대의 최대 변위까지 보수적으로 잡는다.
+        const pad = .05 + Math.abs(U.uWind.value) * (.5 * U.uBlow.value.length() + .12);
+        clipScenery(frustum, 0, pad);
+      }
+    }
+    function step(eye, fx, fz, tan) {
       if (ridge.value && !art) {
         // THREE의 UUID도 Math.random을 쓴다. 동기 생성 동안만 식별자 난수를 분리해
         // 불씨·적·카메라 흔들림을 결정하는 게임 난수의 차례를 그대로 둔다.
         const gameplay = Math.random;
         try {
           Math.random = objectIds;
-          art = makeRidge(kit, group, sets, n);
+          art = makeRidge(kit, group, sets, n, phone);
+          if (phone) clipScenery = visibleRanges(scenery.geometry, 48 * 3);
         } finally {
           Math.random = gameplay;
         }
       }
       if (art) {
+        if (phone && art.cliff.visible && !ridge.value) clipScenery(null, 0, 0);
         art.cliff.visible = ridge.value > 0;
         art.crown.visible = ridge.value > .49;
         goldTree.geometry.setDrawRange(0, art.crown.visible ? goldTree.userData.trunk : Infinity);
       }
-      for (const t of list) {
+      // 45 FPS 상한 등으로 그리기를 건너뛴 프레임에서는 인스턴스 버퍼도 갱신하지 않는다.
+      pending = phone && ridge.value > 0;
+      if (pending) { dirX = fx; dirZ = fz; slope = tan; }
+      else instances(eye, fx, fz, tan);
+    }
+    function instances(eye, fx, fz, tan) {
+      const candidates = phone && ridge.value && Math.abs(eye.z - 106) <= 60 ? local : list;
+      for (const t of candidates) {
         const dx = t.x - eye.x, dz = t.z - eye.z, f = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (f < -t.r || side > Math.max(0, f) * tan + t.r * 2) continue; const d2 = dx * dx + dz * dz, near = d2 < NEAR * NEAR; if (d2 > q * q) continue; const low = land.dug && d2 < 1e4 ? t.far ? land.dug(t.x, t.z) : Math.min(land.dug(t.x - 0.7, t.z), land.dug(t.x + 0.7, t.z), land.dug(t.x, t.z - 0.7), land.dug(t.x, t.z + 0.7)) : 0; if (!t.far && (low < -0.08 || land.dug && d2 < 1e4 && land.dug(t.x, t.z) > 0.08)) continue; // 파인 자리의 덤불은 사라지고, 잔돌은 내려앉는다
         const grove = ridge.value > 0 && sets['grove' + t.near] && t.z > 51 && t.z < 179 &&
           d2 < 108 * 108 && ridge.value > .5 + .46 * t.v;
@@ -664,7 +731,8 @@ const FieldLand = (() => {
         const i = s.n++ * 4, P = s.a.iP, Q = s.a.iR; P[i] = t.x; P[i + 1] = t.y + low; P[i + 2] = t.z; P[i + 3] = t.s * (t.far ? 1 : Math.min(1, (tuft - Math.sqrt(d2)) / 8)); Q[i] = t.c; Q[i + 1] = t.w; Q[i + 2] = t.v * 0.55; Q[i + 3] = t.l;
       }
       for (const k in sets) sets[k].flush();
-    };
+    }
+    return { step, prepare };
   }
   /* ---------------- 풀과 들꽃: 눈앞의 네모난 땅을 따라다니며 같은 자리에 다시 난다 ---------------- */
   // A tuft is wrapped around the eye by spot() in the vertex shader. Keep
@@ -730,6 +798,7 @@ const FieldLand = (() => {
       // Round the shader's .12 and .50 alpha thresholds down with margin.
       grass(n, 1.5 + sway * 1.03, 29);
       flowers(count, .25 + sway * .77, 126);
+      return frustum;
     };
   }
   function makeGrass(kit, group, count, size, flowers) {
@@ -818,7 +887,7 @@ const FieldLand = (() => {
     /* 호숫가 갈대와 물에 잠긴 기둥 */
     for (let i = 0; i < 420; i++) { const z = rr(96, 214), x = rr(-66, -30), d = F.edge(x, z); if (Math.abs(d - 0.8) > 1.6 || F.lakeAt(x, z) < 0.3) continue; for (let k = 0; k < 4; k++) { const a = x + rr(-0.5, 0.5), b = z + rr(-0.5, 0.5), h = rr(1.1, 2.1), w = rr(-0.14, 0.14), n = [0, 1, 0], t = g.tone([0.3, 0.3, 0.09], 0.25); g.tri([a - 0.03, -0.6, b], [a + 0.03, -0.6, b], [a + w, h, b + w], t, { leaf: 0.5 }, n, n, n, [0.4, 0.4, 1]).tri([a + 0.03, -0.6, b], [a - 0.03, -0.6, b], [a + w, h, b + w], t, { leaf: 0.5 }, n, n, n, [0.4, 0.4, 1]); if (k === 0) g.tube(a + w * 0.8, h * 0.8, b + w * 0.8, 0.05, 0.05, 0.26, 4, C.wood, { leaf: 0.5 }); } }
     for (const [x, z, h] of [[-58, 158, 3.4], [-62, 164, 2.2], [-57, 170, 4.4], [-64, 151, 1.4]]) g.tube(x, -2.5, z, 0.75, 0.68, h + 2.5, 9, C.stone, { cap: 1 });
-    add(g); return all;
+    add(g).userData.scenery = true; return all;
   }
 
   /* ============================================================ 부서지는 물건과 사냥감의 모양 ============================================================ */
@@ -1069,12 +1138,12 @@ const FieldLand = (() => {
   land.build = (kit, phone) => {
     const group = new THREE.Group(), NEAR = phone ? [1900, 3400, 5200] : [5000, 9500, 15000], SIZE = phone ? [30, 36, 42] : [46, 58, 68]; let size = SIZE[1], lv = -1;
     R = F.rng(6061); U.uNoise.value = makeNoise(); U.uMap.value = makeMap(); U.uEye.value = new THREE.Vector3(); U.uSee.value = new THREE.Vector4(0, 0, 0, 0); U.uL = kit.U.uL; U.uLc = kit.U.uLc; for (const k of ['uBentA', 'uBentB', 'uBentOn', 'uKeep', 'uKeepR', 'uKeepOn']) U[k] = kit.fx.u[k]; land.patch.value = new THREE.Vector4(0, 0, size, 0);
-    makeGround(group); makeSky(group); makeWater(group); const statics = makeStatics(group); const flowerCount = phone ? 260 : 900, prepareGrass = makeGrass(kit, group, NEAR[2], size, flowerCount); const woods = makeWoods(kit, group, phone, statics.find(m => m.userData.trunk)); const tower = MageTower.make(group, phone, { common: COMMON, uniforms: U, edge: F.edge }); // 마을 뒤의 마탑
+    makeGround(group); makeSky(group); makeWater(group); const statics = makeStatics(group); const flowerCount = phone ? 260 : 900, prepareGrass = makeGrass(kit, group, NEAR[2], size, flowerCount); const woods = makeWoods(kit, group, phone, statics.find(m => m.userData.trunk), statics.find(m => m.userData.scenery)); const tower = MageTower.make(group, phone, { common: COMMON, uniforms: U, edge: F.edge }); // 마을 뒤의 마탑
     const tall = T.makeTallGrass(group, { patches: F.GRASS, inside: F.grassIn, random: F.rng(1313), phone, uniforms: uni(), head: COMMON + GRASS_TONE + BENT, body: SCENERY + SPELL, out: OUT }); // 숨는 풀숲
-    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; }, prepareGrass(camera) { prepareGrass(camera, NEAR[lv < 0 ? 2 : lv], flowerCount); }, step(dt, eye, yaw, fov, aspect, foot) {
+    return { group, statics, grass(level) { if (level === lv) return; lv = level; size = land.patch.value.z = SIZE[level]; }, prepareGrass(camera) { woods.prepare(prepareGrass(camera, NEAR[lv < 0 ? 2 : lv], flowerCount)); }, step(dt, eye, yaw, fov, aspect, foot) {
       meadow.value = land.meadowWeight(foot.x, foot.z);
       ridge.value = land.ridgeEnabled ? meadow.value : 0;
-      U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods(eye, fx, fz, tan); tall.step(eye.x, eye.z, Math.max(0, lv)); return tower.step(eye, foot); }, tower };
+      U.uTime.value += dt; U.uEye.value.copy(eye); U.uFoot.value.set(foot.x, foot.high, foot.z); const fx = -Math.sin(yaw), fz = -Math.cos(yaw), tan = Math.tan(fov * Math.PI / 360) * aspect * 1.08 + 0.05; land.patch.value.x = eye.x + fx * size * 0.36; land.patch.value.y = eye.z + fz * size * 0.36; woods.step(eye, fx, fz, tan); tall.step(eye.x, eye.z, Math.max(0, lv)); return tower.step(eye, foot); }, tower };
   };
   return land;
 })();
