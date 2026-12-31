@@ -15,7 +15,7 @@
     "id": "C03",
     "status": "PASS",
     "evidence": "lab/enemy-tactics/evidence/tests.json",
-    "note": "측면 예약 후 한 번 이탈, 42틱 뒤 접근 복귀 및 공격"
+    "note": "측면 예약 후 1회 이탈과 복귀, 오래된 이동 추정 폐기, 양 모드 돌진 예고 48틱 고정과 회피"
   },
   {
     "id": "C04",
@@ -27,7 +27,7 @@
     "id": "C05",
     "status": "PASS",
     "evidence": "lab/enemy-tactics/evidence/tests.json",
-    "note": "잔해 엄폐 시에도 피해 배율 0.32, 물 노출 1.35, 소실 뒤 재선택"
+    "note": "잔해 방어 0.32, 물 노출 1.35, 소실 뒤 재선택과 수문 16·28 중앙 통과"
   },
   {
     "id": "C06",
@@ -75,7 +75,7 @@
     "id": "C13",
     "status": "PASS",
     "evidence": "lab/enemy-tactics/evidence/matrix.jsonl",
-    "note": "360행과 1대1 30행 보존, 시간 초과와 정체·종별 손익은 README 참조"
+    "note": "360행과 1대1 30행, 개선판 정체 0건과 시야 끊기 이동 후 무피격 비율 비교"
   },
   {
     "id": "C14",

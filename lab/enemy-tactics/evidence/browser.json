@@ -1,15 +1,15 @@
 {
-  "date": "2026-12-31T06:55:44.055Z",
+  "date": "2026-12-31T07:21:15.800Z",
   "browser": "159.0.8154.113",
   "os": "win32",
-  "sha256": "a284d367d1ad647ce7c4d44719157fb0e3cf8ea19959f0f7c5e89e199034528c",
+  "sha256": "a6a5efcd039524baa0c868ec7ba50763b6fb2c2119cf6b1a3d7c6364af0c86f8",
   "sessions": [
     {
       "index": 0,
       "smart": false,
       "original": {
         "tick": "116",
-        "hash": "93f14a9a",
+        "hash": "34abf43a",
         "x": "3.213333333333333",
         "z": "81",
         "paused": "true",
@@ -23,8 +23,8 @@
         "ground": "5",
         "warnings": "0"
       },
-      "again": "93f14a9a",
-      "other": "9ae9ddb3",
+      "again": "34abf43a",
+      "other": "6c511d9b",
       "layout": {
         "width": 1280,
         "height": 720,
@@ -45,8 +45,8 @@
       "smart": true,
       "original": {
         "tick": "116",
-        "hash": "d29496b2",
-        "x": "3.12",
+        "hash": "ebe3cc67",
+        "x": "3.0266666666666664",
         "z": "81",
         "paused": "true",
         "smart": "true",
@@ -59,8 +59,8 @@
         "ground": "5",
         "warnings": "0"
       },
-      "again": "d29496b2",
-      "other": "1dcc79cf",
+      "again": "ebe3cc67",
+      "other": "c233a73d",
       "layout": {
         "width": 1280,
         "height": 720,
@@ -81,7 +81,7 @@
       "smart": false,
       "original": {
         "tick": "116",
-        "hash": "3d041eeb",
+        "hash": "557b7a1b",
         "x": "3.213333333333333",
         "z": "81",
         "paused": "true",
@@ -95,8 +95,8 @@
         "ground": "0",
         "warnings": "0"
       },
-      "again": "3d041eeb",
-      "other": "0f860f02",
+      "again": "557b7a1b",
+      "other": "2b4fd142",
       "layout": {
         "width": 1280,
         "height": 720,
@@ -117,7 +117,7 @@
       "smart": true,
       "original": {
         "tick": "116",
-        "hash": "a832c540",
+        "hash": "13d761b2",
         "x": "3.213333333333333",
         "z": "81",
         "paused": "true",
@@ -131,8 +131,8 @@
         "ground": "0",
         "warnings": "0"
       },
-      "again": "a832c540",
-      "other": "63f8036d",
+      "again": "13d761b2",
+      "other": "3d041eeb",
       "layout": {
         "width": 1280,
         "height": 720,
@@ -189,8 +189,8 @@
       "smart": true,
       "original": {
         "tick": "116",
-        "hash": "bacd2f61",
-        "x": "3.3066666666666666",
+        "hash": "4f8c0bc3",
+        "x": "3.213333333333333",
         "z": "81",
         "paused": "true",
         "smart": "true",
@@ -203,8 +203,8 @@
         "ground": "1",
         "warnings": "0"
       },
-      "again": "bacd2f61",
-      "other": "aa63a8a0",
+      "again": "4f8c0bc3",
+      "other": "e130c64f",
       "layout": {
         "width": 1280,
         "height": 720,
@@ -225,9 +225,9 @@
       "width": 390,
       "height": 844,
       "released": {
-        "tick": "23",
-        "hash": "57f41b3a",
-        "x": "1.7733333333333325",
+        "tick": "21",
+        "hash": "b4c0a9c6",
+        "x": "1.586666666666666",
         "z": "81",
         "paused": "false",
         "smart": "true",
@@ -241,9 +241,9 @@
         "warnings": "0"
       },
       "rest": {
-        "tick": "37",
-        "hash": "7239b4d0",
-        "x": "1.7733333333333325",
+        "tick": "35",
+        "hash": "b119af51",
+        "x": "1.586666666666666",
         "z": "81",
         "paused": "false",
         "smart": "true",
@@ -257,9 +257,9 @@
         "warnings": "0"
       },
       "after": {
-        "tick": "61",
-        "hash": "a17b4939",
-        "x": "3.7733333333333325",
+        "tick": "59",
+        "hash": "90ed6f31",
+        "x": "3.586666666666666",
         "z": "81",
         "paused": "false",
         "smart": "true",
@@ -269,7 +269,7 @@
         "hits": "0",
         "dodges": "1",
         "gate": "0",
-        "ground": "1",
+        "ground": "0",
         "warnings": "0"
       },
       "turned": {
@@ -308,8 +308,8 @@
       "width": 844,
       "height": 390,
       "released": {
-        "tick": "24",
-        "hash": "304eb113",
+        "tick": "21",
+        "hash": "c47b68b2",
         "x": "1.6799999999999993",
         "z": "81",
         "paused": "false",
@@ -324,24 +324,24 @@
         "warnings": "0"
       },
       "rest": {
-        "tick": "40",
-        "hash": "b7c6c116",
+        "tick": "35",
+        "hash": "b96f1240",
         "x": "1.6799999999999993",
         "z": "81",
         "paused": "false",
         "smart": "true",
         "replay": "false",
         "shots": "0",
-        "casts": "",
+        "casts": "fire",
         "hits": "0",
         "dodges": "0",
         "gate": "0",
-        "ground": "1",
+        "ground": "0",
         "warnings": "0"
       },
       "after": {
-        "tick": "65",
-        "hash": "1f07cbd1",
+        "tick": "59",
+        "hash": "b77e23b9",
         "x": "3.6799999999999997",
         "z": "81",
         "paused": "false",
@@ -352,7 +352,7 @@
         "hits": "0",
         "dodges": "1",
         "gate": "0",
-        "ground": "1",
+        "ground": "0",
         "warnings": "0"
       },
       "turned": {
@@ -392,7 +392,7 @@
   "frames": [
     {
       "tick": "104",
-      "hash": "7ab41c9f",
+      "hash": "125d1d2d",
       "x": "0",
       "z": "81",
       "paused": "true",
@@ -408,7 +408,7 @@
     },
     {
       "tick": "168",
-      "hash": "04a6f465",
+      "hash": "aa677317",
       "x": "0",
       "z": "81",
       "paused": "true",
@@ -424,7 +424,7 @@
     },
     {
       "tick": "242",
-      "hash": "c58543bd",
+      "hash": "29ac6a4c",
       "x": "0",
       "z": "81",
       "paused": "true",
@@ -436,12 +436,12 @@
       "dodges": "0",
       "gate": "0",
       "ground": "4",
-      "warnings": "2"
+      "warnings": "1"
     }
   ],
   "offline": {
-    "tick": "32",
-    "hash": "08944ed0",
+    "tick": "30",
+    "hash": "4a6b19a3",
     "x": "0",
     "z": "81",
     "paused": "true",

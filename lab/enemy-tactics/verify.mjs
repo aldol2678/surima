@@ -9,6 +9,7 @@ import { rules, changes } from './runtime.mjs';
 import { active, build, game, xyz } from './game.mjs';
 import { tape, play, aggregate } from './experiment.mjs';
 import { dist, point, pos, roster } from './arena.mjs';
+import { squad } from './tactics.mjs';
 
 const native={FieldRules,InvasionRules,EnemySense,TerrainRules,Bestiary};
 const read=file=>fs.readFileSync(new URL('evidence/'+file,import.meta.url),'utf8');
@@ -71,7 +72,34 @@ check('C03',()=>{
   assert.ok(dist(g.me,f)<far);
   const attack=f.act==='windup'?g.tick:until(g,wound,240);
   for(let i=0;i<250;i++) {g.step();assert.ok(!f.plan?.reason.includes('이탈'));}
-  return {flank,target,retreat,back,attack};
+  // Reproduce closing along the player's track without exposing the tape.
+  const team=squad(g.map);
+  const sample={tick:6,id:1,self:point(-7,81),skill:'weave',age:.6,seen:true,
+    sample:.1,spot:point(-1,81),mates:[],home:point(-7,81),radius:g.kind(f).radius,
+    hpRatio:1,leash:g.kind(f).leash};
+  assert.ok(team.decide(sample).attack);
+  const parallel={...sample,tick:18,sample:.3,spot:point(0,81),age:.8};
+  const side=team.decide(parallel);
+  assert.ok(!side.attack && Math.abs(side.target.z-81)>2);
+  const stale=team.decide({...parallel,tick:54,sample:.9,age:1.4});
+  assert.ok(stale.attack && !stale.go);
+  const close={...parallel,tick:60,sample:1,self:point(-3,81),age:1.5};
+  assert.ok(!team.decide(close).attack);
+  assert.ok(team.decide({...close,age:1.8,tick:78,sample:1.3}).attack);
+  const locked=[false,true].map(smart=>{
+    const trial=solo('001',{smart}),foe=trial.foes[0];
+    const warn=until(trial,wound);
+    const aim=[foe.face,foe.ax,foe.az];
+    const dash=until(trial,()=>{
+      assert.deepEqual([foe.face,foe.ax,foe.az],aim);
+      return foe.act==='dash';
+    },90,()=>({x:1}));
+    assert.equal(dash-warn,Math.round(60*Bestiary.byKind[foe.kind].windup));
+    steps(trial,100,{x:1});
+    assert.equal(trial.field.stats.hits,0);
+    return {smart,warn,dash,aim,hits:trial.field.stats.hits};
+  });
+  return {flank,target,retreat,back,attack,side:side.target,locked};
 });
 check('C04',()=>{
   const g=solo('029',{spawns:[[0,75]]}),f=g.foes[0];
@@ -107,7 +135,17 @@ check('C05',()=>{
   until(b,o=>o.covered);
   b.step({clear:point(-2,76)});steps(b,8);
   assert.ok(!b.foes[0].covered && !b.map.rubble(b.foes[0].x,b.foes[0].z));
-  return {at,power,exposed,afterRemoval:b.foes[0].plan?.reason};
+  // Crossing the gate in time is required even if the plan goes idle
+  // (an idle agent by itself would not trip the movement stall counter).
+  const passage=[16,28].map(seed=>{
+    const inputs=tape(seed,2,0);
+    const gate=game(rules,{index:2,seed,smart:true});
+    const shrimp=gate.foes.find(o=>gate.kind(o).id==='057');
+    const tick=until(gate,()=>shrimp.z>=76,300,i=>inputs[i]);
+    assert.ok(Math.abs(shrimp.x)+gate.kind(shrimp).radius<2);
+    return {seed,tick,at:xyz(shrimp)};
+  });
+  return {at,power,exposed,afterRemoval:b.foes[0].plan?.reason,passage};
 });
 check('C06',()=>{
   const off=solo('031');off.me.eye.has=()=>false;
@@ -220,9 +258,15 @@ check('C13',()=>{
     assert.ok(r.build===build && r.positions.length && r.end && !(r.end==='timeout' && r.stuck));
     assert.deepEqual(Object.keys(r.per).sort(),[...roster].sort());
   }
-  assert.deepEqual(json('summary.json'),aggregate(rows));
-  return {runs:rows.length,duels:duels.length,stalls:rows.filter(r=>r.smart && r.stalls.length)
-    .map(({index,style,seed,stalls})=>({index,style,seed,stalls}))};
+  const summary=aggregate(rows);
+  assert.deepEqual(json('summary.json'),summary);
+  const base=summary['시야 끊기 기존'],candidate=summary['시야 끊기 개선'];
+  assert.equal(base.n,60);assert.equal(candidate.n,60);
+  assert.ok(base.moved && candidate.moved);
+  assert.ok(candidate.evaded*base.moved>=base.evaded*candidate.moved);
+  assert.equal(summary['전체 개선'].stalls,0);
+  return {runs:rows.length,duels:duels.length,stalls:summary['전체 개선'].stalls,
+    sight:[base,candidate].map(({evaded,moved})=>({evaded,moved}))};
 });
 check('C14',()=>{
   const load=json('load.json');

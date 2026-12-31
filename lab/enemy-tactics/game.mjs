@@ -3,7 +3,7 @@ import { squad } from './tactics.mjs';
 
 const dt=1/60;
 export const active=f=>['windup','dash','leap'].includes(f.act);
-export const build='enemy-3 / 0cb353a8';
+export const build='enemy-4 / 0cb353a8';
 export const xyz=p=>[+p.x.toFixed(3),+p.z.toFixed(3)];
 
 // Each participant comes from a real practice encounter. Join the isolated

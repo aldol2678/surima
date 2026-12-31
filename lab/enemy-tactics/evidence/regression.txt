@@ -8,6 +8,7 @@ suite = node docs/<suite>.test.mts
 diff = git diff --check
 probe = node packet/probe.mjs vs reference.json
 exit code 0 = success
+comparison = enemy-4 / 0cb353a8, parent 995228067913eeddb6d4d4fa8f6710c29f53bbc9
 
 [base]
 ci=0

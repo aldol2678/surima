@@ -1,5 +1,5 @@
 {
-  "build": "enemy-3 / 0cb353a8",
+  "build": "enemy-4 / 0cb353a8",
   "rows": 360,
   "hz": [
     30,
@@ -46,40 +46,6 @@
     {
       "index": 0,
       "style": "횡이동",
-      "seed": 12,
-      "smart": true,
-      "warn": 576,
-      "aim": [
-        -2.009,
-        81
-      ],
-      "atLock": "dry",
-      "land": 662,
-      "actual": [
-        -2.049,
-        80.999
-      ]
-    },
-    {
-      "index": 0,
-      "style": "횡이동",
-      "seed": 17,
-      "smart": true,
-      "warn": 1986,
-      "aim": [
-        2.677,
-        81
-      ],
-      "atLock": "dry",
-      "land": 2072,
-      "actual": [
-        2.694,
-        81
-      ]
-    },
-    {
-      "index": 0,
-      "style": "횡이동",
       "seed": 18,
       "smart": false,
       "warn": 1205,
@@ -99,15 +65,15 @@
       "style": "횡이동",
       "seed": 24,
       "smart": true,
-      "warn": 583,
+      "warn": 592,
       "aim": [
-        -1.956,
+        -2.466,
         81
       ],
       "atLock": "dry",
-      "land": 669,
+      "land": 678,
       "actual": [
-        -1.936,
+        -2.45,
         80.999
       ]
     },
@@ -131,23 +97,6 @@
     {
       "index": 0,
       "style": "횡이동",
-      "seed": 28,
-      "smart": true,
-      "warn": 2070,
-      "aim": [
-        2.814,
-        81
-      ],
-      "atLock": "dry",
-      "land": 2156,
-      "actual": [
-        2.816,
-        80.992
-      ]
-    },
-    {
-      "index": 0,
-      "style": "횡이동",
       "seed": 30,
       "smart": false,
       "warn": 742,
@@ -163,36 +112,19 @@
       ]
     },
     {
-      "index": 1,
-      "style": "정지",
-      "seed": 14,
+      "index": 0,
+      "style": "시야 끊기",
+      "seed": 18,
       "smart": true,
-      "warn": 373,
+      "warn": 1152,
       "aim": [
-        -1.43,
+        -2.443,
         81
       ],
       "atLock": "dry",
-      "land": 459,
+      "land": 1238,
       "actual": [
-        -1.437,
-        80.992
-      ]
-    },
-    {
-      "index": 1,
-      "style": "횡이동",
-      "seed": 11,
-      "smart": true,
-      "warn": 1787,
-      "aim": [
-        -1.308,
-        81
-      ],
-      "atLock": "dry",
-      "land": 1873,
-      "actual": [
-        -1.296,
+        -2.418,
         81
       ]
     },
@@ -233,23 +165,6 @@
     {
       "index": 1,
       "style": "시야 끊기",
-      "seed": 12,
-      "smart": true,
-      "warn": 629,
-      "aim": [
-        -2.08,
-        81
-      ],
-      "atLock": "dry",
-      "land": 715,
-      "actual": [
-        -2.245,
-        80.997
-      ]
-    },
-    {
-      "index": 1,
-      "style": "시야 끊기",
       "seed": 14,
       "smart": false,
       "warn": 1568,
@@ -284,35 +199,35 @@
     {
       "index": 2,
       "style": "횡이동",
-      "seed": 21,
+      "seed": 23,
       "smart": true,
-      "warn": 841,
+      "warn": 728,
       "aim": [
-        -0.941,
+        -2.78,
         81
       ],
       "atLock": "dry",
-      "land": 927,
+      "land": 814,
       "actual": [
-        -1.116,
-        81
+        -2.602,
+        80.994
       ]
     },
     {
       "index": 2,
       "style": "횡이동",
-      "seed": 23,
+      "seed": 24,
       "smart": true,
-      "warn": 712,
+      "warn": 2466,
       "aim": [
-        -3.127,
+        2.554,
         81
       ],
       "atLock": "dry",
-      "land": 798,
+      "land": 2552,
       "actual": [
-        -2.947,
-        80.992
+        2.526,
+        81
       ]
     }
   ]

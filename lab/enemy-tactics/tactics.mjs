@@ -97,7 +97,10 @@ export function squad(map) {
     const d=dist(self,spot), a=bearing(spot,self);
     let lead=pos(spot);
     if(seen) {
-      if(m.sample && o.sample>m.sample.time && o.sample-m.sample.time<.45) {
+      // Two separate sightings establish motion. A long gap (including
+      // attack/recovery) invalidates the previous estimate.
+      if(!m.sample || o.sample-m.sample.time>=.45) m.velocity=null;
+      else if(o.sample>m.sample.time) {
         const dx=spot.x-m.sample.x, dz=spot.z-m.sample.z;
         const scale=Math.min(.22/(o.sample-m.sample.time),1.05/(Math.hypot(dx,dz)||1));
         m.velocity=point(dx*scale,dz*scale);
@@ -130,15 +133,30 @@ export function squad(map) {
       target=o.returning?home:called?.point || spot;
       reason=o.returning?'귀환':called?'동료 신호':'마지막 단서 수색';
     } else if(skill==='weave') {
+      const motion=m.velocity && Math.hypot(m.velocity.x,m.velocity.z)>.25 ?
+        Math.atan2(m.velocity.x,m.velocity.z) : null;
+      const inline=motion!==null && Math.abs(Math.cos(a-motion))>.85;
       if(o.hpRatio<.35 && !m.retreated) {m.retreated=true;m.until=tick+42;}
       if(tick<m.until) {
         target=pick([0,.8,-.8].map(v=>offset(self,a+v,2)),p=>-dist(p,spot)) || self;
         reason='저체력 이탈'; attack=false; release(id);
-      } else if(near.length && age<1.55 && d>3.1) {
+      } else if((d<5.5 || inline && d<8) && age<1.65) {
+        // A short lateral approach leaves room to sidestep the weaving dash.
+        // Pick one reachable side, without moving the warning once it starts.
+        let p=claims.get(id)?.point;
+        if(!p || dist(p,spot)<5.5 || !free(p) || bad(map.surface(p)) ||
+          !pathOpen(map,self,p,radius) || !map.clear(p,spot)) {
+          p=pick([.85,-.85,.48,-.48,0].map(s=>offset(spot,a+s*m.side,6)),
+            q=>pathOpen(map,self,q,radius) && map.clear(q,spot) ?
+              dist(self,q)*.2+(motion===null ? Math.cos(bearing(spot,q)-a) :
+                Math.abs(Math.cos(bearing(spot,q)-motion)))*3 : Infinity);
+        }
+        if(p) {reserve(p);target=p;attack=false;reason='돌진 거리 확보';}
+      } else if(near.length && age<1.55 && d>=5.5) {
         // Keep an absolute flank point for .45 s. Revoke it if it catches fire.
         let p=claims.get(id)?.point;
         if(!p || tick>=m.hold || !free(p) || bad(map.surface(p))) {
-          p=pick([1,-1].map(s=>offset(spot,a+s*m.side*.94,clamp(d*.64,3.2,6))),
+          p=pick([1,-1].map(s=>offset(spot,a+s*m.side*.94,clamp(d*.82,5.5,8))),
             q=>dist(self,q)-Math.min(6,...near.map(v=>dist(v,q))));
           m.hold=tick+27;
         }
@@ -146,7 +164,10 @@ export function squad(map) {
           reserve(p); reason='빈 측면 선점'; target=p;
           attack=age>=1.05 || dist(self,p)<.6;
         }
-      } else {release(id);reason=m.retreated?'전열 복귀':'돌진 접근';}
+      } else {
+        release(id);reason=m.retreated?'전열 복귀':'돌진 접근';
+        if(d<=8) {target=null;reason='돌진 준비';}
+      }
     } else if(skill==='hop') {
       const pads=[lead,spot,...Array.from({length:8},(_,i)=>offset(lead,i*Math.PI/4,1.43))];
       const p=d<=7 && pick(pads,q=>dist(self,q)>6.94 || map.hotPad(q) || !pathOpen(map,self,q,radius) ? Infinity :
@@ -154,16 +175,30 @@ export function squad(map) {
       aim=p || spot; attack=!!p; reason=p?'안전 착지':'발판 접근';
       if(p) {target=null;reserve(p);} else release(id);
     } else if(skill==='cover') {
+      // Cover is a short diversion. A pile around a blind corner would
+      // alternate with searching the last sighting at every LOS crossing.
       const cover=!o.exposed && age<1.85 && d>2.5 &&
-        pick(map.debris.filter(p=>dist(self,p)<7),p=>dist(self,p)+dist(p,spot)*.64);
+        pick(map.debris.filter(p=>dist(self,p)<7 && pathOpen(map,self,p,radius)
+          && map.clear(p,spot)),p=>dist(self,p)+dist(p,spot)*.64);
       if(cover) {
         reserve(cover);target=dist(self,cover)>.7?cover:null;
         reason=o.covered?'잔해 방어':'잔해로 이동';
       } else {release(id); reason=o.exposed?'노출 중 접근':'근접 압박';}
     } else if(skill==='veil') {
-      const p=pick([0,.44,-.44,.82,-.82].map(v=>offset(spot,a+v,9)),
+      let p=pick([0,.44,-.44,.82,-.82].map(v=>offset(spot,a+v,9)),
         q=>!map.clear(q,spot)?Infinity:dist(q,self)*.48+
           near.filter(n=>Math.cos(bearing(spot,n)-bearing(spot,q))>.93).length*3);
+      // Near a pillar the two edges of the firing arc can alternate in
+      // and out of sight. Break an A-B-A loop with a short commitment to
+      // the reserved lane, checking sight, danger and range each time.
+      const lane=claims.get(id)?.point;
+      if(lane && p && dist(lane,p)>3 && free(lane) && !bad(map.surface(lane)) &&
+          map.clear(lane,spot) && Math.abs(dist(lane,spot)-9)<1.5 &&
+          !pathOpen(map,self,lane,radius) && !pathOpen(map,self,p,radius)) {
+        if(m.previous && dist(m.previous,p)<1) m.hold=tick+27;
+        if(tick<m.hold) p=lane;
+      }
+      m.previous=lane;
       target=p && dist(self,p)>.55?p:null;
       reserve(p);
       reason=o.casting?'시전 견제':'사선 분리';
@@ -184,7 +219,7 @@ export function squad(map) {
     }
     if(skill==='jet') target=null;
     if(seen && skill==='cover' && d<2.4) target=null;
-    if(seen && skill==='weave' && d<2.5 && attack) target=null;
+    if(seen && skill==='weave' && d<5.5 && attack) target=null;
     let go=navigate(map,self,target,radius,stats);
     if(target && !go && dist(self,target)>.4) {
       m.failed=(m.failed||0)+1;
