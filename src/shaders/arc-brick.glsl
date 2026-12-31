@@ -1,0 +1,65 @@
+/* 벽돌. 마법의 몸은 모두 이것으로 쌓는다. 남빛 돌에 금테를 두르고 금 무늬를 박았다 (주인공의 옷과 같은 짝).
+   시전할 때 한 번만 올려 보내고, 날아와 앉고 뒤집히고 부서지는 것은 모두 여기서 시각으로 셈한다. 비치지 않는 몸이라 겹쳐도 값이 싸고 서로를 바르게 가린다.
+   a0: 집(무리 안의 자리 또는 세계의 자리)·무리 번호 / a1: 반 크기·무늬 / a2: 갈래·때·동안·씨앗 / a3: 떠난 자리·맴도는 바퀴
+   갈래: 0 쌓기 1 고리에 쌓기(접선으로 눕는다) 2 고리에 마름모로 3 빛살 조각 4 땅에서 솟는 기둥 5 파동을 타는 땅 6 기둥을 감는 계단
+   무리: uSpot 가운데·크기, uSpin 기울기, uAct 달이 차오른 각·달아오름·벌어진 틈·금빛 */
+#ifdef VERT
+in vec3 position, normal; in vec4 a0, a1, a2, a3; uniform vec4 uSpot[GROUPS], uSpin[GROUPS], uAct[GROUPS], uCut, uDay; uniform vec3 uRight, uFace, uKey;
+out vec2 vE; out vec3 vI; flat out vec2 vH, vEdge; flat out vec4 vK; flat out vec3 vL; // vK: 무늬, 열, 금빛, 씨앗 / vL: 빛, 무늬와 금테의 밝기, 무늬가 보이는 면인지
+mat3 quat(vec4 q) { vec3 a = q.xyz * 2.0, x = a * q.x, y = a * q.y, z = a * q.z, w = a * q.w; return mat3(1.0 - y.y - z.z, x.y + w.z, x.z - w.y, x.y - w.z, 1.0 - x.x - z.z, y.z + w.x, x.z + w.y, y.z - w.x, 1.0 - x.x - y.y); }
+mat3 about(vec3 u, float a) { float c = cos(a), s = sin(a), k = 1.0 - c; return mat3(c + u.x * u.x * k, u.y * u.x * k + u.z * s, u.z * u.x * k - u.y * s, u.x * u.y * k - u.z * s, c + u.y * u.y * k, u.z * u.y * k + u.x * s, u.x * u.z * k + u.y * s, u.y * u.z * k - u.x * s, c + u.z * u.z * k); }
+/* 적의 예고가 놓인 자리와 그 앞에서는 낮게 솟는다 (0~1). 비치지 않는 몸이라 옅어질 수 없다. 높이 h까지의 몸 어디로든 예고를 가리면 비켜야 하므로 네 군데를 묻는다 */
+float low(vec3 p, float h) { if (uKeepOn.x < 0.5) return 0.0; float k = 0.0; for (int i = 1; i < 5; i++) k = max(k, seeWarn(p + vec3(0.0, h * 0.25 * float(i), 0.0))); return max(onWarn(p.xz), min(1.0, 2.0 * k)); }
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); float mode = a2.x, seed = a2.w, t = uT - a2.y; if (t <= 0.0) return;
+  vec3 s = a1.xyz, an = abs(normal), U = an.x > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), V = an.y > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0), p, rnd = vec3(hash1(seed + 0.31), hash1(seed + 0.57), hash1(seed + 0.83)), ax = normalize(rnd - 0.5 + 0.01); vH = vec2(dot(U, s), dot(V, s)); vE = vec2(dot(position, U), dot(position, V)) * vH;
+  float hot = 0.0, glow = 0.0, limb = 1.0, gild = 0.0, size = 1.0, k = uCut.w, face = an.z > 0.5 ? 1.0 : 0.0; mat3 M = mat3(uRight, vec3(0.0, 1.0, 0.0), cross(uRight, vec3(0.0, 1.0, 0.0)));
+  if (mode < 2.5) {
+    int g = int(a0.w + 0.5); vec4 act = uAct[g]; mat3 Q = quat(uSpin[g]); vec3 c = uSpot[g].xyz, o = Q * a0.xyz, home = c + o * uSpot[g].w * (1.0 + act.z), d = normalize(o + 0.0001); s *= uSpot[g].w; vE *= uSpot[g].w; vH *= uSpot[g].w;
+    if (mode > 0.5) { vec2 r = normalize(a0.xy); if (mode > 1.5) r = normalize(vec2(r.x - r.y, r.x + r.y)); Q = Q * mat3(r.y, -r.x, 0.0, r.x, r.y, 0.0, 0.0, 0.0, 1.0); }
+    float f = min(t / a2.z, 1.0), w = pow(f, 1.8), e = 1.0 - w; p = mix(a3.xyz, home, w); vec2 q = square(a3.w * e * TAU + seed * TAU); p += (uRight * q.x + vec3(-uRight.z, 0.0, uRight.x) * q.y) * (w * e * 4.0) * (1.5 + 1.4 * rnd.x) * k; // 네모 길을 감아 오르다 빨라지며 제자리에 박힌다
+    size = mix(0.45, 1.0, w) * smoothstep(0.0, 0.12, f); if (f < 1.0) Q = about(ax, e * (3.0 + 5.0 * rnd.y)) * Q; float knock = f < 1.0 ? 0.0 : exp(-(t - a2.z) * 6.5); hot = max(knock * 0.75, (1.0 - step(1.0, f)) * 0.5); gild = act.w; glow = act.y;
+    if (act.x > -9.0) { // 달: 빛을 받는 쪽의 조각은 뒤집혀 금빛 면을 내보인다. 달이 차면 경계를 따라 뒤집는 물결이 지나간다
+      float lit = dot(d, uFace * cos(act.x) + uRight * sin(act.x)) + (rnd.z - 0.5) * 0.10, flip = smoothstep(-0.13, 0.13, lit); gild = step(0.5, flip); float mid = flip * (1.0 - flip) * 4.0; Q = Q * about(abs(a0.y) > abs(a0.x) && abs(a0.y) > abs(a0.z) ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0), flip * 3.14159); size *= 1.0 - 0.3 * mid; hot = gild > 0.5 ? max(max(hot, mid * 0.55), act.y * smoothstep(0.0, 0.3, t - a2.z)) : max(hot * 0.6, mid * 0.5); limb = 0.58 + 0.46 * max(dot(d, uFace), 0.0); }
+    float b = uT - uCut.x; if (b > 0.0) { // 가르기: 한 줄로 갈라져 두 쪽이 미끄러지고, 벤 자리부터 조각으로 부서진다
+      vec3 off = home - uSpot[0].xyz; float side = dot(off, uRight), way = side < 0.0 ? -1.0 : 1.0, far = abs(side) / (3.5 * k), rel = b - 0.05 - 0.16 * min(far, 1.4) - 0.10 * rnd.x; p += uRight * way * uCut.y * (1.0 - exp(-7.0 * min(b, b - max(rel, 0.0))));
+      if (rel > 0.0) { vec3 v = normalize(off + 0.001) * (3.0 + 8.0 * rnd.y) * k + uRight * way * (3.0 + 7.0 * rnd.z) * k + vec3(0.0, (0.5 + 5.0 * rnd.x) * k, 0.0) + uFace * (rnd.z - 0.35) * 7.0 * k; float G = 33.0 * k, low = groundAt(p.xz + v.xz * 0.5) + s.y, h = max(p.y - low, 0.0), tl = (v.y + sqrt(v.y * v.y + 2.0 * G * h)) / G, q1 = min(rel, tl), r2 = max(rel - tl, 0.0), vb = (G * tl - v.y) * 0.24; p.xz += v.xz * ((1.0 - exp(-1.1 * q1)) / 1.1 + (1.0 - exp(-7.0 * r2)) / 7.0 * exp(-1.1 * tl)); p.y = rel < tl ? p.y + v.y * rel - 0.5 * G * rel * rel : low + max(0.0, vb * r2 - 0.5 * G * r2 * r2); Q = about(ax, (q1 + min(r2, 0.12) * 0.6) * (5.0 + 9.0 * rnd.y)) * Q; hot = max(hot * exp(-rel * 3.0), 0.70 * exp(-rel * (2.4 + 1.5 * rnd.z))); }
+      else hot = max(hot, 0.74 * exp(-far * 3.5) * smoothstep(0.0, 0.05, b)); size *= 1.0 - smoothstep(0.0, 0.16, uT - 5.26 - 0.34 * rnd.y); }
+    M = Q;
+  } else if (mode < 3.5) { // 빛살이 지나간 자리에 남는 조각. a2.z: 길 위의 자리, a3.w: 감아 도는 반지름
+    float u = a2.z, q = t - u * 0.075, life = 0.2 + 0.24 * rnd.x + 0.12 * u; if (q <= 0.0 || q > life) return; vec3 d = normalize(a3.xyz - a0.xyz), X = normalize(cross(d, vec3(0.0, 1.0, 0.0))), Y = cross(X, d); float z = q / life; p = mix(a0.xyz, a3.xyz, u);
+    if (a3.w > 0.0) { vec2 r = square(u * TAU * 3.0 + q * 7.0 + a0.w) * a3.w * (0.5 + 0.9 * z); p += X * r.x + Y * r.y; M = mat3(X, Y, d) * about(ax, q * 9.0); } else { p += (X * (rnd.y - 0.5) + Y * (rnd.z - 0.5)) * z * z * 1.6 * k; M = mat3(X, Y, d) * about(vec3(0.0, 0.0, 1.0), a0.w + z * (rnd.y - 0.5) * 3.0); }
+    size = smoothstep(0.0, 0.03, q) * (1.0 - z * z); hot = 1.0 - 0.75 * z; gild = 1.0;
+  } else if (mode < 4.5) { // 기둥. a2.z: 솟는 동안, a3.x: 무너지는 때, a3.y: 처음의 열
+    float f = min(t / a2.z, 1.0), g = f - 1.0, up = 1.0 + 3.2 * g * g * g + 2.2 * g * g, end = smoothstep(a3.x, a3.x + 0.22, uT); p = a0.xyz; up *= 1.0 - 0.8 * low(p, 2.0 * s.y); p.y += (2.0 * up * (1.0 - end) - 1.0) * s.y; size = 1.0; hot = a3.y * exp(-t * 2.6) + 0.9 * end; if (end >= 1.0) return; gild = a3.z;
+  } else if (mode < 5.5) { // 파동을 타고 솟았다 가라앉는 땅. a2.y: 물마루가 닿는 때, a2.z: 높이, a3.x: 밑이 꺼진 깊이
+    float q = t - 0.05, w = smoothstep(-0.05, 0.04, q) * (1.0 - smoothstep(0.04, 0.27, q)) * (1.0 - low(a0.xyz, a2.z)); if (w < 0.01 && (a3.x <= 0.0 || q > 0.30 || q < 0.0)) return; p = a0.xyz; p.y += w * a2.z - s.y - a3.x * smoothstep(0.06, 0.30, q); hot = (an.y > 0.5 ? 0.62 : 0.50) * exp(-max(q, 0.0) * 9.0); glow = 0.9 * exp(-max(q, 0.0) * 3.5);
+  } else { // 계단. a3: 각·반지름·흩어지는 때
+    float end = smoothstep(a3.z, a3.z + 0.32, uT), a = a3.x + 5.0 * (1.0 - exp(-1.4 * t)); vec3 X = uRight * cos(a) + vec3(-uRight.z, 0.0, uRight.x) * sin(a), Z = vec3(-X.z, 0.0, X.x); if (end >= 1.0) return; p = a0.xyz + X * a3.y * (1.0 + 1.6 * end * end) + vec3(0.0, 1.5 * end * k, 0.0); M = mat3(X, vec3(0.0, 1.0, 0.0), cross(X, vec3(0.0, 1.0, 0.0))) * about(ax, end * 5.0); size = smoothstep(0.0, 0.07, t) * (1.0 - end * end); hot = 0.80 * exp(-t * 7.0) + 0.6 * end; glow = 0.9; gild = 1.0;
+  }
+  if (mode < 3.5 || mode > 5.5) size *= 1.0 - 0.75 * min(1.0, 2.0 * seeWarn(p)); // 날리는 조각은 예고 앞에서 작아진다
+  vec3 w = p + M * (position * s * size), n = M * normal, eye = normalize(cameraPosition - w); vec3 r = reflect(-eye, n);
+  float key = max(dot(n, uKey), 0.0); vL = vec3((0.40 + 0.62 * key + 0.12 * n.y) * uDay.x * limb + uDay.y, glow, face); vEdge = vec2(dot(uKey, M * U), dot(uKey, M * V)); vK = vec4(a1.w, clamp(hot, 0.0, 1.0), gild, seed); vI = vec3(0.5 + 0.5 * r.y, pow(max(dot(r, uKey), 0.0), 5.0), pow(1.0 - max(dot(n, eye), 0.0), 3.0));
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+}
+#else
+in vec2 vE; in vec3 vI; flat in vec2 vH, vEdge; flat in vec4 vK; flat in vec3 vL; uniform vec4 uDay; uniform vec3 uSoil; out vec4 color;
+void main() {
+  float kind = vK.x, hot = vK.y, px = max(fwidth(vE.x), fwidth(vE.y)), least = min(vH.x, vH.y); vec2 d = vH - abs(vE); float e = min(d.x, d.y), rim = min(0.16 * least, 0.07), band = 1.0 - smoothstep(rim - px * 0.5, rim + px * 0.7, e), bevel = (d.x < d.y ? sign(vE.x) * vEdge.x : sign(vE.y) * vEdge.y) * band; // 가장자리는 깎인 면이라 빛을 달리 받는다
+  float grain = 0.86 + 0.28 * hash1(vK.w * 7.0 + 0.13), light = vL.x; vec3 gold = mix(uPal[0] * 0.75, uPal[1], smoothstep(0.15, 0.75, vI.x)) * (0.55 + 0.6 * light); gold = mix(gold, uPal[2], clamp(vI.y * 0.9 + smoothstep(0.8, 1.0, vI.x) * 0.35, 0.0, 0.85));
+  vec3 stone = uStone * grain * (0.55 + 1.0 * light) * (1.0 + 0.5 * bevel) + uRim * (vI.z * 0.30 + max(bevel, 0.0) * 0.30) * (0.4 + 0.6 * uDay.x), c = stone; float shine = 0.0;
+  if (kind > 32.5 && kind < 33.5) { // 달의 돌: 어두운 쪽은 남빛, 빛나는 쪽은 크림빛에 옅은 바다
+    float sea = hash1(floor(vK.w * 9.0) + 3.7); vec3 rock = mix(uPal[2], uPal[3], 0.45 + 0.4 * grain - 0.2); rock = mix(rock, mix(uPal[1], uPal[2], 0.45), step(0.70, sea) * 0.75); rock *= 0.74 + 0.34 * light; rock *= 1.0 + 0.22 * bevel; rock = mix(rock, uPal[1] * 0.82, band * 0.35); c = mix(stone, rock, vK.z); shine = vK.z;
+  } else if (kind > 34.5 && kind < 35.5) { c = mix(gold, uPal[2] * (0.45 + 0.65 * light), 0.6); }
+  else if (kind > 35.5) { c = mix(uSoil * (0.5 + 0.9 * light) * grain, stone, 0.55); c = mix(c, gold, band * 0.8); }
+  else {
+    c = mix(stone, gold, vK.z * 0.85); c = mix(c, gold * (1.0 + 0.3 * bevel), band * (0.55 + 0.45 * vL.z)); // 금테
+    if (vL.z > 0.5 && kind > 0.5) { // 박아 넣은 금 무늬
+      vec2 q = (vE / least * 0.5 * 0.96 + 0.5) * 11.0; ivec2 cell = ivec2(floor(q)); vec3 m = vec3(0.0); int n = int(kind + 0.5); if (n == 34) n = 32; if (all(greaterThanEqual(cell, ivec2(0))) && all(lessThan(cell, ivec2(11)))) m = texelFetch(uInlay, ivec2((n % 8) * 11 + cell.x, (n / 8) * 11 + 10 - cell.y), 0).rgb; float blur = smoothstep(0.55, 1.4, px / least * 5.5), on = mix(m.r, 0.36, blur); c = mix(c, uStone * 0.45, (1.0 - on) * 0.30 * (1.0 - band)); c = mix(c, mix(gold, heat(0.42 + 0.58 * max(vL.y, hot)), clamp(0.25 + max(vL.y, hot) * 1.4, 0.0, 1.0)), on * (1.0 - 0.35 * m.b)); }
+  }
+  /* 달아오르면 모서리부터 안쪽으로 금빛이 차오른다. 돌빛과 섞지 않고 경계를 두어, 식을 때도 재처럼 뜨지 않고 이음매로 물러난다 */
+  if (vL.y > 0.0) c = mix(c, heat(0.35 + 0.55 * vL.y), band * min(vL.y * 0.8, 0.85));
+  if (hot > 0.02) { float in0 = 1.0 - clamp(e / least, 0.0, 1.0), lead = in0 + hot * 1.25 - 1.0, cover = smoothstep(0.0, 0.10 + px / least, lead) * smoothstep(0.02, 0.16, hot); vec3 glow = heat(clamp(0.20 + hot * 0.55 + lead * 0.35, 0.0, 1.0)); c = mix(c, glow * (0.80 + 0.20 * min(light, 1.0) + 0.10 * bevel), cover); }
+  color = vec4(c, 1.0);
+}
+#endif
