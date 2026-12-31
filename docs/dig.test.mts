@@ -45,6 +45,11 @@ test('모든 속성: 1.25 m를 넘지 않고, 허공에서 터지면 남기지 �
   assert.ok(one('fire', 2.7, 0.4)[0].deep < one('fire')[0].deep);
   const big = fresh(); for (let i = 0; i < 12; i++) for (const d of one('fire', 10)) big.dig(d, []); assert.equal(big.digHeight(0, 0), -1.25);
 });
+test('마지막 유성의 분화구: 완전히 충전하면 반지름 14 m에 깊이 11 m다. 덜 충전하면 좁은 만큼 얕고, 튀는 조각은 남기지 않는다', () => {
+  const hole = (r: number, size = 1) => D.scars({ c: 1, plan: { prop: 'lava', look: 'lava', form: 'erupt', crater: true } } as any, { x: 0, y: 0.4, z: 0 }, r, size, null), w = fresh(); assert.equal(hole(14, 0.5).length, 0);
+  for (const d of hole(14)) w.dig(d, []); assert.equal(w.digHeight(0, 0), -11); assert.ok(w.digHeight(13, 0) < -0.5 && Math.abs(w.digHeight(15, 0)) < 0.5); assert.ok(w.digSteepest() <= 32); assert.ok(Math.abs(w.digHeight(24, 0)) < 0.01, '바깥은 그대로다');
+  const less = fresh(); for (const d of hole(8.25)) less.dig(d, []); assert.ok(less.digHeight(0, 0) < -6 && less.digHeight(0, 0) > -7); assert.equal(less.digHeight(9.5, 0) < -0.1, false); assert.equal(D.T.deep, 1.25, '다른 주문의 한도는 그대로다');
+});
 test('파이지 않는 자리: 닫힌 땅과 서 있는 물건의 밑은 높이도 겉면도 그대로다. 구역의 크기에 매이지 않는다', () => {
   for (const at of [0, 5000]) { // 아주 먼 구역에서도 같다
     const w = fresh(), zone: Zone = { closed: (q) => q > at + 1, solids: () => ({ list: [[at - 2, 0, 0.6, 3]] }) }, d: Dig = { ...one('fire', 5)[0], ax: at, bx: at }; w.dig(d, D.keeps(zone, d, [[at, 2, 0.7]]));

@@ -7,8 +7,8 @@ uniform vec4 uL[4]; uniform vec3 uLc[4]; // 마법의 빛 (게임과 같은 묶�
 uniform vec4 uHero;               // 주인공 가슴, w: 가리지 않을 반지름 (1인칭이면 0)
 uniform vec2 uRowK[ROWS];         // 색띠마다: 빛을 받는 정도, 스스로 빛나기 시작하는 뜨거움
 uniform sampler2D uDug; uniform vec3 uDugAt; // 파이고 쌓인 땅의 지도 (field-land.ts의 풀과 같은 것), z: 쓰는가
-/* 지도 한 장이 72 m, g칸이 높이. 지도 밖은 0 */
-float dugAt(vec2 p) { if (uDugAt.z < 0.5) return 0.0; vec2 q = (p - uDugAt.xy) / 72.0; if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return 0.0; return (texture2D(uDug, q).g * 255.0 - 128.0) / 80.0; }
+/* z: 지도 한 장의 폭(m). 0이면 쓰지 않는다. g칸이 높이, 1.6 m보다 깊은 나머지는 a칸 (dig-view.ts의 nearMap). 지도 밖은 0 */
+float dugAt(vec2 p) { if (uDugAt.z < 0.5) return 0.0; vec2 q = (p - uDugAt.xy) / uDugAt.z; if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return 0.0; vec4 d = texture2D(uDug, q); return (d.g * 255.0 - 128.0) / 80.0 - (1.0 - d.a) * 255.0 / 24.0; }
 vec3 spellLight(vec3 p, vec3 n, float wrap) {
   vec3 c = vec3(0.0);
   for (int i = 0; i < 4; i++) { vec3 d = uL[i].xyz - p; float l = length(d) + 0.01, k = max(0.0, 1.0 - l / uL[i].w); c += uLc[i] * k * k * (wrap + (1.0 - wrap) * max(0.0, dot(n, d / l))); }

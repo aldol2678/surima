@@ -23,7 +23,7 @@ const wait = (p, f) => p.waitForFunction(f, null, { polling: 50 }); // 시험이
 async function open(browser, url, o = {}) {
   const p = await (await browser.newContext({ viewport: o.vp || { width: 640, height: 360 }, hasTouch: !!o.touch, isMobile: !!o.touch, deviceScaleFactor: o.scale || 1 })).newPage(); p.logs = [];
   p.on('pageerror', e => p.logs.push('pageerror: ' + e.message));
-  p.on('console', m => { if (/error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text())) p.logs.push(m.text()); });
+  p.on('console', m => { if (/error|warning/.test(m.type()) && !/GPU stall|GL Driver|KHR_parallel/.test(m.text())) p.logs.push(m.text()); });
   await p.addInitScript(({gfx, fieldOnly}) => {
     window.AudioContext = window.webkitAudioContext = undefined;
     localStorage.setItem(fieldOnly ? 'wizard-sandbox:gfx:v1' : 'surima-modes:gfx:v1', JSON.stringify(gfx));

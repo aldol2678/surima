@@ -200,6 +200,7 @@ const FieldView = (() => {
   /* ---------------- 파인 땅 ----------------
      무엇이 얼마나 파이는지는 dig-rules.ts, 높이는 물리 코어, 그림은 dig-view.ts. 여기서는 맞은 자리를 넘기고, 걷기·겨누기·바닥 표시에 그 높이를 쓴다 */
   let earth: any = null; const relief = () => !!L.relief?.length, varied = () => relief() || earth?.any;
+  const hilly = () => relief() || earth?.deep > 0; // 겨누는 줄과 시야를 땅의 높이대로 끝까지 따라가야 하는가: 본디 높낮이가 있거나, 9서클 분화구가 있다
   const low = (x, z) => relief() ? physEngine.groundHeight(x, z) : earth ? earth.at(x, z) : 0;
   const ZONE = { closed: (x, z) => Math.hypot(x - F.VILLAGE.x, z - F.VILLAGE.z) < F.VILLAGE.r + 1 || F.edge(x, z) > -1.2 || F.streamD(x, z) < F.STREAM_HALF + 1.2 || F.grassIn(x, z) > -0.8, solids: () => F.world.open ? F.solids() : { list: F.solids().list.concat(F.PASS.rocks) } }; // 목을 막은 돌무더기는 solids().list에 없으므로 닫힌 동안에만 더한다
   // 서 있는 물건의 밑은 파이지 않는다. 이미 떨어져 나온 조각은 구덩이로 굴러든다
@@ -220,7 +221,20 @@ const FieldView = (() => {
   }
   // 바닥 표시의 높이: 그림자는 땅에 붙고, 위험을 알리는 표시는 구덩이 위로 떠서 둔덕에도 묻히지 않는다
   function over(x, z, len, w, rot, kind) { if (!varied()) return 0; const y = low(x, z); if (kind < 1) return y; let top = Math.max(0, y); const s = Math.sin(rot), c = Math.cos(rot); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, u = kind < 2 || kind > 2 && kind !== 5 ? [s * len * i / 11, c * len * i / 11] : [Math.sin(a) * len, Math.cos(a) * len]; top = Math.max(top, low(x + u[0], z + u[1])); } return top; }
+  // 깊은 분화구 안의 표시: 원래 땅의 높이에 두면 머리 위로 뜬다. 밑의 땅에 맞춰 기울인 평면을 가장 높이 솟은 데까지 올린다. 분화구가 닿지 않으면 null
+  function drape(x, z, len, w, rot, kind) {
+    if (!(earth?.deep > 0)) return null; const s = Math.sin(rot), c = Math.cos(rot), round = kind >= 2 && kind < 3 || kind === 5, q = []; let least = 0;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const a = i / 2 * w, b = round ? j / 2 * len : (j + 2) / 4 * len, u = a * c + b * s, v = b * c - a * s, y = low(x + u, z + v); q.push([u, v, y]); least = Math.min(least, y); }
+    if (least > -DigRules.T.deep - 0.1) return null;
+    const mean = [0, 1, 2].map(k => q.reduce((n, p) => n + p[k], 0) / q.length); let uu = 0, vv = 0, uv = 0, uy = 0, vy = 0; for (const p of q) { const u = p[0] - mean[0], v = p[1] - mean[1], y = p[2] - mean[2]; uu += u * u; vv += v * v; uv += u * v; uy += u * y; vy += v * y; }
+    const d = uu * vv - uv * uv || 1, gu = (uy * vv - vy * uv) / d, gv = (vy * uu - uy * uv) / d; let y = -1e9; for (const p of q) y = Math.max(y, p[2] - gu * p[0] - gv * p[1]); return [y, gu, gv];
+  }
   view.low = low;
+  // 그 자리에서 눈에 보이는 가장 낮은 높이. 깊은 구덩이의 바닥이 앞쪽 둘레에 가리면, 가려지지 않는 데까지 올린다(가리는 땅보다 높이 올리지는 않는다)
+  view.seen = (x, z) => {
+    const y = low(x, z); if (!varied()) return y; const c = camera.position; let up = y, top = y;
+    for (let i = 4; i < 32; i++) { const s = i / 32, g = low(c.x + (x - c.x) * s, c.z + (z - c.z) * s); top = Math.max(top, g); up = Math.max(up, c.y + (g - c.y) / s); } return Math.min(up, top);
+  };
   const RAISED = 3000, SLOTS = 5, TALL = 6; let rain: Rain | null = null; // RAISED: 세운 돌기둥의 구조물 번호. 셋까지 서고, 넷째를 세우면 가장 오래된 것이 넘어가니 자리는 다섯
   const raised: { parts: any[]; on: boolean; gone: number }[] = [];
   const cracked = (x, y, z) => { chips(x, y, z, 12, 5); for (let i = 0; i < 3; i++) hiss(2400, 700, 0.05, 0.3, { at: { x, z }, w: i * 0.05, type: 'bandpass', q: 4 }); };
@@ -396,8 +410,8 @@ const FieldView = (() => {
     for (let i = 0; i <= 24; i++) {
       const t = i / 24, d = screenRay(mix(cleave.ax, cleave.bx, t), mix(cleave.ay, cleave.by, t)); let p: number[] | null = null;
       // 오르막은 수평선 위에서도 만난다. 지면을 만나지 않은 광선의 끝은 틈으로 쓰지 않는다.
-      if (relief() || d[1] < -0.01) {
-        const k = DigRules.meet(varied() ? low : null, e, { x: d[0], y: d[1], z: d[2] }, 0, FAR, relief());
+      if (hilly() || d[1] < -0.01) {
+        const k = DigRules.meet(varied() ? low : null, e, { x: d[0], y: d[1], z: d[2] }, 0, FAR, hilly());
         const x = e.x + d[0] * k, z = e.z + d[2] * k;
         if (k < FAR && Math.hypot(x - P.x, z - P.z) < G.far && F.edge(x, z) < -0.5) {
           const w = wallOn(e.x, e.y, e.z, x, low(x, z) + 0.06, z, 0.02);
@@ -424,7 +438,7 @@ const FieldView = (() => {
   const topple = (x, z, dx, dz) => rain.ram(x, z, dx, dz, 2.9);
 
   /* ============================================================ 바닥에 눕는 그림자와 돌진 예고 ============================================================ */
-  function quad(x, z, len, w, rot, kind, p, y, c, a, q = set.quads) { if (q.n >= q.cap) return; const i = q.n++ * 4; q.a.iA.set([x, z, len, w], i); q.a.iB.set([rot, kind, p, y + over(x, z, len, w, rot, kind)], i); q.a.iC.set([c[0], c[1], c[2], a], i); }
+  function quad(x, z, len, w, rot, kind, p, y, c, a, q = set.quads) { if (q.n >= q.cap) return; const i = q.n++ * 4, lie = drape(x, z, len, w, rot, kind); q.a.iA.set([x, z, len, w], i); q.a.iB.set([rot, kind, p, y + (lie ? lie[0] : over(x, z, len, w, rot, kind))], i); q.a.iC.set([c[0], c[1], c[2], a], i); q.a.iD.set(lie ? [lie[1], lie[2]] : [0, 0], i / 2); }
 
   /* ============================================================ 사냥감 ============================================================ */
   // 부위: 이름, 자리 x·y·z
@@ -767,16 +781,16 @@ const FieldView = (() => {
   // 지면 접점을 이미 구한 조준선과 달리, 대상까지 직접 잇는 선은 능선도 검사한다.
   function coverOn(ax, ay, az, bx, by, bz, r) {
     const w = wallOn(ax, ay, az, bx, by, bz, r);
-    if (!relief()) return w;
+    if (!hilly()) return w;
     const t = DigRules.land(low, ax, ay, az, bx, by, bz, r);
     return t >= 0 && (w < 0 || t < w) ? t : w;
   }
   function visibleFoe(o, f) {
     if (F.trace(o.x, o.y, o.z, f.x, f.y + 1, f.z, 0.05) >= 0) return false;
-    return !relief() || DigRules.land(low, o.x, o.y, o.z, f.x, f.y + KIND[f.kind].height / 2, f.z, 0.05) < 0;
+    return !hilly() || DigRules.land(low, o.x, o.y, o.z, f.x, f.y + KIND[f.kind].height / 2, f.z, 0.05) < 0;
   }
   const aimAt = view.aimAt = () => {
-    const o = aimRay(), { d } = o; let t = FAR, hit = false; if (relief() || d.y < -1e-4) { const g = DigRules.meet(varied() ? low : null, o, d, 0.05, FAR, relief()); if (g < t) { t = Math.max(0.5, g); hit = true; } } const foe = foeOn(o, t, 0), far = foe ? foe.t : t, w = wallOn(o.x, o.y, o.z, o.x + d.x * far, o.y + d.y * far, o.z + d.z * far, 0.05);
+    const o = aimRay(), { d } = o; let t = FAR, hit = false; if (hilly() || d.y < -1e-4) { const g = DigRules.meet(varied() ? low : null, o, d, 0.05, FAR, hilly()); if (g < t) { t = Math.max(0.5, g); hit = true; } } const foe = foeOn(o, t, 0), far = foe ? foe.t : t, w = wallOn(o.x, o.y, o.z, o.x + d.x * far, o.y + d.y * far, o.z + d.z * far, 0.05);
     aimed.foe = foe && w < 0 ? foe.f : null; t = w >= 0 ? w * far : far; aimed.ground = hit && w < 0 && !aimed.foe; aimed.hit = hit || w >= 0 || !!aimed.foe; aimed.t = t; aimed.x = o.x + d.x * t; aimed.y = o.y + d.y * t; aimed.z = o.z + d.z * t; return aimed;
   };
   function aimedFoe() { const o = aimRay(), a = foeOn(o, 60, 0.12); return a && visibleFoe(o, a.f) ? a.f : null; }
@@ -784,10 +798,10 @@ const FieldView = (() => {
   // 땅에 놓는 마법의 자리: 겨눈 땅. 주인공에게서 REACH보다 멀리는 놓지 못한다
   view.spot = (plan) => {
     const o = aimRay(), P = player.pos, s = new THREE.Vector3();
-    const t = relief() || o.d.y < -0.001 ? clamp(DigRules.meet(varied() ? low : null, o, o.d, 0, FAR, relief()), 0, FAR) : FAR;
-    const a = foeOn(o, relief() ? t : FAR, 0.15);
+    const t = hilly() || o.d.y < -0.001 ? clamp(DigRules.meet(varied() ? low : null, o, o.d, 0, FAR, hilly()), 0, FAR) : FAR;
+    const a = foeOn(o, hilly() ? t : FAR, 0.15);
     if (a) s.set(a.f.x, 0, a.f.z);
-    else if (!relief() && o.d.y >= -0.001) {
+    else if (!hilly() && o.d.y >= -0.001) {
       const l = Math.hypot(o.d.x, o.d.z) || 1e-6;
       s.set(P.x + o.d.x / l * FAR, 0, P.z + o.d.z / l * FAR);
     } else s.set(o.x + o.d.x * t, 0, o.z + o.d.z * t);
@@ -1232,10 +1246,10 @@ const FieldView = (() => {
     field && field.quickUntil > field.time ? Isle.link.charge : 1;
   view.time = (wdt, dt) => { if (K.hold > 0) { K.hold -= dt; if (K.hold <= 0 || dt > 0.03) K.hold = 0; return 0; } return field && field.slow > 0 && ctl.slow ? wdt * F.SLOW.rate : wdt; };
   view.dress = (u, kind, cast, o) => { DV.dress(u, kind, cast, o); u.den.cast = cast; return u; };
-  view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; if (field) scar(cast, at, r, size, dir); DV.splash(cast, at, r, size, dir); if (field && size > 0) {
+  view.splash = (cast, at, r, size, dir) => { if (size >= 1 || !cast.at) cast.at = { x: at.x, y: at.y, z: at.z }; const was = low(at.x, at.z), floor = () => cast.plan.crater ? was : low(at.x, at.z); /* 분화구는 떨어지기 전의 땅에 닿은 것이다 */ if (field) scar(cast, at, r, size, dir); DV.splash(cast.arc ? { ...cast, plan: { ...cast.plan, form: 'arc' } } : cast, at, r, size, dir); /* 큰 마법은 소리와 손맛만 게임의 것을 쓴다 */ if (field && size > 0) {
       field.noiseAt(at.x, at.z, SPLASH);
-      if (at.y - low(at.x,at.z) <= 1.4) {field.sweep(cast.plan.prop,at.x,at.z,r);field.forestImpact(cast,at,r,size);}
-    } if (!air || !(size > 0) || at.y - low(at.x, at.z) > 1.4) return; const p = WorkshopRules.PROPS[cast.plan.prop]; if (p.ignite) air.ignite(at.x, at.z); else if (p.extinguish) air.douse(at.x, at.z, r); };
+      if (at.y - floor() <= 1.4) {field.sweep(cast.plan.prop,at.x,at.z,r);field.forestImpact(cast,at,r,size);}
+    } if (!air || !(size > 0) || at.y - floor() > 1.4) return; const p = WorkshopRules.PROPS[cast.plan.prop]; if (p.ignite) air.ignite(at.x, at.z); else if (p.extinguish) air.douse(at.x, at.z, r); };
   view.cast = (cast) => { dismount(); let broke = 0; for (const p of pieces) if (p.disturbed) broke++; const a = aimedFoe(); casts.push({ cast, t: 0, broke, aimed: !!a }); Journey.tell('cast'); };
   for (const k of ['bolt', 'pool', 'trail', 'castFlash', 'particle', 'mark', 'landed', 'drawn']) view[k] = (...a) => DV[k](...a);
   let justSkipped = false; view.skip = () => { if (!field || !field.skip()) return; justSkipped = true; stage.sync(); }; Object.defineProperty(view, 'intro', { get: () => !!field && !!field.scene }); view.bus = () => (view.on && K.bus() ? K.bus().dry : null); view.dropFoe = dropFoe;
@@ -1281,7 +1295,7 @@ const FieldView = (() => {
   const isStone = (p) => !!p.den && p.den.kind === 'slab', thinOne = (p) => isStone(p) || p.state === 'active' && p.half.length() < 1.1;
   function groundSight(ax, ay, az, bx, by, bz, r, thin) {
     const t = F.sight(ax, ay, az, bx, by, bz, r, thin);
-    if (!relief()) return t;
+    if (!hilly()) return t;
     const ground = DigRules.land(low, ax, ay, az, bx, by, bz, r);
     return ground < 0 ? t : Math.min(t, ground);
   }
@@ -1493,7 +1507,7 @@ const FieldView = (() => {
     const U = L.U, fx = K.fx, g = U.uGloom.value, wet = Math.max(air.inSky('rain'), U.uRain.value.w > 0 && Math.hypot(player.pos.x - U.uRain.value.x, player.pos.z - U.uRain.value.y) < U.uRain.value.z + 2 ? U.uRain.value.w : 0), dull = 1 - 0.3 * Math.max(g, air.inSky('rain')), s = U.uSun.value, k = 1 - 0.5 * g;
     AMB.x = 0.46 * dull; AMB.y = 0.48 * dull; AMB.z = 0.56 * dull; SUNC.x = soft(s.x) * k; SUNC.y = soft(s.y) * k; SUNC.z = soft(s.z) * k; fx.setLight(AMB, SUND, SUNC);
     Object.assign(fx.air, { wet, cold: air.onLand('cold'), dry: air.onLand('drought'), dark: 0.3 * Math.max(g, air.inSky('rain')) }); if (dt > 0) dropsOn(dt, air.inSky('rain')); fx.air.wind[0] = U.uBlow.value.x * 0.5; fx.air.wind[1] = U.uBlow.value.y * 0.5;
-    const D = fx.u.uDugAt.value; fx.u.uDug.value = U.uDug.value; D.set(U.uDugAt.value.x, U.uDugAt.value.y, 1); fx.hero(HV.root.x, HV.root.y + 1, HV.root.z); warns.sort((a, b) => a.d - b.d); fx.warnings(warns); warns = [];
+    const D = fx.u.uDugAt.value; fx.u.uDug.value = U.uDug.value; D.copy(U.uDugAt.value); fx.hero(HV.root.x, HV.root.y + 1, HV.root.z); warns.sort((a, b) => a.d - b.d); fx.warnings(warns); warns = [];
   }
   function visible(x, z, r) { const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz); if (d > 215) return false; return d < r + 6 || -(dx * Math.sin(camera.rotation.y) + dz * Math.cos(camera.rotation.y)) > -r - d * 0.05; }
   const SEE = 2.6; // 폰에서 지역 이름은 들어설 때, 재료는 주웠을 때 이만큼(초)만 보인다. PC는 자리가 넉넉해 늘 보인다

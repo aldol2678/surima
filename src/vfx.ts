@@ -297,6 +297,7 @@ export class SpellFx {
   /* 큰 번쩍임은 어느 1초 안에서도 셋까지. 넘치면 빛이 부드럽게 오르기만 한다 */
   mayFlash(): boolean { if (!this.opts.flash || !this.flashes.ask(this.time)) { this.stats.softened++; return false; } this.stats.flashes++; return true; }
   impact(o: ImpactInfo): void {
+    if (o.form === 'arc') return; // 큰 마법의 연출(src/arc-cast.ts)이 대신 그린다
     (globalThis as any).SurimaSheets?.impact(this, o);
     const { form, c, at, r: big } = o, E = recipe(o.prop), F = FORMS[form] || FORMS.bolt, size = o.size ?? 1, whole = size >= 1, l = o.dir ? Math.hypot(o.dir.x, o.dir.z) || 1 : 1, way = { x: o.dir ? o.dir.x / l : 0, z: o.dir ? o.dir.z / l : 1 }; this.stats.impacts++; const floor = this.stand(at.x, at.z, big);
     while (this.hits.length && this.time - this.hits[0] > CROWD) this.hits.shift(); const crowd = 1 / (1 + 0.28 * this.hits.length); this.hits.push(this.time); // 한꺼번에 많이 터지면 하나하나를 덜 그린다

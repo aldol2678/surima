@@ -26,8 +26,9 @@ const Settings = (() => {
 
   /* ---------------- 소리: 효과음은 모두 이 문을 지나 나간다. 음악은 크기를 따로 물어본다 ---------------- */
   const doors = new Map<BaseAudioContext, GainNode>(), ear = (id: string) => book.values['sound.mute'] ? 0 : Math.pow(get('sound.all') / 100 * get(id) / 100, 1.6);
-  function out(ac: BaseAudioContext): GainNode { let g = doors.get(ac); if (!g) { g = ac.createGain(); g.gain.value = ear('sound.sfx'); g.connect(ac.destination); doors.set(ac, g); } return g; }
-  const mix = () => { for (const [ac, g] of doors) g.gain.setTargetAtTime(ear('sound.sfx'), ac.currentTime, 0.03); };
+  function out(ac: BaseAudioContext): GainNode { let g = doors.get(ac); if (!g) { g = ac.createGain(); g.gain.value = ear('sound.sfx') * open; g.connect(ac.destination); doors.set(ac, g); } return g; }
+  let open = 1; // 문이 열린 정도. 큰 마법의 정적(src/arc-voice.ts)이 잠깐 닫는다
+  const mix = (sec = 0.03) => { for (const [ac, g] of doors) g.gain.setTargetAtTime(ear('sound.sfx') * open, ac.currentTime, sec); }, still = (k: number, sec: number) => { open = k; mix(sec); };
   /* ---------------- 화면: 크기와 진하기는 CSS가 받아 쓴다 ---------------- */
   function look() { const b = document.body; if (!b) return; b.classList.toggle('big-text', get('hud.text') === 'big'); b.classList.toggle('words', !!get('eyes.words')); b.style.setProperty('--hud-see', touch ? String(get('hud.see') / 100) : '1'); }
   if (document.body) look(); else document.addEventListener('DOMContentLoaded', look);
@@ -105,6 +106,6 @@ const Settings = (() => {
   function leave() { if (!root) return; document.getElementById('gfx-home')!.appendChild(document.getElementById('gfx-box')!); root.removeEventListener('click', press); root = null; state.wait = state.ask = state.note = ''; }
   if (Object.keys(old).length && store) try { if (!store.getItem(R.KEY.both)) R.keep(book, store); } catch (e) { /* 저장이 막힌 브라우저 */ } // 옛 값은 곧 지워질 자리에 있다
   const seats = { get: () => book.seats, set(v: typeof book.seats) { book.seats = R.cleanSeats(v); R.keep(book, store); tellAll('seats'); } };
-  return Object.assign(state, { touch, book, get, set, out, key, moves, mount, leave, draw, seats, pack, take, music: () => ear('sound.music'), hear: (f: (id: string) => void) => { hears.push(f); } });
+  return Object.assign(state, { touch, book, get, set, out, still, key, moves, mount, leave, draw, seats, pack, take, music: () => ear('sound.music'), hear: (f: (id: string) => void) => { hears.push(f); } });
 })();
 export default Settings;

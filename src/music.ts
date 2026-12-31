@@ -61,7 +61,7 @@ function stop(ac: BaseAudioContext, fade: number) {
 function start(ac: BaseAudioContext, song: Song, buf: AudioBuffer) {
   const src = ac.createBufferSource(), gain = ac.createGain(), { sec, gain: g } = SONGS[song], h = head(buf, sec), from = song === 'battle' ? 0 : left.get(song) || 0, t = ac.currentTime; // 전투는 늘 처음부터, 나머지는 듣던 곳부터
   src.buffer = buf; src.loop = true; src.loopStart = h; src.loopEnd = Math.min(buf.duration, h + sec);
-  gain.gain.setValueAtTime(0, t); gain.gain.setTargetAtTime(g * level, t, FADE / 4); src.connect(gain); gain.connect(ac.destination); src.start(t, h + from);
+  gain.gain.setValueAtTime(0, t); gain.gain.setTargetAtTime(g * level * open, t, FADE / 4); src.connect(gain); gain.connect(ac.destination); src.start(t, h + from);
   now = { song, src, gain, at: t, from };
 }
 // 자주 부른다(1초에 네 번). 곡이 준비될 때까지는 듣던 곡을 이어 간다. next: 곧 쓸 곡. 지금 곡이 나기 시작한 뒤에 미리 받는다
@@ -69,12 +69,15 @@ function follow(ac: BaseAudioContext | null, song: Song | null, loud = 1, next?:
   if (!ac || ac.state !== 'running') return;
   want = song;
   if (now && now.song !== song && (!song || buffers.has(song))) stop(ac, FADE);
-  if (loud !== level) { level = loud; if (now) now.gain.gain.setTargetAtTime(SONGS[now.song].gain * level, ac.currentTime, 0.15); }
+  if (loud !== level) { level = loud; if (now) now.gain.gain.setTargetAtTime(SONGS[now.song].gain * level * open, ac.currentTime, 0.15); }
   if (!song) return;
   if (now && now.song === song) { if (next && next !== song) void load(ac, next); return; }
   const buf = buffers.get(song); if (buf) start(ac, song, buf); else void load(ac, song);
 }
+// 큰 마법의 정적(src/arc-voice.ts)이 잠깐 끈다. 곡은 멈추지 않고 그대로 흐른다. k: 0 끔, 1 그대로
+let open = 1;
+function dim(ac: BaseAudioContext | null, k: number, sec: number) { open = k; if (ac && now) { const g = now.gain.gain; g.cancelScheduledValues(ac.currentTime); g.setTargetAtTime(SONGS[now.song].gain * level * open, ac.currentTime, sec); } }
 // 화면을 떠날 때. 돌아오면 follow가 다시 튼다
 function hush(ac: BaseAudioContext | null) { if (ac) stop(ac, CUT); }
 
-export default { songOf, follow, hush, SONGS, held: () => [...buffers.keys()], source: () => now && now.src, playing: (): Song | null => (now && now.song) || null };
+export default { songOf, follow, hush, dim, SONGS, held: () => [...buffers.keys()], source: () => now && now.src, playing: (): Song | null => (now && now.song) || null };
