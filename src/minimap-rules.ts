@@ -3,6 +3,7 @@
    방향은 enemy-sense와 같다: face는 보는 쪽이고 (sin face, cos face)가 앞이다 */
 export type Line = readonly (readonly number[])[];
 export type Land = {
+  routeState?(): { terrain: string; obstacles: string } | undefined;
   BOUNDS: { x0: number; z0: number; x1: number; z1: number }; STREAM: Line; STREAM_HALF: number; RIVER: Line; RIVER_HALF: number; ZONES: readonly Zone[]; zoneOf(z: number): Zone; regionAt?(x:number,z:number): Zone; forestEnabled?: boolean; world: { open: boolean; forestOpen?: boolean }; PASS: { x: number; z: number }; PATHS: readonly Line[]; GRASS: Line; VILLAGE: { r: number };
   FOREST_BOSS?: { x:number; z:number; challenge:number };
   FOREST_PACKS?: readonly { id:string; x:number; z:number; kinds: readonly string[] }[];

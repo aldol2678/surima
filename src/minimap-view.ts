@@ -68,7 +68,7 @@ function makeMinimap(o: Host) {
      깃발은 한 번에 하나. 길은 처음 깃발을 꽂을 때 땅을 한 번 살펴 두고, 그 뒤로는 발밑의 숫자만 따라간다 */
   const forestLocked = () => !!land.forestEnabled && !land.world.forestOpen;
   const lockedAt = (x:number,z:number) => forestLocked() && x < -70 && z>=221 && z<=292;
-  let grid: Grid | null = null, gridOpen = false, gridForest = false, goal: Goal | null = null, flow: Flow | null = null, trail: { points: Spot[]; length: number } | null = null, trailAt: Spot | null = null;
+  let grid: Grid | null = null, gridKey = '', gridObstacles = '', goal: Goal | null = null, flow: Flow | null = null, trail: { points: Spot[]; length: number } | null = null, trailAt: Spot | null = null;
   // near가 있는 깃발(기록판, 물때 돌)은 그만큼 다가가야 닿은 것이고, 길도 칸의 끝이 아니라 그 물건까지 잇는다
   const lead = (f: Flow, to: Goal, x: number, z: number) => { const t = RouteRules.path(f, x, z); if (t && to.near) { const e = t.points[t.points.length - 1]; t.points.push({ x: to.x, z: to.z }); t.length += Math.hypot(to.x - e.x, to.z - e.z); } return t; };
   let previous: Goal | null = null;
@@ -85,10 +85,14 @@ function makeMinimap(o: Host) {
   function go(to: Goal | null): boolean {
     if (!to) { previous = null; goal = flow = trail = trailAt = null; was = ''; return true; }
     if (lockedAt(to.x, to.z)) return false;
-    if (!grid || gridOpen !== land.world.open || gridForest !== !!land.world.forestOpen) {
-      grid = RouteRules.survey({ ...land, AREA: M.WORLD, edge: (x, z) => lockedAt(x, z) ? 99 : land.edge(x, z) });
-      gridOpen = land.world.open;
-      gridForest = !!land.world.forestOpen;
+    const state = land.routeState?.();
+    const key = JSON.stringify([M.WORLD, land.PATHS, land.world.open, land.world.forestOpen, land.forestEnabled, state?.terrain]);
+    if (!grid || !state || gridKey !== key || gridObstacles !== state.obstacles) {
+      const ground = { ...land, AREA: M.WORLD };
+      grid = state ? RouteRules.survey(ground, { version: state.terrain, lockedAt })
+        : RouteRules.survey({ ...ground, edge: (x, z) => lockedAt(x, z) ? 99 : land.edge(x, z) });
+      gridKey = key;
+      gridObstacles = state?.obstacles ?? '';
     }
     const f = RouteRules.toward(grid, to.x, to.z), me = o.look(), t = f && lead(f, to, me.x, me.z);
     if (!f || !t) return false;
