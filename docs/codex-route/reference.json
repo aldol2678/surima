@@ -1,0 +1,67 @@
+{
+  "step": 2,
+  "w": 92,
+  "h": 185,
+  "x0": -92,
+  "z0": -58,
+  "open": 6799,
+  "segments": 34,
+  "grid": "2dca80298a3996bdbbdd510bf19c23e08de305fec6ee3711b6f2e0847bd219d2",
+  "routes": {
+    "stall": {
+      "target": {
+        "x": 9,
+        "z": 13
+      },
+      "flow": "65a675421085700cf3b5c2d00f7c7d13926bf88bb5c6ca4a159c64c46f9c3363",
+      "path": "8bfc0410cd64ae1da1f6019f1efbc13435a93cdb6248776bc1d710a5434eee3a",
+      "metres": 25.033747038400673
+    },
+    "ruin": {
+      "target": {
+        "x": -37,
+        "z": 153
+      },
+      "flow": "f33ac4edf33a2de6dc41ae173516e2781c837d61d75e4026449c799f27726116",
+      "path": "faa2d8aced3188dae795cf7d29c5fffdf4bb9e4c1d503187f0a6b5b100ca4ad6",
+      "metres": 138.3850701078696
+    },
+    "tree": {
+      "target": {
+        "x": 49,
+        "z": 139
+      },
+      "flow": "baac61f29a9bd4ed025be52c519225277b8187cfba7b1aa671fedcecca1e9d07",
+      "path": "a2e5af54b061defa397b2a00a5b7e43258eb3bcfe410ca0445ef1d45daf53633",
+      "metres": 124.32384678949144
+    },
+    "ring": {
+      "target": {
+        "x": 9,
+        "z": 265
+      },
+      "flow": "772e19a6b44cab5eab206126939d391717ae78f57595e6afc6d2ae8500fee5b5",
+      "path": "a1c9cfb5ff73667a2039ccaa1cf8aa7adf3caa06e43e001f6afdf6a2c7aa5fa6",
+      "metres": 236.35174685726193
+    },
+    "camp": {
+      "target": {
+        "x": 13,
+        "z": 91
+      },
+      "flow": "36a4876ee62751963eaa5e0a8ce6ce0a46d5133c5ac8b3e901cf1a157fcfb6b1",
+      "path": "46e97607255be4274e277b951118f57bef4599129c1e6ea4194c9b33f0571179",
+      "metres": 60.90828673965068
+    },
+    "blocked": {
+      "target": {
+        "x": 49,
+        "z": 139
+      },
+      "flow": "baac61f29a9bd4ed025be52c519225277b8187cfba7b1aa671fedcecca1e9d07",
+      "path": "a2e5af54b061defa397b2a00a5b7e43258eb3bcfe410ca0445ef1d45daf53633",
+      "metres": 124.32384678949144
+    },
+    "far": null
+  }
+}
