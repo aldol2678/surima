@@ -97,11 +97,34 @@ function toward(g: Grid, x: number, z: number): Flow | null {
 }
 // (x, z)에서 목적지까지의 점들과 걸어갈 거리(m). 닿을 수 없으면 null
 function path(f: Flow, x: number, z: number): { points: Spot[]; length: number } | null {
-  const g = f.grid; let k = openNear(g, x, z, 3); if (k < 0 || !Number.isFinite(f.far[k])) return null; const cells = [k];
-  for (let n = 0; n < 2000 && f.far[k] > 0; n++) { const i = k % g.w, j = (k - i) / g.w; let best = k; for (const [a, b] of SIDES) { const x2 = i + a, z2 = j + b; if (x2 < 0 || z2 < 0 || x2 >= g.w || z2 >= g.h) continue; const q = z2 * g.w + x2; if (a && b && (!g.cost[j * g.w + x2] || !g.cost[z2 * g.w + i])) continue; if (f.far[q] < f.far[best]) best = q; } if (best === k) break; k = best; cells.push(k); }
-  // 모난 칸길을 세 점씩 고르게 펴서 부드럽게 한다
-  const raw = cells.map(c => spotOf(g, c)), points: Spot[] = [{ x, z }]; for (let i = 1; i < raw.length; i++) { const a = raw[i - 1], b = raw[i], c = raw[Math.min(raw.length - 1, i + 1)]; points.push(i === raw.length - 1 ? b : { x: (a.x + b.x + c.x) / 3, z: (a.z + b.z + c.z) / 3 }); }
-  let length = 0; for (let i = 1; i < points.length; i++) length += Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z); return { points, length };
+  const g = f.grid, { w, h, cost } = g, { far } = f;
+  let k = openNear(g, x, z, 3);
+  if (k < 0 || !Number.isFinite(far[k])) return null;
+  const points: Spot[] = [{ x, z }];
+  let prev: Spot | undefined, here = spotOf(g, k);
+  // 매번 값이 엄격히 작아져 같은 칸을 다시 밟을 수 없다. 최장 이동은 전체 칸 수 - 1이다.
+  while (far[k] > 0) {
+    const i = k % w, j = (k - i) / w;
+    let best = k;
+    for (let s = 0; s < SIDES.length; s++) {
+      const side = SIDES[s], a = side[0], b = side[1], x2 = i + a, z2 = j + b;
+      if (x2 < 0 || z2 < 0 || x2 >= w || z2 >= h) continue;
+      if (a && b && (!cost[k + a] || !cost[k + b * w])) continue;
+      const q = z2 * w + x2;
+      if (far[q] < far[best]) best = q;
+    }
+    if (best === k) return null;
+    // 다음 칸이 정해지면 가운데 점을 편다. 긴 경로도 원본 배열을 따로 쌓지 않는다.
+    const next = spotOf(g, best);
+    if (prev) points.push({ x: (prev.x + here.x + next.x) / 3, z: (prev.z + here.z + next.z) / 3 });
+    prev = here;
+    here = next;
+    k = best;
+  }
+  if (prev) points.push(here);
+  let length = 0;
+  for (let i = 1; i < points.length; i++) length += Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z);
+  return { points, length };
 }
 // 길을 따라 d m 앞의 점. 들판에서 어느 쪽으로 갈지 가리킬 때 쓴다
 function ahead(points: readonly Spot[], d: number): Spot { let left = d; for (let i = 1; i < points.length; i++) { const a = points[i - 1], b = points[i], l = Math.hypot(b.x - a.x, b.z - a.z); if (l >= left) { const t = l ? left / l : 0; return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }; } left -= l; } return points[points.length - 1]; }

@@ -1,7 +1,7 @@
 // node tools/route-perf/compare.mjs ../baseline > comparison.json
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { load, hash, join, walk, stride } from './fixture.mjs';
+import { load, hash, join, walk, stride, change } from './fixture.mjs';
 
 function snapshot(R, grid, from, to) {
   const f = R.toward(grid, to.x, to.z), route = f && R.path(f, from.x, from.z);
@@ -31,7 +31,7 @@ function pairs(F, A, g, R) {
 
 async function sample(kind) {
   const { F, R, A, ground, offsets } = await load(kind);
-  const g = R.survey(ground), grids = {}, routes = [], details = {};
+  const g = R.survey(ground), grids = {}, routes = [], details = {}, calls = [];
   function save(id, grid) {
     grids[id] = { w: grid.w, h: grid.h, x0: grid.x0, z0: grid.z0, open: grid.cost.filter(Boolean).length,
       sha256: hash(grid.cost), bytes: Buffer.from(grid.cost.buffer).toString('base64') };
@@ -48,6 +48,16 @@ async function sample(kind) {
     for (let i = g.cost.length; i < distances.length; i++)
       distances[i] = F.edge(260 * random() - 130, 800 * random() - 130);
     details.edge = { samples: distances.length, sha256: hash(distances) };
+    // Revisit the same points with a moved centre, including fractional offsets
+    // and the boundary of the distance table. Restore geometry before other tests.
+    const moved = [], circle = F.MEADOW[0], original = circle[0];
+    for (const dx of [0, 3, 3.5, -2, 0]) {
+      circle[0] = original + dx;
+      for (const x of [0, 1, -1, 159, -160, 161, 0.25, 2000])
+        for (const z of [0, 5, -5, 639, -640, 641, 1.5, -2000]) moved.push(F.edge(x, z));
+    }
+    assert.deepEqual(moved.slice(0, 64), moved.slice(-64));
+    details.moved = { samples: moved.length, sha256: hash(Float64Array.from(moved)) };
   }
   if (kind === 'area') {
     const places = { stall: F.STALL, ruin: F.MARKS.ruin, tree: F.MARKS.tree, ring: F.MARKS.ring,
@@ -123,18 +133,40 @@ async function sample(kind) {
     const linked = join(g, R.STEP), cut = join(g, R.STEP, true);
     details.linkCells = linked.added;
     details.crossings = [];
+    let reference;
     for (const [name, grid] of [['separate', g], ['linked', linked], ['cut', cut]]) {
       const left = { x: 1, z: 1 }, right = { x: 9 * stride + 1, z: 1 };
       for (const [from, to] of [[left, right], [right, left]]) {
-        const flow = R.toward(grid, to.x, to.z), parts = walk(R, flow, from);
+        const flow = R.toward(grid, to.x, to.z), route = walk(R, flow, from);
         const distance = flow.far[R.openNear(grid, from.x, from.z)];
-        assert.equal(!!parts, name === 'linked');
-        assert.equal(Number.isFinite(distance), !!parts);
-        details.crossings.push({ name, from, to, distance, parts, field: hash(flow.far) });
+        assert.equal(!!route, name === 'linked');
+        assert.equal(Number.isFinite(distance), !!route);
+        const crossing = { name, from, to, distance, field: hash(flow.far) };
+        if (route) {
+          const { parts, full } = route;
+          calls.push({ from, to, parts });
+          if (parts.length > 1) {
+            // Independent oracle in the OLD checkout, outside the benchmark.
+            // Lift just the step limit and preserve its original smoothing loop.
+            reference ??= (await load('ten', s => change(s, 'n < 2000 && f.far[k] > 0',
+              'n < g.cost.length && f.far[k] > 0'))).R;
+            assert.deepEqual(full, reference.path(flow, from.x, from.z));
+          }
+          assert.deepEqual(full.points.at(-1), to);
+          const joint = 2000;
+          let metres = 0;
+          for (let i = 1; i <= joint; i++) {
+            const a = full.points[i - 1], b = full.points[i];
+            metres += Math.hypot(b.x - a.x, b.z - a.z);
+          }
+          Object.assign(crossing, { points: full.points.length, length: full.length, digest: hash(full),
+            ahead: [14, metres - 1, metres, metres + 1, full.length + 1].map(d => R.ahead(full.points, d)) });
+        }
+        details.crossings.push(crossing);
       }
     }
   }
-  return { grids, routes, details };
+  return { grids, routes, details, calls };
 }
 
 if (process.argv[2] === '--worker') {
@@ -159,6 +191,16 @@ if (process.argv[2] === '--worker') {
     }
     for (const [i, row] of a.routes.entries()) assert.deepEqual(b.routes[i], row,
       JSON.stringify({ kind, i, seed: row.seed, from: row.from, to: row.to }));
+    if (kind === 'ten') {
+      assert.equal(a.calls.length, 2);
+      assert.equal(b.calls.length, 2);
+      for (const { parts, to } of b.calls) {
+        assert.equal(parts.length, 1);
+        assert.deepEqual(parts[0].end, to);
+      }
+      results.longPaths = { before: a.calls, after: b.calls };
+    }
+    delete a.calls; delete b.calls;
     assert.deepEqual(b, a);
     results[kind] = { ...a, differingCells: 0, passabilityFlips: 0, differingRoutes: 0,
       routeCount: a.routes.length, reached: a.routes.filter(r => r.path).length };

@@ -93,13 +93,27 @@ const FieldRules = (() => {
   const world = { open: false, forestOpen: false };
   function unlock(on: boolean) { world.open = !!on; }
   const VILLAGE = { x: 0, z: 0, r: 52 };
+  // 격자에서는 여러 원과 여러 칸에서 같은 두 축 거리가 나온다. 지형과 무관한
+  // hypot 원값만 보관한다. 소수 좌표와 표 밖의 거리는 그대로 계산한다.
+  const DX = 4 * CELL, DZ = 16 * CELL;
+  let radii: Float64Array | undefined;
+  function radius(dx: number, dz: number) {
+    const u = Math.abs(dx), v = Math.abs(dz);
+    if (!Number.isInteger(u) || !Number.isInteger(v) || u >= DX || v >= DZ) return Math.hypot(dx, dz);
+    const table = radii ??= new Float64Array(DX * DZ), i = v * DX + u;
+    return table[i] || (table[i] = Math.hypot(dx, dz));
+  }
   function edge(x, z) { // 끝까지의 거리. 안쪽이 음수
     let d = 1e9;
-    for (const [a, b, r] of MEADOW) { const e = Math.hypot(x - a, z - b) - r, h = clamp(0.5 + 0.5 * (e - d) / 9, 0, 1); d = mix(e, d, h) - 9 * h * (1 - h); }
+    for (let i = 0; i < MEADOW.length; i++) {
+      const c = MEADOW[i], e = radius(x - c[0], z - c[1]) - c[2], h = clamp(0.5 + 0.5 * (e - d) / 9, 0, 1);
+      d = mix(e, d, h) - 9 * h * (1 - h);
+    }
     // 골짜기는 h가 1이면 원래도 d가 바뀌지 않는다. 한 축만으로 9 m 밖이면 거리를 생략한다.
-    for (const [a, b, r] of VALLEY) {
-      if (Math.abs(z - b) - r > d + 9) continue;
-      const e = Math.hypot(x - a, z - b) - r, h = clamp(0.5 + 0.5 * (e - d) / 9, 0, 1);
+    for (let i = 0; i < VALLEY.length; i++) {
+      const c = VALLEY[i], dz = z - c[1];
+      if (Math.abs(dz) - c[2] > d + 9) continue;
+      const e = radius(x - c[0], dz) - c[2], h = clamp(0.5 + 0.5 * (e - d) / 9, 0, 1);
       if (h < 1) d = mix(e, d, h) - 9 * h * (1 - h);
     }
     return d + (noise(x * 0.09 + 40, z * 0.09 + 90) - 0.5) * 6;

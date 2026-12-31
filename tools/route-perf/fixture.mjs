@@ -80,17 +80,22 @@ export function join(grid, step, cut = false) {
   return { ...grid, cost, added };
 }
 
-// The existing path() returns at most 2,000 steps. Check its real first endpoint
-// and resume on the SAME full-size distance field when the walk is longer.
-export function walk(R, f, from) {
-  const parts = [];
-  let p = from;
-  while (parts.length < 4) {
-    const route = R.path(f, p.x, p.z);
-    if (!route) return null;
-    p = route.points.at(-1);
-    parts.push({ length: route.length, points: route.points.length, end: p });
-    if (p.x === f.to.x && p.z === f.to.z) return parts;
-  }
-  throw Error('did not reach the destination');
+// In this fixture the old 2,000-step boundary falls on a straight line in
+// both directions. Keep the actual calls and check EVERY point across the join.
+export function walk(R, f, from, first = R.path(f, from.x, from.z)) {
+  if (!first) return null;
+  const part = r => ({ length: r.length, points: r.points.length, end: r.points.at(-1), digest: hash(r) });
+  const parts = [part(first)], p = parts[0].end;
+  if (p.x === f.to.x && p.z === f.to.z) return { parts, full: first, resume_ms: 0 };
+  assert.equal(first.points.length, 2001);
+  const start = performance.now();
+  const second = R.path(f, p.x, p.z), resume_ms = performance.now() - start;
+  assert.deepEqual(second.points[0], p);
+  assert.deepEqual(second.points.at(-1), f.to);
+  parts.push(part(second));
+  const points = first.points.concat(second.points.slice(1));
+  let length = 0;
+  for (let i = 1; i < points.length; i++)
+    length += Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z);
+  return { parts, full: { points, length }, resume_ms };
 }

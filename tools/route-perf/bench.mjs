@@ -15,8 +15,9 @@ async function run(kind, profile) {
   const to = size === 1 ? F.MARKS.ring : { x: 9 * stride + 1, z: 1 };
   function once(mode) {
     const probe = reset();
-    const heap = process.memoryUsage().heapUsed, start = now();
+    const heap = process.memoryUsage().heapUsed, cpu = process.threadCpuUsage(), start = now();
     const base = R.survey(ground), surveyed = now();
+    const used = process.threadCpuUsage(cpu), connect = now();
     const g = size === 1 ? base : join(base, R.STEP), linked = now();
     const f = R.toward(g, to.x, to.z), flowed = now();
     const path = f && R.path(f, from.x, from.z), traced = now();
@@ -24,14 +25,18 @@ async function run(kind, profile) {
     const nearest = R.openNear(g, to.x, to.z), snapped = now();
     const delta = process.memoryUsage().heapUsed - heap;
     if (!mode) return;
-    const route = size === 10 && f ? walk(R, f, from) : null;
+    const route = size === 10 && f ? walk(R, f, from, path) : null;
     return {
-      mode, survey_ms: surveyed - start, connect_ms: size === 1 ? 0 : linked - surveyed,
+      mode, survey_ms: surveyed - start, survey_thread_cpu_ms: (used.user + used.system) / 1000,
+      connect_ms: size === 1 ? 0 : linked - connect,
       toward_ms: flowed - linked, path_ms: traced - flowed, ahead_ms: guided - traced,
+      complete_path_ms: traced - flowed + (route?.resume_ms ?? 0),
+      ...(route && { path_calls: route.parts.length, first_end: route.parts[0].end,
+        path_points: route.full.points.length, path_length: route.full.length, end: route.full.points.at(-1) }),
       openNear_ms: snapped - guided, heap_delta: delta, cells, gaps: base.cost.length - cells,
       open: base.cost.filter(Boolean).length, link_cells: g.added ?? 0,
       result: path && ahead && nearest >= 0 && (size === 1 || route) ? 'PASS' : 'FAIL',
-      digest: hash([hash(base.cost), f && hash(f.far), path, ahead, nearest, route]),
+      digest: hash([hash(base.cost), f && hash(f.far), route?.full ?? path, ahead, nearest]),
       ...(profile && probe)
     };
   }
@@ -60,7 +65,7 @@ if (process.argv[2] === '--worker') {
     assert.ok(['area', 'world', 'ten'].includes(kind));
     const file = resolve(out, kind + '.jsonl');
     writeFileSync(file, '', { flag: 'wx' });
-    const counts = {};
+    const counts = {}, calls = {};
     let expected;
     // Probe runs have their own processes, samples and file. Counts are deterministic
     // for a fixed route and come from the independent run with the same digest.
@@ -85,6 +90,10 @@ if (process.argv[2] === '--worker') {
             if (profile && row.digest) counts[key] ??= row.segments_checked;
             row.segments_checked ??= counts[key];
             if (row.digest !== expected || counts[key] !== row.segments_checked) row.result = 'FAIL';
+            if (kind === 'ten') {
+              calls[side] ??= row.path_calls;
+              if (calls[side] !== row.path_calls || (side === 'B' && row.path_calls !== 1)) row.result = 'FAIL';
+            }
             if (row.result !== 'PASS') bad++;
             appendFileSync(target, JSON.stringify({ ...meta, ...row }) + '\n');
           }
