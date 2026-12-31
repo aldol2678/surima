@@ -25,6 +25,8 @@ const N: usize = (SIDE * SIDE) as usize;
 const ROCK: i32 = -52;
 /// 쌓을 수 있는 한계. 얼마까지 쌓을지는 부르는 쪽이 `Dig::most`로 이보다 낮게 정한다
 pub const HIGH: i32 = 2 * UNIT;
+/// 팔 수 있는 한계(m). 얼마까지 팔지는 부르는 쪽이 `Dig::most`로 정한다: 보통 주문은 1.25, 9서클 유성은 11 (src/dig-rules.ts)
+const DEPTH: f64 = 13.0;
 /// 파낸 흙이 만드는 둔덕의 한계
 const RIM_TOP: i32 = 24;
 const SWEEPS: usize = 20_000;
@@ -139,8 +141,8 @@ impl Patch {
     fn dig(&mut self, d: &Dig) {
         let (a, b, r) = ([fix(d.a[0]), fix(d.a[1])], [fix(d.b[0]), fix(d.b[1])], fix(d.r).max(1));
         let (sr, wr, outer) = (fix(d.soot_r).max(1), fix(d.worn_r).max(1), r * 3 / 2);
-        let deep = (d.deep.clamp(-4.0, 4.0) * UNIT as f64).round() as i64;
-        let most = (d.most.clamp(0.0, 8.0) * UNIT as f64).round() as i32;
+        let deep = (d.deep.clamp(-4.0, DEPTH) * UNIT as f64).round() as i64;
+        let most = (d.most.clamp(0.0, DEPTH) * UNIT as f64).round() as i32;
         let level = |v: f64| (v.clamp(0.0, 1.0) * 255.0).round() as i64;
         let (soot, worn, share) = (level(d.soot), level(d.worn), level(d.rim));
         let (mut dug, mut ring, mut weight) = (0i64, Vec::new(), 0i64);
@@ -214,15 +216,27 @@ impl Patch {
             o.worn = (o.worn as i32 + by * 90).min(255) as u8;
         }
     }
-    /// 가파른 곳이 없어지면 true. 흙이 가장자리까지 갔으면 false: 더 넓게 펼쳐서 이어 간다
+    /// 가파른 곳이 없어지면 true. 흙이 가장자리까지 갔으면 false: 더 넓게 펼쳐서 이어 간다.
+    /// 줄마다 지난번에 움직인 데만 다시 본다. 움직이지 않은 두 점은 다시 봐도 그대로이므로, 땅 전체를 매번 훑을 때와 비트까지 같다
     fn settle(&mut self) -> bool {
+        const NONE: (i32, i32) = (i32::MAX, i32::MIN);
+        let mark = |rows: &mut [(i32, i32)], i: i32, j: i32| {
+            for (a, b) in [(i - 1, j), (i, j), (i, j - 1)] {
+                if a >= 0 && b >= 0 {
+                    let o = &mut rows[b as usize];
+                    *o = (o.0.min(a), o.1.max(a));
+                }
+            }
+        };
+        let (mut now, mut next) = (vec![(0, self.w - 1); self.d as usize], vec![NONE; self.d as usize]);
         // 옮길 때마다 높이의 제곱의 합이 줄어 언젠가는 멈춘다. 그래도 게임이 멈춰 서는 일은 없게 횟수를 묶는다
         for _ in 0..SWEEPS {
             let mut moved = false;
             for j in 0..self.d {
-                for i in 0..self.w {
+                let mut i = now[j as usize].0;
+                while i <= now[j as usize].1 {
                     let k = (j * self.w + i) as usize;
-                    for (on, n) in [(i + 1 < self.w, k + 1), (j + 1 < self.d, k + self.w as usize)] {
+                    for (on, n, to) in [(i + 1 < self.w, k + 1, (i + 1, j)), (j + 1 < self.d, k + self.w as usize, (i, j + 1))] {
                         if !on {
                             continue;
                         }
@@ -236,12 +250,20 @@ impl Patch {
                         if i == 0 || j == 0 || i + 2 >= self.w || j + 2 >= self.d {
                             return false;
                         }
+                        // 이 바퀴에서 아직 지나지 않은 데는 이번에, 지나온 데는 다음 바퀴에 본다
+                        for rows in [&mut now, &mut next] {
+                            mark(rows, i, j);
+                            mark(rows, to.0, to.1);
+                        }
                     }
+                    i += 1;
                 }
+                now[j as usize] = NONE;
             }
             if !moved {
                 return true;
             }
+            std::mem::swap(&mut now, &mut next);
         }
         true
     }
@@ -698,6 +720,52 @@ mod tests {
                     p = o.p;
                 }
                 assert!((p[0] - start[0]).hypot(p[2] - start[2]) > 59.0);
+            }
+        }
+    }
+
+    /// 9서클 유성의 분화구. src/dig-rules.ts의 `crater`가 완전히 충전했을 때 주는 값과 같다
+    fn crater(at: [f64; 2]) -> Dig {
+        Dig { a: at, b: at, r: 14.0, deep: 12.25, most: 11.0, rim: 0.05, kind: GRASS, soot: 1.0, soot_r: 19.0, worn: 1.0, worn_r: 21.0 }
+    }
+
+    #[test]
+    fn a_meteor_leaves_a_crater_fourteen_wide_and_eleven_deep_that_holds() {
+        let mut l = Land::default();
+        l.dig(&crater([3.0, -2.0]), &[]);
+        let y = |r: f64| l.height(3.0 + r, -2.0);
+        assert!((y(0.0) + 11.0).abs() < 1e-9, "바닥 {}", y(0.0));
+        assert!(y(13.0) < -0.8 && y(14.75) >= 0.0, "가장자리 {} {}", y(13.0), y(14.75));
+        assert!(l.steepest() <= STEEP);
+        // 깊이 한도가 다른 보통 주문은 그 안을 더 파지도, 메우지도 않는다
+        l.dig(&pit([3.0, -2.0], 5.0), &[]);
+        assert_eq!(l.height(3.0, -2.0), -11.0);
+        // 겹쳐 떨어져도 11 m보다 깊어지지 않는다
+        for k in 0..4 {
+            l.dig(&crater([3.0 + k as f64, -2.0]), &[]);
+        }
+        let lo = l.chunks.values().flat_map(|c| c.iter()).map(|o| o.h).min().unwrap();
+        assert!(lo == -11 * UNIT as i16 && l.steepest() <= STEEP, "{lo} {}", l.steepest());
+    }
+
+    #[test]
+    fn everyone_walks_out_of_the_meteor_crater() {
+        use crate::walls::{Walker, walk};
+        let mut l = Land::default();
+        l.dig(&crater([0.0, 0.0]), &[[8.0, 0.0, 1.2], [-3.0, -9.0, 0.8]]); // 안에 바위 둘이 서 있어 그 둘레에 둑이 남은 구덩이
+        assert!(l.steepest() <= STEEP);
+        // 주인공, 그리고 몸이 가장 큰 우두머리(반지름 1.7)
+        for who in [Walker { r: 0.35, h: 1.8, step: 0.45 }, Walker { r: 1.7 * 0.95, h: 6.0, step: 0.45 }] {
+            for k in 0..16 {
+                let (s, c) = (k as f64 * std::f64::consts::FRAC_PI_8).sin_cos();
+                let mut p = [0.0, l.height(0.0, 0.0), 0.0];
+                assert!(p[1] < -10.9);
+                for _ in 0..400 {
+                    let o = walk(&[], &l, p, [s * 0.1, -0.05, c * 0.1], Walker { ..who });
+                    assert!(o.p[1] >= l.height(o.p[0], o.p[2]) - 1e-9);
+                    p = o.p;
+                }
+                assert!(p[0].hypot(p[2]) > 39.0 && p[1].abs() < 0.4, "{k}: {p:?}");
             }
         }
     }
