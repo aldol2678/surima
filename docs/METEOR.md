@@ -48,11 +48,11 @@
 
 ## 다른 큰 마법을 본편에 붙이는 법
 
-1. 그 마법의 규칙과 그림을 `src/arc-cast.ts`의 `play`에 더한다. 달이라면 `arc-barrage-rules.ts`와 `arc-barrage.ts`다. 도구 상자는 하나를 함께 쓰므로 `detail`은 둘 가운데 큰 쪽을 따라야 한다.
-2. `src/growth-magic.ts`에서 그 주문의 계획에 `arc: '이름'`과 `fall`(판정까지의 초)을 적는다.
+1. `src/arc-cast.ts`의 `ARCS`에 한 줄을 더한다: 판정의 때(`fall`), 번쩍이는 신호(`bright`), 규칙의 `stage`, 그림의 `make`와 `detail`, 소리. 도구 상자는 하나를 함께 쓴다. 칸에 넣은 마법들의 `detail`에서 큰 쪽을 저절로 따르고, 그 마법만 쓰는 셰이더(`more`)는 칸에 넣은 때에만 만든다. 달이라면 `arc-barrage-rules.ts`와 `arc-barrage.ts`다.
+2. `src/growth-magic.ts`에서 그 주문의 계획에 `arc: '이름'`을 적는다. 한 번만 때리는 주문은 `fall`(판정까지의 초)도 적는다. 여러 번 때리는 주문은 [바닥 없는 밤](NIGHT.md)처럼 `index.html`에 제 차례를 둔다.
 3. 두 스크립트를 `rust-core/scripts.mts`의 `SCRIPTS`에서 `arc-cast.ts`보다 앞에 넣고, `index.html`에 자리를 더한다.
 
-달의 마법은 세 차례로 나뉘어 때리므로, 한 번만 때리는 지금의 `fall`로는 모자란다. 판정을 어떻게 나눌지는 정해지지 않아 붙이지 않았다.
+지금 붙은 것은 유성과 [바닥 없는 밤](NIGHT.md) 둘이다. 달의 마법은 세 차례로 나뉘어 때리는데, 판정을 어떻게 나눌지가 정해지지 않아 붙이지 않았다.
 
 ## 확인
 
