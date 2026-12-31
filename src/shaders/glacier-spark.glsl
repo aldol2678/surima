@@ -9,7 +9,7 @@ void main() {
   vec2 q = position * a0.w * vec2(1.0, a2.y);
   q = vec2(q.x * c - q.y * s, q.x * s + q.y * c);
   mv.xy += q;
-  vP = position; vK = a1; vW = a2.x;
+  vP = position; vK = a1; vK.y *= 1.0 - min(1.0, 1.6 * seeWarn(a0.xyz)); vW = a2.x;
   gl_Position = projectionMatrix * mv;
 }
 #else

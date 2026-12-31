@@ -17,9 +17,19 @@ const duration: Partial<Record<Motif, number>> = {
 };
 const copy = ({ x, z }: Point) => ({ x, z });
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const arc = (p: Point, r: number, angle: number) => ({ x: p.x + r * sin(angle), z: p.z + r * cos(angle) });
-const along = (p: Point, q: Point, t: number) => ({ x: mix(p.x, q.x, t), z: mix(p.z, q.z, t) });
-const offset = (p: Point, v: Point, f: number, s: number) => ({ x: p.x + f*v.x - s*v.z, z: p.z + f*v.z + s*v.x });
+// 좌표는 이번 그림 안에서만 빌려 쓴다. 궤적 한 마디의 끝과 다음 마디의 시작은 같은 지면 표본을 공유한다.
+class Sample { x = 0; z = 0; floorY: number | undefined; }
+const scratch: Sample[] = [];
+let taken = 0;
+function point(x: number, z: number): Sample {
+  const p = scratch[taken] ??= new Sample();
+  taken++;
+  p.x = x; p.z = z; p.floorY = undefined;
+  return p;
+}
+const arc = (p: Point, r: number, angle: number) => point(p.x + r * sin(angle), p.z + r * cos(angle));
+const along = (p: Point, q: Point, t: number) => point(mix(p.x, q.x, t), mix(p.z, q.z, t));
+const offset = (p: Point, v: Point, f: number, s: number) => point(p.x + f*v.x - s*v.z, p.z + f*v.z + s*v.x);
 
 function batch(engine: Engine) {
   const geo = new THREE.InstancedBufferGeometry();
@@ -49,7 +59,10 @@ function batch(engine: Engine) {
     data[i++] = u; data[i++] = v; data[i++] = w; data[i++] = width;
     data[i++] = heat; data[i++] = alpha; data[i++] = seed; data[i] = soot;
   }
-  const ground = (p: Point) => engine.ground(p.x, p.z);
+  function ground(p: Point) {
+    if (!(p instanceof Sample)) return engine.ground(p.x, p.z);
+    return p.floorY ??= engine.ground(p.x, p.z);
+  }
   function sprite(mode: number, p: Point, height: number, rx: number, ry: number, heat: number, alpha = 1, rotation = 0, seed = 0, soot = 0) {
     add(p, ground(p) + height, mode, rx, ry, rotation, 0, heat, alpha, seed, soot);
   }
@@ -82,9 +95,24 @@ function batch(engine: Engine) {
     engine.stamp('scorch', 'fire', p.x, p.z, r * 0.78, r * 0.78, 0, 1.55, 0.7);
     if (engine.opts.flash && engine.tierAt > 0) engine.lamp(center, 0.5, r*1.5, [1,0.21,0.045], 1.5, 0.42, 0.06);
   }
-  function blast(p: Point, r: number, t: number, age: number, full = false, spin = 1) {
+  // 칩 조각과 그을음은 시뮬레이션에서 딱 한 번 남긴다. 건너뛴 화면만큼 덧그리지 않는다.
+  function advance({ name, p, q, age }: Picture) {
+    if (name === 'fan' && age % 9 === 4 && age < 41) {
+      const r = (age + 1) / 3;
+      engine.stamp('scorch','fire',p.x + q.x*r,p.z + q.z*r,1.22,Math.max(1.22,r*0.57),Math.atan2(q.x,q.z)+Math.PI/2,1.42,0.59);
+    }
+    if (age) return;
+    switch (name) {
+      case 'twins': spray(p, 3); spray(q, 3); break;
+      case 'reeds': spray(p, 1.35); break;
+      case 'season': spray(p, 2.4, true); break;
+      case 'pop': case 'ignite': spray(p, 2.5); break;
+      case 'compress': case 'clash': spray(p, 3); break;
+      case 'open': case 'early': spray(p, 5); break;
+    }
+  }
+  function blast(p: Point, r: number, t: number, full = false, spin = 1) {
     const k = 1 - t, u = 1 - k**4, low = engine.tierAt < 2;
-    if (!age) spray(p, r);
     ring(p, r * (0.14 + 0.86*u), 0.22, 0.06 + k*0.2, 0.98, Math.min(1,k*2));
     // 폭발의 바깥쪽은 원, 안쪽은 서로 엇갈려 말리는 불꽃잎이다.
     const count = full ? (low ? 12 : 20) : low ? 7 : 11;
@@ -101,6 +129,7 @@ function batch(engine: Engine) {
     tongue(p, r * k * (full ? 1.45 : 1), r * 0.47*k, k, 0.23);
   }
   function paint({ name, p, q, k, age, life }: Picture) {
+    taken = 0;
     const t = age/life, fade = 1-t, time = engine.time, low = engine.tierAt < 2;
     switch (name) {
       case 'stock':
@@ -180,10 +209,6 @@ function batch(engine: Engine) {
             a = b;
           }
         }
-        if (age%9 === 4 && r<14) {
-          const c = offset(p,q,r,0);
-          engine.stamp('scorch','fire',c.x,c.z,1.22,Math.max(1.22,r*0.57),heading+Math.PI/2,1.42,0.59);
-        }
         break;
       }
       case 'jump':
@@ -226,7 +251,6 @@ function batch(engine: Engine) {
       case 'season':
       case 'reeds': {
         const season = name === 'season';
-        if (!age) spray(p,season ? 2.4 : 1.35,season);
         const n = low ? 8 : 14;
         const h = (season ? 4.95 : 2.16) * Math.min(1,0.2+t*8)*fade;
         for (let i=0; i<n; i++) {
@@ -248,8 +272,8 @@ function batch(engine: Engine) {
         break;
       }
       case 'twins':
-        blast(p,3,t,age,false,1);
-        blast(q,3,t,age,false,-1);
+        blast(p,3,t,false,1);
+        blast(q,3,t,false,-1);
         stroke(p,q,0.39+fade,0.39+fade,0.29*fade,1,fade);
         break;
       case 'heart': {
@@ -272,9 +296,9 @@ function batch(engine: Engine) {
         sprite(4,p,y,r,r,0.9+0.16*beat);
         break;
       }
-      case 'pop': case 'ignite': blast(p,2.5,t,age); break;
-      case 'compress': case 'clash': blast(p,3,t,age); break;
-      case 'open': case 'early': blast(p,5,t,age,name==='open'); break;
+      case 'pop': case 'ignite': blast(p,2.5,t); break;
+      case 'compress': case 'clash': blast(p,3,t); break;
+      case 'open': case 'early': blast(p,5,t,name==='open'); break;
     }
   }
   function flush() {
@@ -287,30 +311,69 @@ function batch(engine: Engine) {
     }
     n = 0;
   }
-  return { paint, flush };
+  function dispose() {
+    mesh.removeFromParent();
+    geo.dispose();
+    material.dispose(); // uFlow, uKeep 등 공용 엔진 소유 자원은 그대로 둔다.
+  }
+  return { advance, paint, flush, dispose, mesh };
 }
 
 let layer: ReturnType<typeof batch> | undefined;
-const active: Picture[] = [];
+const active: Picture[] = [], free: Picture[] = [];
+const empty = { x: 0, z: 0 };
+let dirty = false;
+function prepare() {
+  const engine = Vfx.fx;
+  if (!layer && engine) {
+    layer = Vfx.quiet(() => batch(engine));
+    renderer.compile(layer.mesh, camera, scene);
+  }
+}
 const fx: Paint = (name, p, q = p, k = 1) => {
   const life = duration[name] ?? 1;
-  // 한 프레임짜리 표식과 진행 중인 결은 개체를 따라가고, 폭발과 지나간 꼬리는 자리를 고정한다.
+  // 한 프레임짜리 표식은 개체를 따라가고, 폭발과 지나간 꼬리는 자리를 고정한다.
   const fixed = life > 1 && name !== 'brazier' && name !== 'bind';
-  active.push({ name, p: fixed ? copy(p) : p, q: fixed ? copy(q) : q, k, age: 0, life });
+  const frame = free.pop() || { name, p, q, k, age: -1, life };
+  frame.name = name; frame.k = k; frame.age = -1; frame.life = life;
+  frame.p = fixed ? copy(p) : p;
+  frame.q = fixed ? copy(q) : q;
+  active.push(frame);
 };
+
 function tick() {
-  const engine = Vfx.fx;
-  if (!engine) { active.length = 0; return; }
-  if (active.length) {
-    const l = layer ??= Vfx.quiet(() => batch(engine));
-    for (let i = 0; i < active.length; i++) {
-      const frame = active[i];
-      l.paint(frame);
-      if (++frame.age >= frame.life) active.splice(i--,1);
+  if (!active.length) return;
+  prepare();
+  if (!layer) { active.length = 0; return; }
+  let kept = 0;
+  for (const frame of active) {
+    if (++frame.age >= frame.life) {
+      frame.p = frame.q = empty; // 재사용 목록이 이전 교전의 적을 붙들지 않는다.
+      free.push(frame);
+      continue;
     }
+    layer.advance(frame);
+    active[kept++] = frame;
   }
+  active.length = kept;
+  dirty = true;
+}
+
+function draw() {
+  if (!dirty || !layer) return;
+  for (const frame of active) if (frame.age >= 0) layer.paint(frame);
+  layer.flush();
+  dirty = false;
+}
+function reset() {
+  active.length = 0;
+  dirty = false;
   layer?.flush();
 }
-function reset() { active.length = 0; layer?.flush(); }
-
-export default { fx, tick, reset };
+function dispose() {
+  reset();
+  layer?.dispose();
+  layer = undefined;
+  free.length = scratch.length = taken = 0;
+}
+export default { fx, tick, draw, prepare, reset, dispose };

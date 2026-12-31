@@ -170,7 +170,7 @@ function makeUniforms(atlas: Atlas): Uniforms {
   return {
     uTime: { value: 0 }, uAmb: { value: new THREE.Vector3(0.62, 0.6, 0.62) }, uSun: { value: new THREE.Vector3(-0.6, 0.3, 0.74) }, uSunC: { value: new THREE.Vector3(0.72, 0.56, 0.36) }, uGain: { value: new THREE.Vector2(1, 0.2) }, uBlow: { value: new THREE.Vector2() },
     uL: { value: four(() => new THREE.Vector4(0, -99, 0, 1)) }, uLc: { value: four(() => new THREE.Vector3()) }, uDug: { value: none }, uDugAt: { value: new THREE.Vector3() }, uBentA: { value: Array.from({ length: BENT }, () => new THREE.Vector4()) }, uBentB: { value: Array.from({ length: BENT }, () => new THREE.Vector4()) }, uBentOn: { value: 0 },
-    uKeep: { value: Array.from({ length: KEEP }, () => new THREE.Vector4()) }, uKeepR: { value: new Array(KEEP).fill(0) }, uKeepOn: { value: new THREE.Vector2(0, 0) },
+    uKeep: { value: Array.from({ length: KEEP }, () => new THREE.Vector4()) }, uKeepR: { value: new Array(KEEP).fill(0) }, uKeepHeight: { value: new Array(KEEP).fill(0) }, uKeepOn: { value: new THREE.Vector2(0, 0) },
     uHero: { value: new THREE.Vector4(0, -99, 0, 0.55) }, uRowK: { value: R.ROW_KEYS.map(k => new THREE.Vector2(R.RAMPS[k].lit, R.RAMPS[k].hot)) },
     uAtlas: { value: atlas.tex }, uRamp: { value: rampTexture() }, uFlow: { value: flowTexture() }, uPixel: { value: 16 },
   };
@@ -187,7 +187,7 @@ export class Layer {
     this.buf = new THREE.InstancedInterleavedBuffer(this.data, this.stride, 1); this.buf.setUsage(THREE.DynamicDrawUsage); names.forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
     g.instanceCount = 0; const m = this.mesh = new THREE.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; this.buf.onUpload(() => { this.owe = 0; this.owe0 = 1e9; this.owe1 = -1; }); this.reset();
   }
-  reset(): void { for (let i = 0; i < this.cap; i++) this.data[i * this.stride + 3] = -1e6; this.head = 0; this.top = 0; this.quiet = -1; this.lo = 0; this.hi = this.cap - 1; this.now = this.was = 0; }
+  reset(): void { for (let i = 0; i < this.cap; i++) this.data[i * this.stride + 3] = -1e6; this.head = 0; this.top = 0; this.quiet = -1; this.lo = 0; this.hi = this.cap - 1; this.now = this.was = 0; this.geo.instanceCount = 0; this.mesh.visible = false; }
   /* 새 입자의 자리. until: 언제 죽는가 */
   spawn(until: number): number { const span = this.cap - this.live, i = this.live + this.head; this.head = (this.head + 1) % span; if (i >= this.top) this.top = i + 1; if (until > this.quiet) this.quiet = until; if (i < this.lo) this.lo = i; if (i > this.hi) this.hi = i; this.born++; return i * this.stride; }
   /* 이미 놓은 것을 고쳤다: 다음 걸음에 다시 보낸다 */
@@ -220,7 +220,7 @@ export class Layers {
     this.marks = new Layer(lie(o.fine), material(markV, markF, { ...two, ...low }), ['iA', 'iB', 'iC'], o.marks, 8, 2);
     this.cubes = new Layer({ index: box.index, attributes: { position: box.attributes.position, normal: box.attributes.normal } }, material(cubeV, cubeF, {}), ['iA', 'iB', 'iC', 'iD', 'iE'], o.cubes, 200, 0);
     this.sprites = new Layer(quad(), material(spriteV, spriteF, two), ['iA', 'iB', 'iC', 'iD', 'iE', 'iF'], o.sprites, 160, 4);
-    this.edges = new Layer(lie(o.fine), material(edgeV, edgeF, { ...two, ...low }), ['iA', 'iB'], 0, KEEP, 5); // 우리 그림의 맨 위, 적의 예고(6)의 바로 아래
+    this.edges = new Layer(lie(o.fine), material(edgeV, edgeF, { ...two, ...low }), ['iA', 'iB'], 0, KEEP, 5); // 우리 그림의 맨 위, 적의 예고보다 먼저 그린다
     const shapes = [{ index: null, attributes: { position: ball.attributes.position } }, sheet(2, 12, -1), sheet(28, 6, -1), back(sheet(28, 14, 0)), back(sheet(24, 14, 0)), sheet(2, 12, -1), sheet(20, 8, -1)];
     this.bodies = shapes.map((g, i) => new Layer(g, material(bodyV, bodyF, i === SHAPE.sheet ? { ...two, depthTest: false } : i ? two : PRE, { uShape: { value: i } }), ['iA', 'iB', 'iC', 'iD', 'iE', 'iF'], 0, 14, 3));
     /* 가르기의 정적: 세상만 어두워지고, 뒤에 그리는 선과 예고는 그대로 밝다 */

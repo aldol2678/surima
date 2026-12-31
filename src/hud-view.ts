@@ -15,7 +15,7 @@ const HUD = (() => {
 
   /* ---------------- 그림: 게임의 마법 그림을 도트로 줄여 쓴다. 새 그림 파일은 없다 ---------------- */
   const icons = [], small = new Map(), medals = []; // medals: 들판 밖에 그려 둔 단추 그림. 그림 파일이 늦게 오면 다시 그린다
-  function loadIcons() { if (icons.length) return; SPELLS.forEach((s, i) => { const m = new Image(); icons[i] = null; m.onload = () => { icons[i] = m; small.clear(); bases.clear(); for (const b of all()) b.key = ''; for (const [b, q, c] of medals) if (c.isConnected) draw(b, q); }; m.src = s.icon; }); }
+  function loadIcons() { if (icons.length) return; SPELLS.forEach((s, i) => { const m = new Image(); icons[i] = null; m.onload = () => { icons[i] = m; bases.clear(); for (const b of all()) b.key = ''; for (const [b, q, c] of medals) if (c.isConnected) draw(b, q); }; m.src = s.icon; }); }
   // 마법책과 같은 문양을 작은 버튼용으로 한 번만 줄인다. 공방 조합 번호는 쓰지 않는다.
   function sigil(plan) {
     const i = plan.ff;
@@ -28,10 +28,25 @@ const HUD = (() => {
     }
     return i;
   }
+  // 이 중간 그림은 결국 작은 RGBA 배열로 읽는다. WebGL 뒤에 GPU 읽기를 기다리지 않도록 전 단계에 CPU 캔버스를 쓴다.
   function icon(i, n) {
-    const k = i + ':' + n; if (small.has(k)) return small.get(k); if (!icons[i]) return null; let c = make('canvas'), w = 256; c.width = c.height = w; let x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(icons[i], 0, 0, w, w);
-    while (w / 2 >= n) { const d = make('canvas'); d.width = d.height = w / 2; x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w / 2, w / 2); c = d; w /= 2; } // 반씩 줄여야 자글거리지 않는다
-    const d = make('canvas'); d.width = d.height = n; x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n, n); const o = { n, px: x.getImageData(0, 0, n, n).data }; small.set(k, o); return o;
+    const k = i + ':' + n;
+    if (small.has(k)) return small.get(k);
+    if (!icons[i]) return null;
+    function resize(source, width) {
+      const c = make('canvas');
+      c.width = c.height = width;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(source, 0, 0, width, width);
+      return x;
+    }
+    let x = resize(icons[i], 256);
+    while (x.canvas.width / 2 >= n) x = resize(x.canvas, x.canvas.width / 2);
+    if (x.canvas.width !== n) x = resize(x.canvas, n);
+    const o = { n, px: x.getImageData(0, 0, n, n).data };
+    small.set(k, o);
+    return o;
   }
   /* ---------------- 도트 찍기 ---------------- */
   const put = (P, i, j, c, a?) => { if (i < 0 || j < 0 || i >= P.W || j >= P.W) return; const k = (j * P.W + i) * 4, d = P.px, t = a === undefined ? 1 : a; d[k] += (c[0] - d[k]) * t; d[k + 1] += (c[1] - d[k + 1]) * t; d[k + 2] += (c[2] - d[k + 2]) * t; d[k + 3] = Math.max(d[k + 3], t * 255); };

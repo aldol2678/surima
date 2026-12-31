@@ -8,7 +8,6 @@ import SHEET from './shaders/prison-sheet.glsl';
 import MOTE from './shaders/arc-mote.glsl';
 import FLARE from './shaders/arc-flare.glsl';
 import ArcKit from './arc-kit.ts';
-import ArcScore from './arc-score.ts';
 import ArcWarn from './arc-warn.ts';
 import type { Palette } from './arc-kit.ts';
 
@@ -67,12 +66,6 @@ function diamondBase(): Base {
   for (let i = 0; i < 4; i++) { const a = ring[i]!, b = ring[(i + 1) % 4]!; triFace(pos, nor, idx, T, a, b); triFace(pos, nor, idx, D, b, a); }
   return { position: new Float32Array(pos), normal: new Float32Array(nor), size: 3, index: idx };
 }
-/* 이어 붙는 잡음 (arc-kit과 같은 결) */
-function noise(): any {
-  const N = 128, R = ArcScore.rng(4177), px = new Uint8Array(N * N * 4);
-  for (let c = 0; c < 4; c++) { const v = new Float32Array(N * N); let amp = 1; for (let cells = 4; cells <= 64; cells *= 2, amp *= 0.56) { const g = Float32Array.from({ length: cells * cells }, R), s = cells / N; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x * s, w = y * s, i = Math.floor(u), j = Math.floor(w), fu = u - i, fw = w - j, a = fu * fu * (3 - 2 * fu), b = fw * fw * (3 - 2 * fw), q = (p: number, r: number): number => g[(r % cells) * cells + p % cells]!; v[y * N + x]! += amp * ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b); } } let lo = 1e9, hi = -1e9; for (const x of v) { lo = Math.min(lo, x); hi = Math.max(hi, x); } for (let i = 0; i < v.length; i++) px[i * 4 + c] = Math.round((v[i]! - lo) / (hi - lo) * 255); }
-  const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
-}
 
 export class PrisonKit {
   readonly group = new THREE.Group(); readonly detail: Detail; readonly u: any; readonly maps: any[];
@@ -83,10 +76,10 @@ export class PrisonKit {
   constructor(o: { detail: Detail }) {
     const D = this.detail = o.detail, v3 = (): any => ({ value: new THREE.Vector3() }), v4 = (): any => ({ value: new THREE.Vector4() });
     const field = new THREE.DataTexture(this.heights, FIELD, FIELD, THREE.RedFormat, THREE.FloatType); field.minFilter = field.magFilter = THREE.NearestFilter; field.needsUpdate = true;
-    const grain = noise(), marks = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat); marks.needsUpdate = true;
-    this.maps = [field, grain, marks];
+    const grain = ArcKit.noise();
+    this.maps = [field, grain];
     const U = this.u = {
-      uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uStone: v3(), uRim: v3(), uSoil: v3(), uDust: v3(), uNoise: { value: grain }, uField: { value: field }, uInlay: { value: marks }, uFieldAt: { value: new THREE.Vector4(0, 0, 1, 0) },
+      uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uStone: v3(), uRim: v3(), uSoil: v3(), uDust: v3(), uNoise: { value: grain }, uField: { value: field }, uFieldAt: { value: new THREE.Vector4(0, 0, 1, 0) },
       uKey: v3(), uDay: v4(), uFrost: v4(), uWave: v4(), uAt: v3(), uSpan: { value: 1 }, ...ArcWarn.own(),
     } as any;
     this.sheet = new THREE.Mesh(plain(gridSheet(72, D.sheet)), material('sheet', ArcWarn.GLSL + SHEET, {}, U));

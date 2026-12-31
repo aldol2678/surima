@@ -11,7 +11,7 @@ void main() {
   float t = uT - a2.x;
   float grow = 0.0;
   if (t > 0.0) { float g = clamp(t / uIceK.z, 0.0, 1.0); grow = 1.0 - pow(1.0 - g, 2.6) + 0.20 * sin(3.14159 * g) * (1.0 - g); }
-  float out0 = uIceK.x + a3.x * uIceK.y; float die = (1.0 - smoothstep(out0, out0 + 0.34, uT)) * (1.0 - 0.7 * onWarn(a0.xz)); // 예고 위의 가시는 줄여서 비킨다
+  float out0 = uIceK.x + a3.x * uIceK.y; float die = (1.0 - smoothstep(out0, out0 + 0.34, uT)) * (1.0 - onWarn(a0.xz)); // 예고 위의 가시는 줄여서 비킨다
   if (grow <= 0.001 || die <= 0.001) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   mat3 M = rotY(a1.y) * rotX(a1.z) * rotZ(a1.w);
   float sxz = (0.55 + 0.45 * grow) * (0.35 + 0.65 * die), sy = grow * die;
@@ -32,6 +32,7 @@ void main() {
   body = mix(body, uPal[2], clamp(fres * 0.80 + glint * 1.15 + 0.16 * key, 0.0, 1.0));
   body = mix(body, uPal[3], clamp(tip * 0.62 * vK.y + glint * 0.9, 0.0, 1.0));
   float a = clamp((0.42 + 0.46 * fres + 0.32 * tip * vK.y) * vK.w * tw * (0.5 + 0.5 * vK.z), 0.0, 0.95);
+  a *= 1.0 - min(1.0, 1.6 * seeWarn(vW));
   color = vec4(body * (0.72 + 0.62 * key + 0.30 * fres) * a, a);
 }
 #endif

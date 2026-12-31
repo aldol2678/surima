@@ -22,7 +22,7 @@ void main() {
   float n = texture(uNoise, uv * 0.52 + vec2(seed * 7.3 + uTime * 0.035, seed * 3.1 - uTime * 0.055)).r * 0.62
           + texture(uNoise, uv * 1.18 + vec2(seed * 2.7 - uTime * 0.06, seed * 5.1 + uTime * 0.04)).g * 0.38;
   float den = smoothstep(1.0, 0.12, r + (n - 0.5) * 0.92);
-  float a = den * alpha * (1.0 - 0.8 * seeWarn(vW));
+  float a = den * alpha * (1.0 - min(1.0, 1.6 * seeWarn(vW)));
   if (a < 0.004) discard;
   float top = clamp(0.42 + (0.5 - vP.y) * 0.42 + (n - 0.5) * 0.55, 0.0, 1.0);
   vec3 c = mix(uPal[1] * 0.92, mix(uPal[2], uPal[3], 0.45), 0.22 + 0.62 * top);

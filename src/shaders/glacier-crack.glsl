@@ -24,6 +24,6 @@ void main() {
   float g = exp(-a * 3.0) * (1.0 - smoothstep(0.84, 1.0, a));
   vec3 col = vec3(0.92, 1.0, 1.0) * c * (0.86 + 0.26 * hot) + vec3(0.28, 0.80, 1.0) * g * 0.58;
   float al = clamp(c * 0.94 + g * 0.42, 0.0, 1.0);
-  color = vec4(col * I, al * min(1.0, I * 1.15)) * (1.0 - 0.7 * onWarn(vGo));
+  color = vec4(col * I, al * min(1.0, I * 1.15)) * (1.0 - onWarn(vGo));
 }
 #endif

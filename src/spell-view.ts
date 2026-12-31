@@ -25,10 +25,18 @@ const handK = (): number => (shop.open ? 1 : 0.4 * wandBase.s); // 1인칭의 �
 function picked(): [string, string] | null { const p = curPlan(); if (p) return [p.prop, p.form]; const s = rule.crafted ? null : SPELLS[curSpell]; return s && OLD[s.id] || null; }
 const both = (a: Craft, b: Craft): { stop(): void } => ({ stop() { a.stop(); b.stop(); } });
 
+// 시작 화면 직후 바로 필드로 가도 같은 아틀라스를 이어 그린다. 필드에서 open()으로 장면을 바꾸지 않는다.
+function paint(): void {
+  if (painted) return;
+  if (Vfx.paint(cell()) && Vfx.fx) {
+    renderer.initTexture(Vfx.fx.atlas.tex);
+    painted = true;
+  }
+}
 /* 매 프레임. dt는 느리게 보기까지 곱한 시간, wall은 진짜 시간 */
 const at0 = { x: 0, y: 0, z: 0 };
 function step(dt: number, wall: number): void {
-  if (!painted) { painted = Vfx.paint(cell()); if (painted) renderer.initTexture(open().atlas.tex); } // 시작 화면이 떠 있는 동안 입자 그림을 한 칸씩 미리 그린다
+  paint();
   const f = open(), mine = charging && playing ? picked() : null; f.setTier(tier()); f.opts.flash = !Settings.get('eyes.flash'); f.opts.shake = Settings.get('eyes.shake'); f.opts.freeze = false; f.hero(0, -99, 0, shop.open ? 0.55 : 0);
   if (mine) { const m = craftKit && craftKit.mark, aim = m && m.visible; if (aim) { at0.x = m.position.x; at0.z = m.position.z; } f.gather({ prop: mine[0], form: mine[1], c: charge, tip: wandTipWorld(), dir: aimDir(), aim: aim ? at0 : null, r: aim ? m.scale.x : 2.4, k: handK() }); } else f.gather(null);
   if (f.busy) f.update(dt, wall);
@@ -86,7 +94,7 @@ function cut(plan: { plane: { n: number[] }; secs: number[][][] }): void {
 }
 
 export default {
-  step, warm, clear, castFlash, muzzle, fly, hit, splash, dress, bolt, trail, pool, trap, zap, shove, haze, cleaving, cut, OLD,
+  step, warm, paint, clear, castFlash, muzzle, fly, hit, splash, dress, bolt, trail, pool, trap, zap, shove, haze, cleaving, cut, OLD,
   get fx(): Fx | null { return fx; },
   /* 마지막 착탄이 번쩍여도 됐는가: 게임의 진짜 빛도 1초에 세 번을 넘기지 않는다 */
   get flashed(): boolean { return !fx || fx.flashed; },

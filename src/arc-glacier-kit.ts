@@ -8,7 +8,7 @@ import CRACK from './shaders/glacier-crack.glsl';
 import MIST from './shaders/glacier-mist.glsl';
 import SPARK from './shaders/glacier-spark.glsl';
 import GLOW from './shaders/glacier-glow.glsl';
-import ArcScore from './arc-score.ts';
+import ArcKit from './arc-kit.ts';
 import ArcWarn from './arc-warn.ts';
 
 export type Rgb = readonly [number, number, number];
@@ -62,18 +62,12 @@ function diamond(): Base {
   for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face(pos, nor, idx, T, R[i]!, R[j]!, 0, 0); face(pos, nor, idx, B, R[j]!, R[i]!, 0, 0); }
   return { position: new Float32Array(pos), normal: new Float32Array(nor), size: 3, index: idx };
 }
-/* 이어 붙는 잡음. 채널마다 다른 결 (ArcKit과 같은 씨앗) */
-function noise(): any {
-  const N = 128, R = ArcScore.rng(4177), px = new Uint8Array(N * N * 4);
-  for (let c = 0; c < 4; c++) { const v = new Float32Array(N * N); let amp = 1; for (let cells = 4; cells <= 64; cells *= 2, amp *= 0.56) { const g = Float32Array.from({ length: cells * cells }, R), s = cells / N; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x * s, w = y * s, i = Math.floor(u), j = Math.floor(w), fu = u - i, fw = w - j, a = fu * fu * (3 - 2 * fu), b = fw * fw * (3 - 2 * fw), q = (p: number, r: number): number => g[(r % cells) * cells + p % cells]!; v[y * N + x]! += amp * ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b); } } let lo = 1e9, hi = -1e9; for (const x of v) { lo = Math.min(lo, x); hi = Math.max(hi, x); } for (let i = 0; i < v.length; i++) px[i * 4 + c] = Math.round((v[i]! - lo) / (hi - lo) * 255); }
-  const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
-}
 
 class GlacierKit {
   readonly group = new THREE.Group(); readonly detail: Detail; readonly u: any; readonly maps: any[];
   readonly ice: Layer; readonly shard: Layer; readonly crack: Layer; readonly mist: Layer; readonly spark: Layer; readonly glow: Layer; readonly layers: Layer[];
   constructor(o: { detail: Detail }) {
-    const D = this.detail = o.detail, v3 = (): any => ({ value: new THREE.Vector3() }), grain = noise(); this.maps = [grain];
+    const D = this.detail = o.detail, v3 = (): any => ({ value: new THREE.Vector3() }), grain = ArcKit.noise(); this.maps = [grain];
     const U = this.u = { uT: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uCalm: { value: 0 }, uTwilight: { value: 1 }, uPal: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uAmb: v3(), uLit: v3(), uKeyDir: v3(), uNoise: { value: grain }, ...ArcWarn.own() } as any;
     this.crack = new Layer('crack', D.crack, 4, ribbon(), CRACK, U, 21, premul(false));
     this.ice = new Layer('ice', D.ice, 4, crystal(), ICE, U, 22, premul(true));

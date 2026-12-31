@@ -42,7 +42,7 @@ void main() {
   ice1 = mix(ice1, uPal[1], side * 0.30); ice1 = mix(ice1, uPal[2], clamp(fres * 0.50 + rimL * 0.72 + foldL * 0.35, 0.0, 1.0));
   vec3 frost = mix(uPal[2], uPal[3], 0.72 + 0.28 * pulse);
   ice1 = mix(ice1, frost, clamp(crackK * 0.95 + lip * 0.70, 0.0, 1.0));
-  float a = min(0.96, 0.13 + 0.12 * (1.0 - uv.y) + 0.30 * fres + 0.62 * rimL + 0.24 * foldL + 0.13 * side + 0.14 * frostN + 0.75 * crackK + 0.50 * lip) * strength * vis * (1.0 - 0.7 * seeWarn(vW));
+  float a = min(0.96, 0.13 + 0.12 * (1.0 - uv.y) + 0.30 * fres + 0.62 * rimL + 0.24 * foldL + 0.13 * side + 0.14 * frostN + 0.75 * crackK + 0.50 * lip) * strength * vis * (1.0 - min(1.0, 1.6 * seeWarn(vW)));
   if (a < 0.004) discard;
   vec3 c = ice1 * (0.78 + 0.40 * key + 0.55 * crackK + 0.55 * lip + 0.35 * pulse) * uGlow;
   color = vec4(c * a, a);

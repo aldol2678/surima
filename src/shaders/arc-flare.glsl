@@ -28,6 +28,6 @@ void main() {
   } else { // 초승달 (vA.z: 0이면 왼쪽이 찬 것, 1이면 오른쪽)
     float g = vA.z > 0.5 ? -1.0 : 1.0; vec2 u = vec2(c.x * g, c.y); float in1 = step(length(u), 6.6) * step(5.6, length(u - vec2(3.0, 1.0))); o = over(o, mix(uPal[0] * 1.4, uPal[1], 0.6), bloom * 0.75 * uGlow * e); o = over(o, heat(0.66 + vB.y + 0.16 * hash2(c)), in1);
   }
-  color = o * (vB.x * (1.0 - 0.8 * seeWarn(vW)));
+  color = o * (vB.x * (1.0 - min(1.0, 1.6 * seeWarn(vW))));
 }
 #endif

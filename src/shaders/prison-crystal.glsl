@@ -21,7 +21,7 @@ void main() {
   vec3 body = mix(uPal[0], uPal[1], clamp(0.28 + 0.40 * key + 0.22 * uDay.x, 0.0, 1.0));
   body = mix(body, uPal[2], clamp(fres * 0.85 + glint * 1.15 + 0.10 * key, 0.0, 1.0));
   body = mix(body, uPal[3], clamp(core * (0.32 + 0.48 * key) + hot * 0.55 + glint * 0.55, 0.0, 1.0));
-  float a = clamp(alpha * (0.34 + 0.44 * fres + 0.30 * core + 0.26 * hot) * tw, 0.0, 1.0) * (1.0 - 0.7 * seeWarn(vW));
+  float a = clamp(alpha * (0.34 + 0.44 * fres + 0.30 * core + 0.26 * hot) * tw, 0.0, 1.0) * (1.0 - min(1.0, 1.6 * seeWarn(vW)));
   vec3 c = body * (0.72 + 0.42 * key + 0.30 * core + 0.50 * hot) * uGlow;
   color = vec4(c * a, a);
 }

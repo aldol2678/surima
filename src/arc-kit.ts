@@ -79,8 +79,7 @@ function roadBase(): Base & { apos: Float32Array } {
 }
 /* 이어 붙는 잡음. 채널마다 다른 결. 128×128이면 충분하다 (셰이더가 여러 크기로 겹쳐 읽는다) */
 function noise(): any {
-  const N = 128, R = ArcScore.rng(4177), px = new Uint8Array(N * N * 4);
-  for (let c = 0; c < 4; c++) { const v = new Float32Array(N * N); let amp = 1; for (let cells = 4; cells <= 64; cells *= 2, amp *= 0.56) { const g = Float32Array.from({ length: cells * cells }, R), s = cells / N; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x * s, w = y * s, i = Math.floor(u), j = Math.floor(w), fu = u - i, fw = w - j, a = fu * fu * (3 - 2 * fu), b = fw * fw * (3 - 2 * fw), q = (p: number, r: number): number => g[(r % cells) * cells + p % cells]!; v[y * N + x]! += amp * ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b); } } let lo = 1e9, hi = -1e9; for (const x of v) { lo = Math.min(lo, x); hi = Math.max(hi, x); } for (let i = 0; i < v.length; i++) px[i * 4 + c] = Math.round((v[i]! - lo) / (hi - lo) * 255); }
+  const N = 128, px = ArcScore.grain();
   const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
@@ -129,6 +128,6 @@ class Kit {
 }
 function plain(b: Base): any { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.position, b.size)); g.setIndex(b.index); g.boundingSphere = new THREE.Sphere(); return g; }
 
-const ArcKit = { Layer, MOON, ICE, make: (o: { detail: Detail }): Kit => new Kit(o) };
+const ArcKit = { Layer, MOON, ICE, noise, make: (o: { detail: Detail }): Kit => new Kit(o) };
 export type ArcKitBox = Kit;
 export default ArcKit;

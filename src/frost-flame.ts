@@ -63,7 +63,8 @@ function trial(list:any[],event:(type:string,f:any,id:number)=>void){
 }
 
 const boss=(f:any)=>!!f.mill||InvasionRules.KINDS[f.kind]?.firm===0||f.kind==='giant'||f.kind===FieldRules.FOREST_BOSS.key;
-const foes=()=>run.foes.filter((f:any)=>!f.dead&&!f.hold&&f.hp>0&&dist(player.pos,f)<45);
+const eligible=(f:any)=>!f.dead&&!f.hold&&f.hp>0&&dist(player.pos,f)<45;
+const foes=()=>run.foes.filter(eligible);
 const clear=(a:Point,b:Point)=>FieldView.spellSight(a,b);
 const water=(a:Point,b:Point)=>FieldView.spellWater(a,b);
 function push(f:any,dx:number,dz:number) {
@@ -111,9 +112,13 @@ function session(){
 let current:ReturnType<typeof session>|null=null, balance=0, slide:{x:number,z:number,left:number}|null=null;
 const owner=()=>{const g=Growth.state();return g.job+'/'+g.branch+'/'+(FieldView.field.practice?.key||'');};
 function reset(){
-  if(current||warming){ArcField.clear();FireView.reset();}
-  IceView.reset();
-  current=null;slide=null;balance=0;warming=0;held=null;
+  cancelPrime();
+  ArcField.clear();FireView.reset();IceView.reset();
+  current=null;slide=null;balance=0;held=null;prepared=0;
+}
+function dispose(){
+  reset();
+  FireView.dispose();IceView.dispose();
 }
 function valid(){
   const f=FieldView.field;
@@ -121,6 +126,8 @@ function valid(){
   return true;
 }
 function tick(dt:number){
+  // 누르는 순간에 전부 만들지 않고, 차지 중에는 그리지 않는 틱에서도 한 단계만 진행한다.
+  if(charging&&held?.ff&&playing&&valid())prime(held.ff);
   if(!current)return;
   if(!valid()||current.field!==FieldView.field||current.key!==owner()){reset();return;}
   if(!playing||current.field.scene||dt<=0)return;
@@ -135,17 +142,18 @@ function tick(dt:number){
   }
 }
 function targetPlan(p:any) {
-  const id=p.ff, from=point(player.pos), hit=FieldView.aimAt(), list=foes(), range=reach(id);
-  let at=point(FieldView.spot({form:'erupt'})), target=list.includes(hit.foe)?hit.foe:null;
-  const forward={x:-Math.sin(player.yaw),z:-Math.cos(player.yaw)};
-  const self=id===167||id===183;
-  if(self||dist(from,at)<.1)at={x:from.x+forward.x*range,z:from.z+forward.z*range};
+  const id=p.ff, from=point(player.pos), range=reach(id);
+  const self=id===167||id===183, direct=lock.includes(id)||id===165||id===181;
+  // 선·부채꼴은 땅을 겨눈 한 번의 광선으로 충분하다. 원형 조준선의 표적 고리와 고정 주문만 정밀 조준한다.
+  const hit=direct||area[id]&&id!==168&&id!==188?FieldView.aimAt().foe:null;
+  let target=hit&&eligible(hit)?hit:null, at=self?from:point(FieldView.spot({form:'erupt'}));
+  if(self||dist(from,at)<.1)at={x:from.x-Math.sin(player.yaw)*range,z:from.z-Math.cos(player.yaw)*range};
   const a=aim(id,from,at,target,p.damage,keys.KeyA||joyVec.x<-.15?-1:1);
-  if(lock.includes(id)||id===165||id===181) {
+  if(direct) {
     // 직접 겨눈 적 우선. 빈 십자선은 전방의 유효한 표적만 좁게 보정한다.
     if(!target){
       const score=(f:any)=>Math.abs(Frost.side(a,f))/(dist(from,f)||1);
-      const candidates=list.filter((f:any)=>Frost.front(a,f)>0&&dist(from,f)<=range&&score(f)<.28&&clear(from,f));
+      const candidates=foes().filter((f:any)=>Frost.front(a,f)>0&&dist(from,f)<=range&&score(f)<.28&&clear(from,f));
       candidates.sort((u:any,v:any)=>score(u)-score(v)||dist(from,u)-dist(from,v)||u.id-v.id);
       target=candidates.find((f:any)=>{
         if(id>=177&&id<=179)return current?.ice.state().mark===f;
@@ -159,7 +167,40 @@ function targetPlan(p:any) {
   a.at={x:from.x+a.dir.x*d,z:from.z+a.dir.z*d};
   return a;
 }
-let held:any=null,warming=0;
+let held:any=null, prepared=0, detail=-1, cancelIdle:(()=>void)|null=null;
+function cancelPrime(){
+  cancelIdle?.();
+  cancelIdle=null;
+}
+function prime(id:number){
+  if(gfx.particles!==detail){detail=gfx.particles;prepared=0;}
+  if(id===prepared||ArcField.busy())return;
+  if(large(id)&&!ArcField.prime(id))return;
+  if(id>180)FireView.prepare();
+  prepared=id;
+}
+// 화면을 건너뛴 프레임에는 셰이더 준비를 한 단계 진행한다. 모두 그리는 기기는 유휴 시간을 쓴다.
+function prepare(p:any){
+  if(!p?.ff||!valid()||document.hidden)return;
+  cancelPrime();
+  prime(p.ff);
+}
+// 선택한 주문 하나만 데운다. 퇴장·구역 변경 때 아직 안 돈 콜백도 취소한다.
+function schedule(id:number){
+  if(playing&&!charging&&!cancelIdle&&!ArcField.busy()&&(id!==prepared||detail!==gfx.particles)){
+    const step=()=>{
+      cancelIdle=null;
+      if(!document.hidden&&playing&&!charging&&valid()&&Growth.state().bookSlots[craftSel]==='s'+id)prime(id);
+    };
+    if(typeof requestIdleCallback==='function'){
+      const key=requestIdleCallback(budget=>{if(budget.timeRemaining()>2)step();else cancelIdle=null;});
+      cancelIdle=()=>cancelIdleCallback(key);
+    }else{
+      const key=requestAnimationFrame(step);
+      cancelIdle=()=>cancelAnimationFrame(key);
+    }
+  }
+}
 function begin(p:any){
   held=null;
   if(!p?.ff)return false;
@@ -168,7 +209,7 @@ function begin(p:any){
     if(valid()&&!FieldView.busy()&&!Growth.lockCircle(p))current.fire.trigger();
     return true;
   }
-  if(large(p.ff)&&!ArcField.busy()&&valid()){warming=p.ff;ArcField.prepare(p.ff);}
+  cancelPrime();
   held=p;
   return false;
 }
@@ -189,7 +230,7 @@ function commit(p:any,c:number){
   if(!Growth.canCast(p))return false;
   const arc=large(id)?ArcField.begin(id,a.from,a.at,Math.atan2(a.dir.x,a.dir.z),Math.floor(Math.random()*2147483647)):null;
   if(large(id)&&!arc)return fail('빙결 효과를 준비하지 못했어요.');
-  warming=0;
+  if(large(id))prepared=id;
   // 이후는 중간 입력이 끼어들지 않는 동기 처리. 준비 실패가 MP, 룬, 전직 이력을 바꾸지 않는다.
   const shot=FieldView.shot(p,1);
   mana-=p.mana;craftRest=large(id)?.6:.12;
@@ -198,9 +239,12 @@ function commit(p:any,c:number){
   return true;
 }
 function draw(p:any){
-  if(!current&&!p?.ff&&!warming){IceView.hide();return;}
-  if(warming&&(!charging||p?.ff!==warming)&&!ArcField.busy()){ArcField.clear();warming=0;}
-  IceView.draw(p?.ff&&valid()?targetPlan(p):null,current?.ice.state());
+  if(!current&&!p?.ff){IceView.hide();return;}
+  const aim=p?.ff&&valid()?targetPlan(p):null;
+  if(aim&&aim.id>180)prime(aim.id);
+  else if(aim&&large(aim.id))schedule(aim.id);
+  IceView.draw(aim,current?.ice.state());
+  FireView.draw();
 }
 const modes:Record<string,number[]>={glacier:[165,169,170,173],seal:[176,177,178,165],wildfire:[181,188,187,189],detonation:[185,192,194,196],ember:[181,182,184,186]};
 function quick(){
@@ -218,7 +262,7 @@ function quick(){
   banner.onclick=()=>location.replace(location.pathname);
   document.body.append(banner);
 }
-export default {large,describe,radius,trial,tick,reset,begin,commit,draw,quick,
+export default {large,describe,radius,trial,tick,reset,dispose,prepare,begin,commit,draw,quick,
   contact:(at:Point,r:number)=>current?.ice.contact(at,r),
   wet:(f:any)=>current?.fire.wet(f),block:(s:any,x:number,z:number)=>current?.ice.block(s,x,z)??false,
   slow:(f:any)=>current?.ice.slow(f)??1,windup:(f:any,m:boolean)=>current?.ice.windup(f,m)??false,

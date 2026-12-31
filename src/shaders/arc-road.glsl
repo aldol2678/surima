@@ -36,7 +36,7 @@ void main() {
   c = mix(c, mix(uPal[1], uPal[2], 0.50), clamp(bevel * 0.24 + crack * 0.30 + sweep * 0.45, 0.0, 1.0));
   c = mix(c, uPal[3], clamp(sweep * 0.20 + crack * 0.10, 0.0, 1.0));
   c = mix(c, mix(uPal[2], uPal[3], 0.35), lip * (0.30 + 0.45 * fine.g));
-  float gone = step(h, melt * 1.6 - 0.55), a = (0.66 + 0.12 * seam + 0.20 * lip) * inside * rev * (1.0 - gone) * (0.45 + 0.55 * fade) * smoothstep(0.0, 0.10, rev) * (1.0 - 0.82 * onWarn(vGo));
+  float gone = step(h, melt * 1.6 - 0.55), a = (0.66 + 0.12 * seam + 0.20 * lip) * inside * rev * (1.0 - gone) * (0.45 + 0.55 * fade) * smoothstep(0.0, 0.10, rev) * (1.0 - onWarn(vGo));
   color = vec4(c * (0.80 + 0.16 * seam + 0.24 * lip + sweep * 0.40 + 0.12 * rev) * a, a);
 }
 #endif

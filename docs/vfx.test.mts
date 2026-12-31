@@ -87,4 +87,20 @@ test('그림 한 장: 열여섯 모양이 네 장씩이고, 빈 칸이 없으며
   const tone = (i: number) => { const m: number[] = []; for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) { const at = (y * A.w + i * C + x) * 4; m.push(A.data[at + 3] > 127 ? 0.25 + A.data[at] / 340 : 0); } return m; }, all = Array.from({ length: 16 }, (_, i) => tone(i)), names = Object.keys(R.ART), far: [number, string][] = [];
   for (let i = 0; i < 16; i++) for (let j = 0; j < i; j++) { let d = 0, most = 0; all[i]!.forEach((x, k) => { const y = all[j]![k]!; d += Math.abs(x - y); most += Math.max(x, y); }); far.push([d / most, `${names[j]}·${names[i]}`]); } far.sort((a, b) => a[0] - b[0]); assert.ok(far[0]![0] > 0.25, String(far[0])); return '가장 닮은 짝: ' + far.slice(0, 3).map(q => `${q[1]} 다름 ${(q[0] * 100).toFixed(0)}%`).join(', ');
 });
+test('시작 화면과 필드가 아틀라스를 함께 쓰고 퇴장 즉시 높이·예고·그림을 비운다', () => {
+  const fx = Vfx.make({ tier: 0, cell: 8 });
+  assert.ok(!Vfx.paint(8));
+  assert.equal(fx.atlas.col, 1);
+  fx.atlas.finish();
+  assert.ok(Vfx.paint(8));
+  fx.warnings([{ x0: 0, z0: 2, r: 1.5, y: -.25 }, { x0: 1, z0: 0, x1: 1, z1: 8, r: 1, y: 1.25 }]);
+  assert.deepEqual(fx.u.uKeepHeight.value, [-.25, 1.25, 0, 0, 0, 0]);
+  cast(fx, 'fire', 'whirl');
+  fx.reset();
+  assert.equal(fx.busy, false);
+  assert.equal(fx.u.uBentOn.value, 0);
+  assert.deepEqual(fx.u.uKeepHeight.value, Array(6).fill(0));
+  assert.deepEqual(fx.u.uKeepOn.value.toArray(), [0, 0]);
+  assert.ok(fx.layers.all.every((l: any) => !l.mesh.visible && !l.geo.instanceCount));
+});
 console.log(`모두 확인 ${n}가지`);

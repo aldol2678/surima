@@ -34,6 +34,6 @@ void main() {
   o = over(o, uPal[3], sp * glint * 0.80);
   /* 부서진 뒤 퍼지는 서리 파동의 테 */ float d = r - uWave.x, band = exp(-abs(d) * 0.55 / max(0.12 * R, 0.05)) * uWave.y;
   o.rgb += mix(uPal[1], uPal[2], 0.6) * band * 0.55 * uGlow; o.a = max(o.a, band * 0.35);
-  color = o * smoothstep(uSpan, uSpan * 0.88, r) * (1.0 - 0.82 * onWarn(vGo));
+  color = o * smoothstep(uSpan, uSpan * 0.88, r) * (1.0 - onWarn(vGo));
 }
 #endif

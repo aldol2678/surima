@@ -17,6 +17,59 @@ function rng(seed: number, lane = 0): Rng {
   return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
+/* 세 빙결 주문은 씨앗까지 같은 잡음 지도를 쓴다.
+   128칸의 보간 계수를 가로와 세로 모두에 쓰고, 각 줄의 격자 위치는 한 번만 구한다.
+   난수 호출 순서와 Float32 누적 순서는 #89 그대로다. 처음 필요할 때 64 KiB만 보관한다. */
+let grainBytes: Uint8Array | null = null;
+let baking: Generator<void, Uint8Array> | null = null;
+// 준비 도중 필드를 떠나면 보간용 임시 배열만 놓아 준다.
+function cancelGrain(): void { baking = null; }
+function primeGrain(): boolean {
+  if (grainBytes) return true;
+  const step = (baking ??= bakeGrain()).next();
+  if (!step.done) return false;
+  grainBytes = step.value; baking = null;
+  return true;
+}
+function grain(): Uint8Array {
+  while (!primeGrain()) { /* 유휴 시간에 마치지 못한 채널만 그린다. */ }
+  return grainBytes!;
+}
+function* bakeGrain(): Generator<void, Uint8Array> {
+  const N = 128, random = rng(4177), px = new Uint8Array(N * N * 4);
+  const values = new Float32Array(N * N), grid = new Float32Array(64 * 64);
+  const left = new Uint8Array(N), right = new Uint8Array(N), mix = new Float64Array(N), line = new Float64Array(N * 64);
+  for (let c = 0; c < 4; c++) {
+    values.fill(0);
+    let amp = 1;
+    for (let cells = 4; cells <= 64; cells *= 2, amp *= 0.56) {
+      for (let i = 0; i < cells * cells; i++) grid[i] = random();
+      for (let x = 0; x < N; x++) {
+        const u = x * cells / N, i = Math.floor(u), f = u - i;
+        left[x] = i; right[x] = (i + 1) % cells; mix[x] = f * f * (3 - 2 * f);
+      }
+      // 같은 두 격자 줄을 여러 번 가로 보간하지 않는다.
+      for (let y = 0; y < cells; y++) {
+        const row = y * cells;
+        for (let x = 0; x < N; x++) {
+          const a = mix[x]!;
+          line[y*N+x] = grid[row+left[x]!]! * (1-a) + grid[row+right[x]!]! * a;
+        }
+      }
+      for (let y = 0; y < N; y++) {
+        const row = y * N, top = left[y]! * N, bottom = right[y]! * N, b = mix[y]!;
+        for (let x = 0; x < N; x++) values[row+x]! += amp * (line[top+x]! * (1-b) + line[bottom+x]! * b);
+      }
+      if (c === 0 && cells === 8) yield;
+    }
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < values.length; i++) { lo = Math.min(lo, values[i]!); hi = Math.max(hi, values[i]!); }
+    for (let i = 0; i < values.length; i++) px[i * 4 + c] = Math.round((values[i]! - lo) / (hi - lo) * 255);
+    if (c < 3) yield;
+  }
+  return px;
+}
+
 function compose(o: { length: number; spans: Record<string, readonly [number, number]>; cues: readonly { t: number; name: string; i?: number }[] }): Score {
   if (!(o.length > 0)) throw Error('악보의 길이가 없다');
   for (const [k, [a, b]] of Object.entries(o.spans)) if (!(a >= 0 && b > a && b <= o.length + 1e-6)) throw Error(`구간 ${k}이(가) 악보를 벗어난다`);
@@ -62,6 +115,6 @@ const swell = (t: number, rise: number, hold: number, fall: number): number => t
 /* 빠르게 돌다가 end에 맞춰 멎는 바퀴. 끝난 뒤에는 rest로 천천히 돈다. 모두 라디안 */
 const windDown = (t: number, end: number, turn: number, rest: number): number => t < end ? -turn * Math.pow(1 - t / end, 2.2) : rest * (t - end) * smooth(end, end + 0.35, t);
 
-const ArcScore = { STRIDE, rng, compose, play: (s: Score): Player => new Player(s), at, clamp, mix: (a: number, b: number, t: number): number => a + (b - a) * t, smooth, out, into, settle, swell, windDown };
+const ArcScore = { STRIDE, rng, grain, primeGrain, cancelGrain, compose, play: (s: Score): Player => new Player(s), at, clamp, mix: (a: number, b: number, t: number): number => a + (b - a) * t, smooth, out, into, settle, swell, windDown };
 export type ArcPlayer = Player;
 export default ArcScore;

@@ -23,7 +23,7 @@ void main() {
     g = exp(-r * r * 26.0) * 1.05 + max(armx, army) * 0.80 + arms2 + exp(-r * r * 5.5) * 0.36;
   }
   else { g = exp(-vP.x * vP.x * 42.0) * exp(-q.y * 3.1) * 0.80 + exp(-r * r * 13.0) * 0.32; }
-  g *= smoothstep(1.0, 0.78, r) * (1.0 - 0.8 * seeWarn(vW));
+  g *= smoothstep(1.0, 0.78, r) * (1.0 - min(1.0, 1.6 * seeWarn(vW)));
   if (g < 0.003) discard;
   vec3 c = mix(mix(uPal[1], uPal[2], 0.65), uPal[3], clamp(0.35 + 0.65 * hot, 0.0, 1.0));
   float a = clamp(g * I * 0.92, 0.0, 1.0);

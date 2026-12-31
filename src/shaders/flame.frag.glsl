@@ -53,7 +53,10 @@ void main() {
   }
   a *= fade;
   if (a < 0.01) discard;
-  a *= 1.0 - 0.88 * seeWarn(w);
+  // 여러 불혀와 잔광이 겹쳐도 적의 공격 테두리에 빛이 쌓이지 않게 한다.
+  float visibility = 1.0 - seeWarn(w);
+  a *= visibility * visibility;
+  if (a < 0.005) discard;
   vec3 c = mix(flame(heat) * uGain.x, vec3(0.15,0.10,0.14), shape.w);
   outColor = vec4(c * a, solid * a);
 }

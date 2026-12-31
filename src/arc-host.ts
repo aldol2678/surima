@@ -29,10 +29,11 @@ const VEIL: Rgb = [0.30, 0.34, 0.54];
 
 /* 어둠 한 장. 예고가 놓인 땅을 지나는 눈길에서는 어둠을 덜 먹인다: 마법의 어둠 속에서도 예고는 제 빛깔로 읽힌다 */
 const VEIL_VERT = 'varying vec3 vRay; void main() { vec4 p = inverse(projectionMatrix * viewMatrix) * vec4(position.xy, 1.0, 1.0); vRay = p.xyz / p.w - cameraPosition; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-const VEIL_FRAG = ArcWarn.GLSL + 'uniform float uK, uDim; uniform vec3 uVeil; varying vec3 vRay; void main() { float dim = uDim; if (uKeepOn.x > 0.5 && vRay.y < -0.0001) { float k = onWarn(cameraPosition.xz + vRay.xz * (uKeepOn.y - cameraPosition.y) / vRay.y); dim *= 1.0 - 0.7 * k * k * k; } gl_FragColor = vec4(mix(vec3(1.0), vec3(0.33, 0.34, 0.52), uK) * mix(vec3(1.0), uVeil, dim), 1.0); }';
+const VEIL_FRAG = ArcWarn.GLSL + 'uniform float uK, uDim; uniform vec3 uVeil; varying vec3 vRay; void main() { float dim = uDim; if (uKeepOn.x > 0.5 && vRay.y < -0.0001) { float k = seeWarn(cameraPosition + vRay); dim *= 1.0 - k; } gl_FragColor = vec4(mix(vec3(1.0), vec3(0.33, 0.34, 0.52), uK) * mix(vec3(1.0), uVeil, dim), 1.0); }';
 
 /* ---------------- 필드에 하나뿐인 것: 감쌈, 어둠 한 장, 덧쓴 유니폼, 시전자의 몸, 흙 ---------------- */
 class Field {
+  rendering = true;
   readonly seats: Host<any>[] = []; readonly undo: (() => void)[] = []; caster: ArcCasterSeat | null = null; private unhook: (() => void)[] = []; private night: any = null; private ground: ArcBed | null = null;
   get bed(): ArcBed { return this.ground ??= ArcGround.bed(); }
   join(h: Host<any>): void {
@@ -47,15 +48,26 @@ class Field {
   quiet(night = this.dusk()): void { if (this.caster) this.caster.act = null; this.shade(night); this.restore(); ArcFrost.get().off(); }
   private step(dt: number, wdt: number): void {
     const night = this.dusk(); let air: Air | null = null, lead: Host<any> | null = null; for (const s of this.seats) { const a = s.play(wdt, night); if (a) { air = a; lead = s; } }
+    if (!this.rendering) return;
     if (lead) { const E = DungeonView.kit.fx.u; ArcWarn.heed(lead.kit!.u, E); if (this.night) ArcWarn.heed(this.night.material.uniforms, E); } // 적의 예고가 놓인 자리
     this.ground?.step(); this.caster!.act = air?.act ?? null; this.shade(night, air ? air.veil : 0, lead?.hue.veil); this.mix(air, night, lead?.hue.light); if (air?.frost && lead?.frost) ArcFrost.get().set(air.frost); else ArcFrost.get().off();
     for (const s of this.seats) s.look(dt); if (air?.jolt && lead!.shaky) this.rock(air.jolt);
   }
   /* 화면을 흔든다. 카메라만 옮기고 겨누는 쪽(player)은 두므로, 흔들리는 동안에도 조준은 그대로다. 게임이 매 프레임 카메라를 새로 놓으므로 되돌릴 것은 없다 */
   private rock(j: Jolt): void { if (!j.pitch && !j.yaw && !j.roll && !j.back) return; camera.rotateY(j.yaw); camera.rotateX(j.pitch); camera.rotateZ(j.roll); camera.translateZ(j.back); camera.updateMatrixWorld(); }
+  // 유니폼 배열은 프레임마다 같은 객체를 쓴다. 보관용 벡터도 재사용한다.
+  private saved = new WeakMap<object, any>();
+  private snapshot(v: any): void {
+    let saved = this.saved.get(v);
+    if (!saved) { saved = v.clone(); this.saved.set(v, saved); }
+    else saved.copy(v);
+  }
   private restore(): void { for (let i = this.undo.length - 1; i >= 0; i--) this.undo[i]!(); this.undo.length = 0; }
   private keep(o: any, k = 'value'): void { const v = o[k]; this.undo.push(() => { o[k] = v; }); }
-  private keepAll(list: any[]): void { const was = list.map(v => v.clone()); this.undo.push(() => list.forEach((v, i) => v.copy(was[i]))); }
+  private keepAll(list: any[]): void {
+    for (const v of list) this.snapshot(v);
+    this.undo.push(() => { for (const v of list) v.copy(this.saved.get(v)); });
+  }
   /* 게임의 유니폼에 덧쓴다. 빛은 셋뿐이라 게임의 것과 내 것을 한데 놓고 센 것부터 고른다 */
   private mix(air: Air | null, night: number, c: Rgb = [1, 1, 1]): void {
     if (!air && night <= 0) return; const U = FieldLand.U, K = DungeonView.kit, D = K.U, E = K.fx.u, dim = air ? air.dim : 0, cool = air?.cool ?? 0;
@@ -76,9 +88,11 @@ const FIELD = new Field();
 
 /* ---------------- 마법 하나의 자리: 도구 상자, 빛깔, 지금 연주하는 것 ---------------- */
 class Host<P extends Hue> {
-  kit: Box<P> | null = null; show: Show | null = null; player: ArcPlayer | null = null; time = 0; off = false; readonly hue: P; private o: HostOptions; private trench: ArcTrench | null = null; private primed = 0; /* 이 프레임까지 빈 조각을 그려 둔다. 0이면 끝났다 */ private at = { x: 0, z: 0 };
+  kit: Box<P> | null = null; show: Show | null = null; player: ArcPlayer | null = null; time = 0; off = false; readonly hue: P; private o: HostOptions; private trench: ArcTrench | null = null; private primed = -1; /* 준비용 빈 조각은 그리는 한 프레임만 남긴다. */ private at = { x: 0, z: 0 };
   get frost(): boolean { return !!this.o.frost; }
   private shaders: any[] = [];
+  private pending: any[] | null = null;
+  private warmed = false;
   constructor(o: HostOptions, hue: P) { this.o = o; this.hue = hue; FIELD.join(this); }
   private get digs(): boolean { return this.o.digs !== false; }
   get caster(): ArcCasterSeat { return FIELD.caster!; }
@@ -86,23 +100,44 @@ class Host<P extends Hue> {
   get live(): boolean { return !!this.show; }
   get night(): number { return this.o.night?.() ?? 0; }
   get shaky(): boolean { return this.o.shake?.() !== false; }
-  get priming(): boolean { return this.primed > 0; }
+  get priming(): boolean { return this.primed >= 0; }
   look(dt: number): void { this.o.eye?.(dt); }
   /* 도구 상자를 바꿔 단다. 앞의 것은 버린다 */
-  equip(kit: Box<P>): void { this.cut(); this.kit?.dispose(); this.kit = kit; kit.paint(this.hue); if (FieldView.on) scene.add(kit.group); }
-  /* 준비를 누른 순간 프로그램을 엮는다. 아직 타격이나 자원 소모는 없다. */
-  warm(): void {
+  equip(kit: Box<P>): void {
+    this.cut(); this.kit?.dispose();
+    this.shaders.length = 0; this.pending = null; this.warmed = false;
+    this.kit = kit; kit.paint(this.hue);
+  }
+  /* 장착한 주문만 유휴 시간에 재질 하나씩 준비한다. 도중에 누르면 아직 남은 것만 처리한다.
+     별도 타이머나 Promise가 없으므로 필드 이탈 뒤에 자원이 다시 만들어지지 않는다. */
+  warm(one = false): boolean {
+    if (this.warmed) return true;
     const k = this.kit;
     if (!k) throw Error('빙결 재질 없음');
-    for (const m of k.maps) renderer.initTexture(m);
-    const earth = this.digs ? FIELD.bed.primer() : null;
-    this.shaders = [];
-    for (const o of [k.group, FIELD.pane(), ...(earth ? [earth] : [])]) {
-      for (const m of renderer.compile(o, camera, scene)) this.shaders.push(m);
+    if (!this.pending) {
+      this.pending = [...k.group.children, FIELD.pane()];
+      if (this.digs) this.pending.push(FIELD.bed.primer());
+      for (const m of k.maps) renderer.initTexture(m);
+    }
+    while (this.pending.length) {
+      const object = this.pending.shift();
+      for (const material of renderer.compile(object, camera, scene)) this.shaders.push(material);
+      if (one) return false;
+    }
+    if (one) {
+      // 병렬 컴파일이 끝나기 전에 LINK_STATUS를 읽거나 그리면 렌더 스레드가 멎는다.
+      const gl = renderer.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile');
+      if (ext) for (const material of this.shaders) {
+        const program = renderer.properties.get(material).currentProgram?.program;
+        if (program && !gl.getProgramParameter(program, ext.COMPLETION_STATUS_KHR)) return false;
+      }
+      this.check();
     }
     k.prime();
-    if (earth) scene.add(earth);
-    this.primed = renderer.info.render.frame + 3;
+    if (this.digs) scene.add(FIELD.bed.primer());
+    this.primed = renderer.info.render.frame;
+    this.warmed = true;
+    return true;
   }
   /* 셰이더 오류는 첫 그리기까지 미뤄질 수 있다. 확정 전에 연결 성공을 한 번 확인한다. */
   check(): void {
@@ -113,10 +148,10 @@ class Host<P extends Hue> {
       if (!program || !gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error('빙결 셰이더 오류 ' + m.name);
     }
     this.shaders.length = 0;
-    // 첫 시전까지 그린 프레임이 셋보다 적을 때에도 준비용 빈 조각은 가져가지 않는다.
-    if (this.primed) { this.unprime(); this.kit?.clear(); }
+    // 첫 시전까지 그린 프레임이 없어도 준비용 빈 조각은 가져가지 않는다.
+    if (this.priming) { this.unprime(); this.kit?.clear(); }
   }
-  private unprime(): void { if (!this.primed) return; this.primed = 0; if (this.digs) FIELD.bed.primer().removeFromParent(); }
+  private unprime(): void { if (!this.priming) return; this.primed = -1; this.kit?.group.removeFromParent(); if (this.digs) FIELD.bed.primer().removeFromParent(); }
   /* 연주를 시작한다. 다른 자리의 것은 여기서 거둔다. 도구 상자는 자리마다 하나뿐이라, 새 show는 제 자리를 cut()한 뒤에 만든다 (먼저 만들면 심어 둔 입자가 함께 치워진다) */
   begin(show: Show): void { this.unprime(); for (const s of FIELD.seats) s.cut(); this.at.x = player.pos.x; this.at.z = player.pos.z; this.show = show; this.time = 0; /* 흐르는 결도 처음부터: 같은 시드면 몇 번째로 쏘든 같은 그림이다 */ this.player = ArcScore.play(show.score); this.trench = show.scars ? ArcGround.trench(show.scars, FIELD.bed) : null; }
   /* 본편은 60 Hz 전투 시계가 흐른 틱만큼만 악보도 움직인다.
@@ -130,20 +165,23 @@ class Host<P extends Hue> {
   /* 되감기와 건너뛰기. 앞으로 되감으면 그 뒤에 판 땅도 메운다 */
   seek(t: number): void { const p = this.player; if (!p) return; p.seek(t); if (this.trench?.ahead(t)) { ArcGround.fill(); this.trench.again(); this.show?.settle?.(); } }
   cut(): void { if (this.show) this.finish('cut'); }
-  private finish(how: 'done' | 'cut'): void { this.player?.cut(); this.show = null; this.player = null; this.trench = null; this.kit?.clear(); FIELD.quiet(); this.o.over?.(how); }
-  leave(): void { this.cut(); if (this.primed) { this.unprime(); this.kit?.clear(); } this.kit?.group.removeFromParent(); }
+  private finish(how: 'done' | 'cut'): void { this.player?.cut(); this.show = null; this.player = null; this.trench = null; this.kit?.clear(); this.kit?.group.removeFromParent(); FIELD.quiet(); this.o.over?.(how); }
+  leave(): void { this.cut(); if (this.priming) { this.unprime(); this.kit?.clear(); } this.kit?.group.removeFromParent(); }
   /* 필드가 한 프레임을 끝낸 뒤에 불린다. 살아 있으면 세계에 줄 것을 돌려준다 */
   play(wdt: number, night: number): Air | null {
     /* 쓰러지거나, 마을로 돌아가거나, 탑에 들어가 자리가 훌쩍 바뀌면 거둔다 */
     const P = player.pos, far = Math.hypot(P.x - this.at.x, P.z - this.at.z) > 25; this.at.x = P.x; this.at.z = P.z; if (this.show && (far || FieldView.field?.phase !== 'play')) this.cut();
-    const p = this.player, kit = this.kit; if (kit && kit.group.parent !== scene) { scene.add(kit.group); /* 필드에 다시 들어왔다 */ } if (this.primed && renderer.info.render.frame > this.primed) { this.unprime(); kit?.clear(); }
+    const p = this.player, kit = this.kit;
+    if (!FIELD.rendering) return null;
+    if (this.priming && renderer.info.render.frame > this.primed) { this.unprime(); kit?.clear(); }
+    if (kit && (p || this.priming) && kit.group.parent !== scene) scene.add(kit.group);
     if (!p || !this.show || this.off) return null;
     if (!p.held) this.time += Math.min(Math.max(0, wdt), ArcScore.STRIDE) * p.rate; const cues = p.step(Math.max(0, wdt)); if (this.o.cue) for (const c of cues) this.o.cue(c, this.show);
     if (this.trench?.step(p.t)) this.show.settle?.(); const air = this.show.draw(p.t, this.time, { calm: this.o.calm(), night }); if (p.state !== 'done') return air; this.finish('done'); return null;
   }
   /* 처음부터 없던 것처럼. 두 번 불러도 된다 */
-  detach(): void { this.leave(); this.kit?.dispose(); this.kit = null; this.shaders.length = 0; FIELD.drop(this); }
+  detach(): void { this.leave(); this.kit?.dispose(); this.kit = null; this.shaders.length = 0; this.pending = null; FIELD.drop(this); }
 }
-const ArcHost = { attach: <P extends Hue>(o: HostOptions, hue: P): Host<P> => new Host<P>(o, hue) };
+const ArcHost = { rendering: (on: boolean) => { FIELD.rendering = on; }, attach: <P extends Hue>(o: HostOptions, hue: P): Host<P> => new Host<P>(o, hue) };
 export type ArcHostSeat<P extends Hue = Hue> = Host<P>;
 export default ArcHost;

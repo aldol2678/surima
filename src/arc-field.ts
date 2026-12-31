@@ -1,6 +1,7 @@
 /* 세 빙결 주문이 실제 필드에 빌리는 자리. 확정 때 만든 stage 하나가 연출과 판정을 함께 맡는다.
    전투 쪽은 advance에 경과 틱을 주며, 그리기 빈도나 입자 수는 타격에 관여하지 않는다. */
 import ArcAim from './arc-aim.ts';
+import ArcScore from './arc-score.ts';
 import ArcHost from './arc-host.ts';
 import ArcKit from './arc-kit.ts';
 import ArcBlizzard from './arc-blizzard.ts';
@@ -64,23 +65,26 @@ function load(id: Id, g: Grade): Seat {
     if (id === 169) host.equip(ArcKit.make({ detail: ArcBlizzard.detail(g) }));
     else if (id === 170) host.equip(ArcPrisonKit.make({ detail: ArcPrisonRules.detail(g) }));
     else host.equip(ArcGlacierKit.make({ detail: ArcGlacierRules.detail(g) }));
-    host.warm();
     return { host, grade: g };
   } catch (e) {
     host.detach();
     throw e;
   }
 }
-function prepare(id: Id): boolean {
+function prepare(id: Id, one = false): boolean {
   if (!FieldView.on || current || (id !== 169 && id !== 170 && id !== 173)) return false;
   const old = seats.get(id), g = grade();
-  if (old?.grade === g && old.host.kit) return true;
-  old?.host.detach();
-  seats.delete(id);
   try {
-    seats.set(id, Vfx.quiet(() => load(id, g)));
-    return true;
+    if (old?.grade !== g || !old.host.kit) {
+      old?.host.detach();
+      seats.delete(id);
+      seats.set(id, Vfx.quiet(() => load(id, g)));
+      if (one) return false;
+    }
+    return Vfx.quiet(() => seats.get(id)!.host.warm(one));
   } catch (e) {
+    seats.get(id)?.host.detach();
+    seats.delete(id);
     console.error('빙결 연출 준비 실패', id, e);
     return false;
   }
@@ -139,9 +143,15 @@ function busy(): number {
   return p ? Math.max(0, p.score.length - p.t) : 0;
 }
 function clear(): void {
+  ArcScore.cancelGrain();
   for (const { host } of seats.values()) host.detach();
   seats.clear();
   current = null;
 }
-const ArcField = { aim, halfWidth, prepare, begin, busy, clear };
+function prime(id: number): boolean {
+  if (id !== 169 && id !== 170 && id !== 173) return true;
+  if (!FieldView.on || current || !ArcScore.primeGrain()) return false;
+  return prepare(id, true);
+}
+const ArcField = { aim, halfWidth, prepare, prime, begin, busy, clear, rendering: ArcHost.rendering };
 export default ArcField;

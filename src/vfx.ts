@@ -19,7 +19,7 @@ export type CraftInfo = { prop: string; form: string; c: number; pos: V3; vel: V
 export type ImpactInfo = { prop: string; form: string; c: number; at: V3; r: number; dir?: V3; grass?: boolean; size?: number; share?: number };
 export type CleaveInfo = { at: V3; n: V3; from: V3; half: number; c: number };
 export type Craft = { info: CraftInfo; t: number; seed: number; from: V3; due: number[]; last: V3; stop(): void; done: boolean };
-export type Warn = { x0: number; z0: number; x1?: number; z1?: number; r: number };
+export type Warn = { y?: number; x0: number; z0: number; x1?: number; z1?: number; r: number };
 /* 엔진이 놓이는 곳: 땅의 높이, 세상의 빛, 1인칭인가, 파인 땅의 지도를 읽는가 */
 export type World = { ground: (x: number, z: number) => number; light: { amb: V3; dir: V3; sun: V3 }; first?: boolean; dug?: boolean; dark?: number };
 type Lamp = { x: number; y: number; z: number; range: number; c: RGB; power: number; t: number; life: number; peak: number; v: number };
@@ -79,8 +79,18 @@ export class SpellFx {
   /* 가리지 않을 주인공. r이 0이면 1인칭이다 */
   hero(x: number, y: number, z: number, r = 0.55): void { this.u.uHero.value.set(x, y, z, r); this.first = r < 0.01; }
   /* 적의 예고가 놓인 자리 (줄이면 두 끝을 준다. 많으면 부르는 쪽이 가까운 것부터 준다). 그 위에 온 바닥 그림과 연기는 비켜 준다. 다음에 다시 부를 때까지 이어진다 */
-  warnings(list: Warn[]): void { const { uKeep, uKeepR, uKeepOn } = this.u; for (let i = 0; i < KEEP; i++) { const q = list[i]; uKeepR.value[i] = q ? q.r : 0; if (q) uKeep.value[i].set(q.x0, q.z0, q.x1 ?? q.x0, q.z1 ?? q.z0); else this.keepK[i] = 0; } uKeepOn.value.x = Math.min(KEEP, list.length); }
-  reset(): void { for (const l of this.layers.all) l.reset(); for (const l of [this.lamps, this.crafts, this.acts, this.trails, this.bents, this.arcs, this.later, this.hits, this.covers]) l.length = 0; this.flashes.at.length = 0; (globalThis as any).SurimaSheets?.reset(); this.keepK.fill(0); this.feel = { hold: 0, shake: 0, fov: 0, drain: 0 }; this.kick = this.quake = this.drainTo = 0; this.held = -9; this.gathering = this.aiming = null; this.due = {}; this.warnings([]); }
+  warnings(list: Warn[]): void {
+    const { uKeep, uKeepR, uKeepHeight, uKeepOn } = this.u;
+    for (let i = 0; i < KEEP; i++) {
+      const q = list[i];
+      uKeepR.value[i] = q ? q.r : 0;
+      uKeepHeight.value[i] = q ? q.y ?? (this.dug ? 0 : this.ground(q.x0, q.z0)) : 0;
+      if (q) uKeep.value[i].set(q.x0, q.z0, q.x1 ?? q.x0, q.z1 ?? q.z0);
+      else this.keepK[i] = 0;
+    }
+    uKeepOn.value.set(Math.min(KEEP, list.length), uKeepHeight.value[0]);
+  }
+  reset(): void { for (const l of this.layers.all) l.reset(); for (const l of [this.lamps, this.crafts, this.acts, this.trails, this.bents, this.arcs, this.later, this.hits, this.covers, this.pressed, this.liveLamps]) l.length = 0; this.layers.veil.visible = false; this.u.uBentOn.value = 0; this.flashes.at.length = 0; (globalThis as any).SurimaSheets?.reset(); this.keepK.fill(0); this.feel = { hold: 0, shake: 0, fov: 0, drain: 0 }; this.kick = this.quake = this.drainTo = 0; this.held = -9; this.gathering = this.aiming = null; this.due = {}; this.warnings([]); }
   get busy(): boolean { return this.crafts.length + this.acts.length + this.trails.length + this.later.length + this.lamps.length + this.arcs.length > 0 || !!this.gathering || !!this.aiming || this.feel.drain > 0 || this.layers.all.some(l => l.quiet > this.time || l.was > 0 || l.now > 0); }
 
   /* ============================================================ 입자 하나를 적는 자리 ============================================================ */
@@ -358,7 +368,7 @@ export class SpellFx {
   press(x: number, z: number, r: number, flat: number): void { if (this.pressed.length < 6) this.pressed.push([x, z, r, flat]); }
   /* 우리 그림이 적의 예고를 덮는 동안: 그 둘레에 짙은 테두리를 두르고 풀을 눕혀 경계가 읽히게 한다. 덮지 않으면 게임의 예고 그대로다 */
   private guard(dt: number): void {
-    const { uKeep, uKeepR, uKeepOn } = this.u; for (let i = this.covers.length - 1; i >= 0; i--) if ((this.covers[i].t -= dt) <= 0) this.covers.splice(i, 1); if (!uKeepOn.value.x) return; uKeepOn.value.y = this.dug ? 0 : this.ground(uKeep.value[0].x, uKeep.value[0].y);
+    const { uKeep, uKeepR, uKeepOn } = this.u; for (let i = this.covers.length - 1; i >= 0; i--) if ((this.covers[i].t -= dt) <= 0) this.covers.splice(i, 1); if (!uKeepOn.value.x) return;
     for (let i = 0; i < KEEP; i++) {
       const r = uKeepR.value[i] as number; if (r <= 0) continue; const q = uKeep.value[i], dx = q.z - q.x, dz = q.w - q.y, dd = Math.max(dx * dx + dz * dz, 1e-4), near = (x: number, z: number, far: number): boolean => { const t = clamp(((x - q.x) * dx + (z - q.y) * dz) / dd, 0, 1); return Math.hypot(x - q.x - dx * t, z - q.y - dz * t) < far + (dd > 0.1 ? 0 : r); }; // 길게 뻗은 예고는 줄 위에 닿을 때만
       const on = this.covers.some(c => near(c.x, c.z, c.r)) || this.crafts.some(c => !c.done && FORMS[c.info.form] && FORMS[c.info.form].up && near(c.info.pos.x, c.info.pos.z, c.info.half ?? c.info.size)), k = this.keepK[i] = mix(this.keepK[i], on ? 1 : 0, 1 - Math.exp(-dt * (on ? 28 : 5))); if (dd < 0.1) this.press(q.x, q.y, r + 0.25, Math.max(0.75, 0.95 * k)); if (k < 0.02) continue;
@@ -450,6 +460,6 @@ const Vfx = {
   /* 그림 한 장을 미리 그린다. 불러오는 동안 조금씩 부른다. 다 그렸으면 true */
   paint(cell: number): boolean { if (!atlas) atlas = quiet(() => new P.Atlas(cell)); return atlas.step(); },
   /* 하나뿐인 엔진을 만들거나 돌려준다 */
-  make(o: { tier: number; cell: number }): SpellFx { if (!fx) fx = quiet(() => new SpellFx({ tier: o.tier, atlas: atlas || new P.Atlas(o.cell) })); return fx; },
+  make(o: { tier: number; cell: number }): SpellFx { if (!fx) fx = quiet(() => new SpellFx({ tier: o.tier, atlas: atlas ??= new P.Atlas(o.cell) })); return fx; },
 };
 export default Vfx;

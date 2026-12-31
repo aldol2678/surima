@@ -84,6 +84,7 @@ function makeView(land: any, zone: Zone, o: { group: any; phone: boolean; core: 
   /** 들판을 나갈 때: 코어의 땅도 평평하게 되돌려 다른 모드에 남기지 않는다 */
   function off() { fill(); o.core().digDirty(); queue.clear(); touched.clear(); for (const k of [...tiles.keys()]) { const [x, z] = k.split(',').map(Number); drop(x, z); } blank(); stale = false; nearAt = ''; tex.needsUpdate = true; healT = 0; }
   land.dug = at;
+  land.hasDigs = () => touched.size > 0;
   return { T, KIND, seen, near, at, look, dig, fill, frame, off, slow: (x: number, z: number) => near(x, z) ? DigRules.slow(at(x, z), look(x, z)) : 1, get any() { return touched.size > 0; }, flush: () => { while (queue.size) { const [x, z] = queue.values().next().value!; queue.delete(key(x, z)); build(x, z); } } };
 }
 export default { makeView };

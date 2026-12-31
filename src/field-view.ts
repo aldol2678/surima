@@ -424,7 +424,7 @@ const FieldView = (() => {
   const topple = (x, z, dx, dz) => rain.ram(x, z, dx, dz, 2.9);
 
   /* ============================================================ 바닥에 눕는 그림자와 돌진 예고 ============================================================ */
-  function quad(x, z, len, w, rot, kind, p, y, c, a, q = set.quads) { if (q.n >= q.cap) return; const i = q.n++ * 4; q.a.iA.set([x, z, len, w], i); q.a.iB.set([rot, kind, p, y + over(x, z, len, w, rot, kind)], i); q.a.iC.set([c[0], c[1], c[2], a], i); }
+  function quad(x, z, len, w, rot, kind, p, y, c, a, q = set.quads) { if (q.n >= q.cap) return; const i = q.n++ * 4, height = y + over(x, z, len, w, rot, kind); q.a.iA.set([x, z, len, w], i); q.a.iB.set([rot, kind, p, height], i); q.a.iC.set([c[0], c[1], c[2], a], i); return height + 0.035; }
 
   /* ============================================================ 사냥감 ============================================================ */
   // 부위: 이름, 자리 x·y·z
@@ -577,7 +577,7 @@ const FieldView = (() => {
         const offsets = fan ? [-.46,0,.46] : jet ? [-.4,0,.4] : [0];
         offsets.forEach((offset,i) => {
           if (jet && i<f.burst) return;
-          quad(f.x,f.z,f.len||4,fan||jet?.4:b.radius+.38,f.face+offset,1,p,.04,color,jet && i>f.burst?.29:.83);
+          lane(f.x,f.z,f.len||4,fan||jet?.4:b.radius+.38,f.face+offset,p,color,jet && i>f.burst?.29:.83);
         });
       }
       if (['ash','veil','comet'].includes(b.skill) && !(f.exposed>0)) {
@@ -585,13 +585,25 @@ const FieldView = (() => {
       }
       return;
     }
-    if (f.kind === 'fox') circle(f.ax || f.x, f.az || f.z, 1.15, p, 0.4 + 0.5 * p);
+    if (f.kind === 'fox') circle(f.ax ?? f.x, f.az ?? f.z, 1.15, p, 0.4 + 0.5 * p);
     else if (f.kind === 'horn') lane(f.x, f.z, f.len || 14, r + 0.45, f.face, p, RED, 0.9);
     else if (f.kind === 'spore') { for (let i = 0; i < 4; i++) { const a = T * 9 + i * 1.57, q = (1 - p) * 1.1 + 0.3; now(f.x + Math.sin(a) * q, f.y + 1.3 + Math.cos(a * 1.3) * 0.25, f.z + Math.cos(a) * q, 0.09, [0.95, 1, 0.5], i * 0.2); } }
   }
   /* 적의 예고: 마법의 그림보다 나중에 그리고, 마법의 엔진에는 비켜 줄 자리를 알린다 (fx.warnings). 풀도 그 안에서 눕는다 */
-  let warns = []; const HOT = [1, 0.2, 0.05], warn = (x0, z0, r, x1 = x0, z1 = z0) => warns.push({ x0, z0, x1, z1, r, d: Math.hypot((x0 + x1) / 2 - player.pos.x, (z0 + z1) / 2 - player.pos.z) });
-  const circle = (x, z, r, p, a, c = HOT) => { quad(x, z, r, r, 0, 2, p, 0.03, c, a, set.alarm); warn(x, z, r); }, lane = (x, z, len, w, rot, p, c, a, kind = 1) => { quad(x, z, len, w, rot, kind, p, 0.03, c, a, set.alarm); warn(x, z, w, x + Math.sin(rot) * len, z + Math.cos(rot) * len); };
+  const warns = [], HOT = [1, 0.2, 0.05];
+  // 긴 돌진은 중점이 멀어도 발밑을 덮을 수 있다. 가장 가까운 위험 경계부터 효과를 비켜 준다.
+  function warn(y, x0, z0, r, x1 = x0, z1 = z0) {
+    if (y === undefined) return;
+    const dx = x1 - x0, dz = z1 - z0, px = player.pos.x - x0, pz = player.pos.z - z0;
+    const t = clamp((px * dx + pz * dz) / Math.max(dx * dx + dz * dz, 1e-4), 0, 1);
+    warns.push({ x0, z0, x1, z1, r, y, d: Math.hypot(px - t * dx, pz - t * dz) - r });
+  }
+  const circle = (x, z, r, p, a, c = HOT) => {
+    warn(quad(x, z, r, r, 0, 2, p, 0.03, c, a, set.alarm), x, z, r);
+  };
+  const lane = (x, z, len, w, rot, p, c, a, kind = 1) => {
+    warn(quad(x, z, len, w, rot, kind, p, 0.03, c, a, set.alarm), x, z, w, x + Math.sin(rot) * len, z + Math.cos(rot) * len);
+  };
   let rockN = 0;
   function boulder(x, y, z, s, spin) { if (rockN >= set.rocks.length) return; const id = set.rocks[rockN++]; _e.set(spin * 2.2, spin, 0); set.beasts.setMatrixAt(id, _m.compose(_a.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(Math.max(0.01, s)))); set.beasts.setVisibleAt(id, true); }
   const FUR = { fox: ['#8a4a22', '#c07a34', '#3a2018'], horn: ['#5c4a3c', '#8a7a58', '#2e2622'], spore: ['#fff4c8', '#c8d86a', '#7c6a34'], giant: ['#7b7268', '#5a5450', '#6c7a34'] };
@@ -1497,7 +1509,7 @@ const FieldView = (() => {
     const U = L.U, fx = K.fx, g = U.uGloom.value, wet = Math.max(air.inSky('rain'), U.uRain.value.w > 0 && Math.hypot(player.pos.x - U.uRain.value.x, player.pos.z - U.uRain.value.y) < U.uRain.value.z + 2 ? U.uRain.value.w : 0), dull = 1 - 0.3 * Math.max(g, air.inSky('rain')), s = U.uSun.value, k = 1 - 0.5 * g;
     AMB.x = 0.46 * dull; AMB.y = 0.48 * dull; AMB.z = 0.56 * dull; SUNC.x = soft(s.x) * k; SUNC.y = soft(s.y) * k; SUNC.z = soft(s.z) * k; fx.setLight(AMB, SUND, SUNC);
     Object.assign(fx.air, { wet, cold: air.onLand('cold'), dry: air.onLand('drought'), dark: 0.3 * Math.max(g, air.inSky('rain')) }); if (dt > 0) dropsOn(dt, air.inSky('rain')); fx.air.wind[0] = U.uBlow.value.x * 0.5; fx.air.wind[1] = U.uBlow.value.y * 0.5;
-    const D = fx.u.uDugAt.value; fx.u.uDug.value = U.uDug.value; D.set(U.uDugAt.value.x, U.uDugAt.value.y, 1); fx.hero(HV.root.x, HV.root.y + 1, HV.root.z); warns.sort((a, b) => a.d - b.d); fx.warnings(warns); warns = [];
+    const D = fx.u.uDugAt.value; fx.u.uDug.value = U.uDug.value; D.set(U.uDugAt.value.x, U.uDugAt.value.y, 1); fx.hero(HV.root.x, HV.root.y + 1, HV.root.z); warns.sort((a, b) => a.d - b.d); fx.warnings(warns); warns.length = 0;
   }
   function visible(x, z, r) { const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz); if (d > 215) return false; return d < r + 6 || -(dx * Math.sin(camera.rotation.y) + dz * Math.cos(camera.rotation.y)) > -r - d * 0.05; }
   const SEE = 2.6; // 폰에서 지역 이름은 들어설 때, 재료는 주웠을 때 이만큼(초)만 보인다. PC는 자리가 넉넉해 늘 보인다
@@ -1820,7 +1832,7 @@ const FieldView = (() => {
     set.mill = MillView.create(group, low, K, tell);
     set.trade = VillageTrade.create(group, L, K, F.TRADERS);
     world.statics.push(set.trade.mesh);
-    set.quads = L.makeQuads(K); set.alarm = L.makeQuads(K, 24, 6); group.add(set.quads.m, set.alarm.m); const all = (shapes) => { const flat = [], at = {}; for (const k in shapes) { const l = Array.isArray(shapes[k]) ? shapes[k] : [shapes[k]]; at[k] = [flat.length, l.length]; flat.push(...l); } return [flat, at]; };
+    set.quads = L.makeQuads(K); set.alarm = L.makeQuads(K, 48, 32, true); group.add(set.quads.m, set.alarm.m); const all = (shapes) => { const flat = [], at = {}; for (const k in shapes) { const l = Array.isArray(shapes[k]) ? shapes[k] : [shapes[k]]; at[k] = [flat.length, l.length]; flat.push(...l); } return [flat, at]; };
     /* 필드의 물건 */
     const [pf, pat] = all(L.pieceShapes()), defs = F.SPOTS.map(s => F.pieces(s.id)), props = L.batch(K, pf, defs.reduce((n, d) => n + d.length, SLOTS * TALL)); set.props = props.b; set.col = props.b.material.uniforms.uCol = { value: 0 }; group.add(props.b);
     F.SPOTS.forEach((s, k) => { defs[k].forEach((d, i) => { const [first, n] = pat[d.kind]; d.bid = props.b.addInstance(props.ids[first + (d.kind === 'slab' ? (d.floor === 1 ? 1 : 0) : (i * 7 + d.floor) % n)]); props.b.setColorAt(d.bid, _c.setRGB(0, 0, 0)); }); cells[s.id] = { defs: defs[k], k, list: [], cuts: [], all: [] }; set.mid[s.id] = [s.x, s.z, s.r]; });
@@ -1878,10 +1890,17 @@ const FieldView = (() => {
   }
   // leaveInvasion이 부른다: 마을을 되돌리고 본체의 장면을 다시 놓는다
   view.exit = () => {
-    FrostFlame.reset();
-    if (!view.on) return; if (inside) changeFloor(0); document.body.classList.remove('field-fight'); stage.off(); set.mill.off(); field.clearPractice(); Journey.leave(); view.wild.cancel(); HUD.exit(); ui.key.innerHTML = set.keyHint; aimReset(); delete scene.onBeforeRender; craftKit.mark.remove(set.ring); swap('village'); rain.clear(); bolt.clear(); set.sky.off(); set.bolt.off(); earth.off(); physEngine.setGround([]); set.air.off(); set.air.hush(); ambience(false); K.hushHum(); document.body.classList.remove('den', 'field'); ui.title.classList.remove('on'); ui.boss.classList.remove('on'); crossEl.classList.remove('foe'); ui.crossMark.className = ''; for (const m of set.signs) { m.see = false; m.el.classList.remove('on'); } fade(ui.dark, 0); fade(ui.hurt, 0); fade(ui.slow, 0); ui.lives.parentNode.style.display = '';
+    FrostFlame.dispose();
+    warns.length = 0;
+    if (!view.on) return;
+    if (inside) changeFloor(0); document.body.classList.remove('field-fight'); stage.off(); set.mill.off(); field.clearPractice(); Journey.leave(); view.wild.cancel(); HUD.exit(); ui.key.innerHTML = set.keyHint; aimReset(); delete scene.onBeforeRender; craftKit.mark.remove(set.ring); swap('village'); rain.clear(); bolt.clear(); set.sky.off(); set.bolt.off(); earth.off(); physEngine.setGround([]); set.air.off(); set.air.hush(); ambience(false); K.hushHum(); document.body.classList.remove('den', 'field'); ui.title.classList.remove('on'); ui.boss.classList.remove('on'); crossEl.classList.remove('foe'); ui.crossMark.className = ''; for (const m of set.signs) { m.see = false; m.el.classList.remove('on'); } fade(ui.dark, 0); fade(ui.hurt, 0); fade(ui.slow, 0); ui.lives.parentNode.style.display = '';
     cleaveCancel(); cleave.fire = false; cleave.slow = 0; cleave.plan = null; cleaveFade = 0; cleavePreview.visible = false; cleaveHud.className = ''; clearSpells(); chunks.length = 0; for (const id of [...views.keys()]) dropFoe(id);
     for (const id in cells) if (id !== 'village') { for (const p of cells[id].list) if (p.frag) { scene.remove(p.mesh); p.mesh.geometry.dispose(); } cells[id].list = []; cells[id].cuts = []; }
+    // 필드가 빌려 쓴 공용 엔진과 예고 버퍼는 다음 진입을 기다리지 않고 지금 비운다.
+    K.fx.reset();
+    (globalThis as any).SurimaSheets?.dispose();
+    set.alarm.n = 0;
+    set.alarm.flush();
     scene.remove(set.group); const lamps = scene.children.filter(o => o.isLight), frags = pieces.filter(p => p.frag).map(p => p.mesh), was = new Set(out.children); scene.children = out.children.filter(o => !o.isLight || lamps.includes(o)).concat(lamps.filter(o => !was.has(o)), frags);
     scene.background.copy(out.bg); scene.fog.color.copy(out.fog[0]); scene.fog.near = out.fog[1]; scene.fog.far = out.fog[2]; hemi.intensity = out.hemi; sun.intensity = out.sun; sun.position.copy(out.sunAt); sun.color.copy(out.sunC); for (const o of out.shaft) o.visible = true; crystalMat.visible = true; wand.visible = true;
     K.chant = null; awake = null; view.on = false; field = null; rain = null; bolt = null; air = null; out = null; K.resetFov(); applyViewport(); resetInstant(); physSuspended = false; shadowDirty = true; preStartDirty = true;

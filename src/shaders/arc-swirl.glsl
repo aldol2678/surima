@@ -5,6 +5,7 @@
 in vec2 position; uniform vec3 uAxisO, uAxisD, uAxisX, uAxisY; uniform vec4 uFunnel, uFront, uSwirlK;
 out float vU, vA, vW01; out vec3 vN, vW;
 void main() {
+  if (uSwirlK.x <= 0.003) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float u = position.x, a = position.y, phi = a * TAU;
   float s = mix(uFront.y, uFront.x, u);
   float w01 = clamp(s / uFunnel.x, 0.0, 1.0);
@@ -51,7 +52,7 @@ void main() {
   float facing = dot(vN, V);
   I *= mix(0.62, 1.0, smoothstep(-0.35, 0.35, facing));
   I *= 0.82 + 0.36 * fres;
-  float alpha = clamp(I * 0.52, 0.0, 0.97) * fade * (1.0 - 0.7 * seeWarn(vW));
+  float alpha = clamp(I * 0.52, 0.0, 0.97) * fade * (1.0 - min(1.0, 1.6 * seeWarn(vW)));
   vec3 col = mix(uPal[1], uPal[2], clamp(I * 0.70 + fres * 0.30, 0.0, 1.0));
   col = mix(col, uPal[3], clamp(I * 1.20 - 0.70, 0.0, 1.0));
   col = mix(uPal[0] * 1.05, col, clamp(0.30 + I * 1.35, 0.0, 1.0));

@@ -74,13 +74,29 @@ test('빙결 3종의 조준 방향·타격 범위·시각은 품질과 시드에
 test('적의 공격 예고를 남기고 땅·풀·꽃에 같은 서리를 쓴다', () => {
   const keep = (name:string) => /\bKEEP = (\d+)/.exec(source(name))![1];
   assert.equal(keep('arc-warn.ts'),keep('vfx-parts.ts'));
-  for (const name of ['arc-road','arc-ice','arc-swirl','prison-sheet','prison-pane','prison-crystal',
-    'glacier-crack','glacier-ice','glacier-shard','glacier-mist','glacier-glow']) {
+  for (const name of ['arc-road','arc-ice','arc-swirl','arc-flare','arc-mote','prison-sheet','prison-pane','prison-crystal',
+    'glacier-crack','glacier-ice','glacier-shard','glacier-mist','glacier-glow','glacier-spark']) {
     assert.match(source('shaders/'+name+'.glsl'),/\b(onWarn|seeWarn)\(/,name);
   }
+  assert.match(source('arc-warn.ts'), /'uKeepHeight'/);
+  assert.match(source('arc-host.ts'), /seeWarn\(cameraPosition \+ vRay\)/);
   const land = source('field-land.ts');
   for (const [part,n] of [['HELPER',3],['READ',2],['GROUND',1],['PETAL',1],['GRASS',1]] as const)
     assert.equal(land.split('Frost.'+part).length-1,n);
   assert.match(source('arc-frost.ts'),/uFrostWay\.z, 0\.0, 1\.0\), 0\.72\)/);
   assert.match(source('shaders/arc-road.glsl'),/uRoad\.x, 0\.0, 1\.0\), 0\.72\)/);
+});
+
+
+test('유휴 시간에 나눠 굽는 잡음은 원본 #89와 같고 다음 주문에서 다시 굽지 않는다', () => {
+  assert.equal(Score.primeGrain(),false);
+  Score.cancelGrain();
+  assert.equal(Score.primeGrain(),false);
+  // 백그라운드 준비를 다 마치기 전에 눌러도 첫 시전과 이후 시전에 같은 그림을 쓴다.
+  const bytes = Score.grain();
+  assert.equal(bytes.length,128*128*4);
+  assert.equal(bytes.reduce((h,v)=>(Math.imul(h,31)+v)>>>0,1),1334987093);
+  assert.equal(Score.primeGrain(),true);
+  Score.cancelGrain();
+  assert.equal(Score.grain(),bytes);
 });

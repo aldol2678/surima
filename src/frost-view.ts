@@ -1,41 +1,85 @@
 // 작은 빙결 마법과 모든 직업 조준선. 한 개의 동적 버퍼로 결정, 테두리, 궤적을 함께 그린다.
 import type { Aim,Point } from './frost-rules.ts';
+import Vfx from './vfx.ts';
+import warn from './shaders/fx-warn.glsl';
 type Tint = [number,number,number];
 const ice:Tint=[.32,.83,1], white:Tint=[.9,1,1], blue:Tint=[.08,.26,.82], gold:Tint=[1,.55,.12];
-const pos=new Float32Array(36000),color=new Float32Array(48000);
-const tau=2*Math.PI, ground=(p:Point)=>FieldView.low(p.x,p.z);
-let mesh:any,n=0,time=0;
-function init(){
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('color',new THREE.BufferAttribute(color,4).setUsage(THREE.DynamicDrawUsage));
-  mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
-  mesh.frustumCulled=false;mesh.renderOrder=1;
+const STRIDE=7, LIMIT=12000, tau=2*Math.PI;
+let mesh:any, buffer:any, n=0, time=0;
+function prepare(){
+  const engine=Vfx.fx;
+  if(mesh||!engine)return;
+  Vfx.quiet(()=>makeLayer(engine));
+  renderer.compile(mesh,camera,scene);
 }
-function vertex(p:Point,h:number,c:Tint,a:number){
-  if(n>=12000)return;
-  pos[n*3]=p.x;pos[n*3+1]=ground(p)+h;pos[n*3+2]=p.z;
-  color[n*4]=c[0];color[n*4+1]=c[1];color[n*4+2]=c[2];color[n*4+3]=a;n++;
+function makeLayer(engine:NonNullable<typeof Vfx.fx>){
+  const g=new THREE.BufferGeometry();
+  buffer=new THREE.InterleavedBuffer(new Float32Array(LIMIT*STRIDE),STRIDE);
+  buffer.setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('position',new THREE.InterleavedBufferAttribute(buffer,3,0));
+  g.setAttribute('color',new THREE.InterleavedBufferAttribute(buffer,4,3));
+  g.setDrawRange(0,0);
+  const material=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+  material.forceSinglePass=true;
+  // 결정과 조준선도 적의 공격 범위와 겹칠 때만 물러난다. 버텍스 색과 본편 색 변환은 그대로 쓴다.
+  material.onBeforeCompile=(shader:any)=>{
+    for(const key of ['uKeep','uKeepR','uKeepOn','uKeepHeight'])shader.uniforms[key]=engine.u[key];
+    shader.vertexShader='varying vec3 frostWorld;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\nfrostWorld=position;');
+    shader.fragmentShader='#define KEEP '+Vfx.P.KEEP+'\nvarying vec3 frostWorld;\n'+warn+'\n'+
+      shader.fragmentShader.replace('#include <color_fragment>',
+        '#include <color_fragment>\ndiffuseColor.a *= 1.0 - 0.97 * seeWarn(frostWorld);');
+  };
+  material.customProgramCacheKey=()=>'surima-frost-warning';
+  mesh=new THREE.Mesh(g,material);
+  mesh.name='frost-guide';mesh.matrixAutoUpdate=mesh.frustumCulled=mesh.visible=false;mesh.renderOrder=1;
+}
+function vertex(p:Point,h:number,c:Tint,a:number,y=FieldView.low(p.x,p.z)){
+  if(n>=LIMIT)return;
+  const data=buffer.array;
+  let i=n++*STRIDE;
+  data[i++]=p.x;data[i++]=y+h;data[i++]=p.z;
+  data[i++]=c[0];data[i++]=c[1];data[i++]=c[2];data[i]=a;
+}
+// 조준선과 결정은 프레임마다 같은 점들을 반복해서 쓴다. 교전 중에는 좌표를 빌리고 종료 시 놓는다.
+const scratch:Point[]=[];
+let cursor=0;
+function point(x:number,z:number){
+  const p=scratch[cursor]??={x,z};
+  cursor++;
+  p.x=x;p.z=z;
+  return p;
 }
 function strip(p:Point,q:Point,w:number,h:number,c:Tint,a:number,y=h){
   const s=w/(Math.hypot(q.x-p.x,q.z-p.z)||1),x=(q.z-p.z)*s,z=(p.x-q.x)*s;
-  const l={x:p.x-x,z:p.z-z},r={x:p.x+x,z:p.z+z},u={x:q.x-x,z:q.z-z},v={x:q.x+x,z:q.z+z};
-  vertex(l,h,c,a);vertex(r,h,c,a);vertex(v,y,c,a);
-  vertex(l,h,c,a);vertex(u,y,c,a);vertex(v,y,c,a);
+  const l=point(p.x-x,p.z-z),r=point(p.x+x,p.z+z),u=point(q.x-x,q.z-z),v=point(q.x+x,q.z+z);
+  const yl=FieldView.low(l.x,l.z),yv=FieldView.low(v.x,v.z);
+  vertex(l,h,c,a,yl);vertex(r,h,c,a);vertex(v,y,c,a,yv);
+  vertex(l,h,c,a,yl);vertex(u,y,c,a);vertex(v,y,c,a,yv);
 }
-const polar=(p:Point,r:number,t:number)=>({x:p.x+r*Math.cos(t),z:p.z+r*Math.sin(t)});
+const polar=(p:Point,r:number,t:number)=>point(p.x+r*Math.cos(t),p.z+r*Math.sin(t));
 function ring(p:Point,r:number,h=.08,c:Tint=ice,a=.9,k=36,w=.045){
-  for(let i=0;i<k;i++)strip(polar(p,r,tau*i/k),polar(p,r,tau*(i+1)/k),w,h,c,a);
-}
-function shard(p:Point,r:number,h:number,lean=.12,base=.045){
-  const top={x:p.x+lean,z:p.z+lean*.6};
-  for(let i=0;i<5;i++){
-    vertex(polar(p,r,tau*i/5),base,blue,.74);
-    vertex(polar(p,r,tau*(i+1)/5),base,ice,.54);
-    vertex(top,h+base,i%2?white:ice,.98);
+  let last=polar(p,r,0);
+  for(let i=1;i<=k;i++){
+    const next=polar(p,r,tau*i/k);
+    strip(last,next,w,h,c,a);
+    last=next;
   }
 }
-const offset=(a:Aim,d:number,u=0,p=a.from)=>({x:p.x+a.dir.x*d-a.dir.z*u,z:p.z+a.dir.z*d+a.dir.x*u});
+function shard(p:Point,r:number,h:number,lean=.12,base=.045){
+  const top=point(p.x+lean,p.z+lean*.6),yt=FieldView.low(top.x,top.z);
+  const start=polar(p,r,0),ys=FieldView.low(start.x,start.z);
+  let last=start,yl=ys;
+  for(let i=0;i<5;i++){
+    const next=i===4?start:polar(p,r,tau*(i+1)/5);
+    const yn=i===4?ys:FieldView.low(next.x,next.z);
+    vertex(last,base,blue,.74,yl);
+    vertex(next,base,ice,.54,yn);
+    vertex(top,h+base,i%2?white:ice,.98,yt);
+    last=next;yl=yn;
+  }
+}
+const offset=(a:Aim,d:number,u=0,p=a.from)=>point(p.x+a.dir.x*d-a.dir.z*u,p.z+a.dir.z*d+a.dir.x*u);
 function guide(a:Aim){
   const {id,from,at,dir}=a,c=id>=181?gold:ice;
   if(id===185){
@@ -71,8 +115,13 @@ function fx(id:number,a:Aim,at?:Point){
   effects.push({a,at:at?{x:at.x,z:at.z}:a.at,start:time,duration,impact:!!at});
 }
 function tick(){time++;for(let i=effects.length-1;i>=0;i--)if(time-effects[i].start>=effects[i].duration)effects.splice(i,1);}
+function hide(){if(mesh)mesh.visible=false;}
 function draw(a:Aim|null,state:any){
-  n=0;
+  const marks=state&&(state.snow||state.mirror||state.mark||state.bond||state.wedge||state.palaces.length||state.chained.size);
+  if((!a||!playing)&&!marks&&!effects.length){hide();return;}
+  if(!mesh)prepare();
+  if(!mesh)return;
+  n=cursor=0;
   if(a&&playing)guide(a);
   if(state){
     const {snow,mirror,mark,bond,wedge,palaces,chained}=state;
@@ -99,7 +148,7 @@ function draw(a:Aim|null,state:any){
     }
     if(wedge)shard(wedge,.32,1.6,-.2);
     if(bond){
-      const [u,v]=bond,p=(i:number)=>({x:u.x+(v.x-u.x)*i/16,z:u.z+(v.z-u.z)*i/16});
+      const [u,v]=bond,p=(i:number)=>point(u.x+(v.x-u.x)*i/16,u.z+(v.z-u.z)*i/16);
       for(let i=0;i<16;i+=2)strip(p(i),p(i+1),.045,.95,white,.94);
     }
     for(const f of chained)ring(f,.85,.35,white,.7,8);
@@ -140,11 +189,23 @@ function draw(a:Aim|null,state:any){
       ring(p,.35+1.45*Math.max(0,1-t/12),.2+u*.6,white,1-u,id===166?6:28,.08);
     }
   }
-  if(!mesh&&!n)return;
-  if(!mesh)init();
+  if(!n){hide();return;}
   if(!mesh.parent)scene.add(mesh);
-  mesh.visible=n>0;
-  if(n){mesh.geometry.setDrawRange(0,n);mesh.geometry.attributes.position.needsUpdate=mesh.geometry.attributes.color.needsUpdate=true;}
+  mesh.visible=true;
+  mesh.geometry.setDrawRange(0,n);
+  buffer.clearUpdateRanges();
+  buffer.addUpdateRange(0,n*STRIDE);
+  buffer.needsUpdate=true;
 }
-function reset(){time=0;effects.length=0;if(mesh){mesh.visible=false;mesh.removeFromParent();}}
-export default {fx,draw,reset,tick,hide(){if(mesh)mesh.visible=false;}};
+function reset(){time=0;effects.length=0;hide();}
+function dispose(){
+  reset();
+  if(mesh){
+    mesh.removeFromParent();
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+    mesh=buffer=undefined;
+  }
+  scratch.length=cursor=0;
+}
+export default {fx,draw,prepare,reset,dispose,tick,hide};
