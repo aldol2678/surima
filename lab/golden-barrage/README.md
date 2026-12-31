@@ -1,6 +1,6 @@
 # 황금 마법진 집중 포격 시험장 (V1~V4)
 
-기획: PR #84의 `docs/vfx-golden-barrage/ATHENA.md`. 피해·마나·획득·저장은 건드리지 않고, 본편 `index.html`에는 들어가지 않는다. **땅은 판다**: 기획서는 지형 변화를 뺐지만, 검토에서 넣기로 했다(아래 "땅").
+기획: PR #84의 `docs/vfx-golden-barrage/ATHENA.md`. 피해·마나·획득·저장은 건드리지 않는다. 도구 상자(`src/arc-kit.ts` 등)는 9서클 [마지막 유성](../../docs/METEOR.md)이 함께 쓰므로 본편 `index.html`에 담겨 있지만, 달의 마법 자체는 아직 이 시험장에만 있다. **땅은 판다**: 기획서는 지형 변화를 뺐지만, 검토에서 넣기로 했다(아래 "땅").
 
 ## 열어 보기
 
@@ -52,13 +52,14 @@ npx http-server lab/golden-barrage/dist          # 아무 정적 서버나 된�
 | `src/arc-inlay.ts` | V2. 11×11칸의 무늬를 글자판으로 적어 굽는다: 룬 22자, 달의 여덟 모습, 되돌이 무늬, 땅의 표식. 받는 그림이 없다 |
 | `src/arc-mason.ts` | V2·V3. 벽돌공. 공·고리·기둥·계단·물결·빛살의 조각을 벽돌로 놓는다 |
 | `src/arc-kit.ts`, `src/shaders/arc-*.glsl` | V2·V3. 여섯 층을 층마다 한 번 그린다: 달무리, 땅, 벽돌, 빛줄기, 입자, 반짝임. 벽돌과 입자는 시전할 때 한 번만 올려 보내고 셰이더가 시각으로 셈한다. 색은 `Palette`로 받는다 |
+| `src/arc-hoop.ts`, `src/arc-sow.ts`, `src/arc-turn.ts` | 룬 고리, 빨려 드는 입자, 돌리기 셈. 유성과 함께 쓰려고 떼어 냈다 |
 | `src/arc-barrage-rules.ts` | V4의 배치와 시각. 순수 함수. 시드가 같으면 결과가 같다 |
 | `src/arc-barrage.ts` | V4의 그림. `draw(t)`가 시각만 보고 그리므로 끊거나 되감아도 남는 것이 없다 |
 | `src/arc-barrage-act.ts` | V4의 손맛. 시전자의 몸짓(`act`)과 화면의 울림(`jolt`). 역시 시각만 보는 순수 함수다 |
 | `src/arc-caster.ts` | 몸짓을 게임의 주인공에게 얹는다. `HeroView.step`만 감싸고 망토와 팔의 셈은 게임의 것을 쓴다. 걷거나 다른 마법을 쏘면 바로 손을 놓는다 |
 | `src/arc-ground.ts` | 땅. 때가 된 자국을 게임의 땅 파기(`FieldView.earth.dig`)에 넘긴다. 깊은 구덩이가 있는 동안만 물과 풀을 거든다 |
 | `src/arc-host.ts` | 필드에 얹고 떼는 자리. 빛·어둠·눕는 풀을 덧쓰고 다음 프레임 앞에서 되돌린다 |
-| `src/arc-warn.ts` | 적의 공격 예고 비켜 주기. 게임의 `fx-warn.glsl`을 빌려 예고 위에서만 우리 그림과 어둠이 옅어지고, 벽돌은 낮게 솟는다. 예고가 없으면 그림은 그대로다 |
+| `src/arc-warn.ts` | 적의 공격 예고 비켜 주기. 게임의 `fx-warn.glsl`을 빌려 예고 위에서만 우리 그림과 어둠이 옅어지고, 벽돌은 낮게 솟는다. 예고가 없으면 그림은 그대로다. 비켜 줄 높이는 예고가 놓인 땅에서 잰다(언덕, 분화구의 솟은 둘레) |
 | `lab/golden-barrage/` | 시험장: 조절판, 여는 화면, 빌드 |
 
 ## 땅
@@ -104,7 +105,7 @@ npx http-server lab/golden-barrage/dist          # 아무 정적 서버나 된�
 ## 끄기
 
 - 시험장에서: `__lab.leave()`. 감싼 `FieldView.frame`·`exit`와 `HeroView.step`을 되돌리고 자산을 버린다.
-- 저장소에서: 이 폴더와 `src/arc-*`, `src/shaders/arc-*`, `docs/golden-barrage.*`를 지우면 끝이다. 본편은 이 파일들을 부르지 않는다.
+- 저장소에서: 이 폴더와 `src/arc-barrage*.ts`, `docs/golden-barrage.*`를 지우면 끝이다. 나머지 `src/arc-*`는 본편의 유성이 쓰므로 남긴다. 유성이 형(type)만 빌려 쓰는 `Air`·`Lamp`·`Jolt`는 먼저 `src/arc-host.ts`로 옮긴다.
 
 ## 확인
 
