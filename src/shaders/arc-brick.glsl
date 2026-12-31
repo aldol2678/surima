@@ -64,12 +64,10 @@ void main() {
   }
   if (mode < 3.5 || mode > 5.5) size *= 1.0 - 0.75 * min(1.0, 2.0 * seeWarn(p)); // 날리는 조각은 예고 앞에서 작아진다
   if (a1.w > 36.5 || mode > 6.5) size *= smoothstep(2.0, 9.0, length(p - cameraPosition) - 2.0 * max(s.x, s.z)); // 큰 파편이 눈앞을 가로막지 않는다
-#ifdef NIGHT
-  if (a1.w > 37.5) size *= mix(1.0, smoothstep(5.0, 13.0, length(p - cameraPosition)), smoothstep(1.4, 2.4, uT - uNight.y)) * mix(0.45, 1.0, smoothstep(0.60, 0.80, length(cameraPosition.xz - uHole.xz) / uNight.x)); // 한가운데까지 들어선 렌즈 앞에서는 작게. 여운에 늦게 떨어지는 흙은 렌즈 가까이에서 더 작다. 환해진 비탈 앞을 검은 덩이가 줄지어 지나면 번쩍임이 된다
-#endif
   vec3 w = p + M * (position * s * size), n = M * normal, eye = normalize(cameraPosition - w); vec3 r = reflect(-eye, n);
   float key = max(dot(n, uKey), 0.0);
 #ifdef NIGHT
+  if (a1.w > 37.5) w = mix(p, w, mix(1.0, smoothstep(5.0, 13.0, length(p - cameraPosition)), smoothstep(1.4, 2.4, uT - uNight.y)) * mix(0.45, 1.0, smoothstep(0.60, 0.80, length(cameraPosition.xz - uHole.xz) / uNight.x))); // 한가운데까지 들어선 렌즈 앞에서는 작게. 여운에 늦게 떨어지는 흙은 렌즈 가까이에서 더 작다. 환해진 비탈 앞을 검은 덩이가 줄지어 지나면 번쩍임이 된다
   if (a1.w > 37.5) { vec3 h = uHole.xyz - w; float l = length(h), lit = max(dot(n, h / max(l, 0.1)), 0.0) * uPress.y * step(uT, uNight.y) * 2.4 / (1.0 + 0.16 * l * l / max(uSize * uSize, 0.3)); if (mode < 7.5) gild = normal.y > 0.5 && seed > 0.5 ? 1.0 : 0.0; glow = lit; } // 구멍을 바라보는 면이 고리의 빛을 받는다
 #endif
   vL = vec3((0.40 + 0.62 * key + 0.12 * n.y) * uDay.x * limb + uDay.y, glow, face); vEdge = vec2(dot(uKey, M * U), dot(uKey, M * V)); vK = vec4(a1.w, clamp(hot, 0.0, 1.0), gild, seed); vI = vec3(0.5 + 0.5 * r.y, pow(max(dot(r, uKey), 0.0), 5.0), pow(1.0 - max(dot(n, eye), 0.0), 3.0));
