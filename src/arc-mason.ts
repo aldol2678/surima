@@ -1,5 +1,5 @@
 /* 벽돌공: 마법의 몸을 네모 조각으로 쌓는 법. 무엇을 언제 어디에 놓는지만 정하고, 날아오고 뒤집히고 부서지는 움직임은 셰이더(arc-brick.glsl)가 셈한다.
-   원소를 모른다. 달 대신 파도의 벽이나 벼락의 탑을 쌓을 때도 이 다섯 가지(쌓기, 자취, 기둥, 물결, 계단)를 그대로 쓴다. */
+   원소를 모른다. 달 대신 파도의 벽이나 벼락의 탑을 쌓을 때도 이 여섯 가지(쌓기, 자취, 기둥, 물결, 계단, 흙덩이)를 그대로 쓴다. */
 import type { Layer } from './arc-kit.ts';
 
 export interface V3 { x: number; y: number; z: number }
@@ -20,8 +20,13 @@ export class Mason {
   trail(a: V3, b: V3, t: number, n: number, half: V3, coil: number, seed: () => number, spin: number): void { for (let i = 0; i < n; i++) this.to.put(a.x, a.y, a.z, spin, half.x, half.y, half.z, 35, 3, t, (i + (coil ? seed() : 0.5)) / n, seed(), b.x, b.y, b.z, coil); }
   /* 땅에서 솟는 기둥. at은 땅의 자리, end에 무너진다 */
   pillar(at: V3, half: V3, tile: number, t: number, span: number, end: number, hot: number, gild: number, seed: number): void { this.to.put(at.x, at.y, at.z, 0, half.x, half.y, half.z, tile, 4, t, span, seed, end, hot, gild, 0); }
-  /* 물결을 타는 땅의 칸. t: 물마루가 닿는 때, fall: 그 밑의 땅이 꺼진 깊이. 솟았다가 그만큼 아래로 떨어진다 */
-  swell(at: V3, half: V3, t: number, high: number, seed: number, fall = 0): void { this.to.put(at.x, at.y, at.z, 0, half.x, half.y, half.z, 36, 5, t - 0.05, high, seed, fall, 0, 0, 0); }
+  /* 물결을 타는 땅의 칸. t: 물마루가 닿는 때, fall: 그 밑의 땅이 꺼진 깊이. 솟았다가 그만큼 아래로 떨어진다
+     lid: 0보다 크면 그때부터 물마루가 올 때까지 제자리를 덮고 있다. 땅이 한꺼번에 꺼진 자리를 물결이 지나가며 열어 보이는 뚜껑이다. 꺼진 깊이는 높이 지도에서 읽는다 */
+  swell(at: V3, half: V3, t: number, high: number, seed: number, fall = 0, lid = 0): void { this.to.put(at.x, at.y, at.z, 0, half.x, half.y, half.z, 36, 5, t - 0.05, high, seed, fall, lid, 0, 0); }
   /* 세로축을 감는 계단. end부터 흩어진다 */
   stair(axis: V3, half: V3, angle: number, r: number, t: number, end: number, seed: number): void { this.to.put(axis.x, axis.y, axis.z, 0, half.x, half.y, half.z, 35, 6, t, 0.1, seed, angle, r, end, 0); }
+  /* 흙과 돌의 덩이. t에 생겨 lift(m)만큼 떠올라 맴돌다가, blow에 v로 날아가 땅에 떨어진다. hot: 처음의 열(0~1) */
+  clod(at: V3, half: V3, tile: number, t: number, blow: number, lift: number, v: V3, hot: number, seed: number): void { this.to.put(at.x, at.y, at.z, lift, half.x, half.y, half.z, tile, 7, t, blow, seed, v.x, v.y, v.z, hot); }
 }
+const ArcMason = { Mason, ball };
+export default ArcMason;

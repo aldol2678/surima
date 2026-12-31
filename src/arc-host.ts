@@ -9,11 +9,12 @@ import type { Air, Lamp } from './arc-barrage.ts';
 import type { Jolt } from './arc-barrage-act.ts';
 import type { ArcPlayer, Cue, Score } from './arc-score.ts';
 import type { ArcTrench, Scar } from './arc-ground.ts';
-import type { ArcKitBox, Palette } from './arc-kit.ts';
+import type { ArcKitBox, Palette, Rgb } from './arc-kit.ts';
 
 declare const FieldLand: any;
-/* scars: 땅에 남길 자국. 때가 되면 게임의 땅을 파고, 바뀐 땅을 다시 재라고 settle을 부른다 */
-export interface Show { readonly score: Score; readonly scars?: readonly Scar[]; settle?(): void; draw(t: number, time: number, o: { calm?: boolean; night?: number }): Air }
+/* scars: 땅에 남길 자국. 때가 되면 게임의 땅을 파고, 바뀐 땅을 다시 재라고 settle을 부른다
+   clock: 게임이 때를 정하는 마법은 제 시각(초)을 여기로 알린다. 그림은 그 시각을 따라간다. 숫자가 아니면(null) 필드의 시계로 흐르고, NaN이면 게임이 그 마법을 거둔 것이라 함께 거둔다 */
+export interface Show { readonly score: Score; readonly scars?: readonly Scar[]; clock?(): number | null; settle?(): void; draw(t: number, time: number, o: { calm?: boolean; night?: number }): Air }
 /* night: 0~1. 시험장이 밤을 흉내 낼 때만 쓴다. eye: 화면을 그리기 직전에 시점을 바꾼다 (측면 감상). shake: 화면을 흔들어도 되는지 */
 export interface HostOptions { calm: () => boolean; night?: () => number; eye?: (dt: number) => void; shake?: () => boolean; cue?: (c: Cue, show: Show) => void; over?: (how: 'done' | 'cut') => void }
 
@@ -22,9 +23,9 @@ const VEIL_VERT = 'varying vec3 vRay; void main() { vec4 p = inverse(projectionM
 const VEIL_FRAG = ArcWarn.GLSL + 'uniform float uK, uDim; varying vec3 vRay; void main() { float dim = uDim; if (uKeepOn.x > 0.5 && vRay.y < -0.0001) { float k = onWarn(cameraPosition.xz + vRay.xz * (uKeepOn.y - cameraPosition.y) / vRay.y); dim *= 1.0 - 0.5 * k * k * k; } gl_FragColor = vec4(mix(vec3(1.0), vec3(0.33, 0.34, 0.52), uK) * mix(vec3(1.0), vec3(0.30, 0.34, 0.54), dim), 1.0); }';
 
 class Host {
-  kit: ArcKitBox | null = null; show: Show | null = null; player: ArcPlayer | null = null; time = 0; off = false; private undo: (() => void)[] = []; private o: HostOptions; private frame0: any; private exit0: any; private hue: Palette; private night: any = null; private caster = ArcCaster.attach(); private trench: ArcTrench | null = null; private bed = ArcGround.bed();
+  kit: ArcKitBox | null = null; show: Show | null = null; player: ArcPlayer | null = null; time = 0; off = false; private undo: (() => void)[] = []; private o: HostOptions; private frame0: any; private exit0: any; private hue: Palette; private light: Rgb; private night: any = null; private caster = ArcCaster.attach(); private trench: ArcTrench | null = null; private bed = ArcGround.bed();
   constructor(o: HostOptions, hue: Palette) {
-    this.o = o; this.hue = hue; this.frame0 = FieldView.frame; this.exit0 = FieldView.exit;
+    this.o = o; this.hue = hue; this.light = hue.light; this.frame0 = FieldView.frame; this.exit0 = FieldView.exit;
     FieldView.frame = (dt: number, wdt: number) => { this.restore(); this.frame0(dt, wdt); if (FieldView.on) this.step(dt, wdt); };
     FieldView.exit = () => { this.leave(); this.exit0(); }; // 필드를 떠날 때 장면이 통째로 바뀐다. 그 전에 내 것을 뗀다
   }
@@ -43,13 +44,13 @@ class Host {
   private at = { x: 0, z: 0 };
   private step(dt: number, wdt: number): void {
     /* 쓰러지거나, 마을로 돌아가거나, 탑에 들어가 자리가 훌쩍 바뀌면 거둔다 */
-    const P = player.pos, far = Math.hypot(P.x - this.at.x, P.z - this.at.z) > 25; this.at.x = P.x; this.at.z = P.z; if (this.show && (far || FieldView.field?.phase !== 'play')) this.cut();
+    const P = player.pos, far = Math.hypot(P.x - this.at.x, P.z - this.at.z) > 25; this.at.x = P.x; this.at.z = P.z; if (this.show && (far || FieldView.field?.phase !== 'play')) this.cut(); const told = this.show?.clock?.() ?? null; if (told !== null && Number.isNaN(told)) this.cut();
     const p = this.player, kit = this.kit; if (kit && kit.group.parent !== scene) scene.add(kit.group); if (this.primed && renderer.info.render.frame > this.primed) { this.primed = 0; kit?.clear(); this.bed.primer().removeFromParent(); } const night = this.o.night?.() ?? 0; let air: Air | null = null;
     if (p && this.show && !this.off) {
-      if (!p.held) this.time += Math.min(Math.max(0, wdt), ArcScore.STRIDE) * p.rate; const cues = p.step(Math.max(0, wdt)); if (this.o.cue) for (const c of cues) this.o.cue(c, this.show);
+      const go = Math.max(0, told === null ? wdt : told - p.t); if (!p.held) this.time += Math.min(go, ArcScore.STRIDE) * p.rate; const cues = p.step(go); if (this.o.cue) for (const c of cues) this.o.cue(c, this.show);
       if (this.trench?.step(p.t)) this.show.settle?.(); air = this.show.draw(p.t, this.time, { calm: this.o.calm(), night }); if (p.state === 'done') { this.finish('done'); air = null; }
     }
-    this.bed.step(); this.caster.act = air?.act ?? null; this.shade(night, air ? air.veil : 0); this.mix(air, night); if (kit) { const E = DungeonView.kit.fx.u; ArcWarn.heed(kit.u, E); if (this.night) ArcWarn.heed(this.night.material.uniforms, E); } /* 적의 예고가 놓인 자리 */ this.o.eye?.(dt); if (air?.jolt && this.o.shake?.() !== false) this.rock(air.jolt);
+    this.bed.step(); this.light = air?.light ?? this.hue.light; this.caster.act = air?.act ?? null; this.shade(night, air ? air.veil : 0); this.mix(air, night); if (kit) { const E = DungeonView.kit.fx.u; ArcWarn.heed(kit.u, E); if (this.night) ArcWarn.heed(this.night.material.uniforms, E); } /* 적의 예고가 놓인 자리 */ this.o.eye?.(dt); if (air?.jolt && this.o.shake?.() !== false) this.rock(air.jolt);
   }
   /* 화면을 흔든다. 카메라만 옮기고 겨누는 쪽(player)은 두므로, 흔들리는 동안에도 조준은 그대로다. 게임이 매 프레임 카메라를 새로 놓으므로 되돌릴 것은 없다 */
   private rock(j: Jolt): void { if (!j.pitch && !j.yaw && !j.roll && !j.back) return; camera.rotateY(j.yaw); camera.rotateX(j.pitch); camera.rotateZ(j.roll); camera.translateZ(j.back); camera.updateMatrixWorld(); }
@@ -60,7 +61,7 @@ class Host {
   private mix(air: Air | null, night: number): void {
     if (!air && night <= 0) return; const U = FieldLand.U, K = DungeonView.kit, D = K.U, E = K.fx.u, dim = air ? air.dim : 0;
     this.keep(U.uGloom); this.keepAll([U.uSun.value]); U.uGloom.value = Math.max(U.uGloom.value, 0.86 * dim, 0.5 * night); U.uSun.value.multiplyScalar((1 - 0.62 * dim) * (1 - 0.88 * night));
-    if (!air) return; const L = D.uL.value, C = D.uLc.value, gain = 1 + 0.15 * night, c = this.hue.light, all: { v: any; c: any; k: number }[] = []; this.keepAll(L); this.keepAll(C); this.keepAll(E.uL.value); this.keepAll(E.uLc.value);
+    if (!air) return; const L = D.uL.value, C = D.uLc.value, gain = 1 + 0.15 * night, c = this.light, all: { v: any; c: any; k: number }[] = []; this.keepAll(L); this.keepAll(C); this.keepAll(E.uL.value); this.keepAll(E.uLc.value);
     for (let i = 1; i < 4; i++) { const k = Math.max(C[i].x, C[i].y, C[i].z); if (k > 0.01) all.push({ v: L[i].clone(), c: C[i].clone(), k }); } for (const l of air.lamps as Lamp[]) if (l.k > 0.01) { const k = l.k * gain; all.push({ v: new THREE.Vector4(l.x, l.y, l.z, l.range), c: new THREE.Vector3(c[0] * k, c[1] * c[1] * k * 1.2, c[2] * c[2] * k * 1.6), k }); }
     all.sort((a, b) => b.k - a.k); for (let i = 1; i < 4; i++) { const q = all[i - 1]; if (q) { L[i].copy(q.v); C[i].copy(q.c); } else C[i].set(0, 0, 0); } for (let i = 0; i < 4; i++) { E.uL.value[i].copy(L[i]); E.uLc.value[i].copy(C[i]); }
     if (air.press.length && E.uBentOn) { const A = E.uBentA.value, B = E.uBentB.value, on = E.uBentOn.value > 0; this.keepAll(A); this.keepAll(B); this.keep(E.uBentOn); if (!on) for (const b of B) b.set(0, 0, 0, 0); E.uBentOn.value = 1; let i = B.length - 1; for (const [x, z, r, flat, char] of air.press) { if (flat <= 0) continue; while (i >= 0 && on && B[i].y > 0) i--; if (i < 0) break; A[i].set(x, z, x, z); B[i].set(r, flat, char, 0); i--; } }
