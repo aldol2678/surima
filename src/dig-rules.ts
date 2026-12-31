@@ -2,7 +2,7 @@
  * 높이를 셈하고 적어 두는 일은 물리 코어(rust-core/src/terrain.rs)가 하고, 그리기는 dig-view.ts가 한다. 여기에는 화면도 난수도 없다.
  * 구역의 크기나 자리에 매이지 않는다. 파이지 않는 곳은 그 구역의 땅(Zone)에게 묻는다.
  */
-export type Dig = { ax: number; az: number; bx: number; bz: number; r: number; deep: number; most: number; rim: number; kind: number; soot: number; sootR: number; worn: number; wornR: number };
+export type Dig = { ax: number; az: number; bx: number; bz: number; r: number; deep: number; most: number; rim: number; kind: number; soot: number; sootR: number; worn: number; wornR: number; whole?: boolean }; // whole: 한 번에 깊이 꺼지는 땅. 그림도 그 프레임에 모두 바꾼다
 /** 파이지 않는 둥근 자리: x, z, 반지름 */
 export type Keep = [number, number, number];
 /** 물리 코어에서 쓰는 것 */
@@ -82,7 +82,7 @@ const DigRules = (() => {
   /** 유성이 떨어진 자리. r: 실제 판정 반지름. 바닥이 고르게 11 m에 닿도록 점마다의 고르지 않음(terrain.rs의 grain, 최소 0.9배)만큼 더 판다 */
   function crater(at: XZ, r: number): Dig {
     const C = T.crater, most = C.deep * r / C.r;
-    return { ax: at.x, az: at.z, bx: at.x, bz: at.z, r, deep: most * 1.114, most, rim: C.rim, kind: KIND.grass, soot: 1, sootR: r * C.soot, worn: 1, wornR: r * C.worn };
+    return { ax: at.x, az: at.z, bx: at.x, bz: at.z, r, deep: most * 1.114, most, rim: C.rim, kind: KIND.grass, soot: 1, sootR: r * C.soot, worn: 1, wornR: r * C.worn, whole: true };
   }
 
   /** 땅을 스쳐 지나간 자국: 파지 않고 풀만 눕히거나 그을린다 (바람칼, 회오리) */
