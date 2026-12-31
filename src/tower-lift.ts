@@ -167,6 +167,8 @@ function create(travel:(level:number, room:string, via:'recent'|'menu')=>void) {
     if (i!==-1) list.splice(i,1);
     list.unshift(place);
   }
+  // 방이 열 곳 이상인 층은 9 다음에 0, - 키를 쓴다.
+  const shortcuts = ['1','2','3','4','5','6','7','8','9','0','-'];
   function render(tab:Tab) {
     mode=tab;
     const circle=Growth.state().circle;
@@ -195,14 +197,14 @@ function create(travel:(level:number, room:string, via:'recent'|'menu')=>void) {
     note.textContent=mode==='recent' ? (recent.length ? '방을 선택하면 연출 없이 바로 이동합니다.' : '방에 다녀오면 여기서 바로 돌아갈 수 있어요.') :
       training.size ? '강화 숫자는 마력 소모를 줄일 수 있는 주문 수예요.' : '서클이 오르면 다음 층으로 갈 수 있습니다.';
     win.querySelector('footer')!.textContent=!choices.length ? '' : (mode==='room' ? 'Page Up / Down으로 층 선택　·　' : '')+
-      '숫자 1–'+choices.length+'로 선택　·　방향키로 이동　·　Esc로 닫기';
+      '단축키 '+shortcuts.slice(0,choices.length).join(' ')+'로 선택　·　방향키로 이동　·　Esc로 닫기';
     grid.innerHTML=choices.map((item,i)=>{
       const level=item.level;
       const isRoom='id' in item;
       const id=isRoom ? item.id : 'hall';
       const here=level===floor && (!isRoom || id===room);
       const locked=!R.canEnter(circle,level,id);
-      const label=isRoom ? String(i+1) : level+'층';
+      const label=isRoom ? shortcuts[i] : level+'층';
       const hint=locked ? level+'서클 필요' : (mode==='recent'?level+'층 · ':'')+item.title;
       const count=locked ? 0 : isRoom ? spells.filter(s=>R.inLesson(item,s)).length : total(level);
       const marker=locked ? Icons.icon('lock',16) : count ? '강화 '+count : here ? '현재' : '';
@@ -280,7 +282,8 @@ function create(travel:(level:number, room:string, via:'recent'|'menu')=>void) {
       else close();
       return;
     }
-    const n=/^(Digit|Numpad)[1-9]$/.test(e.code) ? Number(e.code.slice(-1)) : 0;
+    const key=/^(Digit|Numpad)[0-9]$/.test(e.code) ? e.code.slice(-1) : ['Minus','NumpadSubtract'].includes(e.code) ? '-' : '';
+    const n=shortcuts.indexOf(key)+1;
     if (n) {
       e.preventDefault();
       if (buttons[n-1]) select(buttons[n-1]);

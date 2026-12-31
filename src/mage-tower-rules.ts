@@ -28,7 +28,7 @@ const HALL = { radius: 16, height: 40, seal: 4.5, door: 2.3, master: { x: -4.88,
 const floors = [
   {level:1,name:'고리의 홀',icon:'growth',accent:'#72dffb',title:'기초 원소',study:'원소 교실',spell:'원소 깨우기'},
   {level:2,name:'융합의 홀',icon:'steam',accent:'#63efbf',title:'원소 조합',study:'조합 공방',spell:'두 원소 잇기'},
-  {level:3,name:'서약의 홀',icon:'job',accent:'#ffae71',title:'첫 전직',study:'문장 회관',spell:'다섯 문장 켜기'},
+  {level:3,name:'서약의 홀',icon:'job',accent:'#ffae71',title:'첫 전직',study:'문장 회관',spell:'일곱 문장 켜기'},
   {level:4,name:'뇌광의 홀',icon:'lightning',accent:'#ffe571',title:'번개 조합',study:'번개 실험실',spell:'전류 흘리기'},
   {level:5,name:'소나기 홀',icon:'storm',accent:'#7cafff',title:'국지 날씨',study:'비구름 온실',spell:'소나기 부르기'},
   {level:6,name:'분기의 홀',icon:'origin',accent:'#ff99c6',title:'갈래와 원소',study:'가르기 도장',spell:'고리 가르기'},
@@ -46,10 +46,16 @@ const themes = [
   { theme:7, name:'언령의 서고', icon:'word', job:'word-mage', accent:'#ff8962', title:'언령술사', spell:'주문 읽기' },
   { theme:8, name:'원소의 제단', icon:'origin', job:'origin', accent:'#50e2e6', title:'원소의 길', spell:'원소 공명' },
   { theme:9, name:'하늘마당', icon:'mastery', job:'', accent:'#ffcf71', title:'스승과의 대결', spell:'별자리 깨우기' },
+  { theme:10, name:'수업실', icon:'book', job:'', accent:'#72dffb', title:'수업', spell:'' },
+  { theme:11, name:'서리의 온실', icon:'ice', job:'frost-mage', accent:'#85edff', title:'빙결술사', spell:'서리꽃 피우기' },
+  { theme:12, name:'불씨의 화로', icon:'fire', job:'flame-mage', accent:'#ff723d', title:'화염술사', spell:'화로에 숨 불어넣기' },
 ];
 const upstairs = { x:0, z:8.5, yaw:0, pitch:-.08 };
 const radius = (theme:number) => theme===2 ? 16 : theme===9 ? 15 : theme===1 ? HALL.radius : 13;
-const forks = (theme:number, level:number) => level>=6 && theme>=3 && theme<=7;
+const forks = (theme:number, level:number) => {
+  const job=themes[theme-1]?.job;
+  return level>=6 && !!job && job!=='origin';
+};
 // 입구에서 오른쪽. 중앙 마법진으로 곧장 걸어가는 길은 비워 둔다.
 const mentor = { x:2.8, z:2.3, reach:2.55 };
 const mentors: Record<number,{name:string; greeting:string; advice:string; lesson:string}> = {
@@ -71,14 +77,20 @@ const mentors: Record<number,{name:string; greeting:string; advice:string; lesso
   8:{name:'아루', greeting:'불꽃 옆의 물방울이 보이나? 둘은 만나자마자 새로운 모습이 되지. 자네도 처음 배운 마법을 기억하나?',
     advice:'여섯 번째 고리를 열 때까지 직업 마법을 시전하지 않은 이에게 원소의 길이 열리지. 배우거나 장착만 했다면 괜찮네.',
     lesson:'물로 적을 적시고 얼음으로 그 자리에 붙들게. 두 원소를 잇는 순서가 힘을 만드는 법이지.'},
+  11:{name:'설하', greeting:'얼음꽃이 벌어지는 소리가 들려? 서리 바늘이 닿은 뒤 서두르지 말고 반 박자를 기다려 봐.',
+    advice:'가장 먼저 얼릴 적을 골라. 나머지가 어디로 피하는지 봐야 하거든. 빙하술사는 무리를 몰고 봉인술사는 돌진을 끊지.',
+    lesson:'물기를 지우기 전에 다음 목표를 정해 봐. 빙옥을 벗어나면 사슬이 끊기니 적들이 모였을 때 써.'},
+  12:{name:'단휘', greeting:'여기 작은 불씨가 보이지? 서둘러 터뜨리지 말고 누가 그 곁을 지나가는지 지켜봐.',
+    advice:'다 태울 필요는 없어. 불을 끊을 자리부터 정해 봐. 들불술사는 불길을 잇고 폭렬술사는 심지를 묶지.',
+    lesson:'불씨를 하나 남기면 다음 파동을 준비할 수 있어. 손에 갈무리한 뒤엔 젖은 적에게도 불씨를 새길 수 있지.'},
 };
 const shrine = { x:6.8,z:-3 };
 const relic = { x:0,z:-7.5 };
-const bays:Record<string,number> = {study:-1,trial:1,'time-mage':-4,'shadow-mage':-2,'gravity-mage':0,'word-mage':2,origin:3,'space-mage':4};
+const bays:Record<string,number> = {study:-1,trial:1,'time-mage':-4,'shadow-mage':-2,'gravity-mage':0,'word-mage':2,origin:3,'space-mage':4,'frost-mage':-3,'flame-mage':5};
 const layouts = floors.map(({level,name,icon,accent,study,spell})=>{
   const rooms = [
     {...themes[0],level,id:'hall',name,icon,accent,title:'중앙 홀'},
-    {level,id:'study',theme:10,name:study,icon:'book',accent,job:'',title:level+'서클 수업',spell},
+    {...themes[9],level,id:'study',name:study,accent,title:level+'서클 수업',spell},
     {...themes[level===9 ? 8 : 1],level,id:'trial'},
     ...themes.filter(t=>t.job && level>=(t.job==='origin'?6:3)).map(t=>({...t,level,id:t.job})),
   ];
@@ -124,7 +136,8 @@ function hallSpot(x: number, z: number, {theme,level}:Room = entrance) {
   if (Math.abs(x) <= HALL.door && z >= 12.5) return 'exit';
   if (Math.hypot(x - HALL.master.x, z - HALL.master.z) <= 2.5) return 'master';
   if (Math.hypot(x, z) <= HALL.seal) return 'promotion';
-  if (Math.hypot(Math.abs(x) - 10.25, z - 10.25) < 3) return 'records';
+  // 5번 벽감과 6번 기록의 벽까지의 중심 거리 5.65m 안에서 두 판정이 겹치지 않게 한다.
+  if (Math.hypot(Math.abs(x) - 10.25, z - 10.25) < (x>0 && level>=3 ? 2.8 : 3)) return 'records';
   return portals(level).find(a => Math.hypot(x-a.x,z-a.z) < 2.78)?.id || '';
 }
 function hallMove(x: number, z: number, body: number, {theme,level}:Room = entrance) {

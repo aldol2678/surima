@@ -94,7 +94,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
   }
 
   function action(type: string, val: string, label: string, disabled = false, extra = '') {
-    return btn(type, val, label, !api.editable() || disabled, `class="gr-gold" ${extra}`);
+    return btn(type, val, label, !(type==='slot' ? api.bookEditable() : api.editable()) || disabled, `class="gr-gold" ${extra}`);
   }
   function promotion(g: Character) {
     const next = data.circles[g.circle];
@@ -114,8 +114,10 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
       controls += action('promote', '', `${next.id}서클 승급 시험`, !ready);
     } else if (!mastered) controls = action('master', '', '스승과 겨루기');
     const active = data.techniques.find(t => t.id === g.active);
+    const prompt=next?.id===6 && ['frost-mage','flame-mage'].includes(g.job || '') ?
+      '선택한 갈래의 대여 주문으로 전직 시험을 봅니다. 직업 마법을 쓰지 않았다면 원소의 길도 선택할 수 있어요.' : next?.test;
     const exam = next ? row(`<h3>${next.id}서클 승급</h3>`, ready ? '<strong>시험 가능</strong>' : `<b>${icon('lock',17)} Lv.${lv.required} 필요</b>`) +
-      `<p>${esc(next.test)}</p><small>통과 보상 · ${esc(next.unlocks)}</small>` :
+      `<p>${esc(prompt)}</p><small>통과 보상 · ${esc(next.unlocks)}</small>` :
       title('마탑의 아홉 고리',mastered ? '대마법을 익혔습니다.' : '스승을 이기면 이 길의 대마법을 배웁니다.');
     // 마법책의 실제 서클을 따라간다. 레벨이 높아도 시험에 합격하기 전에는 열리지 않는다.
     const gates = [['s009','번개'],['s020','낙뢰'],['s030','소나기'],['s036','가르기'],['s121','날씨']].map(([id,label]) => {
@@ -170,7 +172,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
   function growth(g: Character) {
     const circles = data.circles.map(c => `<option value="${c.id}"${preview === c.id ? ' selected' : ''}>${c.id}서클</option>`).join('');
     const demo = api.sandbox();
-    const trial = panel(heading(icon('preview',32),demo ? '서클 체험 중' : '서클 체험',
+    const trial = ffMode ? '' : panel(heading(icon('preview',32),demo ? '서클 체험 중' : '서클 체험',
       '9서클에서 깃든 장비를 장착·각성하면 주문 두 개가 열려요.') +
       '<small>체험 종료 시 성장·장비·골드·공방은 복원되고 탐험·의뢰는 남아요.</small>' +
       `<div class="gr-options"><select id="growth-preview" aria-label="체험 서클">${circles}</select>
@@ -225,7 +227,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     const item = s.access === 'item' && data.gear.find(i => i.element === s.elements[0]);
     const teacher = s.access === 'mentor' && !g.learned.includes(s.id) && Tower.firstRoom(s.class || '');
     const locked = [
-      teacher && ('마탑 '+teacher.level+'~9층 '+teacher.name+' · 스승 '+Tower.mentors[teacher.theme].name+'에게 배우기'),
+      teacher && ('마탑 '+Math.max(teacher.level,s.circle)+'~9층 '+teacher.name+' · 스승 '+Tower.mentors[teacher.theme].name+'에게 배우기'),
       item && gear.spellLock(g,item.id,s),
       g.circle < s.circle && `${s.circle}서클 승급`,
       s.class && s.class !== g.job && `${jobName(s.class)} 전직`,
@@ -251,7 +253,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
       const other = id && spells.get(id);
       const name = other ? other.name : craft[i] || '빈 칸';
       const text = `<b>${i+1}</b><span>${esc(name)}<small>${index === i ? '장착 중' : other ? '마법서' : craft[i] ? '공방' : '장착 가능'}</small></span>`;
-      return btn('slot',s.id,text,!api.editable(),`data-slot="${i}" aria-pressed="${index === i}" aria-label="${i+1}번 칸 · ${esc(name)} · ${index === i ? '장착 중' : s.name+' 장착'}"`);
+      return btn('slot',s.id,text,!api.bookEditable(),`data-slot="${i}" aria-pressed="${index === i}" aria-label="${i+1}번 칸 · ${esc(name)} · ${index === i ? '장착 중' : s.name+' 장착'}"`);
     }).join('');
     return titleBar + effect + training + `<h4>장착할 칸 선택</h4><div class="gr-belt">${belt}</div>` +
       (index >= 0 ? action('slot','',`${index+1}번 칸 해제`,false,`data-slot="${index}"`) + `<small>해제 후 · ${esc(craft[index] || '빈 칸')}</small>` :
@@ -332,7 +334,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
     if (place) dlg.querySelector('#eq-wallet')!.textContent = g.gold.toLocaleString('ko-KR')+' 골드';
     else dlg.querySelector('nav')!.innerHTML = Object.entries(tabs).map(([key,name]) =>
       pick('tab',key,icon(key,29)+`<span>${name}</span>`,tab === key)).join('');
-    bar.innerHTML = api.sandbox() ? `<b>${icon('preview',21)}${g.circle}서클 체험 중</b><span>성장·장비·골드·공방은 임시 저장</span>` + btn('restore','','체험 종료') : '';
+    bar.innerHTML = api.sandbox() ? `<b>${icon('preview',21)}${g.circle}서클 체험 중</b><span>${ffMode ? '이 체험의 진행은 저장되지 않아요.' : '성장·장비·골드·공방은 임시 저장'}</span>` + btn('restore','','체험 종료') : '';
     pagesNode.classList.toggle('gr-inspect',detail);
     pagesNode.innerHTML = place ? gear.page(g) : pages[tab](g);
     pagesNode.scrollTop = top ? 0 : pos;
@@ -344,7 +346,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
   }
   function tell(message: string, error = false) {
     note.classList.toggle('gr-error',error);
-    note.textContent = api.editable() ? message : '마을에서만 변경할 수 있습니다.';
+    note.textContent = api.editable() ? message : api.bookEditable() ? message || '체험 중에는 필드에서도 마법 칸을 바꿀 수 있습니다.' : '마을에서만 변경할 수 있습니다.';
   }
   function changePage(name: string) {
     if (place || !Object.hasOwn(tabs,name)) return;
@@ -386,6 +388,7 @@ function show(api: any, message = '', isError = false, first = 'growth', focusId
   function press(button: HTMLButtonElement) {
     const type = button.dataset.do!, val = button.dataset.val!;
     tell('');
+    if (type==='restore' && ffMode) { location.replace(location.pathname); return; }
     if (type.startsWith('eq-')) { if (place) gear.press(type,val); return; }
     if (place && !['back','close','restore'].includes(type)) return;
     switch (type) {

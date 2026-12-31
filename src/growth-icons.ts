@@ -197,6 +197,10 @@ const forms: Record<string, string> = {
 
 
 // 원소와 형태가 같은 주문 중에서도 방향과 고유한 작용을 알아볼 수 있게 표식을 달리한다.
+const ember = '#ff6437', frost = '#3f8ed7';
+const spark = (x:number,y:number) => orb(x,y,5,ember)+shine(x,y,gold);
+const ridge = path('M1 28 6 10 11 16 17 3 22 16 27 11 31 28Z',sky)+face('M3 27 8 18 12 21 16 11 20 22 26 16 29 27Z',frost);
+const stalk = (x:number,h:number) => ray('M'+x+' 28l4 -'+h,ember)+shine(x+4,28-h,gold);
 const sigils: Record<string, string> = {
   s016: art.fire + shine(6,6,gold) + shine(26,5,gold),
   s024: art.rime,
@@ -230,6 +234,38 @@ const sigils: Record<string, string> = {
     orb(16,14,5,'#ba3c3a') + shine(16,14),
   s164: path('M16 1 20 10 30 7 25 16 30 25 20 22 16 31 12 22 2 25 7 16 2 7 12 10Z','#528cf5') +
     line('M16 5V27M6 10 26 22M6 22 26 10',sky,2) + orb(16,16,5,pearl,'#1361a1') + shine(16,16,'#489cdb'),
+  s165: path('M3 29 12 12 30 2 20 20Z',sky)+line('M9 23 25 7',pearl)+shine(6,9),
+  s166: path('M16 2 28 9V23L16 30 4 23V9Z',frost,sky)+line('M16 2V30M4 9 28 23M28 9 4 23',sky),
+  s167: art['frost-boots']+shine(4,9)+shine(25,6),
+  s168: mirror+ray('M21 3 18 10 24 13 19 20',sky,1.4),
+  s169: art.wind+orb(10,15,5,frost,sky)+shine(10,15)+shine(25,6,sky),
+  s170: ice+ray('M4 6 10 24H22L28 6',pearl,2)+orb(16,22,4,frost,sky),
+  s171: ridge+ray('M3 20H24L19 14M24 20 19 25',pearl),
+  s172: path('M2 26Q3 13 10 16Q16 3 23 16Q30 17 30 26Z',sky)+shine(5,10)+shine(21,6),
+  s173: orb(16,16,14,frost,sky)+ray('M20 2 11 13 20 16 12 30M13 13 6 13 3 8M17 20 25 20',sky,2),
+  s174: ridge+line('M18 1 13 14 18 18 12 29',ink,3),
+  s175: ridge+shine(16,15)+shine(6,6),
+  s176: orb(16,16,14,'#264988',sky)+art.rime,
+  s177: orb(16,16,13,ink,sky)+ray('M12 10V22M20 10V22',pearl,4),
+  s178: ray('M5 26 27 4',sky)+orb(9,23,6,frost,sky)+orb(23,9,6,frost,sky)+shine(9,23)+shine(23,9),
+  s179: path('M3 10 16 3 29 10 16 29Z',frost)+line('M4 10 16 16 29 10M16 16V26',sky),
+  s180: path('M3 29V6L8 10 16 2 24 10 29 6V29Z',frost,sky)+ray('M11 28V16L16 12 21 16V28',pearl,2),
+  s181: ray('M4 25 23 9M11 26 23 15',gold,2)+spark(22,10),
+  s182: orb(16,16,12,ink,ember)+spark(16,16)+shine(5,8)+shine(25,4),
+  s183: art['ash-boots']+stalk(4,10)+shine(23,6,ember),
+  s184: art.fire+path('M2 20H30L24 29H8Z',bronze)+line('M9 23H23',gold),
+  s185: path('M16 29 1 10Q16-4 31 10Z',ember)+line('M7 14Q16 9 25 14M10 19Q16 16 22 19',gold,3),
+  s186: art.gloves+spark(15,9),
+  s187: ray('M7 23Q7 8 24 8',gold)+spark(7,23)+spark(24,8),
+  s188: path('M3 7 16 3 29 7V18L16 29 3 18Z','#72273c',gold)+line('M5 15H10M14 15H18M22 15H27',ember,4),
+  s189: stalk(4,15)+stalk(12,23)+stalk(20,17),
+  s190: art.pressure+spark(16,16),
+  s191: art.plant.replace('#74d368',ember)+shine(9,7,gold)+shine(22,22),
+  s192: orb(15,18,11,'#632548',ember)+line('M15 18V9Q15 4 25 4',gold)+shine(25,4),
+  s193: ray('M3 7Q21 9 25 27M3 14Q15 16 18 27',ember,4)+shine(24,10,gold),
+  s194: orb(11,16,10,'#8d2639',ember)+orb(21,16,10,'none',gold)+shine(9,16)+shine(23,16),
+  s195: ray('M3 4 11 12M29 4 21 12M3 28 11 20M29 28 21 20',ember)+spark(16,16),
+  s196: art.hp+path('M16 6 19 13 26 16 19 19 16 26 13 19 6 16 13 13Z',gold)+shine(16,16),
 };
 
 const svg = (body: string, size: number) =>

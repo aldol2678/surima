@@ -141,7 +141,8 @@ for (const b of data.branches) {
 act('job','origin'); act('master');
 assert.equal(R.available(g).length,71);
 assert.ok(has('s158') && !has('s042'));
-assert.equal(g.learned.length,146);
+assert.equal(g.learned.filter(id=>id<='s164').length,146);
+assert.equal(g.learned.length,176);
 const code = W.toCode({...W.fresh(),growth:g});
 assert.deepEqual(R.clean(W.fromCode(code).growth),g);
 for (const change of [{v:5},{xp10:-2},{xp10:160001},{stats:{...g.stats,hp:9}}, {job:'time-mage',branch:'meteor'},
@@ -183,11 +184,11 @@ assert.equal(R.clean({...old,stats:{...old.stats,hp:7}}),null);
 assert.equal(R.clean({...old,bookSlots:['s148',null,null,null]}),null);
 
 // 직업 스승의 주문은 승급이나 전직으로 자동 습득하지 않는다.
-const teachers = ['gravity-mage','time-mage','space-mage','shadow-mage','word-mage','origin'];
+const teachers = ['gravity-mage','time-mage','space-mage','shadow-mage','word-mage','origin','frost-mage','flame-mage'];
 const lessons = data.spells.filter(s => s.access === 'mentor');
 assert.equal(lessons.length, teachers.length);
 for (const [i,job] of teachers.entries()) {
-  const id = 's' + (159+i);
+  const id = 's' + [159,160,161,162,163,164,170,186][i];
   const lesson = lessons.find(s => s.id === id);
   assert.ok(lesson && lesson.class === job, job+' 스승의 전용 주문');
   const other = job === 'gravity-mage' ? 'time-mage' : 'gravity-mage';
@@ -261,4 +262,4 @@ for (let i=0;i<10;i++) {
 }
 assert.equal(R.training(g).size,0);
 assert.deepEqual(R.clean(W.fromCode(W.toCode({...W.fresh(),growth:g})).growth),g);
-console.log('성장 검사 통과 · 45레벨, 9서클, 24스탯, 상위 마법 잠금, 특기 9개, 자동 습득 마법 146종, 스승의 주문 6종, 전직과 WS1 이전');
+console.log('성장 검사 통과 · 45레벨, 9서클, 24스탯, 상위 마법 잠금, 특기 9개, 자동 습득 마법 176종, 스승의 주문 8종, 전직과 WS1 이전');

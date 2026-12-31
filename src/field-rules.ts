@@ -26,6 +26,10 @@ type IO = {
   bonuses?(): Record<string, number>;
   technique?(id: string): boolean;
   blockShot?(x: number, y: number, z: number, r: number): boolean;
+  spellBlock?(s:any,ax:number,az:number):boolean;
+  spellSlow?(f:any):number;
+  spellWindup?(f:any,movement:boolean):boolean;
+  spellWet?(f:any):void;
   gearBlock?(shot: any, x: number, z: number): boolean;
   groundSlow?(foe: any): number;
   packed?(x: number, z: number): boolean;
@@ -407,8 +411,12 @@ const FieldRules = (() => {
     const field = {
       hp: HERO.hp, maxHp, burn: 0, frozen: 0, thaw: 0, phase: 'play', down: 0, time: 0, calm: 9, inVillage: true, falls: 0,
       dash: 0, dashX: 0, dashZ: 0, safe: 0, dodgeRest: 0, dodgeFull: 1, slow: 0, slowRest: 0, hurtRest: 0, killer: null,
-      expanded: false, practice: null, ancient: null, forestChallenge, forestOpen, forestPower, forestImpact, quickUntil: 0, trails: [], drag: 1, expand, encounter, clearPractice,
+      expanded: false, practice: null, ancient: null, forestChallenge, forestOpen, forestPower, forestImpact, quickUntil: 0, trails: [], frostStep: 0, drag: 1, expand, encounter, clearPractice,
       shots: [], drops: [], events: [], boss: null, rested: null /* 이긴 뒤 앉아 쉬는 거인 */, scene: null as Scene | null, packs: PACKS.map((p, i) => ({ ...p, single: '', i, foes: [], gone: 0 })), sense: null as unknown as ReturnType<typeof E.createSense>, hidden: false, stats: { hits: 0, blinks: 0, steps: 0, perfect: 0, boss: 0 },
+      previewPack(r,kinds:string[],x:number,z:number) {
+        const p={i:field.packs.length,kinds,x,z,single:'',foes:[],gone:0};
+        field.packs.push(p); populate(p,r);return p.foes;
+      },
       fill, step, tick, mind, move, canForestBoss, knocked, hurt, dodge, threat, pushOf, struck, react, sweep, killed, dazed, trapped, washed, manaRate, take, noiseAt, skip, leave: () => { if (field.scene) leaveScene(); }, aside, course, io: {} as IO,
     };
     let me: Me = { x: START.x, y: 0, z: START.z }, run = null, lastDrop = 0;
@@ -719,6 +727,7 @@ const FieldRules = (() => {
         clearPractice(); say('practiceEnd');
       }
       stepTrails(dt);
+      if(field.frostStep>0){field.drag=1;field.frostStep=Math.max(0,field.frostStep-dt);}
       const fight = field.packs.some(p => p.foes.some(awake)); field.calm = fight ? 0 : field.calm + dt;
       if (home) field.hp = Math.min(maxHp(), field.hp + HERO.home * dt); else if (field.calm > HERO.calm) field.hp = Math.min(maxHp(), field.hp + HERO.heal * dt);
       stepShots(dt); warnShots(); stepDrops(dt);
@@ -803,7 +812,7 @@ const FieldRules = (() => {
     const toMe = (f) => Math.hypot(me.x - f.x, me.z - f.z);
     function face(f, x, z, rate, dt) { const a = Math.atan2(x - f.x, z - f.z); let d = a - f.face; d = Math.atan2(Math.sin(d), Math.cos(d)); f.face += clamp(d, -rate * dt, rate * dt); return Math.abs(d); }
     function walk(f, x, z, speed, dt) { const dx = x - f.x, dz = z - f.z, l = Math.hypot(dx, dz) || 1; let s = speed * slow(f); const vx = dx / l * s, vz = dz / l * s; let ox = 0, oz = 0; for (const p of field.packs[f.pack].foes) { if (p === f) continue; const ex = f.x - p.x, ez = f.z - p.z, e = Math.hypot(ex, ez), m = KINDS[f.kind].radius + KINDS[p.kind].radius + 0.25; if (e < m && e > 0.01) { ox += ex / e * (m - e) * 4; oz += ez / e * (m - e) * 4; } } f.vx = vx; f.vz = vz; return shift(f, (vx + ox) * dt, (vz + oz) * dt); }
-    function slow(f) { let s = f.root > 0 ? .35 : f.wet > 0 ? WET : 1; for (const z of run ? run.zones : []) if (Math.hypot(f.x - z.x, f.z - z.z) < z.r + KINDS[f.kind].radius) s = Math.min(s, z.slow); if (f.chill > 0) s = Math.min(s, W.cold.chill.slow); s = Math.min(s, mix(1, W.cold.foe, iced(f))); if (field.io.groundSlow) s = Math.min(s, field.io.groundSlow(f)); return field.io.mud ? Math.min(s, field.io.mud(f.x, f.z)) : s; }
+    function slow(f) { let s = f.root > 0 ? .35 : f.wet > 0 ? WET : 1; for (const z of run ? run.zones : []) if (Math.hypot(f.x - z.x, f.z - z.z) < z.r + KINDS[f.kind].radius) s = Math.min(s, z.slow); if(field.io.spellSlow)s=Math.min(s,field.io.spellSlow(f)); if (f.chill > 0) s = Math.min(s, W.cold.chill.slow); s = Math.min(s, mix(1, W.cold.foe, iced(f))); if (field.io.groundSlow) s = Math.min(s, field.io.groundSlow(f)); return field.io.mud ? Math.min(s, field.io.mud(f.x, f.z)) : s; }
     // 적은 주인공 몸 안으로 파고들지 못한다
     function apart(f) { const k = KINDS[f.kind], dx = f.x - me.x, dz = f.z - me.z, l = Math.hypot(dx, dz), m = BODY.r + k.radius + 0.45; if (l < m && l > 0.01 && Math.abs(me.y - f.y) < k.height) shift(f, dx / l * Math.min(0.15, m - l), dz / l * Math.min(0.15, m - l)); }
     // 덤비는 수를 둘로 묶는다. 나머지는 둘레를 돈다
@@ -925,9 +934,10 @@ const FieldRules = (() => {
           'blunt','trip','singleCut','fixed','hush','seal','crack','harden','spark']) if (f[timer] > 0) f[timer] -= dt;
         if (species.skill === 'pollen' && !f.provoked) { f.act = 'idle'; f.wander = 999; sense.giveUp(f); }
       }
-      thaws(f, dt); const air = sky(); if (air) weather(f, air, dt); const rain = !!field.io.rain && field.io.rain(f.x, f.z); if (rain) f.wet = Math.max(f.wet, 0.4); f.sunk = Math.max(0, (f.sunk || 0) - dt);
+      thaws(f, dt); const air = sky(); if (air) weather(f, air, dt); const rain = !!field.io.rain && field.io.rain(f.x, f.z); if (rain) { field.io.spellWet?.(f); f.wet = Math.max(f.wet, 0.4); } f.sunk = Math.max(0, (f.sunk || 0) - dt);
       if (f.burn > 0) { f.burn -= rain ? dt / RAIN.burn : air ? dt / air.rate('burn') : dt; f.tick = (f.tick || 0) + dt; if (f.tick > 0.5) { f.tick = 0; run.wound(f, BURN * 0.5, 'burn', 0, 0, 0); if (f.dead) return; } }
       f.wet = Math.max(0, f.wet - (rain ? dt / RAIN.wet : air ? dt / air.rate('wet') : dt)); f.blind = Math.max(0, f.blind - dt);
+      if (f.previewPost || f.previewWait>0) { f.previewWait=Math.max(0,f.previewWait-dt); f.t-=dt;return; }
       if (f.daze > 0 && f.act !== 'stun') { f.daze -= dt; f.t -= dt; return; }
       if (field.phase !== 'play' && awake(f)) { turn(f, 'back'); sense.giveUp(f); say('lose', { foe: f }); }
       if (f.act === 'idle') {
@@ -965,6 +975,9 @@ const FieldRules = (() => {
       return Math.max(SOON, left - EARLY + (f.kind === 'fox' ? rush(k.reach, k.leap / k.air) : f.kind === 'horn' ? rush(k.reach + BODY.r, k.dash) : f.kind === 'spore' ? rush(0.55 + BODY.r, k.shot) : f.move === 'slam' ? 0 : f.move === 'throw' ? G.MOVES.throw.air : rush(G.reach, k.dash)));
     }
     const wind = (f, more?) => {
+      if(field.io.spellWindup?.(f, f.kind==='fox'||f.kind==='horn')) {
+        turn(f,'rest'); f.daze=Math.max(f.daze,.25); return;
+      }
       turn(f, 'windup');
       const first = f.startedAttack ? null : f.rhythm;
       f.startedAttack = true;
@@ -1026,6 +1039,7 @@ const FieldRules = (() => {
       horn(f, k, d, dt) {
         if (f.act === 'chase') {
           face(f, me.x, me.z, 4, dt);
+          f.retreating=d<5 && f.t<2.2;
           if (d > k.from) walk(f, me.x, me.z, k.speed, dt); else if (d < 5 && f.t < 2.2) { const a = Math.atan2(f.x - me.x, f.z - me.z) + f.side * 0.5; walk(f, me.x + Math.sin(a) * 9, me.z + Math.cos(a) * 9, k.speed, dt); } else if (!lost(f) && f.t > 0.4 && mayAttack(f)) wind(f, { len: k.dash * k.run });
         } else if (f.act === 'windup') { if (f.t < k.windup * 0.75) face(f, me.x, me.z, 3.2, dt); if (f.t >= k.windup) { turn(f, 'dash'); f.bit = false; say('dash', { foe: f }); } }
         else if (f.act === 'dash') {
@@ -1117,6 +1131,7 @@ const FieldRules = (() => {
           if (field.io.smash) field.io.smash(s.tx, 0.6 + low(s.tx, s.tz), s.tz, r, 26, 9);
           say('boom', { shot: s, x: s.tx, z: s.tz, r }); return false;
         }
+        if (field.io.spellBlock?.(s,ax,az)) { say('pop',{shot:s});return false; }
         if (!field.practice && (field.io.blockShot?.(s.x, s.y, s.z, s.r) || field.io.gearBlock?.(s, s.x, s.z))) {
           say('pop', { shot: s }); return false;
         }
@@ -1263,7 +1278,7 @@ const FieldRules = (() => {
       const reactive = (f.wet > 0 && (B.has(prop, 'lightning') || B.has(prop, 'ice'))) ||
         (f.burn > 0 && B.has(prop, 'water'));
       const duration = 1 + Math.max(stat('mastery') * .005, reactive ? stat('reaction') / 100 : 0);
-      if (r.burn) { f.burn = Math.max(f.burn, r.burn); f.wet = 0; if (f.frozen > 0) f.frozen = f.daze = 0; } if (r.wet) { f.wet = r.wet * duration; f.burn = 0; } if (r.blind) f.blind = r.blind * (r.wet ? 1 : duration);
+      if (r.burn) { f.burn = Math.max(f.burn, r.burn); f.wet = 0; if (f.frozen > 0) f.frozen = f.daze = 0; } if (r.wet) { field.io.spellWet?.(f); f.wet = r.wet * duration; f.burn = 0; } if (r.blind) f.blind = r.blind * (r.wet ? 1 : duration);
       if (r.daze && KINDS[f.kind].firm !== 0) { f.daze = Math.max(f.daze, r.daze * (r.wet || r.blind ? 1 : duration)); if (f.act === 'windup' && r.daze > 0.5) { turn(f, 'rest'); sense.cancel(f.swing); } }
       if (cold) freeze(f, duration); else if (r.chill) f.chill = Math.max(f.chill || 0, r.chill * (r.wet || r.blind || r.daze ? 1 : duration));
     }

@@ -19,9 +19,10 @@ const enterFree = async (p, press = 'click') => { if (await p.locator('#sr-pick'
 const launch = (executablePath = undefined) => chromium.launch({ ...(executablePath ? { executablePath } : {}), args: [...(executablePath ? ['--no-sandbox'] : []), '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const wait = (p, f) => p.waitForFunction(f, null, { polling: 50 }); // 시험이 requestAnimationFrame을 가져가므로 시간으로 확인한다
 
-// o: { vp, touch, gfx, scale, fieldOnly }
+// o: { vp, touch, gfx, scale, fieldOnly, timeout }
 async function open(browser, url, o = {}) {
   const p = await (await browser.newContext({ viewport: o.vp || { width: 640, height: 360 }, hasTouch: !!o.touch, isMobile: !!o.touch, deviceScaleFactor: o.scale || 1 })).newPage(); p.logs = [];
+  if (o.timeout) p.setDefaultTimeout(o.timeout);
   p.on('pageerror', e => p.logs.push('pageerror: ' + e.message));
   p.on('console', m => { if (/error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text())) p.logs.push(m.text()); });
   await p.addInitScript(({gfx, fieldOnly}) => {

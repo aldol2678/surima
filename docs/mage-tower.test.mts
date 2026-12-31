@@ -51,13 +51,15 @@ test('문기둥 사이를 마을 쪽에서 건널 때만 들어간다. 긴 블�
 });
 const places = R.floors.flatMap(f => R.rooms(f.level));
 const sideRooms = places.filter(room => room.id !== 'hall');
-test('아홉 서클마다 현재 층까지의 홀과 방만 열린다. 전체 66곳', () => {
+test('아홉 서클마다 현재 층까지의 홀과 방만 열린다. 전체 80곳', () => {
   const levels = growth.circles.map(c => c.id);
   assert.deepEqual(levels, [1,2,3,4,5,6,7,8,9]);
   assert.deepEqual(R.floors.map(f => f.level), levels);
-  assert.deepEqual(levels.map(l => R.rooms(l).length), [3,3,8,8,8,9,9,9,9]);
-  assert.equal(places.length, 66);
-  assert.equal(new Set(places.map(p => p.level+'-'+p.id)).size, 66);
+  assert.deepEqual(levels.map(l => R.rooms(l).filter(r=>r.theme<=10).length), [3,3,8,8,8,9,9,9,9]);
+  assert.equal(places.filter(r=>r.theme<=10).length,66);
+  assert.deepEqual(levels.map(l => R.rooms(l).length), [3,3,10,10,10,11,11,11,11]);
+  assert.equal(places.length, 80);
+  assert.equal(new Set(places.map(p => p.level+'-'+p.id)).size, 80);
   for (const circle of levels) for (const level of levels) {
     const open = level <= circle;
     assert.equal(R.canEnter(circle,level), open);
@@ -103,17 +105,17 @@ test('모든 주문은 해당 층 수업실 또는 직업 방에서만 강화 �
     assert.deepEqual(actual,ids.map(id=>[s.circle,id]),s.name);
   }
 });
-test('스승의 첫 수업과 직업 방의 첫 층이 같고, 두 갈래는 6서클부터 생긴다', () => {
-  const paths = [['meteor','tide'], ['recall','fate'], ['double','giant'], ['dreamer','abyss'], ['genesis','inkwork'], []];
+test('스승의 직업 방은 전직 서클에, 두 갈래와 새 주문 전수는 6서클에 열린다', () => {
+  const paths = [['meteor','tide'], ['recall','fate'], ['double','giant'], ['dreamer','abyss'], ['genesis','inkwork'], [], ['glacier','rime-seal'], ['wildfire','detonation']];
   assert.equal(R.firstRoom(''), undefined);
   assert.equal(R.firstRoom('master'), undefined);
   growth.classes.forEach(({id,circle},i) => {
     const first = R.firstRoom(id);
     assert.ok(first);
     assert.equal(first, R.roomAt(circle,id));
-    assert.equal(first.theme, i+3);
+    assert.equal(first.theme, [3,4,5,6,7,8,11,12][i]);
     const lessons = growth.spells.filter(s => s.class===id && s.access==='mentor');
-    assert.deepEqual(lessons.map(s => s.circle), [circle]);
+    assert.deepEqual(lessons.map(s => s.circle), [i<6 ? circle : 6]);
     const branches = growth.branches.filter(b => b.class===id);
     assert.deepEqual(branches.map(b => b.id), paths[i]);
     for (const room of places.filter(r => r.job===id)) {
@@ -143,6 +145,14 @@ test('홀 중앙은 승급, 시험은 별도 문이다. 스승과 두 기록의 
       assert.equal(R.hallSpot(p.x,p.z,hall), p.id);
       assert.deepEqual(R.hallMove(p.x,p.z,r,hall), {x:p.x,z:p.z,door:false});
       assert.equal(R.roomAt(level,p.id)?.theme, p.theme);
+      if (p.id==='flame-mage') {
+        // 새 문과 오른쪽 기록의 벽을 잇는 선상의 각 상호작용 반경 끝을 검사한다.
+        const dx=10.25-p.x, dz=10.25-p.z, length=Math.hypot(dx,dz);
+        const spot=(d:number)=>R.hallSpot(p.x+dx*d/length,p.z+dz*d/length,hall);
+        assert.equal(spot(2.779),p.id);
+        assert.equal(spot(2.82),'');
+        assert.equal(spot(length-2.79),'records');
+      }
       for (const q of portals) if (p!==q) assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>2*2.78);
     }
     for (const p of R.portals(9)) {
@@ -152,7 +162,7 @@ test('홀 중앙은 승급, 시험은 별도 문이다. 스승과 두 기록의 
 });
 test('모든 출발점은 비어 있고 원형 벽을 따라 걸을 때 남쪽 문에서만 나간다', () => {
   const { r } = F.BODY;
-  assert.deepEqual(Array.from({length:10},(_,i)=>R.radius(i+1)), [16,16,13,13,13,13,13,13,15,13]);
+  assert.deepEqual(Array.from({length:12},(_,i)=>R.radius(i+1)), [16,16,13,13,13,13,13,13,15,13,13,13]);
   for (const room of places) {
     const {x,z} = room.id==='hall' ? R.HALL.start : R.upstairs, limit = R.radius(room.theme);
     assert.deepEqual(R.hallMove(x,z,r,room), {x,z,door:false});
@@ -174,10 +184,10 @@ test('모든 출발점은 비어 있고 원형 벽을 따라 걸을 때 남쪽 �
     }
   }
 });
-test('직업 방의 스승 여섯은 이름과 대사가 있고 가까이서 말을 걸 수 있지만 몸은 통과하지 못한다', () => {
+test('직업 방의 스승 여덟 명은 이름과 대사가 있고 가까이서 말을 걸 수 있지만 몸은 통과하지 못한다', () => {
   const {x,z,reach} = R.mentor, {r} = F.BODY;
-  assert.deepEqual(Object.keys(R.mentors).map(Number), [3,4,5,6,7,8]);
-  assert.equal(new Set(Object.values(R.mentors).map(m => m.name)).size, 6);
+  assert.deepEqual(Object.keys(R.mentors).map(Number), [3,4,5,6,7,8,11,12]);
+  assert.equal(new Set(Object.values(R.mentors).map(m => m.name)).size, 8);
   for (const room of sideRooms) {
     if (!room.job) {
       assert.equal(R.hallSpot(x,z,room), '');

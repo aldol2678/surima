@@ -17,6 +17,7 @@ const state = (): Character => shopSave().growth;
 const mats = () => shopSave().mats;
 const sandbox = () => !!demo;
 const editable = () => FieldView.atHome() && !FieldView.field.practice;
+const bookEditable = () => editable() || (!!ffMode && sandbox() && FieldView.field?.phase==='play' && !FieldView.field.practice);
 let cached: Character | undefined, bonuses: ReturnType<typeof rules.stats>;
 const claimed = new WeakSet<object>(), rewarded = new WeakSet<object>();
 const active:Record<string,number>={};
@@ -142,17 +143,36 @@ function event(type: string, n = 1, id = '') {
   } else if (tech < g.techniques.length) FieldView.tell('새 특기를 배웠어요 · 마탑에서 확인', 3);
   dirty();
 }
-function refresh() {
-  clearBuffs();
+function refresh(bookOnly=false) {
+  if (!bookOnly) clearBuffs();
   syncLoadout();
-  FieldView.refreshStats();
-  FieldView.checkTowerAccess(state().circle);
-  if (state().circle < 4 && FieldView.mounted()) FieldView.toggleBroom();
+  if (!bookOnly) {
+    FieldView.refreshStats();
+    FieldView.checkTowerAccess(state().circle);
+    if (state().circle < 4 && FieldView.mounted()) FieldView.toggleBroom();
+  }
   if (!loadout[craftSel]) craftSel = Math.max(0, loadout.findIndex(Boolean));
   craftHud(true);
 }
+// 격리 주소에서만 호출한다. 기존 기록을 고치지 않고 같은 승급·습득·장착 규칙을 통과시킨다.
+function quick(branch:string, ids:string[]) {
+  const path=data.branches.find(b=>b.id===branch);
+  if (!ffMode || !path || !['frost-mage','flame-mage'].includes(path.class) || ids.length!==4 || new Set(ids).size!==4) return false;
+  const g=rules.fresh();
+  g.xp10=data.levels.at(-1)!*10;
+  while (g.circle<9) {
+    if (rules.apply(g,'promote',g.circle===5 ? branch : undefined)) return false;
+    if (g.circle===3 && rules.apply(g,'job',path.class)) return false;
+    if (g.circle===6 && rules.apply(g,'learn',data.spells.find(s=>s.class===g.job && s.access==='mentor')?.id)) return false;
+  }
+  if (!g.masters.includes(branch) || !rules.available(g).some(s=>s.circle===9 && s.branch===branch)) return false;
+  if (ids.some((id,slot)=>rules.apply(g,'slot',{id,slot})) || !rules.clean(g)) return false;
+  demo={...structuredClone(shopSave()),growth:g};
+  magic.reset();
+  return true;
+}
 function act(action: string, arg?: any): string {
-  if (!busy || !editable() || pending) return '마을에서 바꿀 수 있어요';
+  if (!busy || !(action==='slot' ? bookEditable() : editable()) || pending) return '마을에서 바꿀 수 있어요';
   // 대화 상대와 현재 위치를 다시 검사한다. 일반 성장 창에서는 전용 주문을 전수할 수 없다.
   if (panel === 'mentor') {
     if (!MentorTalk.theme || FieldView.mentorTheme() !== MentorTalk.theme) return '스승에게 다시 말을 걸어 주세요.';
@@ -163,7 +183,9 @@ function act(action: string, arg?: any): string {
       if (state().job!==job) return '현재 직업의 스승과 겨룰 수 있어요.';
     } else if (action==='learn' || action==='slot') {
       const id=action==='learn' ? arg : arg?.id;
-      if (!data.spells.some(s=>s.access==='mentor' && s.class===job && s.id===id)) return '이 스승의 주문을 선택해 주세요.';
+      const lesson=data.spells.find(s=>s.access==='mentor' && s.class===job && s.id===id);
+      if (!lesson) return '이 스승의 주문을 선택해 주세요.';
+      if (action==='learn' && FieldView.towerLevel()<lesson.circle) return lesson.circle+'층 이상에서 전수받을 수 있어요.';
     } else return '대화를 마친 뒤 성장 창을 열어 주세요.';
   } else if (action==='learn') return '마탑에서 해당 직업의 스승과 대화해 주세요.';
   if (action === 'restore') {
@@ -198,12 +220,12 @@ function act(action: string, arg?: any): string {
         return '저장하지 못해 변경을 취소했어요. 기기의 저장 공간을 확인해 주세요.';
       }
     }
-    refresh();
+    refresh(action==='slot' && !editable());
     return '';
   };
   if (action === 'promote' || action === 'job' || action === 'master') {
     pending = true;
-    GrowthTrials.show(old, action, arg, (pass: boolean) => {
+    const finish = (pass: boolean) => {
       pending = false;
       if (!pass || !busy) return;
       if (panel==='mentor' && FieldView.mentorTheme()!==MentorTalk.theme) {
@@ -214,6 +236,13 @@ function act(action: string, arg?: any): string {
       if (panel==='mentor') { MentorTalk.result(err,action==='master'); return; }
       GrowthView.show(api, err || (action === 'promote' ? g.circle + '서클에 올랐어요!' :
         action === 'job' ? '새 길을 선택했어요.' : '대마법을 익혔어요.'), !!err);
+    };
+    // 6서클 승급과 6서클 이후 타 직업에서 처음 오는 경우에도 갈래 시험이 끝나야 한 번만 확정한다.
+    const next=(g.job==='frost-mage' || g.job==='flame-mage') ? g.branch : null;
+    if (action==='promote' && old.circle===5 && next) GrowthTrials.show(old,'job',next,finish);
+    else GrowthTrials.show(old,action,arg,(pass:boolean)=>{
+      if (pass && next && !old.passed.includes(next) && next!==arg) GrowthTrials.show(old,'job',next,finish);
+      else finish(pass);
     });
     return '';
   }
@@ -265,11 +294,12 @@ function exit() {
 }
 
 const api = {
-  data, state, stats, event, loot, killReward, proc, eq, previewStats: rules.stats, mats, editable, act, open, navigate, close, exit, hydrate, sandbox,
+  data, state, stats, event, quick, refresh, bookEditable, get pending(){return pending;}, loot, killReward, proc, eq, previewStats: rules.stats, mats, editable, act, open, navigate, close, exit, hydrate, sandbox,
   get busy() { return busy; }, get demo() { return demo; },
   valid: (raw: any) => !!rules.clean(raw),
   level: () => rules.level(state()), available: () => rules.available(state()),
   training: () => editable() ? rules.training(state(),stats().cost) : new Map<string,number>(),
+  known: (s: typeof data.spells[number]) => state().learned.includes(s.id) && rules.allowed(state(),s),
   required: rules.required,
   castCircle: (plan: any) => rules.castCircle(plan, WorkshopRules.PROPS[plan?.prop]?.els),
   craftNames() {

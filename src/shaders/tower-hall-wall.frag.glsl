@@ -22,6 +22,8 @@ float crest(float theme,vec2 p) {
   if (theme==7.) return min(max(abs(a.y-.29),a.x-.53),max(a.x,a.y-.61)); // 언령
   if (theme==8.) return min(d-.1,abs(min(length(a-vec2(.46,0.)),length(a-vec2(0.,.46)))-.19)); // 네 원소
   if (theme==9.) return min(min(a.x,a.y)+.32*max(a.x,a.y)-.16,abs(d-.57)); // 별
+  if (theme==11.) return min(max(min(a.x,abs(a.x*.5-.866*a.y)),d-.75),abs(d-.41)); // 눈 결정
+  if (theme==12.) return min(abs(length(vec2(p.x*(1.4+.65*p.y),p.y))-.61),length(p+vec2(0.,.21))-.2); // 불씨
   float fold = p.y+.08-.19*sin(a.x*3.84);
   vec2 page = abs(vec2(a.x-.3,fold))-vec2(.3,.39);
   return min(abs(max(page.x,page.y)),max(abs(fold+.57),a.x-.68)); // 펼친 책

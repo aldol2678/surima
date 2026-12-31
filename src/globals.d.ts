@@ -37,3 +37,4 @@ declare let shopStoreOk: boolean;
 declare const Growth: any, GrowthView: any, GrowthRules: any, GrowthTrials: any, syncLoadout: any, showToast: any, Stage: any;
 declare const TerrainView: any;
 declare const RuneField: any;
+declare const FrostFlame: any, ArcField: any, ffMode: string;

@@ -9,13 +9,16 @@ const themes = [
   [0x118478,0x15395c,0xe8ffe8,gold,0x62ffcf,0xc9f9fa,0xe4a679],
   [0x372057,0x181328,0x7442a4,0xb2a1e5,0xd196ff,0x453164,0x0e0d20],
   [0xa12a38,0x471b31,0xffe9c0,gold,0xff8362,0x221e30,0xffc08d],
-  [0xf8ebc5,0x115066,0x2b9782,gold,0x50e2e6,0x63413e,0xbf7650]
+  [0xf8ebc5,0x115066,0x2b9782,gold,0x50e2e6,0x63413e,0xbf7650],
+  [0x366bac,0x13376c,0xc2f3fb,silver,0x75edff,0xe5fdff,0xecbe9a],
+  [0xc04622,0x411c32,0xffc67d,gold,0xff722a,0x361e31,0xc9815c]
 ];
 const elements = [0xff6141,0x5abaff,0x89ffbd,0xffc145];
 type Motion = (t: number, near: boolean) => void;
 
 function make(theme: number) {
-  const [coat,dark,lining,trim,glow,hair,skin] = themes[theme-3];
+  const index = theme>=11 ? theme-5 : theme-3;
+  const [coat,dark,lining,trim,glow,hair,skin] = themes[index];
   const root = new THREE.Group(), rig = new THREE.Group(), steps: Motion[] = [];
   rig.scale.setScalar(.05);
   root.add(rig);
@@ -66,7 +69,7 @@ function make(theme: number) {
   }
 
   // 장화와 겹도포. 중력의 갑옷, 시간의 조끼, 공간의 긴 띠, 그림자 망토, 언령의 깃, 원소의 옷자락.
-  const width = [21,16,19,17,19,22][theme-3];
+  const width = [21,16,19,17,19,22,20,17][index];
   for (const s of [-1,1]) {
     box(s*3.1,3,1,5,6,8,0x4e3040);
     box(s*3.1,.55,1,5.2,1.1,8.2,night);
@@ -143,6 +146,21 @@ function make(theme: number) {
     }
     layer(0,32,1,17,4,14,lining);
     box(0,30,7.5,15,3,2,coat,.18);
+  } else if (theme===11) {
+    // 흰 털깃의 긴 도포. 어깨의 고드름 술은 길이가 다르다.
+    layer(0,31,0,19,4,14,white);
+    for (const s of [-1,1]) {
+      box(s*4.4,29,7,8,3,2,hair,s*.54);
+      for (let j=0;j<3;j++) box(s*(7+j*2),28-j,6.5,1.3,4+j*1.6,1.1,j===1?trim:glow);
+    }
+    jewel(0,27.5,7.6,2.1);
+  } else if (theme===12) {
+    for (let j=0;j<4;j++) {
+      box(-5+j*3,29-j*2.35,6.6,4.6,3.2,2.3,brass,-.69);
+      jewel(-5+j*3,29-j*2.35,8.1,1.5);
+    }
+    box(-5,12,7,3.3,14,1.5,coat,-.31);
+    box(-6.8,6,7.4,3.4,1,1.5,gold,-.31);
   } else {
     for (const s of [-1,1]) for (let i=0;i<3;i++) {
       const c = [0x19968c,0x5ed9a9,0xb3fcc0][i];
@@ -233,6 +251,33 @@ function make(theme: number) {
       box(s*7.66,30.7,5,1.26,4,1.28,coat);
     }
     box(-2,40.9,6.38,7,1.35,1.62,hair,.21);
+  } else if (theme===11) {
+    // 서리관과 귀밑에서 어깨로 내려오는 두 가닥의 은발
+    layer(0,43,0,15,3,13,hair);
+    for (const s of [-1,1]) {
+      box(s*6,37.5,3.7,3.1,12,5,hair,-s*.09);
+      box(s*7.2,32.2,5.5,2.45,4,2.5,lining,s*.14);
+      box(s*3.6,41.9,6.4,6,2,2,hair,s*.28);
+    }
+    box(0,42,6.5,15,1.5,1.6,dark);
+    for (let j=-2;j<=2;j++) {
+      box(j*3.1,45.8-Math.abs(j),5.5,2,8-1.2*Math.abs(j),2.5,trim,-.25*j);
+      jewel(j*3.85,49.6-Math.abs(j)*1.62,5.6,1.6);
+    }
+    jewel(0,42,7.7,2.45);
+  } else if (theme===12) {
+    // 불꽃 모양의 상투를 장식한 황동 비녀
+    layer(0,43,0,15,5,13,hair);
+    layer(0,41.7,.2,16,2.2,14,coat);
+    layer(0,46,-1,7,3,8,gold);
+    for (let j=-2;j<=2;j++) box(j*2,48-Math.abs(j),-1,2.35,8-Math.abs(j),6,hair,-j*.16);
+    for (const s of [-1,1]) {
+      box(s*6.25,39,4.6,2.1,6.6,3.6,hair,-s*.19);
+      ring(s*6.6,34.8,4,1.38,.61,.78,gold,8);
+    }
+    box(0,46.6,1,22,1.2,1.4,brass,.16);
+    jewel(10,48.2,1,2.5);
+    jewel(0,41.7,7.4,1.9);
   } else {
     for(const s of [-1,1]) {
       for(let i=0;i<6;i++) box(s*(6+1*(i%2)),40-i*2,4,3.6,3.6,3.7,hair,s*(i%2?.28:-.28));
@@ -297,6 +342,16 @@ function make(theme: number) {
       for(let i=0;i<3;i++) box(12+s*3.13,28.22,7.5+1.4*i,3.28,.13,.33,dark,s*.26);
     }
     box(12,26.7,12.55,1.31,3.1,.52,trim);
+  } else if (theme===11) {
+    ring(x,43,z,4.6,.65,1.5,trim,6);
+    for (let i=0;i<3;i++) box(x,43,z,1,13,1.35,glow,i*Tau/6);
+    jewel(x,43,z+1,2.23);
+  } else if (theme===12) {
+    layer(x,39,z,8,2,6,brass);
+    for (const s of [-1,1]) box(x+s*3.7,40.3,z,2,5,5,gold,-s*.46);
+    box(x,43,z,4.7,4.7,4.4,glow,diamond);
+    box(x+1,45,z,2.6,5.5,2.7,gold,-.33);
+    box(x-.41,43.2,z+2,2.4,2.4,1.2,white,diamond);
   } else {
     for (const s of [-1,1]) for(let i=0;i<3;i++) {
       box(x+s*(2.25+i*1.15),38.5+i*2.64,z,2.2,6.22,2.5,[dark,lining,glow][i],-s*(.81-.15*i));
@@ -368,6 +423,24 @@ function make(theme: number) {
       mark.position.set(12,33+Math.sin(2.2*t)+(near?2:0),9);
       mark.rotation.y=.48*Math.sin(t*1.42);
     });
+  } else if (theme===11) {
+    for (let i=0;i<3;i++) box(0,0,0,.72,8,.85,glow,i*Tau/6);
+    jewel(0,0,.18,1.9,white);
+    const flake=mesh();
+    steps.push((t,near)=>{
+      flake.position.set(12,31+Math.cos(t*1.7)+(near?2:0),9);
+      flake.rotation.z=-.51*t;
+    });
+  } else if (theme===12) {
+    for (let i=0;i<3;i++) {
+      box(0,0,0,2.2,3.7,2.2,i===1?gold:glow,diamond/2);
+      const ember=mesh();
+      steps.push((t,near)=>{
+        const a=t*2.7+i*Tau/3;
+        ember.position.set(12+Math.cos(a)*1.8,30+Math.sin(a)+(near?2:0),9+Math.sin(a)*1.8);
+        ember.scale.y=1+.5*Math.sin(a*2);
+      });
+    }
   } else {
     for(let i=0;i<4;i++){
       box(0,0,0,2.45,2.45,2.5,elements[i],diamond);
