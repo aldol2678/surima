@@ -12,7 +12,7 @@ const STEP = 0.5, G = 80, A = 24; // 풀이 읽는 지도: 0.5 m가 한 점. 높
 function makeView(land: any, zone: Zone, o: { group: any; phone: boolean; core: () => Core }) {
   const PER = o.phone ? 1 : 2, NEAR = o.phone ? 144 : 256; // 지도의 폭: 폰 72 m, PC 128 m. 풀이 서는 데(field-land.ts의 SIZE)를 모두 덮는다
   const tiles = new Map<string, Tile>(), spare: Tile[] = [], touched = new Set<string>(), queue = new Map<string, [number, number]>(), bases = new Map<string, Float32Array>(), key = (x: number, z: number) => x + ',' + z;
-  const seen = { tiles: 0, waiting: 0, built: 0 }; let healT = 0, nearAt = '', stale = false, deep = 0; const bowls: { x: number; z: number; r: number; deep: number }[] = []; // deep: 보통 주문의 한도(T.deep)보다 깊게 판 것 가운데 가장 깊은 한도(m). 없으면 0. bowls: 바닥 없는 밤이 남긴 그릇들
+  const seen = { tiles: 0, waiting: 0, built: 0 }; let healT = 0, nearAt = '', stale = false, deep = 0; const bowls: { x: number; z: number; r: number; deep: number; lip: number }[] = []; // deep: 보통 주문의 한도(T.deep)보다 깊게 판 것 가운데 가장 깊은 한도(m). 없으면 0. bowls: 마지막 유성의 분화구와 바닥 없는 밤의 그릇
   // three.js는 물체를 만들 때마다 Math.random을 쓴다. 땅을 팠다고 적과 재료의 난수가 밀리지 않게 한다
   function quiet<R>(make: () => R): R { const real = Math.random; let q = (performance.now() * 1000 | 0) % 2147483646 + 1; Math.random = () => (q = q * 48271 % 2147483647) / 2147483647; try { return make(); } finally { Math.random = real; } }
   const px = new Uint8Array(NEAR * NEAR * 4), blank = () => { for (let i = 0; i < px.length; i += 4) { px[i] = 0; px[i + 1] = 128; px[i + 2] = 0; px[i + 3] = 255; } }; blank();
@@ -74,7 +74,7 @@ function makeView(land: any, zone: Zone, o: { group: any; phone: boolean; core: 
   const at = (x: number, z: number) => near(x, z) ? o.core().digHeight(x, z) : 0;
   const look = (x: number, z: number) => near(x, z) ? o.core().digLook(x, z) : 0;
   function flush() { while (queue.size) { const [x, z] = queue.values().next().value!; queue.delete(key(x, z)); build(x, z); } }
-  function dig(list: Dig[], standing: Keep[]) { for (const d of list) { o.core().dig(d, DigRules.keeps(zone, d, standing)); if (d.deep > T.deep) deep = Math.max(deep, d.most); if (d.smooth) bowls.push({ x: d.ax, z: d.az, r: d.r, deep: d.most }); } if (list.length) gather(); if (list.some(d => d.whole)) flush(); }
+  function dig(list: Dig[], standing: Keep[]) { for (const d of list) { o.core().dig(d, DigRules.keeps(zone, d, standing)); if (d.deep > T.deep) deep = Math.max(deep, d.most); if (d.whole) bowls.push({ x: d.ax, z: d.az, r: d.r, deep: d.most, lip: d.lip || 0 }); } if (list.length) gather(); if (list.some(d => d.whole)) flush(); }
   /** 모두 메운다. 메운 것이 있으면 true */
   function fill(): boolean { const any = touched.size > 0; o.core().clearDig(); gather(); touched.clear(); deep = bowls.length = 0; return any; }
   function frame(dt: number, me: P): boolean {

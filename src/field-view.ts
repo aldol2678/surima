@@ -1306,8 +1306,8 @@ const FieldView = (() => {
     const ground = DigRules.land(low, ax, ay, az, bx, by, bz, r);
     return ground < 0 ? t : Math.min(t, ground);
   }
-  // 바닥 없는 밤의 깊은 그릇 안에 있는 정도 0~1: 카메라를 벽 너머로 띄운다. 그릇 밖과 둑 위, 얕은 그릇(3 m까지), 다른 주문의 구덩이는 언제나 0이라 카메라가 그대로다
-  function pitAt(x, z) { let k = 0; for (const b of earth?.bowls || []) if (Math.hypot(x - b.x, z - b.z) < b.r) k = Math.max(k, H.soft(3, 5, b.deep)); return k && k * H.soft(0, 1.2, -earth.at(x, z)); }
+  // 9서클이 판 깊은 구덩이(유성의 분화구, 바닥 없는 밤의 그릇) 안에 있는 정도 0~1: 카메라를 벽 너머로 띄운다. 깊이는 둘레의 둑마루에서부터 잰다. 구덩이 밖과 둑마루, 얕은 것(3 m까지), 다른 주문의 구덩이는 언제나 0이라 카메라가 그대로다
+  function pitAt(x, z) { let k = 0; for (const b of earth?.bowls || []) if (Math.hypot(x - b.x, z - b.z) < b.r) k = Math.max(k, H.soft(3, 5, b.deep) * H.soft(0, 1.2, b.lip - earth.at(x, z))); return k; }
   const wide = (ax, ay, az, bx, by, bz, r) => groundSight(ax, ay, az, bx, by, bz, r, 1.2);
   function sight(ax, ay, az, bx, by, bz, r) {
     let t = groundSight(ax, ay, az, bx, by, bz, r, 0.75), f = 0; const l = Math.hypot(bx - ax, by - ay, bz - az); if (!pieces.length || l < 1e-3) return t;
