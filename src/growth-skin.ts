@@ -128,7 +128,7 @@ export default `
 .gr-tile { text-align:left; width:100%; gap:10px }
 .gr-tile > span { flex:1 }
 .gr-choices,.gr-branches,.gr-filters,.gr-belt,.gr-tier > div { display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)) }
-.gr-choices { grid-template-columns:repeat(6,minmax(0,1fr)); margin-bottom:12px }
+.gr-choices { grid-template-columns:repeat(4,minmax(0,1fr)); margin-bottom:12px }
 .gr-branches { margin-bottom:8px }
 .gr-branches .gr-tile { width:auto }
 #growth-win :is(.gr-choices,.gr-fork,.gr-tier) button { padding:8px; gap:5px }
@@ -194,7 +194,7 @@ export default `
   #growth-win { --pad:13px }
   #growth-pages { padding:10px }
   .gr-pair,.gr-home { gap:10px }
-  .gr-choices { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .gr-choices { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .gr-detail .gr-head,.gr-banner { margin:0 0 12px; padding:12px }
   .gr-tile,.gr-stats .gr-tile,.gr-step,.gr-belt,.gr-tier > div,#growth-win nav { gap:6px }
   .gr-step > div { width:56px }
@@ -233,7 +233,7 @@ export default `
   #growth-bar,#growth-note { padding:4px 10px; font-size:14px }
   #growth-bar span { display:none }
   #growth-win #growth-bar b { font-size:15px }
-  .gr-choices .gr-tile { flex-direction:column; text-align:center; gap:3px }
+  .gr-choices .gr-tile { justify-content:center; gap:5px }
   #growth-win .gr-choices button { padding:6px 2px }
   .gr-branches .gr-tile small { display:none }
   #growth-win .gr-tier button { padding-inline:5px }

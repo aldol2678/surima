@@ -120,6 +120,10 @@ function show(api:any,theme:number) {
       <small>마력 ${+info.mana.toFixed(2)} · 충전 ${info.cast}초 · 재사용 ${info.rest}초</small></div></div>`;
     if(!active) return card+choice('path',known?'다시 이 길을 걷고 싶어요.':'전직에 대해 알려 주세요.',
       job.circle+'서클 · '+job.name+(known?' 복귀 후 장착 가능':' 전직 후 전수 가능'));
+    if(!known && (g.circle<lesson.circle || (lesson.circle>job.circle && level<lesson.circle))) {
+      const hint=g.circle<lesson.circle ? lesson.circle+'서클에 올라야 배울 수 있어요.' : lesson.circle+'층 이상의 '+f.name+'에서 다시 이야기해요.';
+      return card+choice('growth','전수 조건 보기',hint,Icons.icon('lock',29));
+    }
     if(!known) return card+choice('learn', lesson.name+' 배우기','마법책에 새 주문 기록','','',true);
     const craft:string[]=api.craftNames();
     const buttons=g.bookSlots.map((id,i)=>{
@@ -146,7 +150,7 @@ function show(api:any,theme:number) {
       const path=own?(g.circle===9 && !g.masters.includes(g.branch || job.id)?'스승과 겨루고 싶어요.':branches.length?'두 갈래에 대해 알려 주세요.':'원소의 길이 궁금해요.'):'전직하고 싶어요.';
       options.innerHTML=choice('path',path,own ? pathName(g) : job.name+' · '+job.circle+'서클부터',Icons.icon(f.icon,32))+
         choice('book',level+'서클 수업을 듣고 싶어요.',syllabus.map(s=>s.name).join(' · '),Icons.icon('book',32))+
-        choice('magic',learned?'배운 마법을 다시 볼게요.':'마법을 가르쳐 주세요.',lesson.name+' · '+(learned?'습득 완료':'스승 전용 주문'),Icons.spell(lesson,32));
+        choice('magic',learned?'배운 마법을 다시 볼게요.':'마법을 가르쳐 주세요.',lesson.name+' · '+(learned?'습득 완료':lesson.circle+'서클 전수'),Icons.spell(lesson,32));
     } else options.innerHTML=topic==='path'?discussPath(g):discussMagic(g);
     note.textContent=message;
     note.classList.toggle('mt-error',error);

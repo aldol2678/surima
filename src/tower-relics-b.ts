@@ -1,4 +1,4 @@
-/* 그림자·언령·원소의 방 전시물. 같은 움직임을 갖는 면을 한 묶음에 담고 색과 명암은 만들 때 입힌다.
+/* 그림자·언령·원소·빙결·화염의 방 전시물. 같은 움직임을 갖는 면을 한 묶음에 담고 색과 명암은 만들 때 입힌다.
    자리와 애니메이션은 전부 받침대 가운데를 기준으로 한다. */
 type P = [number, number, number];
 type Tick = (time: number, pulse: number) => void;
@@ -425,12 +425,87 @@ function elements(g: Gallery) {
   g.animate.push((t,p)=>{spiral.rotation.y=t*.48+p*.62;spiral.scale.y=1+.035*Math.cos(t*1.42)+.16*p;});
 }
 
+// 여섯 갈래 얼음꽃. 꽃받침 위에서 잎이 하나씩 펼쳐지고 정면의 눈 결정은 천천히 돈다.
+function conservatory(g:Gallery) {
+  const blue=0x247fbb, ice=0x80edff, snow=0xf1ffff;
+  pedestal(g,0x224677,ice);
+  const a=g.fixed;
+  for (let i=0;i<12;i++) {
+    const u=i*TAU/12, base=orbit(1.38,u,.91);
+    a.rod(base,orbit(1.8,u,1.9+.6*(i%2)),.38,blue,0,5);
+    a.jewel(orbit(1.58,u,1.32),.12,.29,ice,snow);
+  }
+  for (let i=0;i<6;i++) {
+    const b=new Art(), u=i*TAU/6;
+    b.rod([0,0,0],[0,2.1,0],.04,blue,.66);
+    b.rod([0,2.1,0],[0,3.5,0],.66,ice,0);
+    b.rod([0,0,.04],[0,2.1,.66],.035,snow);
+    b.rod([0,2.1,.66],[0,3.5,0],.035,snow);
+    const leaf=b.mesh(g.root);
+    leaf.position.set(...orbit(.52,u,1.33));
+    g.animate.push((t,p)=>leaf.rotation.set(.52+.06*Math.sin(t+u)+.69*p,u,0,'YXZ'));
+  }
+  const gem=new Art();
+  gem.jewel([0,0,0],.81,1.2,blue,ice);
+  for(let j=0;j<6;j++) {
+    const u=TAU*j/6;
+    gem.rod(dial(.5,u,.12),dial(2.65,u,.12),.124,ice,.051);
+    for(const s of [-1,1]) gem.rod(dial(1.54,u,.12),dial(2.18,u+s*.31,.12),.078,snow);
+    gem.star(dial(2.7,u,.12),.26,snow);
+  }
+  const flake=gem.mesh(g.root);
+  g.animate.push((t,p)=>{
+    flake.position.y=5.57+.22*Math.sin(t)+1.1*p;
+    flake.rotation.z=t*.14+p*1.1;
+    flake.scale.setScalar(.87+.38*p);
+  });
+  g.glow([0,5.65,.21],3.5,ice,.83);
+  g.glow([0,2,.2],2,blue,1);
+}
+
+// 청동 화로 안쪽의 꼬인 불기둥과 튀어 오르는 숯 조각
+function hearth(g:Gallery) {
+  const a=g.fixed, iron=0x412333, coal=0xb73322, fire=0xff5a22;
+  pedestal(g,iron,fire);
+  a.rod([0,.86,0],[0,1.66,0],1.35,brass,1.13,12);
+  a.rod([0,1.66,0],[0,2.59,0],1.13,iron,2.22,12);
+  a.rod([0,2.59,0],[0,2.79,0],2.22,gold,2.22,12);
+  a.rod([0,2.8,0],[0,2.83,0],2.04,coal,2.04,12);
+  for(let i=0;i<12;i++) {
+    const u=i*TAU/12;
+    a.rod(orbit(1.27,u,1.53),orbit(2.22,u,2.57),.11,brass);
+    a.jewel(orbit(2.19,u,2.8),.14,.3,coal,gold);
+  }
+  for(let i=0;i<3;i++) {
+    const b=new Art(), c=[fire,gold,pale][i];
+    for(let j=0;j<5;j++) {
+      const u=TAU*j/5+i;
+      const point=(s:number)=>orbit((1.55-i*.54)*(1-s),u+s*3.8,s*(3.8+i*.45+.51*Math.sin(u)));
+      for(let k=0;k<11;k++) {
+        const radius=(m:number)=>(.59-.1*i)*(1-m/11);
+        b.rod(point(k/11),point((k+1)/11),radius(k),c,radius(k+1));
+      }
+      b.jewel(orbit(1.33,u,4.3+.62*j),.075,.24,c,gold);
+    }
+    const flame=b.mesh(g.root);
+    flame.position.y=2.84;
+    g.animate.push((t,p)=>{
+      flame.rotation.y=t*(i===1?-1.4:1.16)+p*3;
+      flame.scale.y=1+.11*Math.sin(6*t+i*2)+p*.56;
+    });
+  }
+  g.glow([0,4.4,0],4.1,fire,1.3);
+  g.glow([0,2.94,1.67],2.1,gold,.91);
+}
+
 function make(theme: number, room: any): Tick {
   const g = new Gallery();
   g.root.position.z = -7.5;
   room.add(g.root);
   if (theme===6) night(g);
   else if (theme===7) scripture(g);
+  else if (theme===11) conservatory(g);
+  else if (theme===12) hearth(g);
   else elements(g);
   g.finish();
   return (time,pulse)=>{

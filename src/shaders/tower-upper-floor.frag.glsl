@@ -17,6 +17,8 @@ void main() {
     base=vec3(.159,.053,.022)*(.93+.09*sin(128.*p.x+3.*sin(p.y*2.)+grain));
   }
   if(f==6.) base=mix(vec3(.026,.018,.047),vec3(.032,.087,.087),smoothstep(4.,10.,r)*v);
+  if(f==11.) base=vec3(.067,.177,.28);
+  if(f==12.) base=vec3(.15,.044,.032);
   if(f==8.) base=vec3(.067,.147,.13);
   if(f==9.) base=vec3(.52,.377,.315)*(.8+.12*sin(p.x+.4*p.y+sin(p.x*2.4)));
   float lit=sin(8.*a)*sin(8.*a);
@@ -58,7 +60,7 @@ void main() {
   float dist=distance(p,vec2(0.,-7.5));
   c*=.44+.56*smoothstep(1.8,3.,dist);
   c+=uTint*(.115*exp(-1.1*abs(dist-2.3))+.57*lineAt(dist-2.5,.041));
-  if(f>=3. && f<=7. && uCircle>=6.) {
+  if(((f>=3. && f<=7.) || f>=11.) && uCircle>=6.) {
     float q=length(vec2(abs(p.x)-6.8,p.y+3.));
     c+=mix(uTint,gold,step(.0,p.x))*(.32*exp(-2.*abs(q-.9))+.95*lineAt(q-1.22,.036));
     c+=gold*lineAt(q-1.46,.023);
@@ -98,6 +100,16 @@ void main() {
       seal=min(seal,max(q.x,q.y-.64));
       seal=min(seal,max(abs(q.y-.14-.26*q.x),q.x-.52));
       seal*=3.;
+    } else if(f==11.) {
+      vec2 m=rotate2(p,TAU/6.*floor(turn*6.+.5));
+      m.x=abs(m.x);
+      seal=min(max(m.x,r-2.57),max(abs(m.y-m.x-1.34),m.x-.73));
+      seal=min(seal,abs(r-.7));
+    } else if(f==12.) {
+      vec2 coal=vec2(p.x-.22*sin(p.y*2.+uTime),p.y);
+      seal=abs(length(coal*vec2(1.34+.34*p.y,.88))-1.89);
+      seal=min(seal,abs(length(coal+vec2(.0,.59))-.73));
+      seal=min(seal,abs(abs(p.x)+abs(p.y+1.43)-1.18)+max(0.,p.y+1.42));
     } else if(f==10.) {
       float petals=3.+uCircle;
       seal=min(abs(r-2.57),abs(r-1.63-.81*cos(a*petals+uTime*.55)));
@@ -112,7 +124,7 @@ void main() {
     c+=uTint*(glyph*(1.2+.12*sin(uTime*2.))+.28*exp(-7.*seal))+uAura*lineAt(gem,.16)*1.45;
     c+=gold*(lineAt(r-3.85,.029)+lineAt(r-2.9,.03)+lineAt(gem-.28,.036)+lineAt(ticks,.05)*lineAt(r-3.29,.13));
   }
-  if(f>=3. && f<=8.) {
+  if((f>=3. && f<=8.) || f>=11.) {
     float m=distance(p,uMentor);
     c*=.21+.79*smoothstep(.38,.95,m);
     c+=uTint*(lineAt(m-.79,.022)*.82+.14*exp(-5.*abs(m-.78)));

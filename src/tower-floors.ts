@@ -27,7 +27,7 @@ const vertex = `
 function fixtures(theme:number, level:number, radius:number, hue:any) {
   const pos:number[]=[], colors:number[]=[], ix:number[]=[];
   const gold = new THREE.Color(theme===6?0x9d93c6:0xe2ab5f);
-  const dark = new THREE.Color([0,0,0x354466,0x20365f,0x703d2a,0x155865,0x2d1e50,0x642622,0x21505d,0xdface3,0x233052][theme]);
+  const dark = new THREE.Color([0,0,0x354466,0x20365f,0x703d2a,0x155865,0x2d1e50,0x642622,0x21505d,0xdface3,0x233052,0x285a79,0x582332][theme]);
   const light = theme===9 ? new THREE.Color(0xffedd0) : dark.clone().lerp(gold,.22);
   function tier(x:number,z:number,y:number,h:number,r:number,rr:number,n:number,color:any,bright=1) {
     for(let j=0;j<n;j++) {
@@ -187,7 +187,7 @@ function make(theme:number,level:number) {
       varying float vGlow;
       void main(){
         vec3 p=position;
-        float signY=(uTheme==4.||uTheme==6.) ? -1. : 1.;
+        float signY=(uTheme==4.||uTheme==6.||uTheme==11.) ? -1. : 1.;
         p.y=mod(p.y+signY*uTime*(.21+.1*sin(p.x)),14.);
         p.x+=.36*sin(p.y+uTime*.7);
         if(uCircle==5.) {

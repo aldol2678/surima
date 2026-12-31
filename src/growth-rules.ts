@@ -350,7 +350,7 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
     return copy;
   }
 
-  return { eq, fresh, clean, apply, stats, refresh, available, training, level, required, castCircle };
+  return { eq, fresh, clean, apply, stats, refresh, available, allowed, training, level, required, castCircle };
 }
 const GrowthRules = { create, manaCost };
 export default GrowthRules;

@@ -29,7 +29,7 @@ function tick(dt: number) {
   if (weather > 0 && (weather -= dt) <= 0) FieldView.air.hold(null, false);
 }
 function reset() {
-  gear.reset();
+  gear.reset(); FrostFlame.reset();
   if (weather > 0) FieldView.air?.hold(null, false);
   weather = until = 0; warning = ''; cooldown.clear();
 }
@@ -41,6 +41,15 @@ function adjust(p: any) {
   return p;
 }
 function named(s: Spell) {
+  const ff = +s.id.slice(1);
+  if (ff>=165 && ff<=196) {
+    const prop = ff<=180 ? 'ice' : 'fire';
+    const form = [165,166,176,177,178,179,181,182,184,186,187,192,194].includes(ff) ? 'bolt' :
+      [168,170,172,173,180,188,189,190,191,195,196].includes(ff) ? 'erupt' : 'blade';
+    const p = CR.compile(CR.recipe(prop,form,null,null,null,s.name));
+    return adjust(Object.assign(p,{id:s.id,skill:s,ff,display:p.recipe,recipe:null,damage:s.damage,cast:s.castSec/CR.CHARGE,
+      mana:s.mana,radius:[FrostFlame.radius[ff]||0,0],struct:0,push:0}));
+  }
   const el = s.elements[0], prop = (s.recipe && CR.mixOf(s.recipe)) || looks[el] || el;
   const form = s.form === 'target' || s.form === 'shower' || s.id === 's161' ? 'erupt' : s.form === 'self' ? 'whirl' : s.form;
   const recipe = CR.recipe(prop, form, null, null, null, s.name);
@@ -111,6 +120,8 @@ function quickCast(p: any) {
 function spellInfo(s: Spell) {
   if (s.id === 's036') return { effect: '가르기로 전환한 뒤 화면에 선을 그어 구조물을 자릅니다. 기존 가르기와 게이지를 공유합니다.', mana: 0, cast: 0, rest: 0 };
   const p = named(s), tag = effect(s);
+  if (p.ff) return {effect:[FrostFlame.describe(p.ff),s.foe,s.damage?'기본 피해 '+s.damage:''].filter(Boolean).join(' · '),
+    mana:p.mana,cast:+(p.cast*CR.CHARGE).toFixed(2),rest:rest(s)};
   if (s.access === 'mentor') return { effect: s.foe + ' · 완전 충전 피해 ' + s.damage + ' · 반경 ' + CR.radiusAt(p.radius, 1) + 'm',
     mana: p.mana, cast: +(p.cast * CR.CHARGE).toFixed(2), rest: rest(s) };
   if (s.access === 'item') return { effect: gear.info[s.id] + (s.damage ? ' · 완전 충전 총 피해 ' + s.damage : ''),
@@ -137,6 +148,10 @@ function lockCircle(action: any, notify = false): number {
     if (key) return 0;
     // 마법 칸을 다시 그리기 전 남은 계획도 직업·착용·각성·개별 습득을 다시 검사한다.
     const g = Growth.state(), skill = action.skill;
+    if (action.ff && (!g.bookSlots.includes(skill.id) || !Growth.known(skill))) {
+      if (notify) FieldView.tell('직업과 마법책의 장착 상태를 확인하세요.',2);
+      return required || 1;
+    }
     if (skill?.access === 'mentor') {
       if (g.job === skill.class && g.learned.includes(skill.id)) return 0;
       if (notify) FieldView.tell(skill.name + ' · 해당 직업을 선택하고 스승에게 주문을 배워야 해요.', 2);
@@ -192,6 +207,8 @@ function multiplier(f: any, cast: any, at: any) {
 function contact(cast: any, at: any, hits: number) {
   const p = cast.plan;
   gear.relay(cast,at);
+  if (at && !p.ff && p.damage>0 && CR.PROPS[p.prop]?.els.includes('ice'))
+    FrostFlame.contact(at,CR.radiusAt(p.radius,cast.c));
   if (!p.skill || p.form === 'wall' || cast.pulsed) return;
   if (p.form === 'blade' && !hits && !run.foes.some((f: any) =>
     !f.dead && Math.hypot(f.x - at.x, f.z - at.z) <= CR.radiusAt(p.radius, cast.c))) return;
@@ -240,10 +257,11 @@ function onCast(p: any, c: number, shot: any) {
   const s: Spell = p.skill;
   Growth.event('cast', 1, s?.form || p.form);
   if (p.mana >= 10 && FieldView.fighting()) Growth.proc('offhand');
-  gear.guide(p,shot);
+  if (!p.ff) gear.guide(p,shot);
   if (!s) return true;
   if (usesJob(s)) Growth.event('castClass');
   if (rest(s)) cooldown.set(key(s), rest(s));
+  if (p.ff) { warning=''; until=0; return false; }
   if (s.access === 'item') {
     gear.cast(p,c,shot,()=>cooldown.set(s.id, Math.min(1, cooldown.get(s.id) || 0)));
     return false;

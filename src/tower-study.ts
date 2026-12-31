@@ -187,17 +187,17 @@ function fusion(g:Study) {
   g.aura(6.94,4.25,gold);
 }
 
-// 다섯 직업의 문장. 중력 궤도, 시계, 차원문, 초승달, 펼친 두루마리.
+// 일곱 직업의 문장. 중력 궤도, 시계, 차원문, 초승달, 펼친 두루마리, 눈 결정, 화로.
 function crests(g:Study) {
   const star = new Model();
-  star.path(Array.from({length:6},(_,j)=>dial(3.03,j*2*tau/5)),.055,gold);
+  star.path(Array.from({length:8},(_,j)=>dial(3.03,j*3*tau/7)),.055,gold);
   star.ring(3.12,.048,brass);
   star.gem([0,0,0],.69,1.21,ice);
   star.ring(1.16,.055,light);
   const frame=star.place(g,0,4.86,-.88);
   g.steps.push((_,p)=>{frame.rotation.z=-p*tau;});
-  for(let i=0;i<5;i++) {
-    const b=new Model(), c=[ice,gold,wind,violet,flame][i];
+  for(let i=0;i<7;i++) {
+    const b=new Model(), c=[ice,gold,wind,violet,flame,ice,flame][i];
     b.rod([0,0,-.35],[0,0,0],1.27,navy,1.18,12);
     b.ring(1.21,.081,gold,0,0,-.03,0,0,12);
     b.ring(1.07,.049,c,0,0,.02);
@@ -213,6 +213,13 @@ function crests(g:Study) {
       for(let j=0;j<16;j++)
         b.rod(dial(.72,j*.261,.14),dial(.72,(j+1)*.261,.14),.035+.25*Math.sin(j*Math.PI/16),c);
       b.gem([-.32,.16,.22],.15,.31,light);
+    } else if(i===5) {
+      for(let j=0;j<3;j++) b.rod(dial(.91,j*tau/6,.2),dial(-.91,j*tau/6,.2),.094,c);
+      b.ring(.46,.056,light,0,0,.24,0,0,6);
+    } else if(i===6) {
+      b.rod([0,-.68,.15],[0,-.28,.15],.31,gold,.76);
+      b.gem([0,.28,.21],.44,.65,c);
+      b.gem([.05,.15,.41],.23,.33,gold);
     } else {
       for(const s of [-1,1]) {
         b.box(s*.37,0,.11,.68,1.13,.21,c,s*.17);
@@ -222,7 +229,7 @@ function crests(g:Study) {
     }
     const crest=b.place(g);
     g.steps.push((t,p)=>{
-      const [x,y,z]=dial(3.03,i*tau/5+p*tau,.23*Math.sin(t+i));
+      const [x,y,z]=dial(3.03,i*tau/7+p*tau,.23*Math.sin(t+i));
       crest.position.set(x,y+4.86,z);crest.rotation.y=.18*Math.sin(t+i);
     });
   }

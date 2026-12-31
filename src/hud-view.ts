@@ -16,6 +16,18 @@ const HUD = (() => {
   /* ---------------- 그림: 게임의 마법 그림을 도트로 줄여 쓴다. 새 그림 파일은 없다 ---------------- */
   const icons = [], small = new Map(), medals = []; // medals: 들판 밖에 그려 둔 단추 그림. 그림 파일이 늦게 오면 다시 그린다
   function loadIcons() { if (icons.length) return; SPELLS.forEach((s, i) => { const m = new Image(); icons[i] = null; m.onload = () => { icons[i] = m; small.clear(); bases.clear(); for (const b of all()) b.key = ''; for (const [b, q, c] of medals) if (c.isConnected) draw(b, q); }; m.src = s.icon; }); }
+  // 마법책과 같은 문양을 작은 버튼용으로 한 번만 줄인다. 공방 조합 번호는 쓰지 않는다.
+  function sigil(plan) {
+    const i = plan.ff;
+    if (icons[i] === undefined) {
+      icons[i] = null;
+      const img = new Image();
+      img.onload = () => { icons[i] = img; bases.clear(); };
+      const svg = Icons.spell(plan.skill,128).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    return i;
+  }
   function icon(i, n) {
     const k = i + ':' + n; if (small.has(k)) return small.get(k); if (!icons[i]) return null; let c = make('canvas'), w = 256; c.width = c.height = w; let x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(icons[i], 0, 0, w, w);
     while (w / 2 >= n) { const d = make('canvas'); d.width = d.height = w / 2; x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w / 2, w / 2); c = d; w /= 2; } // 반씩 줄여야 자글거리지 않는다
@@ -114,7 +126,7 @@ const HUD = (() => {
   const press = (i) => now((v) => {
     if (aim || Growth.lockCircle(i === 4 ? 'cleave' : loadout[i], true)) return;
     const e = B.slots[i].e, was = cleaveMode(); hold(e, v); fold(); if (i === 4 ? !was : was || craftSel !== i) pickCraft(i); // 같은 마법을 이어 쏠 때는 고르는 소리를 내지 않는다
-    if (i < 4 && loadout[i]) { charging = true; charge = 0; } aim = { i, e, pid: v.pointerId, x: v.clientX, y: v.clientY, far: false, was };
+    if (i < 4 && loadout[i] && !FrostFlame.begin(loadout[i])) { charging = true; charge = 0; } aim = { i, e, pid: v.pointerId, x: v.clientX, y: v.clientY, far: false, was };
   });
   function drag(v) {
     if (!aim || v.pointerId !== aim.pid || !playing || cleave.on) return; const dx = v.clientX - aim.x, dy = v.clientY - aim.y; if (!aim.far) { if (Math.hypot(dx, dy) < SLACK) return; aim.far = true; aim.x = v.clientX; aim.y = v.clientY; return; }
@@ -185,12 +197,17 @@ const HUD = (() => {
     }
   }
   let was = '', tagT = 0, restOf = 1;
-  function spell(q, plan, on): any { if (!q) return { form: 'empty', colors: NONE, look: 'none', pic: null, on, dim: true, need: 1, rest: 0, ring: 1 }; const c = propOf(q.prop) || PROP.fire; return { form: q.form, colors: c, look: q.prop, pic: c[2], glyph: q.form, gems: (q.path || q.end) ? (q.path || '') + ',' + (q.end || '') : '', on, need: plan && mana < plan.mana ? step(mana / plan.mana, 16) : 1, rest: 0, ring: 1 }; }
+  function spell(q, plan, on): any { if (!q) return { form: 'empty', colors: NONE, look: 'none', pic: null, on, dim: true, need: 1, rest: 0, ring: 1 }; const c = propOf(q.prop) || PROP.fire; return { form: q.form, colors: c, look: q.prop, pic: plan?.ff ? sigil(plan) : c[2], glyph: plan?.ff ? null : q.form, gems: (q.path || q.end) ? (q.path || '') + ',' + (q.end || '') : '', on, need: plan && mana < plan.mana ? step(mana / plan.mana, 16) : 1, rest: 0, ring: 1 }; }
   view.update = (dt, F) => {
-    if (!view.on) return; const field = FieldView.field, cut = cleaveMode(), sel = cut ? 4 : craftSel, q = loadout.map(p => p?.recipe), full = !rule.cleaveGauge || !run ? 1 : clamp(run.gauge, 0, 1), aiming = charging || cleave.on; if (craftRest > restOf || craftRest <= 0) restOf = Math.max(craftRest, 0.001); const rest = craftRest > 0 ? step(craftRest / restOf, 14) : 0;
+    if (!view.on) return; const field = FieldView.field, cut = cleaveMode(), sel = cut ? 4 : craftSel, q = loadout.map(p => p?.display || p?.recipe), full = !rule.cleaveGauge || !run ? 1 : clamp(run.gauge, 0, 1), aiming = charging || cleave.on; if (craftRest > restOf || craftRest <= 0) restOf = Math.max(craftRest, 0.001); const rest = craftRest > 0 ? step(craftRest / restOf, 14) : 0;
     const mine = IS_TOUCH ? cut ? 4 : aim && charging ? aim.i : -1 : sel; // 폰에서는 누르는 동안만 밝다. 고르는 단추가 아니라 바로 쏘는 단추다
     for (let i = 0; i < 4; i++) { const o = spell(q[i], loadout[i], i === mine); if (q[i] && (IS_TOUCH || i === sel)) o.rest = rest;
       const plan = loadout[i], slot = B.slots[i], remaining = plan?.skill ? Growth.readyIn(plan) : 0;
+      if (slot.skillName !== plan?.skill?.name) {
+        slot.skillName = plan?.skill?.name;
+        if (slot.skillName) slot.e.setAttribute('aria-label',slot.skillName);
+        else slot.e.removeAttribute('aria-label');
+      }
       const locked = Growth.lockCircle(plan);
       lockBadge(slot,locked,locked ? CR.nameOf(q[i]) : '');
       const duration = !locked && remaining > 0 ? Growth.rest(plan.skill) : 0;
@@ -202,7 +219,7 @@ const HUD = (() => {
         if (seconds) slot.e.dataset.cooldown = String(seconds);
         else delete slot.e.dataset.cooldown;
       }
-      if (IS_TOUCH && i === mine) o.hold = step(charge, 40); if (q[i] && q.some((p, j) => j !== i && p && p.prop === q[i].prop && p.form === q[i].form)) o.twin = i + 1; draw(B.slots[i], o); }
+      if (IS_TOUCH && i === mine) o.hold = step(charge, 40); if (q[i] && !plan?.ff && q.some((p, j) => j !== i && p && p.prop === q[i].prop && p.form === q[i].form)) o.twin = i + 1; draw(B.slots[i], o); }
     lockBadge(B.slots[4],Growth.lockCircle('cleave'),'가르기');
     draw(B.slots[4], { form: 'cleave', colors: CUT, look: IS_TOUCH && cut ? 'eye' : 'cut', pic: IS_TOUCH && cut ? 'eye' : 7, glyph: null, on: cut, dim: full < 1, need: full < 1 ? step(full, 20) : 1, rest: 0, ring: full < 1 ? step(full, 28) : 1 });
     const fade = aiming ? '0.45' : '1'; B.slots.forEach((b, i) => { const v = i === (IS_TOUCH ? mine : sel) ? '1' : fade; if (b.o !== v) { b.o = v; b.c.style.opacity = v; } });

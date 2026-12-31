@@ -56,7 +56,8 @@ async function main() {
     const vp = p.viewportSize();
     await p.setViewportSize({width:390, height:844});
     await menu('tab','book'); await menu('filter','all');
-    assert.equal(await count(), 164);
+    assert.equal(await count(), 196);
+    assert.equal(await p.evaluate(() => Array.from(document.querySelectorAll('#growth-win [data-do=spell]')).filter(e=>e.dataset.val<='s164').length),164);
     const y = await p.evaluate(() => {
       document.querySelector('[data-do=spell][data-val=s036]').scrollIntoView({block:'center'});
       return document.querySelector('#growth-pages').scrollTop;

@@ -45,7 +45,8 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
   const short = !!trial && g.passed.includes(target);
   // 한 번의 시험에서 실제로 마쳐야 할 횟수. 날씨와 겨루기는 성공한 회피·반격만 센다.
   const rounds: Record<number, number> = {2:1, 3:3, 4:3, 5:2, 6:2, 7:8, 8:3, 9:4};
-  const total = circle ? rounds[circle] : trial ? (short ? 1 : Math.max(2, trial.loan.length)) : 0;
+  const special=!circle && !!trial && ['frost-mage','flame-mage','glacier','rime-seal','wildfire','detonation'].includes(trial.id);
+  const total = special ? 2 : circle ? rounds[circle] : trial ? (short ? 1 : Math.max(2, trial.loan.length)) : 0;
   if (!total) { done(false); return; }
   const stages = ['', '', '기울어진 기둥', '물의 세 얼굴', '빈손 사냥', '두 개의 문', '두 해법', '네 날씨', '돌로 만든 방패', '마지막 겨루기'];
   const title = circle ? circle + '서클 · ' + stages[circle] : member?.name + (short ? ' · 복귀 시험' : ' · 전직 시험');
@@ -317,7 +318,154 @@ function show(g: any, action: string, target: string | undefined, done: (pass: b
     tick(previous);
   }
 
-  if (circle === 3) rain();
+  // 대여 주문은 별도의 교전에서만 살아 있다. 준비 시간 뒤의 시전·발사체·밀침·표식은 필드와 공유한다.
+  function elemental() {
+    stop();
+    const [a,b]=trial!.loan.map(id=>data.spells.find(s=>s.id===id)!);
+    const kind=target!;
+    const frost=kind==='frost-mage', flame=kind==='flame-mage', seal=kind==='rime-seal';
+    const glacier=kind==='glacier', wild=kind==='wildfire', fuse=kind==='detonation';
+    const foe=(id:number,x:number)=>({id,x,z:0,kind:'horn',r:.45,wet:0,nip:0,chill:0,frozen:0,act:'chase'});
+    const main=foe(1, frost || flame ? 12 : wild ? 8 : 6), closest=foe(2,10), goal=foe(3,4);
+    const foes=wild ? [main,closest,goal] : [main];
+    const from={x:0,z:0};
+    const x=(m:number)=>66+37*m;
+    const inside=()=>Math.abs(main.x-(flame ? 7 : 9))<=1.5;
+    const limit=fuse ? 900 : 720;
+    let elapsed=0, firstAt=-1, lastHit=-1, snowAt=0, wallAt=-1;
+    let passed=false, pushed=false, snow=false, failure='', ready=false;
+    let charging:typeof a|null=null, release=0;
+    const arena=FrostFlame.trial(foes,(type:string,f:typeof main,id:number)=>{
+      if (type==='snow' && id===172) snow=true;
+      if (f!==main) return;
+      if (type==='push') pushed=!fuse || firstAt>=0;
+      if (type==='hit' && id===165) lastHit=elapsed;
+      if (type==='freeze' && id===166 && lastHit>=0) passed=true;
+      if (type==='interrupt' && id===177) passed=true;
+      if (type==='hit' && (id===182 || id===192)) {
+        if (inside() && (flame || pushed)) passed=true;
+        else failure='원 밖에서 터졌어요.';
+      }
+    });
+    if (wild || fuse) arena.seed(main);
+    dialog.dataset.mode=kind;
+    delete dialog.dataset.failed;
+    const hints:Record<string,string>={
+      'frost-mage':'바늘이 닿은 뒤 냉기가 익으면 매듭으로 얼리세요.',
+      'flame-mage':'불씨를 새긴 뒤 돌진 표적이 금빛 원에 들어오면 터뜨리세요.',
+      glacier:'흰 조준선이 원 위를 지날 때 눈더미를 놓고 빙하로 밀어 넣으세요.',
+      'rime-seal':'낙인을 찍고 붉은 돌진 예고가 보일 때 고리를 닫으세요.',
+      wildfire:'흰 선이 금빛 구간에 오면 방화선을 세워 가까운 적을 막고 왼쪽으로 불길을 이으세요.',
+      detonation:'심지를 묶고 표적을 원으로 밀어 넣으세요. 6초 뒤 터집니다.'
+    };
+    const cursor=()=>5+7*(1-Math.abs(elapsed%300/150-1));
+    const aligned=(position:number)=>Math.abs(position-9)<1;
+    let aim=0;
+    function begin(key:string) {
+      if (key==='3') return elemental();
+      if (charging) return;
+      if (key==='2' && frost && lastHit<0) return feedback('서리 바늘이 먼저 닿아야 해요.','miss');
+      if (key==='2' && fuse && arena.mark(main)!=='fuse') return feedback('먼저 심지를 묶으세요.','miss');
+      charging=key==='1' ? a : b;
+      release=elapsed+Math.round(charging.castSec*60);
+      aim=cursor();
+      feedback(charging.name+' 준비 중…');
+    }
+    function fire(s:typeof a) {
+      const id=Number(s.id.slice(1));
+      const at={x:s===a && (wild || glacier) ? aim : main.x,z:0};
+      const reason=arena.cast(id,from,at,main);
+      if (reason) { feedback(reason,'miss'); return; }
+      if (s===a) {
+        firstAt=elapsed;
+        if (glacier || wild) snowAt=aim;
+      }
+      if (id===171) wallAt=elapsed;
+      if (id===187) {
+        if (arena.mark(goal)==='ember' && !arena.mark(closest)) passed=true;
+        else failure='가까운 적에게 불씨가 옮겨갔어요.';
+      }
+      feedback(s.name+' 시전');
+    }
+    function tick() {
+      elapsed++;
+      if (frost || flame) main.x-=main.chill>0 ? .017 : .025;
+      if (seal) main.act=elapsed<120 ? 'chase' : 'windup';
+      if (charging && elapsed>=release) { const s=charging; charging=null; fire(s); }
+      arena.tick();
+      if (glacier && pushed && snow && inside() && Math.abs(snowAt-main.x)<=1.5) passed=true;
+      if (main.x<2) failure='돌진을 막지 못했어요.';
+      if (seal && elapsed>=300) failure='돌진이 이미 시작됐어요.';
+      if (glacier && wallAt>=0 && elapsed-wallAt>=60) failure='빙벽과 눈더미가 빗나갔어요.';
+      if (elapsed>=limit) failure='시간이 다 됐어요.';
+    }
+    let lastDraw=-1;
+    function draw() {
+      if (elapsed-lastDraw<3 && lastDraw>=0) return;
+      lastDraw=elapsed;
+      const mark=arena.mark(main);
+      const planted=firstAt>=0;
+      const timed=glacier || wild;
+      ready=frost ? lastHit>=0 && main.chill>0 && main.nip>.5 :
+        flame ? !!mark && inside() : seal ? planted && main.act==='windup' :
+        fuse ? mark==='fuse' && !pushed : planted && aligned(snowAt);
+      const tip=frost ? ready ? '냉기 완성' : main.chill ? '냉기 쌓는 중' : '돌진 중' :
+        seal ? main.act==='windup' ? '돌진 준비!' : planted ? '낙인' : '대기 중' :
+        fuse && mark==='fuse' ? '심지 '+Math.max(0,6-(elapsed-firstAt)/60).toFixed(1)+'초' :
+        mark ? '불씨' : glacier ? '밀기 →' : '돌진 중';
+      const color=ready ? '#95fad4' : '#ffdf92';
+      let art=at('mage',66);
+      if (flame || fuse || timed) {
+        const middle=x(flame ? 7 : 9);
+        const width=timed ? 37 : 55;
+        art+='<ellipse cx="'+middle+'" cy="211" rx="'+width+'" ry="20" fill="#fdd45b44" stroke="#ffda75" stroke-width="4"/>';
+      }
+      if (timed) {
+        const position=planted ? snowAt : charging ? aim : cursor();
+        const shade=planted ? wild ? '#ff7042' : '#8ce9ff' : '#fff';
+        art+='<path d="M'+x(position)+' 78v154" stroke="'+shade+'" stroke-dasharray="10 5" stroke-width="5"/>';
+        if (glacier && planted) art+='<ellipse cx="'+x(position)+'" cy="202" rx="49" ry="22" fill="#beebff" stroke="#fff" stroke-width="3"/>';
+        if (wild) art+=at('target',x(goal.x))+label(x(goal.x),102,'목표','#92ffd8')+
+          at('target',x(closest.x))+label(x(closest.x),102,'차단','#ff9b79');
+        if (wallAt>=0) art+='<rect x="'+x((elapsed-wallAt)/6)+'" y="118" width="16" height="94" fill="#8ce9ffbb" stroke="#fff"/>';
+      }
+      if (seal && main.act==='windup')
+        art+='<path d="M260 196H114V181L82 206 114 229V216H260Z" fill="#ed473f" stroke="#ffc0ae" stroke-width="3"/>';
+      if (mark) art+='<circle cx="'+x(main.x)+'" cy="116" r="10" fill="#ff7227" stroke="#ffdc7e" stroke-width="4"/>';
+      art+=at('target',x(main.x))+label(x(main.x),mark ? 83 : 111,tip,color);
+      el('actors').innerHTML=art;
+      el('goal').textContent='대여 시험 · '+Math.ceil((limit-elapsed)/60)+'초';
+      el('actions').querySelectorAll('button').forEach((button,i)=>{
+        button.classList.toggle('suggest',i===1 ? ready : i===0 && !planted && (!timed || aligned(cursor())));
+      });
+      progress(planted ? 1 : 0);
+      dialog.dataset.ready=ready ? '2' : !planted && (!timed || aligned(cursor())) ? '1' : '';
+    }
+    let previous=performance.now(), carry=0;
+    const attempt=dialog.dataset.attempt=String(Number(dialog.dataset.attempt || 0)+1);
+    function animate(t:number) {
+      if (exit!==finish || dialog.dataset.attempt!==attempt || passed || failure) return;
+      if (!document.hidden) carry+=Math.max(0,Math.min(t-previous,100))*.06;
+      previous=t;
+      while (carry>=1 && !passed && !failure) { carry--; tick(); }
+      if (passed) return victory();
+      draw();
+      if (failure) {
+        dialog.dataset.failed='true';
+        feedback(failure,'miss');
+        buttons(['다시 도전'],elemental);
+        return;
+      }
+      frame=requestAnimationFrame(animate);
+    }
+    el('help').textContent=hints[kind];
+    buttons([a.name,b.name,'다시'],begin,[a.elements[0],b.elements[0]]);
+    feedback(wild || fuse ? '훈련용 불씨 1개가 붙어 있어요.' : '대여 주문은 이 시험에서만 쓸 수 있어요.');
+    animate(previous);
+  }
+
+  if (special) elemental();
+  else if (circle === 3) rain();
   else if (circle === 5) doors();
   else if (circle >= 7) {
     scene(at('mage',300),circle === 7 ? '네 날씨를 견디기' : '회피와 반격',
@@ -351,6 +499,8 @@ const styles = `
 #growth-trial header button { flex:none; min-height:44px; padding-inline:10px }
 #growth-trial kbd { font:700 13px/19px var(--rpg-font); min-width:19px; color:#fff2cf; background:#101b31; border:1px solid #8691a2; padding:0 2px; border-radius:3px }
 #gt-actions { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; min-height:46px }
+#gt-actions:has([data-gt="3"]):not(.gt-four) { grid-template-columns:1fr 1fr auto }
+#growth-trial #gt-actions button.suggest { box-shadow:0 0 0 2px #ffe3a1 inset }
 #gt-actions.gt-four button { padding-inline:1px; gap:3px }
 #gt-actions button.suggest { border-color:#ffce74 }
 #gt-actions button.done { border-color:#77ccb0; color:#b6ffe9; background:#154241 }

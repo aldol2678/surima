@@ -185,7 +185,7 @@ const towerControls = async (p: any) => {
       press('KeyR');
       const i = R.rooms(V.towerLevel()).findIndex(r=>r.id===id);
       if (i<0 || !document.querySelector('#tower-lift[open] [data-room="'+id+'"]')) throw Error(id+' 이동 단추가 없다');
-      press('Digit'+(i+1));
+      press(i===10 ? 'Minus' : 'Digit'+((i+1)%10));
       if (V.towerRoom()!==id || !playing || V.liftOpen()) throw Error(id+' 이동 실패');
     };
     const lesson = (level:number,job:string)=>{
@@ -236,7 +236,7 @@ test('층계 문 · 현재 서클로 층을 제한하고 체험 종료 시 원�
   assert.deepEqual(result,[1,'hall',false,true]);
 });
 
-test('층계 문 · 층 이동 · 직업 벽감 다섯 곳과 스승, U와 Backspace를 쓰는 동안 들판의 적이 멈춘다', { vp: { width: 1280, height: 720 } }, async (p) => {
+test('층계 문 · 층 이동 · 직업 벽감 일곱 곳과 스승, U와 Backspace를 쓰는 동안 들판의 적이 멈춘다', { vp: { width: 1280, height: 720 } }, async (p) => {
   await towerControls(p);
   const result = await p.evaluate(() => {
     const { at, press, panel, preview, lesson } = window.towerTest;
@@ -277,11 +277,11 @@ test('층계 문 · 층 이동 · 직업 벽감 다섯 곳과 스승, U와 Backs
       outside: !V.inTower() && playing && V.field === field && field.time > time && player.pos.z === R.GATE.z + 4 };
   });
   say(result);
-  assert.deepEqual(result.jobs, ['gravity-mage', 'time-mage', 'space-mage', 'shadow-mage', 'word-mage']);
+  assert.deepEqual(result.jobs, ['gravity-mage', 'time-mage', 'space-mage', 'shadow-mage', 'word-mage', 'frost-mage', 'flame-mage']);
   assert.deepEqual([result.shortcut, result.teacher, result.frozen, result.outside], ['growth', 'growth', true, true]);
 });
 
-test('층계 문 · 같은 층의 직업 스승 여섯 명과 대화하고 전직 전 전수는 막는다', TALL, async p => {
+test('층계 문 · 같은 층의 직업 스승 여덟 명과 대화하고 전직 전 전수는 막는다', TALL, async p => {
   await towerControls(p);
   const visits = await p.evaluate(() => {
     const {at, press, room, preview, lesson} = window.towerTest;
@@ -319,7 +319,7 @@ test('층계 문 · 같은 층의 직업 스승 여섯 명과 대화하고 전�
     if (before!==JSON.stringify(Growth.state())) throw Error('대화만으로 성장 기록이 바뀌었다');
     return names;
   });
-  assert.equal(new Set(visits).size,6);
+  assert.equal(new Set(visits).size,8);
 });
 
 test('층계 문 · 시간술사 스승에게 전직 시험을 보고 전수받은 주문을 장착해 다시 불러온다', {vp:{width:1280,height:720}}, async p => {
@@ -653,7 +653,7 @@ test('층계 문 · 층 이동 · 아홉 층의 모든 방을 두 바퀴 돌아�
     return { before, after, outside: V.towerLevel()===0 && playing, same: progress===JSON.stringify(Growth.state()) };
   });
   say(result);
-  assert.equal(result.before[0],66);
+  assert.equal(result.before[0],80);
   assert.ok(result.before[1]<66);
   assert.deepEqual(result.after,result.before);
   assert.ok(result.outside && result.same);
