@@ -1,0 +1,430 @@
+{
+  "design": "SURIMA Gear C",
+  "sourceBase": "3f57912c272a29581d5cf99637886879f3943d9e",
+  "slots": {
+    "staff": "지팡이",
+    "offhand": "보조 손",
+    "robe": "로브",
+    "gloves": "장갑",
+    "boots": "장화",
+    "charm": "부적"
+  },
+  "unitsPerQ": 4,
+  "statCapUnits": 64,
+  "successBP": 10000,
+  "forge": [
+    {
+      "rank": 0,
+      "level": 1,
+      "gold": 0,
+      "totalGold": 0,
+      "stones": 0,
+      "totalStones": 0,
+      "totalQ": 0,
+      "units": 0,
+      "success": 1
+    },
+    {
+      "rank": 1,
+      "level": 2,
+      "gold": 30,
+      "totalGold": 30,
+      "stones": 0,
+      "totalStones": 0,
+      "totalQ": 1,
+      "units": 4,
+      "success": 1
+    },
+    {
+      "rank": 2,
+      "level": 7,
+      "gold": 60,
+      "totalGold": 90,
+      "stones": 0,
+      "totalStones": 0,
+      "totalQ": 2,
+      "units": 8,
+      "success": 1
+    },
+    {
+      "rank": 3,
+      "level": 15,
+      "gold": 120,
+      "totalGold": 210,
+      "stones": 0,
+      "totalStones": 0,
+      "totalQ": 3,
+      "units": 12,
+      "success": 1
+    },
+    {
+      "rank": 4,
+      "level": 17,
+      "gold": 120,
+      "totalGold": 330,
+      "stones": 1,
+      "totalStones": 1,
+      "totalQ": 3.25,
+      "units": 13,
+      "success": 1
+    },
+    {
+      "rank": 5,
+      "level": 20,
+      "gold": 120,
+      "totalGold": 450,
+      "stones": 1,
+      "totalStones": 2,
+      "totalQ": 3.5,
+      "units": 14,
+      "success": 1
+    },
+    {
+      "rank": 6,
+      "level": 21,
+      "gold": 200,
+      "totalGold": 650,
+      "stones": 2,
+      "totalStones": 4,
+      "totalQ": 3.75,
+      "units": 15,
+      "success": 1
+    },
+    {
+      "rank": 7,
+      "level": 22,
+      "gold": 200,
+      "totalGold": 850,
+      "stones": 2,
+      "totalStones": 6,
+      "totalQ": 4,
+      "units": 16,
+      "success": 1
+    },
+    {
+      "rank": 8,
+      "level": 23,
+      "gold": 200,
+      "totalGold": 1050,
+      "stones": 2,
+      "totalStones": 8,
+      "totalQ": 4.25,
+      "units": 17,
+      "success": 1
+    },
+    {
+      "rank": 9,
+      "level": 24,
+      "gold": 200,
+      "totalGold": 1250,
+      "stones": 2,
+      "totalStones": 10,
+      "totalQ": 4.5,
+      "units": 18,
+      "success": 1
+    },
+    {
+      "rank": 10,
+      "level": 25,
+      "gold": 200,
+      "totalGold": 1450,
+      "stones": 2,
+      "totalStones": 12,
+      "totalQ": 4.75,
+      "units": 19,
+      "success": 1
+    },
+    {
+      "rank": 11,
+      "level": 27,
+      "gold": 400,
+      "totalGold": 1850,
+      "stones": 4,
+      "totalStones": 16,
+      "totalQ": 5,
+      "units": 20,
+      "success": 1
+    },
+    {
+      "rank": 12,
+      "level": 29,
+      "gold": 400,
+      "totalGold": 2250,
+      "stones": 4,
+      "totalStones": 20,
+      "totalQ": 5.25,
+      "units": 21,
+      "success": 1
+    },
+    {
+      "rank": 13,
+      "level": 31,
+      "gold": 400,
+      "totalGold": 2650,
+      "stones": 4,
+      "totalStones": 24,
+      "totalQ": 5.5,
+      "units": 22,
+      "success": 1
+    },
+    {
+      "rank": 14,
+      "level": 33,
+      "gold": 400,
+      "totalGold": 3050,
+      "stones": 4,
+      "totalStones": 28,
+      "totalQ": 5.75,
+      "units": 23,
+      "success": 1
+    },
+    {
+      "rank": 15,
+      "level": 35,
+      "gold": 400,
+      "totalGold": 3450,
+      "stones": 4,
+      "totalStones": 32,
+      "totalQ": 6,
+      "units": 24,
+      "success": 1
+    },
+    {
+      "rank": 16,
+      "level": 37,
+      "gold": 650,
+      "totalGold": 4100,
+      "stones": 6,
+      "totalStones": 38,
+      "totalQ": 6.25,
+      "units": 25,
+      "success": 1
+    },
+    {
+      "rank": 17,
+      "level": 39,
+      "gold": 650,
+      "totalGold": 4750,
+      "stones": 6,
+      "totalStones": 44,
+      "totalQ": 6.5,
+      "units": 26,
+      "success": 1
+    },
+    {
+      "rank": 18,
+      "level": 41,
+      "gold": 650,
+      "totalGold": 5400,
+      "stones": 6,
+      "totalStones": 50,
+      "totalQ": 6.75,
+      "units": 27,
+      "success": 1
+    },
+    {
+      "rank": 19,
+      "level": 43,
+      "gold": 650,
+      "totalGold": 6050,
+      "stones": 6,
+      "totalStones": 56,
+      "totalQ": 7,
+      "units": 28,
+      "success": 1
+    },
+    {
+      "rank": 20,
+      "level": 45,
+      "gold": 1150,
+      "totalGold": 7200,
+      "stones": 10,
+      "totalStones": 66,
+      "totalQ": 7.25,
+      "units": 29,
+      "success": 1
+    }
+  ],
+  "economy": {
+    "initialGold": 120,
+    "normalKillsPerStone": 5,
+    "stonesPerBoss": 2,
+    "firstFallbackGold": 120,
+    "heroDistinct": 3,
+    "heroSame": 5,
+    "heroFallbackGold": 210,
+    "legendAfterFirstEvery": 20
+  },
+  "evolution": {
+    "minGrade": "hero",
+    "activeLimit": 1,
+    "sharedCooldownSec": 12,
+    "stages": [
+      {
+        "rank": 10,
+        "events": 3
+      },
+      {
+        "rank": 15,
+        "events": 6
+      },
+      {
+        "rank": 20,
+        "events": 10
+      }
+    ],
+    "effectWindowSec": 4,
+    "slowPercent": 20,
+    "bossStaggerUnits": 4,
+    "values": {
+      "hit": [
+        6,
+        9,
+        12
+      ],
+      "mana": [
+        3,
+        4,
+        5
+      ],
+      "guard": [
+        4,
+        6,
+        8
+      ],
+      "slow": [
+        0.6,
+        0.9,
+        1.2
+      ]
+    },
+    "relics": [
+      {
+        "id": "giant-staff",
+        "name": "이끼 심장 지팡이",
+        "slot": "staff",
+        "trigger": "내가 기둥을 처음 넘어뜨림",
+        "A": {
+          "name": "뿌리 파동",
+          "kind": "hit"
+        },
+        "B": {
+          "name": "휘감기",
+          "kind": "slow"
+        }
+      },
+      {
+        "id": "giant-robe",
+        "name": "거석 외투",
+        "slot": "robe",
+        "trigger": "적의 흙 공격으로 체력 감소",
+        "A": {
+          "name": "암석 보호막",
+          "kind": "guard"
+        },
+        "B": {
+          "name": "마력 환류",
+          "kind": "mana"
+        }
+      },
+      {
+        "id": "giant-charm",
+        "name": "금이 간 심장",
+        "slot": "charm",
+        "trigger": "내 잔해가 적에게 적중",
+        "A": {
+          "name": "파편 사격",
+          "kind": "hit"
+        },
+        "B": {
+          "name": "파편 장벽",
+          "kind": "guard"
+        }
+      },
+      {
+        "id": "marsh-orb",
+        "name": "늪왕의 구슬",
+        "slot": "offhand",
+        "trigger": "적에게 젖음 부여",
+        "A": {
+          "name": "물방울 회수",
+          "kind": "mana"
+        },
+        "B": {
+          "name": "물막",
+          "kind": "guard"
+        }
+      },
+      {
+        "id": "marsh-gloves",
+        "name": "제방 장갑",
+        "slot": "gloves",
+        "trigger": "적의 돌진을 정확히 회피",
+        "A": {
+          "name": "돌진 반격",
+          "kind": "hit"
+        },
+        "B": {
+          "name": "진흙 덫",
+          "kind": "slow"
+        }
+      },
+      {
+        "id": "marsh-boots",
+        "name": "물갈퀴 장화",
+        "slot": "boots",
+        "trigger": "물 위에서 블링크가 끝남",
+        "A": {
+          "name": "물길 보호",
+          "kind": "guard"
+        },
+        "B": {
+          "name": "흐름 회복",
+          "kind": "mana"
+        }
+      },
+      {
+        "id": "mill-book",
+        "name": "물레의 장부",
+        "slot": "offhand",
+        "trigger": "적에게 원소 반응 발생",
+        "A": {
+          "name": "회전 잉크",
+          "kind": "hit"
+        },
+        "B": {
+          "name": "빈 장 채우기",
+          "kind": "mana"
+        }
+      },
+      {
+        "id": "mill-gloves",
+        "name": "수차 장갑",
+        "slot": "gloves",
+        "trigger": "적의 빈틈에 주문 적중",
+        "A": {
+          "name": "톱니 일격",
+          "kind": "hit"
+        },
+        "B": {
+          "name": "기어 잠금",
+          "kind": "slow"
+        }
+      },
+      {
+        "id": "mill-boots",
+        "name": "여울걸음 장화",
+        "slot": "boots",
+        "trigger": "적의 물 공격으로 체력 감소",
+        "A": {
+          "name": "물비늘 보호",
+          "kind": "guard"
+        },
+        "B": {
+          "name": "물비늘 환류",
+          "kind": "mana"
+        }
+      }
+    ]
+  }
+}
