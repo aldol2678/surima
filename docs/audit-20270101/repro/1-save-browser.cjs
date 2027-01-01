@@ -1,6 +1,7 @@
 /* NODE_PATH="$(npm root -g)" node docs/audit-20270101/repro/1-save-browser.cjs [A,B,...] — 저장과 이어하기 재현 (크로미움 하나, 차례로)
    A 성장 기록 한 값이 어긋난 저장   B 잘린 저장 + 가득 찬 공간   C 깨진 보상 복구 기록
-   D 가득 찬 공간에서 의뢰 보상      E 발동 장비가 쉬는 동안 숲 첫 승리 보상   F 탭 두 개   G 쓰기 거부 때 의뢰 창 알림 */
+   D 가득 찬 공간에서 의뢰 보상      E 발동 장비가 쉬는 동안 숲 첫 승리 보상   F 탭 두 개   G 쓰기 거부 때 의뢰 창 알림
+   H 불러오는 동안 키를 하나씩 쓸 때마다 기기에 남은 것 (염색/석재/서클/여우/연구일지) */
 const H = require('../harness.cjs'), K = 'wizard-sandbox:', W = K + 'workshop:v1', Q = K + 'journey:v1', E = K + 'exp:v1', R = K + 'reward-recovery:v1';
 const pickOnly = (process.argv[2] || '').split(',').filter(Boolean);
 const journey = { v: 1, quests: { 'q.hunt.fox': { state: 'on', got: [4], made: [] } }, track: 'q.hunt.fox', guide: { state: 'done', step: '', got: 0 }, foes: { fox: 9, giant: 2 } };
@@ -34,6 +35,12 @@ H.run(async ({ open, log }) => {
     const cd = () => p.evaluate(() => [Growth.state().cooldown.boots, JSON.parse(localStorage.getItem('wizard-sandbox:workshop:v1')).growth.cooldown.boots]);
     const o = { '남은 쉬는 시간 [기억, 기기]': await cd(), '첫 번째 받기': await claim('q.forest.seasons') }; o['저장 공간 상태'] = await p.evaluate(() => shopStoreOk); await frames(60 * 12); return { ...o, '12초 뒤 [기억, 기기]': await cd(), '두 번째 받기': await claim('q.forest.seasons') }; });
   await T('G 저장 쓰기가 거부될 때 여우 하나 잡고 의뢰 창 열기', async () => { await boot({ [W]: shop, [Q]: journey }); await H.enterField(p); return p.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); }; run.wound(run.foes.find(f => f.kind === 'fox'), 9999, 'craft', 0, 0, 0); for (let i = 0; i < 30; i++) __frame(); Journey.show('quest'); const q = document.getElementById('jn-note').textContent; Journey.close(); Storage.prototype.setItem = set; return { '의뢰 창 알림': q, '저장됨(shop, journey)': [shopStoreOk, Journey.stored()] }; }); });
+  await T('H 코드를 불러오는 동안 쓰기 하나마다의 기기 상태 (염색/석재/서클/여우/연구일지)', async () => {
+    await boot({ [W]: shop, [Q]: { ...journey, foes: { fox: 777 } }, [E]: exp, [K + 'hero:v1']: { v: 1, dye: 'moss' } }); const code = await p.evaluate(() => SaveTravel.encode());
+    await boot({ [W]: { ...shop, growth: undefined, mats: { ...shop.mats, stone: 1 } }, [Q]: { ...journey, foes: { fox: 1 } }, [K + 'hero:v1']: { v: 1, dye: 'wine' } });
+    return p.evaluate(code => { const o = {}, set = Storage.prototype.setItem, g = k => JSON.parse(localStorage.getItem('wizard-sandbox:' + k + ':v1') || 'null'); let n = 0;
+      Storage.prototype.setItem = function (k, v) { set.call(this, k, v); o[++n + ' ' + k.replace('wizard-sandbox:', '')] = [g('hero')?.dye, g('workshop')?.mats.stone, g('workshop')?.growth?.circle || 1, g('journey')?.foes.fox, !!g('exp')?.solved].join('/'); };
+      SaveTravel.warn(code); o.결과 = SaveTravel.apply(code).note; Storage.prototype.setItem = set; return o; }, code); });
   await T('F 탭 두 개: 나중 탭에서 진행한 뒤 먼저 연 탭에서 여우 하나', async () => {
     const enter = q => q.evaluate(() => { canvas.requestPointerLock = () => {}; enterField(); locked = playing = started = true; document.body.classList.add('playing'); startOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden'); });
     const kill = q => q.evaluate(() => run.wound(run.foes.find(f => f.kind === 'fox' && !f.dead), 9999, 'craft', 0, 0, 0)), disk = q => q.evaluate(() => { const s = JSON.parse(localStorage.getItem('wizard-sandbox:workshop:v1')), j = JSON.parse(localStorage.getItem('wizard-sandbox:journey:v1')); return `마법 ${s.spells.length} · 기와 ${s.mats.tile} · 체력 점수 ${s.growth.stats.hp} · 여우 의뢰 ${j.quests['q.hunt.fox'].state}`; });
