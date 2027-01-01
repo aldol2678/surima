@@ -1,0 +1,21 @@
+old,oldKR,new,newKR,family,before,same,low,medium,active,debris,debris3
+erupt-staff,들돌 지팡이,bolt-staff,불씨 지팡이,standard,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,동률 또는 상충,동률 또는 상충
+erupt-staff,들돌 지팡이,blade-staff,갈대 지팡이,standard,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,동률 또는 상충,동률 또는 상충
+erupt-staff,들돌 지팡이,whirl-staff,소용돌이 지팡이,standard,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,동률 또는 상충,동률 또는 상충
+shower-staff,빗줄기 지팡이,bolt-staff,불씨 지팡이,standard,기존 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세
+shower-staff,빗줄기 지팡이,whirl-staff,소용돌이 지팡이,standard,기존 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세
+plumb,망루의 다림추,ledger,빗물 수첩,standard,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세
+quarry-gloves,채석 장갑,scribe-gloves,필사 장갑,standard,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,동률 또는 상충,동률 또는 상충
+reed-boots,갈대 장화,bank-boots,여울 장화,standard,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세
+reed-boots,갈대 장화,rock-boots,선돌 장화,standard,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세
+frost-boots,서리 장화,bank-boots,여울 장화,standard,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세
+frost-boots,서리 장화,rock-boots,선돌 장화,standard,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세
+fall-charm,낙하 부적,spare-charm,여분 부적,standard,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,동률 또는 상충,동률 또는 상충
+spring-boots,용수철 장화,bank-boots,여울 장화,magic,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세
+spring-boots,용수철 장화,rock-boots,선돌 장화,magic,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세
+hand-mirror,손거울,ledger,빗물 수첩,magic,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세,신규 우세
+giant-staff,이끼 심장 지팡이,bolt-staff,불씨 지팡이,relic,신규 우세,신규 우세,동률 또는 상충,동률 또는 상충,동률 또는 상충,동률 또는 상충,동률 또는 상충
+giant-staff,이끼 심장 지팡이,blade-staff,갈대 지팡이,relic,신규 우세,신규 우세,동률 또는 상충,동률 또는 상충,동률 또는 상충,동률 또는 상충,동률 또는 상충
+giant-staff,이끼 심장 지팡이,whirl-staff,소용돌이 지팡이,relic,신규 우세,신규 우세,동률 또는 상충,동률 또는 상충,동률 또는 상충,동률 또는 상충,동률 또는 상충
+giant-charm,금이 간 심장,spare-charm,여분 부적,relic,신규 우세,신규 우세,동률 또는 상충,동률 또는 상충,동률 또는 상충,동률 또는 상충,동률 또는 상충
+marsh-boots,물갈퀴 장화,bank-boots,여울 장화,relic,기존 우세,신규 우세,동률 또는 상충,동률 또는 상충,동률 또는 상충,신규 우세,동률 또는 상충
