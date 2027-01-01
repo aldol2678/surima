@@ -26,7 +26,7 @@ H.run(async ({ open, log }) => {
   });
   await part('장비 × 체력·마력', () => {
     const { say, at, sec, act } = Q, V = FieldView, fd = V.field; __T.prepareCircle(9); Q.star(shopSave().growth); syncLoadout(); V.refreshStats(); at(0, 20); sec(.2); act('growth', 'preview', 9); // 장비 33종은 체험에서 받는다. 갈아입는 길은 본 캐릭터와 같다
-    const e = () => Object.values(Growth.state().equipped), robes = Growth.data.gear.filter(i => Growth.state().gear[i.id] !== undefined); say('가진 장비', robes.length); fd.hp = 40; mana = 20; const hp0 = fd.hp, m0 = mana; let hi = [hp0, m0], range = [fd.maxHp(), fd.maxHp(), V.maxMana(), V.maxMana()];
+    const e = () => Object.values(Growth.state().equipped), robes = Growth.eq.data.items.filter(i => Growth.state().gear[i.id] !== undefined); say('가진 장비', robes.length); fd.hp = 40; mana = 20; const hp0 = fd.hp, m0 = mana; let hi = [hp0, m0], range = [fd.maxHp(), fd.maxHp(), V.maxMana(), V.maxMana()];
     for (let r = 0; r < 2; r++) for (const i of robes) { Q.act('gear', 'equip', { id: i.id }); hi = [Math.max(hi[0], fd.hp), Math.max(hi[1], mana)]; range = [Math.min(range[0], fd.maxHp()), Math.max(range[1], fd.maxHp()), Math.min(range[2], V.maxMana()), Math.max(range[3], V.maxMana())]; if (fd.hp > fd.maxHp() || mana > V.maxMana()) say('최대보다 많음', i.id, fd.hp, fd.maxHp(), mana, V.maxMana()); }
     act('growth', 'restore'); say('장비', robes.length * 2, '번 갈아입음 · 체력', hp0, '가장 높던 값', hi[0].toFixed(1), '마력', m0, '→', hi[1].toFixed(1), '· 최대 체력 범위', range.slice(0, 2).join('~'), '최대 마력 범위', range.slice(2).join('~'));
   });

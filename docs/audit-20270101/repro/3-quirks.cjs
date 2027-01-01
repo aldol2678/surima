@@ -70,9 +70,10 @@ A.run(async ({ open, log }) => {
   });
 
   await part('item', async () => { // 대상이 없을 때 각성 주문
+    await p.evaluate(() => { __ready('s030'); __T.frames(90); });
     for (const id of ['s057', 's061', 's066']) log(JSON.stringify(await p.evaluate(id => {
-      const V = FieldView, s = __ready(id); for (const f of run.foes) { f.x = 60; f.z = -60; } __aim(); const say = document.querySelector('#field-say'); if (say) say.textContent = ''; const m = mana; castSlot(1); const spent = m - mana, rest = Growth.readyIn(loadout[0]); __T.frames(20);
-      return { id, 이름: s.name, 쓴마력: +spent.toFixed(1), 대기: +rest.toFixed(1), '0.7초 뒤 대기': +Growth.readyIn(loadout[0]).toFixed(1), 안내: say?.textContent };
+      const V = FieldView, s = __ready(id); for (const f of run.foes) { f.x = 60; f.z = -60; } __aim(); const m = mana; castSlot(1); const spent = m - mana, rest = Growth.readyIn(loadout[0]); __T.frames(20);
+      return { id, 이름: s.name, 쓴마력: +spent.toFixed(1), 대기: +rest.toFixed(1), '0.7초 뒤 대기': +Growth.readyIn(loadout[0]).toFixed(1) };
     }, id)));
   });
 
