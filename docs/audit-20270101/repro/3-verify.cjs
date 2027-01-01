@@ -59,33 +59,33 @@ A.run(async ({ open, log }) => {
     }, { id, c })));
   });
   await part('forest', true, async p => { // 숲의 다람쥐 무리와 들녘의 여우를 11 m에서 깨워 달려드는 그대로 쏜다
-    for (const where of ['들녘', '숲']) for (const id of ['공방 불 회오리', 's014', 's018', '공방 불 솟음', '공방 불 탄']) log(where + ' ' + JSON.stringify(await p.evaluate(({ where, id }) => {
+    for (const where of ['들녘', '숲']) for (const id of ['공방 불 회오리', 's014', 's018', '공방 불 솟음', '공방 불 탄', 's017', 's149']) log(where + ' ' + JSON.stringify(await p.evaluate(({ where, id }) => {
       const R = WorkshopRules, F = FieldRules; if (id[0] === 's') __book(id); else __craft(R.recipe('fire', id.includes('회오리') ? 'whirl' : id.includes('솟음') ? 'erupt' : 'bolt'));
       const pk = where === '숲' ? V.field.packs.find(q => Math.abs(q.x + 81) < 1 && Math.abs(q.z - 230) < 1) : null; let f, X, Z;
       if (pk) { [X, Z] = [-92, 236]; __stand(X, Z); for (let i = 0; i < 90; i++) { __stand(X, Z); __frame(); } f = pk.foes.find(f => f.kind === 'isle-025' && !f.dead) || pk.foes[0]; if (!f) return { 오류: '무리 없음 ' + pk.foes.length }; }
       else { [X, Z] = [-10, 72]; f = V.field.packs.flatMap(q => q.foes).find(f => f.kind === 'fox' && !f.dead); }
-      for (const o of run.foes) if (o !== f) { o.x = 75; o.z = -75; } const [fx, fz] = where === '숲' ? [-92, 246] : [-10, 82]; f.hp = 1e5; f.max = Math.max(f.max, 1);
-      const pin = () => { __stand(X, Z); Object.assign(f, { x: fx, z: fz, act: 'chase', t: 0, vx: 0, vz: 0 }); f.y = F.landBase(fx, fz); __face(f); }; f.provoked = true; V.field.sense.hit(f, { x: X, y: 0, z: Z });
-      for (let i = 0; i < 20; i++) { pin(); __frame(); } const s1 = V.shot(loadout[0], 1), at = s1.spot ? +Math.hypot(s1.spot.x - X, s1.spot.z - Z).toFixed(1) : '-'; f.hp = 1e5; __shoot(1, pin); let first = 0;
-      for (let t = 0; t < 6; t += 1 / 60) { __frame(); V.field.hp = 100; if (!first && f.hp < 1e5) first = +t.toFixed(2); }
-      return { id, '발밑 높이': +F.landBase(X, Z).toFixed(1), 적: f.kind, 자리: at, '풀어 둔 적이 받은 피해': +(1e5 - f.hp).toFixed(0), '처음 맞은 때': first || '-' };
+      for (const o of run.foes) if (o !== f) { o.x = 75; o.z = -75; } const [fx, fz] = where === '숲' ? [-92, 246] : [-10, 82]; f.hp = f.max = 1e5;
+      const pin = () => { __stand(X, Z); Object.assign(f, { x: fx, z: fz, act: 'chase', t: 0, vx: 0, vz: 0 }); f.y = F.landBase(fx, fz); const A0 = V.boltAim(), c = BoltRules.mid({ ...f, h: InvasionRules.KINDS[f.kind].height }), x = c.x - A0.o.x, y = c.y - A0.o.y, z = c.z - A0.o.z; player.yaw = Math.atan2(-x, -z); player.pitch = Math.atan2(y, Math.hypot(x, z)); }; f.hx = fx; f.hz = fz; f.provoked = true; V.field.sense.hit(f, { x: X, y: 0, z: Z }); let sum = 0, was = 1e5;
+      for (let i = 0; i < 20; i++) { pin(); __frame(); } const s1 = V.shot(loadout[0], 1), at = s1.spot ? +Math.hypot(s1.spot.x - X, s1.spot.z - Z).toFixed(1) : '-'; f.hp = 1e5; __shoot(1, pin); let first = 0, near = 99;
+      for (let t = 0; t < 6; t += 1 / 60) { __frame(); V.field.hp = 100; if (f.hp < was) sum += was - f.hp; was = f.hp; if (!first && f.hp < 1e5) first = +t.toFixed(2); near = Math.min(near, Math.hypot(f.x - X, f.z - Z)); }
+      return { id, '발밑 높이': +F.landBase(X, Z).toFixed(1), 적: f.kind, 자리: at, '풀어 둔 적이 받은 피해': +sum.toFixed(0), '가장 가까이 온 거리': +near.toFixed(1), '처음 맞은 때': first || '-' };
     }, { where, id })));
   });
   await part('stun', false, async p => { // 체력 그대로의 뿔멧 하나와 여우 둘 앞에 서서 4.6초마다 짧게 쏜다. 모두 쓰러지거나 40초가 될 때까지 맞은 횟수
     for (const [n, pr, form, a, h] of [['불 탄', 'fire', 'bolt', 'tile', 'low'], ['흙 탄·보통 불', 'earth', 'bolt', 'tile', ''], ['흙 탄·약한 불', 'earth', 'bolt', 'tile', 'low'], ['소리 탄·약한 불', 'sound', 'bolt', 'tile', 'low'], ['흙 회오리', 'earth', 'whirl', null, '']]) log(JSON.stringify(await p.evaluate(([n, pr, form, a, h]) => {
       leaveInvasion(); __seed(13); enterField(); locked = playing = started = true; for (let i = 0; i < 6; i++) __frame(); V.air.hold('clear');
       __craft(WorkshopRules.recipe(pr, form, a, null, null, '', h)); const all = V.field.packs.flatMap(q => q.foes), fs = [all.find(f => f.kind === 'horn'), ...all.filter(f => f.kind === 'fox').slice(0, 2)]; for (const o of run.foes) if (!fs.includes(o)) { o.x = 75; o.z = -75; }
-      fs.forEach((f, i) => { Object.assign(f, { x: -12 + i * 2, z: 79, act: 'chase', t: 0 }); f.hx = -10; f.hz = 79; V.field.sense.hit(f, { x: -10, y: 0, z: 72 }); }); mana = 100; let hits = 0, shots = 0, t = 0, next = 0, hold = -1;
+      fs.forEach((f, i) => { Object.assign(f, { x: -12 + i * 2, z: 79, act: 'chase', t: 0 }); f.hx = -10; f.hz = 79; V.field.sense.hit(f, { x: -10, y: 0, z: 72 }); }); mana = 100; const plan = loadout[0]; let hits = 0, shots = 0, t = 0, next = 0, hold = -1;
       for (; t < 40 && fs.some(f => !f.dead); t += 1 / 60) { __stand(-10, 72); if (V.field.hp < V.field.maxHp() - .5) hits++; V.field.hp = V.field.maxHp(); const live = fs.filter(f => !f.dead).sort((a, b) => Math.hypot(a.x + 10, a.z - 72) - Math.hypot(b.x + 10, b.z - 72));
-        if (live.length && t >= next && mana >= loadout[0].mana) { __face(live[0]); __shoot(0.12, () => { __face(live[0]); }); shots++; next = t + 4.6; } __frame(); }
-      return { 조합: n, 마력: loadout[0].mana, '걸린 초': +t.toFixed(1), '남은 적': fs.filter(f => !f.dead).length, 맞은횟수: hits, 쏜수: shots, '마지막 마력': Math.round(mana) };
+        loadout[0] = plan; /* 처치하면 칸을 다시 채우므로 매번 시험할 마법으로 둔다 */ if (live.length && t >= next && mana >= plan.mana) { __face(live[0]); __shoot(0.12, () => { __face(live[0]); }); shots++; next = t + 4.6; } __frame(); }
+      return { 조합: n, 마력: plan.mana, '걸린 초': +t.toFixed(1), '남은 적': fs.filter(f => !f.dead).length, 맞은횟수: hits, 쏜수: shots, '마지막 마력': Math.round(mana) };
     }, [n, pr, form, a, h])));
   });
   await part('ice', false, async p => { // 물로 적신 뿔멧이 돌기둥에 박아 비틀거릴 때 얼음을 맞힌다. 상태는 직접 넣지 않는다
     log(JSON.stringify(await p.evaluate(() => {
-      const f = run.foes.find(f => f.kind === 'horn' && !f.dead); for (const o of run.foes) if (o !== f) { o.x = 75; o.z = -75; } const W = WorkshopRules; f.hp = f.max = 1e5; const out = []; __stand(-10, 72); Object.assign(f, { x: -10, z: 80, act: 'chase', t: 0 }); V.field.sense.hit(f, { x: -10, y: 0, z: 72 }); __face(f); mana = 100;
+      const f = run.foes.find(f => f.kind === 'horn' && !f.dead); for (const o of run.foes) if (o !== f) { o.x = 75; o.z = -75; } const W = WorkshopRules; f.hp = f.max = 1e5; const out = []; __stand(-10, 72); Object.assign(f, { x: -10, z: 80, act: 'chase', t: 0, hx: -10, hz: 80 }); V.field.sense.hit(f, { x: -10, y: 0, z: 72 }); __face(f); mana = 100;
       let tries = 0, got = null; for (let t = 0; t < 60 && !got; t += 1 / 60) { __stand(-10, 72); V.field.hp = 100; if (f.act === 'chase' && !V.rain.casting && !V.rain.pillars.some(q => Math.hypot(q.x + 10, q.z - 75) < 2)) { mana = 100; player.yaw = Math.PI; __T.aim(-10, 0, 75); if (V.castFromBook('stone', 12)) tries++; } __frame(); if (f.act === 'stun') got = +t.toFixed(1); }
-      if (!got) return { 박음: '못 만듦', 기둥: tries, 상태: f.act };
+      if (!got) return { 박음: '못 만듦', 기둥: tries, 상태: f.act, 자리: [f.x, f.z].map(Math.round) };
       const fire = pr => { const pl = { ...W.compile(W.recipe(pr, 'erupt')), id: 900 }; castCraft(pl, 1, new THREE.Vector3(-10, 2, 72), new THREE.Vector3(0, 0, 1), new THREE.Vector3(f.x, 0, f.z), true); }; fire('water'); let t1 = 0; while (!(f.wet > 0) && t1 < 1.5) { __frame(); t1 += 1 / 60; } const wet = f.wet, act = f.act; fire('ice'); let t2 = 0, fr = 0; while (!(f.thaw > 0) && t2 < 1.5) { __frame(); t2 += 1 / 60; fr = Math.max(fr, f.frozen || 0); }
       return { '박은 때': got, '물 맞은 뒤 상태': act, 젖음: +wet.toFixed(1), '얼음 맞은 뒤 상태': f.act, 언초: fr, '다시 얼 때까지': +(f.thaw || 0).toFixed(1), '남은 젖음': f.wet };
     })));
