@@ -53,6 +53,7 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
   const byId = new Map(items.map(i=>[i.id,i]));
   const steps = new Map(attrs.map(a=>[a.key,a.step]));
   const standard = items.filter(i=>i.family==='standard').map(i=>i.id);
+  const relics=items.filter(i=>i.family==='relic').map(i=>i.id);
   const magic = items.filter(i=>i.family==='magic').map(i=>i.id);
   const effects = new Map(Object.entries(passive.effects));
   const bosses = new Map(boss.monsters.map(b=>[b.id,b]));
@@ -225,12 +226,14 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
   }
   // 처치 골드는 장비 추첨과 독립이다. 선택권이 나오는 회차에도 지급한다.
   function loot(g:Growth,kind:string,zone:string,random:()=>number=Math.random) {
-    if (!forestMatch(kind,zone)) return null;
+    if (!forestMatch(kind,zone) || !ordinary.zones.some(z=>z.id===zone)) return null;
     const b=bosses.get(kind);
     const pick=(ids:string[])=>ids[Math.floor(random()*ids.length)];
     if (b) {
-      credit(g,b.gold);
       const win=(g.bossWins[kind]||0)+1;
+      if (!int(win)) return null;
+      credit(g,b.gold);
+      g.stones=Math.min(Number.MAX_SAFE_INTEGER,g.stones+economy.stonesPerBoss);
       g.bossWins[kind]=win;
       if (g.promotion==='locked' && eligible(g)) g.promotion='pending';
       if ((win-1)%boss.guarantee===0) {
@@ -244,6 +247,10 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
     const m=ordinary.monsters.find(m=>m.id===kind), z=ordinary.zones.find(z=>z.id===zone);
     if (!m || !z) return null;
     credit(g,m.gold);
+    if (++g.killRemainder===economy.normalKillsPerStone) {
+      g.killRemainder=0;
+      g.stones=Math.min(Number.MAX_SAFE_INTEGER,g.stones+1);
+    }
     let t=roll(z.gradeBP,random);
     if (t<0 && ++g.dry<ordinary.guarantee) return '';
     g.dry=0;
@@ -254,18 +261,40 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
     g.gold-=price;
     return true;
   }
+  // 수령 순서에 따라 후보가 바뀐다. 화면과 결제 시점 모두 같은 함수를 사용한다.
+  function choices(g:Growth,r:{boss:string;win:number}) {
+    const none={ids:[] as string[],cash:0};
+    if (r.boss==='promotion' && r.win===0) {
+      if (g.promotion!=='pending' || !eligible(g)) return none;
+      return {ids:relics.filter(id=>g.grade[id]==='rare'),
+        cash:relics.every(id=>gradeOf(g.grade[id])>=3) ? economy.heroFallbackGold : 0};
+    }
+    const b=bosses.get(r.boss);
+    if (!b || !(g.bossWins[r.boss]>=r.win) || !g.pending.some(p=>p.boss===r.boss && p.win===r.win)) return none;
+    if (r.win!==1) return {ids:[...b.items,...magic,...standard],cash:0};
+    const missing=(id:string)=>!g.grade[id];
+    let ids=b.items.filter(missing);
+    if (!ids.length) ids=[...new Set(boss.monsters.filter(m=>g.bossWins[m.id]).flatMap(m=>m.items.filter(missing)))];
+    return {ids,cash:ids.length ? 0 : economy.firstFallbackGold};
+  }
   function trade(g:Growth,level:number,action:string,a:any) {
+    if (action==='claim' && a) {
+      const {ids,cash}=choices(g,a);
+      const hero=a.boss==='promotion';
+      if (cash && a.id==='gold') {
+        if (!int(g.gold+cash)) return '골드 보유 한도를 확인하세요';
+        g.gold+=cash;
+      } else {
+        if (!ids.includes(a.id)) return '이 보상에서 선택할 수 없는 장비예요';
+        grant(g,a.id,gradeOf(hero ? 'hero' : a.win===1 ? boss.first : boss.choice));
+      }
+      if (hero) g.promotion='claimed';
+      else g.pending.splice(g.pending.findIndex(r=>r.boss===a.boss && r.win===a.win),1);
+      return '';
+    }
     const item=byId.get(a?.id);
     if (!item) return '장비를 선택하세요';
     const {id,slot,family}=item;
-    if (action==='claim') {
-      const index=g.pending.findIndex(r=>r.boss===a.boss && r.win===a.win), b=bosses.get(a.boss);
-      if (!b || index<0 || ((a.win===1 || family==='relic') && !b.items.includes(id)))
-        return '이 보상에서 선택할 수 없는 장비예요';
-      g.pending.splice(index,1);
-      grant(g,id,gradeOf(a.win===1 ? boss.first : boss.choice));
-      return '';
-    }
     const changed='보유 장비가 바뀌었어요. 다시 확인하세요';
     if (action==='buy') {
       const t=gradeOf(a.grade), from=gradeOf(g.grade[id]);
@@ -336,6 +365,6 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
       g.pending.push({boss:b.id,win:g.bossWins[b.id]});
     }
   }
-  return {data,goals,empty,fields,upgrade,effective,parts,totals,preview,ready,migrate,valid,tier,bonus,activate,progress,trade,loot,sample,forestMatch};
+  return {data,goals,empty,choices,fields,upgrade,effective,parts,totals,preview,ready,migrate,valid,tier,bonus,activate,progress,trade,loot,sample,forestMatch};
 }
 export default {create};

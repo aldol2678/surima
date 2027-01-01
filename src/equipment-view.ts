@@ -101,7 +101,9 @@ function create(api:Api,ui:Host,place:Place|null) {
   const level = () => api.level().level;
   const rankAt = (n:number) => api.eq.effective(n,level());
   const pendingKey = (r:Reward) => r.boss + '/' + r.win;
-  const rewardGrade = (r:Reward) => r.win === 1 ? boss.first : boss.choice;
+  const tickets=(g:Growth)=>g.promotion==='pending' ? [...g.pending,{boss:'promotion',win:0}] : g.pending;
+  const rewardName=(r:Reward)=>r.boss==='promotion' ? '영웅 승급권' : bosses[r.boss].name+' '+r.win+'승';
+  const rewardGrade = (r:Reward) => r.boss==='promotion' ? 'hero' : r.win === 1 ? boss.first : boss.choice;
   const tag = (n:number) => `<span class="eq-grade" style="--tone:${tone[n]}">${grades[n].name}<i aria-hidden="true">${'◆'.repeat(n+1)}</i></span>`;
   const switcher = (type:string,id:string,label:string,chosen:boolean,extra='') =>
     btn('eq-'+type,id,label,false,`aria-pressed="${chosen}" ${extra}`);
@@ -275,7 +277,9 @@ function create(api:Api,ui:Host,place:Place|null) {
       return `<div><div class="eq-row"><span>${b.name}</span><strong>${count}승</strong></div>
         ${meter(count ? current : 0,boss.guarantee)}<small>${text}</small></div>`;
     }).join('');
-    return `<div class="eq-track">${hunt}${wins}</div>`;
+    const stone='<div><strong>단련석 '+fmt(g.stones)+'개</strong><small>일반 '+g.killRemainder+'/5 · 보스 승리 +2</small>'+meter(g.killRemainder,5)+'</div>';
+    const promo=g.promotion==='claimed'?'수령 완료':g.promotion==='pending'?'보상에서 수령':'보스 3종 또는 같은 보스 5승';
+    return `<div class="eq-track">${stone}<div>영웅 승급권<small>${promo}</small></div>${hunt}${wins}</div>`;
   }
 
   function drops(g:Growth,i:Item) {
@@ -373,7 +377,8 @@ function create(api:Api,ui:Host,place:Place|null) {
 
   function page(g:Growth) {
     if (deal) return checkout(g,deal);
-    const reward = gear && mode === 'rewards' ? g.pending.find(r => pendingKey(r) === ticket) || g.pending[0] : undefined;
+    const reward = gear && mode === 'rewards' ? tickets(g).find(r => pendingKey(r) === ticket) || tickets(g)[0] : undefined;
+    const pool=reward && api.eq.choices(g,reward);
     const sourceNames = [['',merchant ? '모든 종류' : '모든 출처'],['standard',merchant ? '일반품' : '일반 몬스터'],['magic','깃든 장비'],
       ...boss.monsters.map(b => [b.id,b.name+(sharedRelics ? ' 유물' : ' 전용')])];
     const list = items.filter(i => {
@@ -386,7 +391,7 @@ function create(api:Api,ui:Host,place:Place|null) {
         const next = nextPurchase(g,i);
         if (next >= economy.standardPrice.length || !offer(g,i,next).available) return false;
       }
-      if (reward && (reward.win === 1 || i.family === 'relic') && !bosses[reward.boss].items.includes(i.id)) return false;
+      if (pool && !pool.ids.includes(i.id)) return false;
       if (source && i.family !== source && !bosses[source]?.items.includes(i.id)) return false;
       return !stat || i.main === stat || i.options.includes(stat);
     });
@@ -401,10 +406,10 @@ function create(api:Api,ui:Host,place:Place|null) {
     }).join('');
     const tabs = merchant ? [['all','전체 상품'],['buyable','구매 가능'],['magic','깃든 장비']] :
       smith ? [['all','보유 장비'],['worn','장착 중'],['magic','각성 장비']] :
-      [['all','도감'],['owned','보유'],['worn','장착 중'],['rewards','보상'+(g.pending.length ? ' '+g.pending.length : '')]];
+      [['all','도감'],['owned','보유'],['worn','장착 중'],['rewards','보상'+(tickets(g).length ? ' '+tickets(g).length : '')]];
     const modes = tabs.map(([id,label]) => switcher('mode',id,label,mode === id)).join('');
-    const chooser = reward ? `<select id="eq-ticket" aria-label="보상 선택권">${g.pending.map(r =>
-      opt(pendingKey(r),`${bosses[r.boss].name} ${r.win}승 · ${grades[index(rewardGrade(r))].name} 선택`,pendingKey(reward))).join('')}</select>` : '';
+    const chooser = reward ? `<select id="eq-ticket" aria-label="보상 선택권">${tickets(g).map(r =>
+      opt(pendingKey(r),`${rewardName(r)} · ${grades[index(rewardGrade(r))].name} 선택`,pendingKey(reward))).join('')}</select>` : '';
     const filters = `<div class="eq-pair"><select id="eq-source" aria-label="장비 출처">
        ${sourceNames.filter(([id]) => !merchant || !bosses[id]).map(([id,label]) => opt(id,label,source)).join('')}</select>
        <select id="eq-stat" aria-label="장비 스탯"><option value="">모든 스탯</option>
@@ -438,6 +443,11 @@ function create(api:Api,ui:Host,place:Place|null) {
     const hint = `<div class="eq-hint">${icon('gold',28)}<small>루미의 장비는 ${gold(economy.standardPrice[0])}부터예요. 사냥으로 골드를 모을 수 있어요.</small></div>`;
     if (smith && !owned)
       return `<section class="gr-panel eq-empty">${portrait('smith')}<h3>대장장이 단우</h3><p>“아직 장비가 없구나. 루미에게 첫 장비를 사 오면 내가 강화해 줄게.”</p>${hint}</section>`;
+    if (pool && !pool.ids.length) {
+      const empty=pool.cash ? action('claim','gold',gold(pool.cash)+' 대체 수령',false,true) :
+        '<p>희귀 유물을 얻을 때까지 승급권을 보관합니다.</p>';
+      return '<section class="gr-panel">'+header+chooser+empty+progression(g)+'</div></section>';
+    }
     const heading = header + chooser +
       `${gear && !owned && !reward ? hint : ''}<div class="eq-slots">${slotsBar}</div>${filters}
       <div class="eq-row eq-summary"><small>${slotName[slot] || '모든 부위'} · ${list.length}종</small>${slot || source || stat ? btn('eq-clear','','필터 초기화') :
@@ -450,10 +460,17 @@ function create(api:Api,ui:Host,place:Place|null) {
 
   function begin(kind:Deal['kind'],value:string) {
     const g = api.state(), i = byId[selected];
-    if (!i || deal) return;
-    const {id} = i, rank = g.slotRank[i.slot], from = g.grade[id];
-    const reward = kind === 'claim' ? g.pending.find(r => pendingKey(r) === ticket) || g.pending[0] : undefined;
+    if (deal) return;
+    const reward = kind === 'claim' ? tickets(g).find(r => pendingKey(r) === ticket) || tickets(g)[0] : undefined;
     if (kind === 'claim' && !reward) return;
+    if (reward && value==='gold') {
+      const cost=-api.eq.choices(g,reward).cash;
+      if (!cost) return;
+      deal={kind,id:value,grade:'',rank:0,from:'',reward,cost,gold:g.gold,stones:g.stones,owner:g,snapshot:JSON.stringify(g),override:false};
+      ui.draw(true); return;
+    }
+    if (!i) return;
+    const {id} = i, rank = g.slotRank[i.slot], from = g.grade[id];
     const grade = reward ? rewardGrade(reward) : kind === 'buy' ? value : from;
     const cost = kind === 'forge' ? forge[rank+1]?.gold : kind === 'buy' ? price(g,i,index(grade)) : 0;
     if (!Number.isSafeInteger(cost) || cost < 0 || g.gold < cost) return;
@@ -462,12 +479,14 @@ function create(api:Api,ui:Host,place:Place|null) {
     ui.draw(true);
   }
   function checkout(g:Growth,d:Deal) {
+    if (d.id==='gold') return '<section class="gr-panel eq-deal"><div><h3>'+rewardName(d.reward!)+'</h3><p>선택권을 사용해 '+gold(-d.cost)+'를 받습니다.</p></div><div class="eq-pair eq-submit">'+
+      btn('eq-cancel','','취소')+action('confirm',d.id,'수령 확정',false,true)+'</div></section>';
     const i = byId[d.id], n = index(d.grade), rank = d.rank || 0;
     const duplicate = d.kind === 'claim' && index(d.from) >= n;
     const delta = duplicate ? grades[n].duplicate : -d.cost;
     const after = d.kind === 'forge' ? rank+1 : rank;
     const name = d.kind === 'forge' ? '강화' : d.kind === 'buy' ? '구매' : '보상 수령';
-    const sub = d.reward ? bosses[d.reward.boss].name + ' · ' + d.reward.win+'승 보상' :
+    const sub = d.reward ? rewardName(d.reward)+' 보상' :
       d.kind === 'forge' ? `강화 +${rank} → +${after} · 성공 100%` : d.from ? '등급 상승 · 강화 유지' : '신규 구매';
     const old = api.eq.tier(g,i.id,level());
     const next = api.eq.tier(candidate(g,i,n,after),i.id,level());
@@ -499,7 +518,7 @@ function create(api:Api,ui:Host,place:Place|null) {
     const err = api.act(d.kind,{id,grade,from,rank,override:d.override,...reward});
     if (err) { ui.tell(err,true); return; }
     const duplicate = reward && index(from) >= index(grade);
-    const message = duplicate ? '중복 · +'+gold(grades[index(grade)].duplicate) :
+    const message = id==='gold' ? '+'+gold(-d.cost) : duplicate ? '중복 · +'+gold(grades[index(grade)].duplicate) :
       byId[id].name + (d.kind === 'forge' ? ' +'+(rank+1)+' 강화 완료' : ' · '+grades[index(grade)].name+(merchant ? ' 구매 완료' : ' 획득'));
     cancel();
     if (reward || mode === 'buyable') { reset(id); ui.list(); }

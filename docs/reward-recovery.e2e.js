@@ -8,7 +8,7 @@ const enter=p=>p.evaluate(()=>{
 });
 const report=(p,kind)=>p.evaluate(({kind,W,Q,E,R})=>{
   const g=Growth.state(),j=Journey.save(),parse=k=>JSON.parse(localStorage.getItem(k));
-  return {xp:g.xp10,gold:g.gold,tickets:g.pending.filter(x=>x.boss===kind),wins:g.bossWins[kind]||0,kill:j.foes[kind]||0,
+  return {stones:g.stones,remainder:g.killRemainder,dry:g.dry,promotion:g.promotion,gear:g.grade,xp:g.xp10,gold:g.gold,tickets:g.pending.filter(x=>x.boss===kind),wins:g.bossWins[kind]||0,kill:j.foes[kind]||0,
     quest:j.quests[JourneyRules.FOREST_QUEST]?.got, evidence:Evidence.book.save.notes['exp.valley.mill']?.seen,
     diskXp:parse(W)?.growth?.xp10,diskGold:parse(W)?.growth?.gold,diskKill:parse(Q)?.foes?.[kind]||0,
     journal:!!parse(R),uncommitted:JourneyRules.rewardStorage().uncommitted,ok:shopStoreOk,code:SaveTravel.encode().startsWith('WS1.')};
@@ -63,6 +63,7 @@ const report=(p,kind)=>p.evaluate(({kind,W,Q,E,R})=>{
     },kind);
     let won=await report(p,kind);
     assert.equal(won.kill,1);
+    assert.deepEqual([won.stones,won.remainder],kind==='fox'?[0,1]:[2,0]);
     if(kind==='fox'){assert(won.xp>before.xp);assert.equal(won.gold-before.gold,10);assert.equal(won.tickets.length,0);assert.equal(won.wins,0);}
     else {assert.equal(won.xp-before.xp,1500);assert(won.gold>before.gold);assert.equal(won.tickets.length,1);assert.equal(won.wins,1);}
     if(kind==='isle-108')assert.deepEqual(won.quest,[1,2,1,1]);
@@ -76,16 +77,16 @@ const report=(p,kind)=>p.evaluate(({kind,W,Q,E,R})=>{
     }else if(fault)assert.equal(won.journal,true);
     await p.reload();await B.wait(p,()=>typeof physReady!=='undefined'&&physReady);await enter(p);
     const after=await report(p,kind);
-    for(const k of ['xp','gold','tickets','wins','kill','quest','evidence'])assert.deepEqual(after[k],won[k],k);
+    for(const k of ['stones','remainder','dry','promotion','gear','xp','gold','tickets','wins','kill','quest','evidence'])assert.deepEqual(after[k],won[k],k);
     await p.reload();await B.wait(p,()=>typeof physReady!=='undefined'&&physReady);await enter(p);
-    const again=await report(p,kind);for(const k of ['xp','gold','tickets','wins','kill','quest','evidence'])assert.deepEqual(again[k],won[k],k);
+    const again=await report(p,kind);for(const k of ['stones','remainder','dry','promotion','gear','xp','gold','tickets','wins','kill','quest','evidence'])assert.deepEqual(again[k],won[k],k);
     if(kind==='giant'&&fault===W){
       // A new giant is a new win, even while its original mirror remains unavailable.
       await p.evaluate(()=>{const f=run.foes.find(f=>f.kind==='giant');if(!f)throw Error('no repeat giant');run.wound(f,9999,'craft',0,0,0);__frame();});
       const repeat=await report(p,kind);
       assert.equal(repeat.xp,won.xp+1500);assert.equal(repeat.gold,won.gold+120);assert.equal(repeat.wins,2);assert.equal(repeat.kill,2);assert.equal(repeat.tickets.length,1);
       await p.reload();await B.wait(p,()=>typeof physReady!=='undefined'&&physReady);await enter(p);
-      const persisted=await report(p,kind);for(const k of ['xp','gold','tickets','wins','kill'])assert.deepEqual(persisted[k],repeat[k]);
+      const persisted=await report(p,kind);for(const k of ['stones','remainder','dry','promotion','gear','xp','gold','tickets','wins','kill'])assert.deepEqual(persisted[k],repeat[k]);
       console.log('repeat win retained',JSON.stringify(persisted));
     }
     assert.deepEqual(p.logs.filter(x=>x.startsWith('pageerror:')),[]);

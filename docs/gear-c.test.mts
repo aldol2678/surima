@@ -89,3 +89,65 @@ test('F03–04 가방·교체·배분·상한과 별도 확인',()=>{
   assert.equal(eq.preview(g,table.items.find(i=>i.id===id),45,'main').gain,true);
   assert.equal(eq.trade(g,45,'forge',{id,rank:19,override:true}),'');
 });
+
+test('R01–03 만렙 일반 4 → 보스 → 재접속 → 일반, 잘못된 적과 지역',()=>{
+  let g=R.fresh();g.xp10=160000;
+  for(let n=0;n<4;n++) eq.loot(g,'fox','meadow',()=>.9999);
+  assert.deepEqual([g.killRemainder,g.stones,g.dry],[4,0,4]);
+  eq.loot(g,'giant','meadow');
+  assert.deepEqual([g.killRemainder,g.stones,g.dry],[4,2,4]);
+  g=round(g);
+  eq.loot(g,'isle-001','valley',()=>0);
+  assert.deepEqual([g.killRemainder,g.stones,g.dry],[0,3,0]);
+  const old=structuredClone(g);
+  for(const [id,zone] of [['fox','forest'],['giant','bad'],['isle-108','forest'],['dummy','valley']])
+    assert.equal(eq.loot(g,id,zone),null);
+  assert.deepEqual(g,old);
+});
+test('R04–05 후보 확장, 골드 대체와 한도, 보관 중인 승급권',()=>{
+  let g=R.fresh();
+  const first={boss:'giant',win:1}, hero={boss:'promotion',win:0};
+  for(const b of table.boss.monsters) eq.loot(g,b.id,'valley');
+  assert.equal(g.promotion,'pending');
+  assert.deepEqual(eq.choices(g,hero),{ids:[],cash:0});
+  for(const b of table.boss.monsters){
+    for(let i=0;i<3;i++){
+      const r=[.9,0,i/3+.01];
+      eq.loot(g,b.id,'valley',()=>r.shift());
+    }
+    if(b.id==='giant') assert.equal(eq.choices(g,first).ids.length,6);
+  }
+  g=round(g);
+  for(const [ticket,gold] of [[first,120],[hero,210]] as const) {
+    const args={...ticket,id:'gold'};
+    g.gold=Number.MAX_SAFE_INTEGER-gold+1;
+    const before=structuredClone(g);
+    assert.ok(eq.trade(g,45,'claim',args));
+    assert.deepEqual(g,before);g.gold--;
+    assert.equal(eq.trade(g,45,'claim',args),'');
+    assert.equal(g.gold,Number.MAX_SAFE_INTEGER);
+    assert.ok(eq.trade(g,45,'claim',args));
+  }
+});
+test('R05–06 동일 5승·서로 다른 3승 중 먼저 한 번만, 1/21/41/61승 중단 복구',()=>{
+  let g=R.fresh();
+  const id='giant-robe', hero={boss:'promotion',win:0,id};
+  for(let n=1;n<=61;n++){
+    let draws=0;
+    eq.loot(g,'giant','meadow',()=>{draws++;return 0;});
+    assert.equal(draws,(n-1)%20 ? 3 : 0);
+    if(n===1) assert.equal(eq.trade(g,45,'claim',{boss:'giant',win:1,id}),'');
+    if(n===4) assert.ok(eq.trade(g,45,'claim',hero));
+    if(n===5) {
+      g.slotRank.robe=20; g.xp10=160000; g.equipped.robe=id;
+      assert.equal(eq.trade(g,45,'claim',hero),'');
+      assert.deepEqual([g.grade[id],g.slotRank.robe,g.equipped.robe],['hero',20,id]);
+    }
+    g=round(g);
+  }
+  assert.equal(g.stones,122);
+  for(const win of [41,61,21]) assert.equal(eq.trade(g,45,'claim',{boss:'giant',win,id}),'');
+  for(const b of table.boss.monsters.slice(1))eq.loot(g,b.id,'valley');
+  assert.equal(g.promotion,'claimed');
+  assert.ok(eq.trade(g,45,'claim',hero));
+});

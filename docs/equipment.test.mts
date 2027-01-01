@@ -83,7 +83,7 @@ assert.equal(g.gold,230);
 const {gold,...legacy}=g;
 for (const key of Object.keys(eq.fields())) delete legacy[key];
 const fromV3=R.clean({...legacy,v:3,gear:{[id]:2}})!;
-assert.deepEqual(fromV3,{...g,gold:120});
+assert.deepEqual(fromV3,{...g,gold:120,stones:0,killRemainder:0});
 assert.deepEqual(R.clean(fromV3),fromV3);
 assert.match(eq.loot(g,'isle-002','valley',()=>.999)!,/일반/);
 assert.equal(g.dry,0);

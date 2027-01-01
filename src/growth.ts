@@ -68,11 +68,13 @@ function loot(foe:object,kind:string,zone:string) {
   if (!rule.field || !foe || claimed.has(foe) || FieldView.field?.practice || pending || demo) return;
   const g=state();
   snapshot(g);
+  const {stones,promotion}=g;
   const note=eq.loot(g,kind,zone);
   if (note===null) return;
   claimed.add(foe);
   dirty();
-  if (note) hud.reward(note);
+  const parts=[note,g.stones>stones?'단련석 +'+(g.stones-stones):'',promotion!==g.promotion?'영웅 승급권 획득':''];
+  if (parts.some(Boolean)) hud.reward(parts.filter(Boolean).join(' · '));
 }
 function proc(type:string,n=1) {
   if (!rule.field || !FieldView.field || FieldView.field.practice || pending || FieldView.field.phase==='down') return;
