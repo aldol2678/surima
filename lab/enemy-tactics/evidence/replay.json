@@ -1,0 +1,285 @@
+{
+  "build": "enemy-5 / 0cb353a8",
+  "rows": 360,
+  "hz": [
+    30,
+    60,
+    120
+  ],
+  "matches": 360,
+  "failed": [],
+  "hot": [
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 11,
+      "smart": false,
+      "warn": 743,
+      "aim": [
+        -2.467,
+        81
+      ],
+      "atLock": "dry",
+      "land": 829,
+      "actual": [
+        -2.446,
+        81
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 11,
+      "smart": false,
+      "warn": 1789,
+      "aim": [
+        -2.903,
+        81
+      ],
+      "atLock": "dry",
+      "land": 1875,
+      "actual": [
+        -2.87,
+        81
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 11,
+      "smart": true,
+      "warn": 1814,
+      "aim": [
+        -1.465,
+        79.82
+      ],
+      "atLock": "dry",
+      "land": 1900,
+      "actual": [
+        -1.454,
+        79.664
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 12,
+      "smart": true,
+      "warn": 586,
+      "aim": [
+        -2.393,
+        79.82
+      ],
+      "atLock": "dry",
+      "land": 672,
+      "actual": [
+        -2.387,
+        79.821
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 18,
+      "smart": false,
+      "warn": 1205,
+      "aim": [
+        -2.707,
+        81
+      ],
+      "atLock": "dry",
+      "land": 1291,
+      "actual": [
+        -2.736,
+        80.999
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 24,
+      "smart": true,
+      "warn": 567,
+      "aim": [
+        -1.637,
+        80.831
+      ],
+      "atLock": "dry",
+      "land": 653,
+      "actual": [
+        -1.475,
+        80.813
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 28,
+      "smart": false,
+      "warn": 2213,
+      "aim": [
+        1.731,
+        81
+      ],
+      "atLock": "dry",
+      "land": 2299,
+      "actual": [
+        1.757,
+        81
+      ]
+    },
+    {
+      "index": 0,
+      "style": "횡이동",
+      "seed": 30,
+      "smart": false,
+      "warn": 742,
+      "aim": [
+        2.351,
+        81
+      ],
+      "atLock": "dry",
+      "land": 828,
+      "actual": [
+        2.33,
+        81
+      ]
+    },
+    {
+      "index": 0,
+      "style": "시야 끊기",
+      "seed": 22,
+      "smart": true,
+      "warn": 1516,
+      "aim": [
+        1.124,
+        81
+      ],
+      "atLock": "dry",
+      "land": 1602,
+      "actual": [
+        1.162,
+        80.995
+      ]
+    },
+    {
+      "index": 1,
+      "style": "횡이동",
+      "seed": 27,
+      "smart": true,
+      "warn": 2223,
+      "aim": [
+        1.321,
+        81
+      ],
+      "atLock": "dry",
+      "land": 2309,
+      "actual": [
+        1.169,
+        80.991
+      ]
+    },
+    {
+      "index": 1,
+      "style": "횡이동",
+      "seed": 28,
+      "smart": false,
+      "warn": 2087,
+      "aim": [
+        0.885,
+        81
+      ],
+      "atLock": "dry",
+      "land": 2173,
+      "actual": [
+        1.01,
+        81
+      ]
+    },
+    {
+      "index": 1,
+      "style": "횡이동",
+      "seed": 29,
+      "smart": false,
+      "warn": 2028,
+      "aim": [
+        2.89,
+        81
+      ],
+      "atLock": "dry",
+      "land": 2114,
+      "actual": [
+        2.869,
+        81
+      ]
+    },
+    {
+      "index": 1,
+      "style": "시야 끊기",
+      "seed": 14,
+      "smart": false,
+      "warn": 1568,
+      "aim": [
+        -2.184,
+        81
+      ],
+      "atLock": "dry",
+      "land": 1654,
+      "actual": [
+        -2.149,
+        81
+      ]
+    },
+    {
+      "index": 1,
+      "style": "시야 끊기",
+      "seed": 22,
+      "smart": true,
+      "warn": 788,
+      "aim": [
+        -1.286,
+        81
+      ],
+      "atLock": "dry",
+      "land": 874,
+      "actual": [
+        -1.259,
+        80.992
+      ]
+    },
+    {
+      "index": 1,
+      "style": "시야 끊기",
+      "seed": 26,
+      "smart": false,
+      "warn": 425,
+      "aim": [
+        -2.692,
+        81
+      ],
+      "atLock": "dry",
+      "land": 511,
+      "actual": [
+        -2.675,
+        80.999
+      ]
+    },
+    {
+      "index": 2,
+      "style": "횡이동",
+      "seed": 26,
+      "smart": true,
+      "warn": 377,
+      "aim": [
+        -2.527,
+        79.82
+      ],
+      "atLock": "dry",
+      "land": 463,
+      "actual": [
+        -2.543,
+        79.833
+      ]
+    }
+  ]
+}

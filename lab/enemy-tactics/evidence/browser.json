@@ -1,0 +1,459 @@
+{
+  "date": "2026-12-31T07:44:30.031Z",
+  "browser": "159.0.8154.113",
+  "os": "win32",
+  "sha256": "f1d52208e3b53af96a98f43f31c26f24ce848331b641dfb490dbcd6940a66152",
+  "sessions": [
+    {
+      "index": 0,
+      "smart": false,
+      "original": {
+        "tick": "116",
+        "hash": "93f14a9a",
+        "x": "3.213333333333333",
+        "z": "81",
+        "paused": "true",
+        "smart": "false",
+        "replay": "false",
+        "shots": "0",
+        "casts": "",
+        "hits": "0",
+        "dodges": "1",
+        "gate": "0",
+        "ground": "5",
+        "warnings": "0"
+      },
+      "again": "93f14a9a",
+      "other": "9ae9ddb3",
+      "layout": {
+        "width": 1280,
+        "height": 720,
+        "content": [
+          1280,
+          720
+        ],
+        "storage": [
+          0,
+          0
+        ],
+        "cookies": false,
+        "clipping": []
+      }
+    },
+    {
+      "index": 0,
+      "smart": true,
+      "original": {
+        "tick": "116",
+        "hash": "d3d671cc",
+        "x": "3.12",
+        "z": "81",
+        "paused": "true",
+        "smart": "true",
+        "replay": "false",
+        "shots": "0",
+        "casts": "",
+        "hits": "0",
+        "dodges": "1",
+        "gate": "0",
+        "ground": "5",
+        "warnings": "0"
+      },
+      "again": "d3d671cc",
+      "other": "29b47769",
+      "layout": {
+        "width": 1280,
+        "height": 720,
+        "content": [
+          1280,
+          720
+        ],
+        "storage": [
+          0,
+          0
+        ],
+        "cookies": false,
+        "clipping": []
+      }
+    },
+    {
+      "index": 1,
+      "smart": false,
+      "original": {
+        "tick": "116",
+        "hash": "63f8036d",
+        "x": "3.213333333333333",
+        "z": "81",
+        "paused": "true",
+        "smart": "false",
+        "replay": "false",
+        "shots": "0",
+        "casts": "",
+        "hits": "0",
+        "dodges": "1",
+        "gate": "0",
+        "ground": "0",
+        "warnings": "0"
+      },
+      "again": "63f8036d",
+      "other": "9680a354",
+      "layout": {
+        "width": 1280,
+        "height": 720,
+        "content": [
+          1280,
+          720
+        ],
+        "storage": [
+          0,
+          0
+        ],
+        "cookies": false,
+        "clipping": []
+      }
+    },
+    {
+      "index": 1,
+      "smart": true,
+      "original": {
+        "tick": "116",
+        "hash": "2ff97c2a",
+        "x": "3.213333333333333",
+        "z": "81",
+        "paused": "true",
+        "smart": "true",
+        "replay": "false",
+        "shots": "0",
+        "casts": "",
+        "hits": "0",
+        "dodges": "1",
+        "gate": "0",
+        "ground": "0",
+        "warnings": "0"
+      },
+      "again": "2ff97c2a",
+      "other": "5677f413",
+      "layout": {
+        "width": 1280,
+        "height": 720,
+        "content": [
+          1280,
+          720
+        ],
+        "storage": [
+          0,
+          0
+        ],
+        "cookies": false,
+        "clipping": []
+      }
+    },
+    {
+      "index": 2,
+      "smart": false,
+      "original": {
+        "tick": "116",
+        "hash": "2b87472c",
+        "x": "3.12",
+        "z": "81",
+        "paused": "true",
+        "smart": "false",
+        "replay": "false",
+        "shots": "0",
+        "casts": "",
+        "hits": "0",
+        "dodges": "1",
+        "gate": "0",
+        "ground": "1",
+        "warnings": "0"
+      },
+      "again": "2b87472c",
+      "other": "b85319e8",
+      "layout": {
+        "width": 1280,
+        "height": 720,
+        "content": [
+          1280,
+          720
+        ],
+        "storage": [
+          0,
+          0
+        ],
+        "cookies": false,
+        "clipping": []
+      }
+    },
+    {
+      "index": 2,
+      "smart": true,
+      "original": {
+        "tick": "116",
+        "hash": "4f8c0bc3",
+        "x": "3.213333333333333",
+        "z": "81",
+        "paused": "true",
+        "smart": "true",
+        "replay": "false",
+        "shots": "0",
+        "casts": "",
+        "hits": "0",
+        "dodges": "1",
+        "gate": "0",
+        "ground": "1",
+        "warnings": "0"
+      },
+      "again": "4f8c0bc3",
+      "other": "e130c64f",
+      "layout": {
+        "width": 1280,
+        "height": 720,
+        "content": [
+          1280,
+          720
+        ],
+        "storage": [
+          0,
+          0
+        ],
+        "cookies": false,
+        "clipping": []
+      }
+    },
+    {
+      "touch": true,
+      "width": 390,
+      "height": 844,
+      "released": {
+        "tick": "20",
+        "hash": "dc6aedd2",
+        "x": "1.6799999999999993",
+        "z": "81",
+        "paused": "false",
+        "smart": "true",
+        "replay": "false",
+        "shots": "0",
+        "casts": "fire",
+        "hits": "0",
+        "dodges": "0",
+        "gate": "0",
+        "ground": "0",
+        "warnings": "0"
+      },
+      "rest": {
+        "tick": "34",
+        "hash": "48d0cb95",
+        "x": "1.6799999999999993",
+        "z": "81",
+        "paused": "false",
+        "smart": "true",
+        "replay": "false",
+        "shots": "0",
+        "casts": "fire",
+        "hits": "0",
+        "dodges": "0",
+        "gate": "0",
+        "ground": "0",
+        "warnings": "0"
+      },
+      "after": {
+        "tick": "58",
+        "hash": "015f8ca0",
+        "x": "3.6799999999999997",
+        "z": "81",
+        "paused": "false",
+        "smart": "true",
+        "replay": "false",
+        "shots": "0",
+        "casts": "",
+        "hits": "0",
+        "dodges": "1",
+        "gate": "0",
+        "ground": "1",
+        "warnings": "0"
+      },
+      "turned": {
+        "tick": "28",
+        "hash": "d2dbc933",
+        "x": "1.1199999999999997",
+        "z": "81",
+        "paused": "false",
+        "smart": "true",
+        "replay": "false",
+        "shots": "0",
+        "casts": "",
+        "hits": "0",
+        "dodges": "0",
+        "gate": "0",
+        "ground": "0",
+        "warnings": "0"
+      },
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "content": [
+          390,
+          844
+        ],
+        "storage": [
+          0,
+          0
+        ],
+        "cookies": false,
+        "clipping": []
+      }
+    },
+    {
+      "touch": true,
+      "width": 844,
+      "height": 390,
+      "released": {
+        "tick": "20",
+        "hash": "4e651a67",
+        "x": "1.4933333333333327",
+        "z": "81",
+        "paused": "false",
+        "smart": "true",
+        "replay": "false",
+        "shots": "0",
+        "casts": "fire",
+        "hits": "0",
+        "dodges": "0",
+        "gate": "0",
+        "ground": "0",
+        "warnings": "0"
+      },
+      "rest": {
+        "tick": "34",
+        "hash": "769e5ddd",
+        "x": "1.4933333333333327",
+        "z": "81",
+        "paused": "false",
+        "smart": "true",
+        "replay": "false",
+        "shots": "0",
+        "casts": "fire",
+        "hits": "0",
+        "dodges": "0",
+        "gate": "0",
+        "ground": "0",
+        "warnings": "0"
+      },
+      "after": {
+        "tick": "58",
+        "hash": "89f00e44",
+        "x": "3.493333333333333",
+        "z": "81",
+        "paused": "false",
+        "smart": "true",
+        "replay": "false",
+        "shots": "0",
+        "casts": "",
+        "hits": "0",
+        "dodges": "1",
+        "gate": "0",
+        "ground": "0",
+        "warnings": "0"
+      },
+      "turned": {
+        "tick": "28",
+        "hash": "d2dbc933",
+        "x": "1.1199999999999997",
+        "z": "81",
+        "paused": "false",
+        "smart": "true",
+        "replay": "false",
+        "shots": "0",
+        "casts": "",
+        "hits": "0",
+        "dodges": "0",
+        "gate": "0",
+        "ground": "0",
+        "warnings": "0"
+      },
+      "layout": {
+        "width": 844,
+        "height": 390,
+        "content": [
+          844,
+          390
+        ],
+        "storage": [
+          0,
+          0
+        ],
+        "cookies": false,
+        "clipping": []
+      }
+    }
+  ],
+  "errors": [],
+  "external": [],
+  "frames": [
+    {
+      "tick": "104",
+      "hash": "125d1d2d",
+      "x": "0",
+      "z": "81",
+      "paused": "true",
+      "smart": "true",
+      "replay": "false",
+      "shots": "0",
+      "casts": "",
+      "hits": "0",
+      "dodges": "0",
+      "gate": "0",
+      "ground": "4",
+      "warnings": "0"
+    },
+    {
+      "tick": "168",
+      "hash": "aa677317",
+      "x": "0",
+      "z": "81",
+      "paused": "true",
+      "smart": "true",
+      "replay": "false",
+      "shots": "0",
+      "casts": "",
+      "hits": "0",
+      "dodges": "0",
+      "gate": "0",
+      "ground": "4",
+      "warnings": "2"
+    },
+    {
+      "tick": "242",
+      "hash": "29ac6a4c",
+      "x": "0",
+      "z": "81",
+      "paused": "true",
+      "smart": "true",
+      "replay": "false",
+      "shots": "2",
+      "casts": "",
+      "hits": "0",
+      "dodges": "0",
+      "gate": "0",
+      "ground": "4",
+      "warnings": "1"
+    }
+  ],
+  "offline": {
+    "tick": "30",
+    "hash": "4a6b19a3",
+    "x": "0",
+    "z": "81",
+    "paused": "true",
+    "smart": "true",
+    "replay": "false",
+    "shots": "0",
+    "casts": "",
+    "hits": "0",
+    "dodges": "0",
+    "gate": "0",
+    "ground": "0",
+    "warnings": "0"
+  },
+  "pass": true
+}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="surima-preview" content="modes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' data:; img-src data:; connect-src 'none'">
+<title>수리마 · 전투 시험장</title>
+<style>/*CSS*/</style>
+<body>
+<main>
+  <header>
+    <h1><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 33 11 33 25 18 34 3 25 3 11Z M18 7 24 20 18 29 12 20Z M3 11 12 20 24 20 33 11" fill="none" stroke="currentColor" stroke-width="2"/></svg>수리마 <small>전투 시험장</small></h1>
+    <select id="map" aria-label="전장"><option>갈림길</option><option>부서진 축대</option><option>수문 앞</option></select>
+    <div class="pair"><button id="base">기존</button><button id="smart" class="on">개선</button></div>
+    <label>시드 <input id="seed" type="number" min="1" max="999999" value="11"></label>
+    <button id="reset" title="같은 시드로 다시 시작">↻ 재시작</button>
+  </header>
+  <section>
+    <article>
+      <div id="hud">
+        <strong id="hp">HP 100</strong><meter max="100" value="100"></meter>
+        <span id="sense">노출</span><span id="time"></span>
+        <button id="overlay" aria-pressed="true" class="on">시야·목표</button>
+      </div>
+      <div id="stage">
+        <canvas aria-label="전장 · 누른 채 조준하고 놓으면 시전합니다"></canvas>
+        <div id="banner"></div>
+      </div>
+      <div id="bar">
+        <button class="spell on" data-prop="fire"><i>◆</i> 화염 <kbd>1</kbd></button>
+        <button class="spell" data-prop="ice"><i>❄</i> 얼음 <kbd>2</kbd></button>
+        <button class="spell" data-prop="water"><i>◉</i> 물 <kbd>3</kbd></button>
+        <button id="dodge">회피 <kbd>⇧</kbd></button>
+        <button id="cancel">취소 <kbd>Q</kbd></button>
+        <button id="remove">잔해 제거</button>
+        <button id="gate" hidden>통로 열림</button>
+      </div>
+    </article>
+    <aside>
+      <div id="telemetry"><h2>행동 관찰 <span>60 Hz</span></h2><div id="list"></div></div>
+      <div id="replay">
+        <div class="row"><button id="pause" class="go">▶ 시작</button><button id="step">한 틱</button></div>
+        <div class="row"><button id="play">녹화 재생</button><button id="compare">기존과 비교</button></div>
+        <div id="status"></div><div id="score"></div>
+      </div>
+      <div id="touch"><div id="stick" aria-label="이동 조이스틱"><b></b></div><span>이동</span></div>
+      <div id="help">
+        <b id="hint"></b>
+        <p class="keys">WASD 이동 · 마우스 조준 후 놓기 · Space 일시정지</p>
+        <p class="fingers">스틱으로 이동 · 전장에서 끌어 조준 후 놓기</p>
+        <p>줄무늬 벽은 실험용입니다. 풀숲은 감지 거리를 줄입니다. 잔해는 조준점 가까이부터 제거합니다.</p>
+      </div>
+    </aside>
+  </section>
+  <footer><span>● 자동 녹화 · 입력은 이 창에서만 유지됩니다.</span><span id="digest"></span></footer>
+</main>
+<script type="importmap">/*MAP*/</script>
+<script type="module">import 'lab/app';</script>
+</body></html>
