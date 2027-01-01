@@ -28,6 +28,8 @@ export default `
 .eq-balance .eq-row { padding-block:6px }
 .eq-balance .eq-row:last-child { margin-top:7px; padding-top:11px; border-top:1px solid var(--line) }
 #growth-win .eq-balance strong { font-size:21px }
+.eq-complete,#growth-win [data-do=eq-allocation][aria-pressed=true] { color:var(--jade); border-color:currentColor }
+.eq-balance .gr-meter { margin:6px 0 }
 .eq-anvil { display:grid; grid-template-columns:repeat(3,1fr); gap:6px }
 .eq-anvil>span { text-align:center; background:var(--rpg-inset); border:1px solid var(--edge); border-radius:8px; padding:8px 0; font-weight:700 }
 .eq-anvil .next { border-color:var(--trim); color:var(--shop-color); background:var(--store) }

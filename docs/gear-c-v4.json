@@ -1,0 +1,321 @@
+{
+  "base": {
+    "grade": {},
+    "option": {},
+    "dry": 0,
+    "bossWins": {},
+    "pending": [],
+    "cooldown": {},
+    "awakeProgress": {},
+    "v": 4,
+    "gold": 120,
+    "xp10": 0,
+    "circle": 1,
+    "legacyParts": false,
+    "stats": {
+      "hp": 0,
+      "mana": 0,
+      "cast": 0,
+      "mastery": 0,
+      "regen": 0,
+      "haste": 0,
+      "move": 0,
+      "reach": 0,
+      "cost": 0,
+      "armor": 0,
+      "tenacity": 0,
+      "reaction": 0,
+      "onHitMana": 0,
+      "stagger": 0,
+      "debris": 0,
+      "chain": 0,
+      "sense": 0,
+      "weather": 0,
+      "resist.fire": 0,
+      "resist.water": 0,
+      "resist.wind": 0,
+      "resist.earth": 0,
+      "resist.lightning": 0,
+      "resist.ice": 0
+    },
+    "job": null,
+    "branch": null,
+    "passed": [],
+    "lastBranch": {},
+    "masters": [],
+    "usedClass": false,
+    "originOpen": false,
+    "learned": [
+      "s001",
+      "s003",
+      "s005",
+      "s007"
+    ],
+    "bookSlots": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "weatherSlot": null,
+    "returnSlots": {},
+    "techniques": [],
+    "active": null,
+    "progress": {},
+    "gear": {},
+    "equipped": {},
+    "awake": null,
+    "spent": []
+  },
+  "cases": [
+    {
+      "name": "empty",
+      "patch": {},
+      "expect": {
+        "nonzeroRanks": {},
+        "refundGold": 0,
+        "afterGold": 120,
+        "promotion": "locked",
+        "commit": true
+      }
+    },
+    {
+      "name": "equal",
+      "patch": {
+        "grade": {
+          "stone-robe": "rare",
+          "giant-robe": "hero"
+        },
+        "option": {
+          "stone-robe": "B",
+          "giant-robe": "B"
+        },
+        "dry": 11,
+        "bossWins": {
+          "giant": 1
+        },
+        "pending": [
+          {
+            "boss": "giant",
+            "win": 1
+          }
+        ],
+        "gold": 0,
+        "xp10": 160000,
+        "gear": {
+          "stone-robe": 3,
+          "giant-robe": 3
+        },
+        "equipped": {
+          "robe": "stone-robe"
+        }
+      },
+      "expect": {
+        "nonzeroRanks": {
+          "robe": 3
+        },
+        "refundGold": 210,
+        "afterGold": 210,
+        "promotion": "locked",
+        "commit": true
+      }
+    },
+    {
+      "name": "three",
+      "patch": {
+        "grade": {
+          "stone-robe": "rare",
+          "giant-robe": "hero",
+          "dust-robe": "rare"
+        },
+        "option": {
+          "stone-robe": "B",
+          "giant-robe": "B",
+          "dust-robe": "B"
+        },
+        "dry": 11,
+        "bossWins": {
+          "giant": 1
+        },
+        "pending": [
+          {
+            "boss": "giant",
+            "win": 1
+          }
+        ],
+        "gold": 55,
+        "xp10": 160000,
+        "gear": {
+          "stone-robe": 2,
+          "giant-robe": 3,
+          "dust-robe": 1
+        },
+        "equipped": {
+          "robe": "stone-robe"
+        }
+      },
+      "expect": {
+        "nonzeroRanks": {
+          "robe": 3
+        },
+        "refundGold": 120,
+        "afterGold": 175,
+        "promotion": "locked",
+        "commit": true
+      }
+    },
+    {
+      "name": "twoSlots",
+      "patch": {
+        "grade": {
+          "stone-robe": "rare",
+          "giant-robe": "hero",
+          "bolt-staff": "rare",
+          "giant-staff": "hero"
+        },
+        "option": {
+          "stone-robe": "B",
+          "giant-robe": "B",
+          "bolt-staff": "B",
+          "giant-staff": "B"
+        },
+        "dry": 11,
+        "bossWins": {
+          "giant": 1
+        },
+        "pending": [
+          {
+            "boss": "giant",
+            "win": 1
+          }
+        ],
+        "gold": 7,
+        "xp10": 160000,
+        "gear": {
+          "stone-robe": 3,
+          "giant-robe": 1,
+          "bolt-staff": 2,
+          "giant-staff": 2
+        },
+        "equipped": {
+          "robe": "stone-robe",
+          "staff": "bolt-staff"
+        }
+      },
+      "expect": {
+        "nonzeroRanks": {
+          "robe": 3,
+          "staff": 2
+        },
+        "refundGold": 120,
+        "afterGold": 127,
+        "promotion": "locked",
+        "commit": true
+      }
+    },
+    {
+      "name": "six",
+      "patch": {
+        "grade": {
+          "giant-staff": "hero",
+          "mill-book": "hero",
+          "giant-robe": "hero",
+          "mill-gloves": "hero",
+          "marsh-boots": "hero",
+          "giant-charm": "hero"
+        },
+        "option": {
+          "giant-staff": "B",
+          "mill-book": "B",
+          "giant-robe": "B",
+          "mill-gloves": "B",
+          "marsh-boots": "B",
+          "giant-charm": "B"
+        },
+        "dry": 11,
+        "bossWins": {
+          "giant": 21
+        },
+        "pending": [
+          {
+            "boss": "giant",
+            "win": 21
+          }
+        ],
+        "gold": 0,
+        "xp10": 160000,
+        "gear": {
+          "giant-staff": 3,
+          "mill-book": 3,
+          "giant-robe": 3,
+          "mill-gloves": 3,
+          "marsh-boots": 3,
+          "giant-charm": 3
+        },
+        "equipped": {
+          "staff": "giant-staff",
+          "offhand": "mill-book",
+          "robe": "giant-robe",
+          "gloves": "mill-gloves",
+          "boots": "marsh-boots",
+          "charm": "giant-charm"
+        }
+      },
+      "expect": {
+        "nonzeroRanks": {
+          "staff": 3,
+          "offhand": 3,
+          "robe": 3,
+          "gloves": 3,
+          "boots": 3,
+          "charm": 3
+        },
+        "refundGold": 0,
+        "afterGold": 0,
+        "promotion": "pending",
+        "commit": true
+      }
+    },
+    {
+      "name": "overflow",
+      "patch": {
+        "grade": {
+          "stone-robe": "rare",
+          "giant-robe": "hero"
+        },
+        "option": {
+          "stone-robe": "B",
+          "giant-robe": "B"
+        },
+        "dry": 11,
+        "bossWins": {
+          "giant": 1
+        },
+        "pending": [
+          {
+            "boss": "giant",
+            "win": 1
+          }
+        ],
+        "gold": 9007199254740991,
+        "xp10": 160000,
+        "gear": {
+          "stone-robe": 3,
+          "giant-robe": 3
+        },
+        "equipped": {
+          "robe": "stone-robe"
+        }
+      },
+      "expect": {
+        "nonzeroRanks": {
+          "robe": 3
+        },
+        "refundGold": 210,
+        "afterGold": null,
+        "promotion": "locked",
+        "commit": false
+      }
+    }
+  ]
+}

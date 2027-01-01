@@ -1,5 +1,5 @@
 {
-  "dataVersion": 2,
+  "dataVersion": 3,
   "note": "거래와 처치 보상은 골드 단위. Q는 스탯 1점의 1/4, BP는 1/10000.",
   "slots": {"staff": "지팡이", "offhand": "보조 손", "robe": "로브", "gloves": "장갑", "boots": "장화", "charm": "부적"},
   "grades": [
@@ -9,11 +9,30 @@
     {"id": "hero", "name": "영웅", "level": 15, "mainQ": 5, "optionQ": 2, "duplicate": 30},
     {"id": "legend", "name": "전설", "level": 25, "mainQ": 6, "optionQ": 3, "duplicate": 40}
   ],
-  "economy": {"initialGold": 120, "previewGold": 5000, "shopLevel": 1, "standardPrice": [60, 180, 480], "magicPrice": 600, "magicCircle": 4},
+  "economy": {"initialGold": 120, "previewGold": 5000, "shopLevel": 1, "standardPrice": [60, 180, 480], "magicPrice": 600, "magicCircle": 4, "normalKillsPerStone": 5, "stonesPerBoss": 2, "firstFallbackGold": 120, "heroDistinct": 3, "heroSame": 5, "heroFallbackGold": 210, "legendAfterFirstEvery": 20},
+  "successBP": 10000,
   "forge": [
-    {"to": 1, "level": 2, "gold": 30, "addMainQ": 1, "successBP": 10000},
-    {"to": 2, "level": 7, "gold": 60, "addMainQ": 1, "successBP": 10000},
-    {"to": 3, "level": 15, "gold": 120, "addMainQ": 1, "successBP": 10000}
+    {"rank": 0, "level": 1, "gold": 0, "totalGold": 0, "stones": 0, "totalStones": 0, "units": 0},
+    {"rank": 1, "level": 2, "gold": 30, "totalGold": 30, "stones": 0, "totalStones": 0, "units": 4},
+    {"rank": 2, "level": 7, "gold": 60, "totalGold": 90, "stones": 0, "totalStones": 0, "units": 8},
+    {"rank": 3, "level": 15, "gold": 120, "totalGold": 210, "stones": 0, "totalStones": 0, "units": 12},
+    {"rank": 4, "level": 17, "gold": 120, "totalGold": 330, "stones": 1, "totalStones": 1, "units": 13},
+    {"rank": 5, "level": 20, "gold": 120, "totalGold": 450, "stones": 1, "totalStones": 2, "units": 14},
+    {"rank": 6, "level": 21, "gold": 200, "totalGold": 650, "stones": 2, "totalStones": 4, "units": 15},
+    {"rank": 7, "level": 22, "gold": 200, "totalGold": 850, "stones": 2, "totalStones": 6, "units": 16},
+    {"rank": 8, "level": 23, "gold": 200, "totalGold": 1050, "stones": 2, "totalStones": 8, "units": 17},
+    {"rank": 9, "level": 24, "gold": 200, "totalGold": 1250, "stones": 2, "totalStones": 10, "units": 18},
+    {"rank": 10, "level": 25, "gold": 200, "totalGold": 1450, "stones": 2, "totalStones": 12, "units": 19},
+    {"rank": 11, "level": 27, "gold": 400, "totalGold": 1850, "stones": 4, "totalStones": 16, "units": 20},
+    {"rank": 12, "level": 29, "gold": 400, "totalGold": 2250, "stones": 4, "totalStones": 20, "units": 21},
+    {"rank": 13, "level": 31, "gold": 400, "totalGold": 2650, "stones": 4, "totalStones": 24, "units": 22},
+    {"rank": 14, "level": 33, "gold": 400, "totalGold": 3050, "stones": 4, "totalStones": 28, "units": 23},
+    {"rank": 15, "level": 35, "gold": 400, "totalGold": 3450, "stones": 4, "totalStones": 32, "units": 24},
+    {"rank": 16, "level": 37, "gold": 650, "totalGold": 4100, "stones": 6, "totalStones": 38, "units": 25},
+    {"rank": 17, "level": 39, "gold": 650, "totalGold": 4750, "stones": 6, "totalStones": 44, "units": 26},
+    {"rank": 18, "level": 41, "gold": 650, "totalGold": 5400, "stones": 6, "totalStones": 50, "units": 27},
+    {"rank": 19, "level": 43, "gold": 650, "totalGold": 6050, "stones": 6, "totalStones": 56, "units": 28},
+    {"rank": 20, "level": 45, "gold": 1150, "totalGold": 7200, "stones": 10, "totalStones": 66, "units": 29}
   ],
   "gearCapQ": 16,
   "ordinary": {

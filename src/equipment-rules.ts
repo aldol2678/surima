@@ -7,6 +7,11 @@ type Attributes = (typeof import('./growth.json'))['attributes'];
 export type Inventory = {
   grade: Record<string, string>; option: Record<string,'A'|'B'>;
   dry: number; bossWins: Counts; pending: {boss:string;win:number}[];
+  slotRank: Counts; stones:number; killRemainder:number;
+  promotion:'locked'|'pending'|'claimed';
+  allocation:Record<string,'main'|'option'>; style:Record<string,'focus'|'sustain'>;
+  millMain:'reaction'|'weather'; evoCount:Counts; evoChoice:Record<string,'A'|'B'>;
+  activeRelic:string|null; evoCooldown:number;
   cooldown: Counts; awakeProgress: Counts;
 };
 const goals: Record<string, {first:string;second:string;target:number}> = {
@@ -17,8 +22,13 @@ const goals: Record<string, {first:string;second:string;target:number}> = {
   'whetstone-gloves': {first:'s065',second:'s066',target:1},
   'hand-mirror': {first:'s067',second:'s068',target:10}
 };
-function empty(): Inventory {
-  return {grade:{},option:{},dry:0,bossWins:{},pending:[],cooldown:{},awakeProgress:{}};
+function growthFields(slots:Table['slots']) {
+  return {slotRank:Object.fromEntries(Object.keys(slots).map(k=>[k,0])),
+    stones:0,killRemainder:0,promotion:'locked' as const,allocation:{},style:{},
+    millMain:'reaction' as const,evoCount:{},evoChoice:{},activeRelic:null,evoCooldown:0};
+}
+function inventory(slots:Table['slots']): Inventory {
+  return {...growthFields(slots),grade:{},option:{},dry:0,bossWins:{},pending:[],cooldown:{},awakeProgress:{}};
 }
 const record = (o:any) => !!o && typeof o === 'object' && !Array.isArray(o);
 const int = (n:number,max=Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n>=0 && n<=max;
@@ -38,6 +48,8 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
     boss: {...table.boss, monsters:[...table.boss.monsters,forest.boss]}
   } : table;
   const {items,grades,forge,ordinary,boss,economy,passive}=data;
+  const empty=()=>inventory(data.slots);
+  const fields=()=>growthFields(data.slots);
   const byId = new Map(items.map(i=>[i.id,i]));
   const steps = new Map(attrs.map(a=>[a.key,a.step]));
   const standard = items.filter(i=>i.family==='standard').map(i=>i.id);
@@ -61,6 +73,53 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
       g.option[id]='A';
     }
   }
+  const eligible = (g:Growth) => {
+    const wins=Object.values(g.bossWins).filter(n=>n>0);
+    return wins.length>=economy.heroDistinct || wins.some(n=>n>=economy.heroSame);
+  };
+  function defaults(g:Growth,id:string) {
+    g.allocation[id]='main';
+    g.style[id]='focus';
+    if (byId.get(id)?.family==='relic') {
+      g.evoCount[id]=0;
+      g.evoChoice[id]='A';
+    }
+  }
+  // v4 이전 투자액은 당시의 고정 비용으로만 계산한다.
+  function upgrade(g:Growth) {
+    const paid=[0,30,90,210];
+    Object.assign(g,fields());
+    let refund=0;
+    for (const [id,n] of Object.entries(g.gear)) {
+      const slot=byId.get(id)!.slot, kept=g.slotRank[slot];
+      refund+=paid[Math.min(n,kept)];
+      g.slotRank[slot]=Math.max(n,kept);
+      g.gear[id]=0;
+      defaults(g,id);
+    }
+    if (g.v===4) g.gold+=refund;
+    else g.gold=economy.initialGold;
+    if (eligible(g)) g.promotion='pending';
+    if (g.circle>=7 && g.grade['mill-book']) g.millMain='weather';
+    g.v=5;
+  }
+  const effective=(rank:number,level:number)=>Math.min(rank,forge.filter(r=>r.level<=level).length-1);
+  const ready=(g:Growth,id:string,level:number)=>tier(g,id,level)>=3 && byId.get(id)?.family==='relic' &&
+    g.equipped[byId.get(id)!.slot]===id && effective(g.slotRank[byId.get(id)!.slot],level)>=10;
+  function validFields(g:Growth,level:number) {
+    const ids=Object.keys(g.gear), relics=ids.filter(id=>byId.get(id)?.family==='relic');
+    const exact=(map:object,keys:string[])=>record(map) && Object.keys(map).length===keys.length && keys.every(k=>Object.hasOwn(map,k));
+    return exact(g.slotRank,Object.keys(data.slots)) && Object.values(g.slotRank).every(n=>int(n,20)) &&
+      int(g.stones) && int(g.killRemainder,economy.normalKillsPerStone-1) &&
+      (eligible(g) ? ['pending','claimed'].includes(g.promotion) : g.promotion==='locked') &&
+      exact(g.allocation,ids) && exact(g.style,ids) &&
+      ids.every(id=>['main','option'].includes(g.allocation[id]) && ['focus','sustain'].includes(g.style[id])) &&
+      (g.millMain==='reaction' || (g.millMain==='weather' && !!g.grade['mill-book'])) &&
+      exact(g.evoCount,relics) && exact(g.evoChoice,relics) &&
+      relics.every(id=>int(g.evoCount[id],10) && ['A','B'].includes(g.evoChoice[id])) &&
+      (g.activeRelic===null || ready(g,g.activeRelic,level)) &&
+      Number.isFinite(g.evoCooldown) && g.evoCooldown>=0 && g.evoCooldown<=12;
+  }
   function valid(g:Growth, level:number) {
     if (![g.grade,g.option,g.bossWins,g.cooldown,g.awakeProgress].every(record) ||
         !int(g.dry,ordinary.guarantee-1) || !Array.isArray(g.pending)) return false;
@@ -68,7 +127,7 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
     if (ids.length!==Object.keys(g.grade).length || ids.length!==Object.keys(g.option).length) return false;
     for (const id of ids) {
       const i=byId.get(id), t=gradeOf(g.grade[id]);
-      if (!i || !int(g.gear[id],forge.length) || t<minGrade(i) ||
+      if (!i || !int(g.gear[id],g.v===5 ? 0 : 3) || t<minGrade(i) ||
         (g.option[id]!=='A' && !(g.option[id]==='B' && t>=2))) return false;
     }
     for (const [slot,id] of Object.entries(g.equipped))
@@ -88,23 +147,51 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
       if (seen.has(key)) return false;
       seen.add(key);
     }
-    return true;
+    return g.v!==5 || validFields(g,level);
   }
 
-  // 장비 수치와 발동 효과는 같은 16Q 한도 안에서 계산한다.
-  function bonus(g:Growth,level:number,active:Counts={}) {
+  // 4단위 = 1Q. 부위별 반올림 없이 합산한 후 한 번만 상한을 적용한다.
+  function parts(g:Growth,i:Model,level:number,t=tier(g,i.id,level),rank=g.slotRank[i.slot]) {
+    const r=effective(rank,level), units=forge[r].units;
+    const option=i.options[t>=2 && g.option[i.id]==='B' ? 1 : 0];
+    const moved=t>=2 && r>=5 && g.allocation[i.id]==='option' ? units-forge[3].units : 0;
+    const main=i.id==='mill-book' && (g.circle<7 || g.millMain==='reaction') ? 'reaction' : i.main;
+    return {main,option,primary:grades[t].mainQ*4+units-moved,secondary:grades[t].optionQ*4+moved};
+  }
+  function totals(g:Growth,level:number,active:Counts={}) {
     const q:Counts={};
-    const add=(key:string,n:number)=>{q[key]=Math.min(data.gearCapQ,(q[key]||0)+n);};
+    const add=(key:string,n:number)=>{q[key]=(q[key]||0)+n;};
     for (const [slot,id] of Object.entries(g.equipped)) {
       const t=tier(g,id,level), i=byId.get(id);
       if (t<0 || !i) continue;
-      const rank=forge.filter(f=>f.to<=g.gear[id] && level>=f.level).reduce((n,f)=>n+f.addMainQ,0);
-      add(i.main,grades[t].mainQ+rank);
-      add(i.options[t>=2 && g.option[id]==='B' ? 1 : 0],grades[t].optionQ);
-      if (t>=3 && active[slot]>0) add(effects.get(i.family==='relic'?id:slot)!.stat,passive.addQ);
+      const p=parts(g,i,level,t);
+      add(p.main,p.primary);
+      add(p.option,p.secondary);
+      if (t>=3 && active[slot]>0) add(effects.get(i.family==='relic'?id:slot)!.stat,passive.addQ*4);
     }
-    for (const key in q) q[key]=q[key]*steps.get(key)!/4;
     return q;
+  }
+  function bonus(g:Growth,level:number,active:Counts={}) {
+    const q=totals(g,level,active);
+    for (const key in q) q[key]=Math.min(data.gearCapQ*4,q[key])*steps.get(key)!/16;
+    return q;
+  }
+  // 지정품을 착용한 경우의 실효 증가. 기본 스탯 상한도 함께 본다.
+  function preview(g:Growth,i:Model,level:number,allocation=g.allocation[i.id]) {
+    const rank=g.slotRank[i.slot], next=forge[rank+1], t=tier(g,i.id,level);
+    const base={...g,equipped:{...g.equipped,[i.slot]:i.id},allocation:{...g.allocation,[i.id]:allocation}};
+    const useful=(n:number)=>{
+      const lv=Math.max(level,forge[n].level);
+      const units=(r:number)=>totals({...base,slotRank:{...g.slotRank,[i.slot]:r}},lv);
+      const before=units(n-1), after=units(n);
+      return attrs.some(({key,cap})=>(before[key]||0)<Math.min(data.gearCapQ*4,(cap-g.stats[key])*16) &&
+        (after[key]||0)>(before[key]||0) && (key!=='weather' || g.circle>=7));
+    };
+    const unlock=(n:number)=>n===5 && t>=2 ? '보조 배분' : i.family!=='relic' || t<3 ? '' :
+      n===3 ? '지속 선택' : n===10 ? '진화 I' : n===15 ? '진화 II' : n===20 ? '진화 III' : '';
+    const gain=next && (useful(next.rank) || !!unlock(next.rank));
+    const future=!gain && forge.find(r=>r.rank>rank+1 && (useful(r.rank)||unlock(r.rank)));
+    return {next,gain,unlock:next ? unlock(next.rank) : '',future};
   }
   function activate(g:Growth,level:number,active:Counts,type:string) {
     const slot=byId.get(type)?.slot ?? type, id=g.equipped[slot];
@@ -128,8 +215,8 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
       return item.name+' 중복 · +'+credit(g,grade.duplicate)+' 골드';
     }
     g.grade[id]=grade.id;
-    if (old<0) {g.gear[id]=0;g.option[id]='A';}
-    return grade.name+' · '+item.name+(old<0?' 획득':' 등급 상승 · +'+g.gear[id]+' 유지');
+    if (old<0) {g.gear[id]=0;g.option[id]='A';defaults(g,id);}
+    return grade.name+' · '+item.name+(old<0?' 획득':' 등급 상승')+' · 부위 +'+g.slotRank[item.slot];
   }
   function credit(g:Growth,amount:number) {
     const old=g.gold;
@@ -145,6 +232,7 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
       credit(g,b.gold);
       const win=(g.bossWins[kind]||0)+1;
       g.bossWins[kind]=win;
+      if (g.promotion==='locked' && eligible(g)) g.promotion='pending';
       if ((win-1)%boss.guarantee===0) {
         g.pending.push({boss:kind,win});
         return b.name+' · 장비창에서 '+(win===1?'희귀':'전설')+' 선택';
@@ -194,18 +282,27 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
     if (t<0) return '보유 여부와 착용 레벨을 확인하세요';
     switch (action) {
       case 'forge': {
-        const f=forge[g.gear[id]];
+        if (g.slotRank[slot]!==a.rank) return changed;
+        const {next:f,gain}=preview(g,item,level);
         if (!f || f.level>level) return '강화 단계를 확인하세요';
-        if (g.gear[id]!==a.rank) return changed;
+        if (!gain && a.override!==true) return '상한에 도달했어요. 배분이나 다른 장비를 확인하세요';
+        if (!int(g.stones) || g.stones<f.stones) return '단련석이 부족해요';
         if (!pay(g,f.gold)) return '골드가 부족해요';
-        g.gear[id]=f.to;
+        g.stones-=f.stones;
+        g.slotRank[slot]=f.rank;
         break;
       }
+      case 'allocation':
+        if (t<2 || effective(g.slotRank[slot],level)<5 || !['main','option'].includes(a.option))
+          return '희귀 이상 부위 +5부터 배분할 수 있어요';
+        g.allocation[id]=a.option;
+        break;
       case 'option':
         if (t<2 || !['A','B'].includes(a.option)) return '희귀부터 옵션을 선택할 수 있어요';
         g.option[id]=a.option;
         break;
       case 'equip':
+        if (g.activeRelic===g.equipped[slot]) g.activeRelic=null;
         if (g.awake===g.equipped[slot]) g.awake=null;
         if (g.equipped[slot]===id) delete g.equipped[slot];
         else g.equipped[slot]=id;
@@ -223,6 +320,7 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
   // 체험에서는 상점에서 살 품목을 남겨 두고 선택권을 한 장씩 준다. 실제 저장에는 들어가지 않는다.
   function sample(g:Growth) {
     g.gold=economy.previewGold;
+    g.stones=396;
     for (const i of items) {
       if (['bolt-staff','stone-robe','scribe-gloves','ash-boots','ledger','brace-charm'].includes(i.id)) continue;
       grant(g,i.id,i.family==='standard'?2:4);
@@ -232,11 +330,12 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
         g.awakeProgress[i.id]=goal.target;
       }
     }
+    g.promotion='pending';
     for (const b of boss.monsters) {
       g.bossWins[b.id]=boss.guarantee+1;
       g.pending.push({boss:b.id,win:g.bossWins[b.id]});
     }
   }
-  return {data,goals,empty,migrate,valid,tier,bonus,activate,progress,trade,loot,sample,forestMatch};
+  return {data,goals,empty,fields,upgrade,effective,parts,totals,preview,ready,migrate,valid,tier,bonus,activate,progress,trade,loot,sample,forestMatch};
 }
 export default {create};

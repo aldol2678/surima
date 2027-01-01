@@ -26,7 +26,7 @@ function snapshot(g:Character) {
   // 드롭과 레벨업은 즉시 저장하되 이미 착용한 장비의 수치는 마을에서 바뀐다.
   if (!FieldView.atHome() && !frozen && Object.keys(g.equipped).length) {
     owner=g;
-    frozen={...g, grade:{...g.grade}, gear:{...g.gear}, option:{...g.option}};
+    frozen={...structuredClone(g),cooldown:g.cooldown};
   }
 }
 function dirty() {
@@ -125,7 +125,10 @@ function stats() {
   return bonuses;
 }
 function hydrate(s: any, legacy: boolean) {
-  s.growth = rules.clean(s.growth) || rules.fresh(legacy);
+  const growth=s.growth===undefined ? rules.fresh(legacy) : rules.clean(s.growth);
+  if (!growth) throw Error('성장 저장을 읽을 수 없어요');
+  s.growth=growth;
+  clearBuffs();
   return s;
 }
 
@@ -173,8 +176,8 @@ function act(action: string, arg?: any): string {
   const vendor = action === 'buy' ? 'merchant' : action === 'forge' ? 'smith' : null;
   if (vendor && (panel !== vendor || FieldView.trader() !== vendor))
     return vendor === 'merchant' ? '상점에서 구매할 수 있어요' : '대장간에서 강화할 수 있어요';
-  const gearAction = !!vendor || ['equip','option','awake','claim'].includes(action);
-  if (!vendor && gearAction && panel !== 'gear' && !(panel === 'smith' && action === 'awake'))
+  const gearAction = !!vendor || ['equip','option','allocation','awake','claim'].includes(action);
+  if (!vendor && gearAction && panel !== 'gear' && !(panel === 'smith' && ['allocation','awake'].includes(action)))
     return '장비창에서 바꿀 수 있어요';
   if (!gearAction && panel !== 'growth' && panel !== 'book' && panel !== 'mentor') return '마탑에서 바꿀 수 있어요';
   const s = shopSave(), old = s.growth;
@@ -190,11 +193,13 @@ function act(action: string, arg?: any): string {
     magic.reset(); refresh(); return '';
   }
   const commit = () => {
+    if (s!==shopSave() || old!==s.growth) return '저장이 바뀌었어요. 다시 확인하세요.';
     s.growth = g;
     if (!demo) {
       saveShop(false);
       if (!shopStoreOk) {
         s.growth = old;
+        if (!J.writer()) return '다른 탭을 닫고 새로고침해 주세요.';
         return '저장하지 못해 변경을 취소했어요. 기기의 저장 공간을 확인해 주세요.';
       }
     }
