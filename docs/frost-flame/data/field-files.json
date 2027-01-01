@@ -1,0 +1,9 @@
+{
+  "commit": "0cb353a8c1d55cca29ab1ddcc2013b8b4f1d09ad",
+  "sha256": {
+    "src/equipment-rules.ts": "264d11a4d9421fad30d26dcf69551848f0994a8201385593fba1731682a9c011",
+    "src/equipment.json": "dec9722f43aba95502152006b10e64024c93e8c709664cb11dbafff1613da101",
+    "src/growth-rules.ts": "6906eb81aeafaf819f667006c00a2a93a1fb0c713a9becfd7c6c41b274fcf9dc",
+    "src/growth.json": "ea7bd28d2ded932c1e9f35b77ec1fe8fe1e68e777bb607d44e4f6dfee2277c08"
+  }
+}

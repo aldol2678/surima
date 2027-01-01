@@ -1,0 +1,423 @@
+{
+  "reference": "0cb353a8c1d55cca29ab1ddcc2013b8b4f1d09ad",
+  "mode": "planned rows in memory",
+  "changedBaseFiles": [],
+  "checks": 455,
+  "totals": {
+    "classes": [
+      6,
+      8
+    ],
+    "branches": [
+      10,
+      14
+    ],
+    "spells": [
+      164,
+      196
+    ],
+    "trials": [
+      16,
+      22
+    ]
+  },
+  "stages": [
+    {
+      "job": "frost-mage",
+      "branch": "glacier",
+      "circle": 3,
+      "available": [
+        "s165",
+        "s166",
+        "s167"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "glacier",
+      "circle": 4,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "glacier",
+      "circle": 5,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168",
+        "s169"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "glacier",
+      "circle": 6,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168",
+        "s169",
+        "s170",
+        "s171",
+        "s172"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "glacier",
+      "circle": 7,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168",
+        "s169",
+        "s170",
+        "s171",
+        "s172",
+        "s173"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "glacier",
+      "circle": 8,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168",
+        "s169",
+        "s170",
+        "s171",
+        "s172",
+        "s173",
+        "s174"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "glacier",
+      "circle": 9,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168",
+        "s169",
+        "s170",
+        "s171",
+        "s172",
+        "s173",
+        "s174",
+        "s175"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "rime-seal",
+      "circle": 3,
+      "available": [
+        "s165",
+        "s166",
+        "s167"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "rime-seal",
+      "circle": 4,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "rime-seal",
+      "circle": 5,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168",
+        "s169"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "rime-seal",
+      "circle": 6,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168",
+        "s169",
+        "s170",
+        "s176",
+        "s177"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "rime-seal",
+      "circle": 7,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168",
+        "s169",
+        "s170",
+        "s176",
+        "s177",
+        "s178"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "rime-seal",
+      "circle": 8,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168",
+        "s169",
+        "s170",
+        "s176",
+        "s177",
+        "s178",
+        "s179"
+      ]
+    },
+    {
+      "job": "frost-mage",
+      "branch": "rime-seal",
+      "circle": 9,
+      "available": [
+        "s165",
+        "s166",
+        "s167",
+        "s168",
+        "s169",
+        "s170",
+        "s176",
+        "s177",
+        "s178",
+        "s179",
+        "s180"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "wildfire",
+      "circle": 3,
+      "available": [
+        "s181",
+        "s182",
+        "s183"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "wildfire",
+      "circle": 4,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "wildfire",
+      "circle": 5,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184",
+        "s185"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "wildfire",
+      "circle": 6,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184",
+        "s185",
+        "s186",
+        "s187",
+        "s188"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "wildfire",
+      "circle": 7,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184",
+        "s185",
+        "s186",
+        "s187",
+        "s188",
+        "s189"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "wildfire",
+      "circle": 8,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184",
+        "s185",
+        "s186",
+        "s187",
+        "s188",
+        "s189",
+        "s190"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "wildfire",
+      "circle": 9,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184",
+        "s185",
+        "s186",
+        "s187",
+        "s188",
+        "s189",
+        "s190",
+        "s191"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "detonation",
+      "circle": 3,
+      "available": [
+        "s181",
+        "s182",
+        "s183"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "detonation",
+      "circle": 4,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "detonation",
+      "circle": 5,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184",
+        "s185"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "detonation",
+      "circle": 6,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184",
+        "s185",
+        "s186",
+        "s192",
+        "s193"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "detonation",
+      "circle": 7,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184",
+        "s185",
+        "s186",
+        "s192",
+        "s193",
+        "s194"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "detonation",
+      "circle": 8,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184",
+        "s185",
+        "s186",
+        "s192",
+        "s193",
+        "s194",
+        "s195"
+      ]
+    },
+    {
+      "job": "flame-mage",
+      "branch": "detonation",
+      "circle": 9,
+      "available": [
+        "s181",
+        "s182",
+        "s183",
+        "s184",
+        "s185",
+        "s186",
+        "s192",
+        "s193",
+        "s194",
+        "s195",
+        "s196"
+      ]
+    }
+  ],
+  "scope": "GrowthRules.create + clean. Does not verify WS1 import, trials UI, combat, actual save or deployment."
+}
