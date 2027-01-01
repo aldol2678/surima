@@ -7,7 +7,7 @@ H.run(async ({ open, log }) => {
   await H.enterField(p); await p.evaluate(() => { __T.prepareCircle(9); __T.frames(20); });
   const c = await p.context().newCDPSession(p), on = {};
   const send = type => c.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(on).map(([id, [x, y]]) => ({ id: +id, x, y })) });
-  const down = (id, x, y) => { on[id] = [x, y]; return send('touchStart'); }, move = (id, x, y) => { on[id] = [x, y]; return send('touchMove'); }, up = id => { delete on[id]; return send('touchEnd'); };
+  const down = (id, x, y) => { on[id] = [x, y]; return send('touchStart'); }, move = (id, x, y) => { on[id] = [x, y]; return send('touchMove'); }, up = id => { const [x, y] = on[id]; delete on[id]; return c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, x, y }] }); };
   const mid = s => p.evaluate(s => { const e = document.querySelector(s); if (!e || !e.checkVisibility()) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s);
   const state = () => p.evaluate(() => { __frame(); return FieldView.field.broom ? '빗자루를 탐' : Growth.busy ? '성장·장비 창' : document.querySelector('#zone-map.on') ? '지도' : Journey.busy ? '메뉴' : '아무 일 없음'; });
   const clean = () => p.evaluate(() => { if (FieldView.map) FieldView.map.toggle(false); if (Growth.busy) Growth.close(); if (Journey.busy) Journey.close(); if (FieldView.field.broom) document.querySelector('#growth-broom').click(); locked = false; playing = true; document.body.classList.add('playing'); pauseOverlay.classList.add('hidden'); __T.frames(40); });

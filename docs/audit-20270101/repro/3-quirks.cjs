@@ -60,10 +60,11 @@ A.run(async ({ open, log }) => {
   });
 
   await part('double', async () => { // 들판 주문은 마법책 칸에서 충전한 뒤 외우는 시간을 또 쓴다
-    for (const id of ['s020', 's009', 's030', 's006']) for (const c of [0, 1]) log(JSON.stringify(await p.evaluate(({ id, c }) => {
-      const V = FieldView, s = __ready(id), wild = { s020: 'thunder', s009: 'bolt', s030: 'rain', s006: 'push' }[id]; while (V.wildState(wild).rest > 0 || V.rain.casting) __T.frames(30); player.pos.set(-10, V.low(-10, 72) + 1.7, 72); mana = 100; for (const o of run.foes) if (o.kind !== 'giant') { o.x = 75; o.z = -75; } const f = __put('horn', 8); __aim(f); charge = 0; charging = c > 0; let hold = 0;
-      const full = 1 / chargeRate(); if (c) { while (hold < full - 1e-6) { __frame(1000 / 30); hold += 1 / 30; f.x = -10; f.z = 80; f.kx = f.kz = 0; } } charging = false;
-      const m = mana; castSlot(c); const spent = m - mana; let t = 0, hit = 0; for (; t < 4; t += 1 / 30) { __frame(1000 / 30); f.x = -10; f.z = 80; f.act = 'chase'; if (!hit && f.hp < 1e6) hit = t; if (!V.rain.casting && id !== 's020' && id !== 's009' && t > .1) { break; } }
+    await p.evaluate(() => { __ready('s030'); __T.frames(90); });
+    for (const id of ['s020', 's030', 's006']) for (const c of [0, 1]) log(JSON.stringify(await p.evaluate(({ id, c }) => {
+      const V = FieldView, s = __ready(id), wild = { s020: 'thunder', s030: 'rain', s006: 'push' }[id]; while (V.wildState(wild).rest > 0 || V.rain.casting) __T.frames(30); player.pos.set(-10, V.low(-10, 72) + 1.7, 72); mana = 100; for (const o of run.foes) if (o.kind !== 'giant') { o.x = 75; o.z = -75; } const f = __put('horn', 8); __aim(f); charge = 0; charging = c > 0; let hold = 0;
+      const full = 1 / chargeRate(); if (c) { while (hold < full - 1e-6) { __frame(1000 / 30); hold += 1 / 30; f.x = -10; f.z = 80; f.kx = f.kz = 0; __aim(f); } } charging = false;
+      __aim(f); mana = 100; const m = mana; castSlot(c); const spent = m - mana; let t = 0, hit = 0; for (; t < 4; t += 1 / 30) { __frame(1000 / 30); f.x = -10; f.z = 80; f.act = 'chase'; __aim(f); if (!hit && f.hp < 1e6) hit = t; if (!V.rain.casting && id !== 's020' && t > .1) { break; } }
       const r = { id, 이름: s.name, 표시시전: s.castSec, 누른시간: +hold.toFixed(2), '놓은 뒤 터지기까지': +(hit || t).toFixed(2), 피해: +(1e6 - f.hp).toFixed(1), 마력: +spent.toFixed(1) }; f.hp = f.max = f.was; return r;
     }, { id, c })));
   });

@@ -46,18 +46,21 @@ require('../harness.cjs').run(async ({ open, log }) => {
   if (await p.$('#growth-trial')) { const t = Date.now(); while (Date.now() - t < 15000 && await p.$('#growth-trial')) { await p.mouse.move(1, 1); await p.evaluate(() => document.querySelector('#gt-actions button')?.click()); await H.sleep(120); } log('  빠르게 거듭 누르기 →', await st()); }
   await promote(); log('3서클 안내:', await trial());
   for (const k of '121314') await p.keyboard.press(k); await p.click('#gt-actions button'); await H.sleep(100); log('  →', await st());
-  } else await p.evaluate(() => { const r = GrowthRules.create(Growth.data, Growth.eq.data), g = Growth.state(); r.apply(g, 'promote'); r.apply(g, 'promote'); Growth.close(); Growth.open(); });
+  if (only === '2') return;
+  } else {
+  await p.evaluate(() => { const r = GrowthRules.create(Growth.data, Growth.eq.data), g = Growth.state(); r.apply(g, 'promote'); r.apply(g, 'promote'); Growth.close(); });
+  await H.sleep(300); await p.evaluate(() => Growth.open()); await p.waitForSelector('#growth-win'); }
   const job = async j => { await p.click('#growth-win nav [data-val=job]'); await p.click(`#growth-win [data-do=pick-job][data-val=${j}]`); await p.click('#growth-win [data-do=job]'); await p.waitForSelector('#growth-trial'); const s = await hold('Enter'); log('전직 시험, Enter 누르고 있기', s, '→', await st()); };
   const slot = () => p.evaluate(() => { syncLoadout(); return [0, 1, 2, 3].map(i => loadout[i]?.skill ? '마법서:' + loadout[i].skill.name : loadout[i] ? '공방:' + WorkshopRules.nameOf(WorkshopRules.find(shopSave(), loadout[i].id)) : '빈 칸').join(' / '); });
   await job('gravity-mage');
   log('처음 칸', await slot());
   await p.evaluate(() => Growth.act('slot', { slot: 0, id: 's042' })); log('무게 얹기를 1번에', await slot());
   await job('time-mage'); log('시간술사', await slot());
-  await p.keyboard.press('Escape'); await H.sleep(300); await p.keyboard.press('KeyB'); await p.waitForSelector('#jn-win:not(.hidden)');
+  await p.keyboard.press('Escape'); await H.sleep(300); await p.keyboard.press('KeyG'); await p.waitForSelector('#jn-win:not(.hidden)');
   const id = await p.evaluate(() => { const s = shopSave(); return (s.spells.find(q => !s.slots.includes(q.id)) || s.spells[1]).id; });
-  await p.click(`#jn-win [data-do=sel][data-val="${id}"]`); await p.click('#jn-win [data-do=equip][data-val="0"]'); log('가방에서 다른 공방 마법을 1번에 끼움', await slot());
-  await p.keyboard.press('Escape'); await H.sleep(300); if (!await p.evaluate(() => playing)) await p.evaluate(() => beginPlay());
-  await p.keyboard.press('KeyU'); await p.waitForSelector('#growth-win'); await job('gravity-mage'); log('중력술사로 돌아옴', await slot());
+  await p.click(`#jn-win .jn-spells [data-do=sel][data-val="${id}"]`); await p.click('#jn-win [data-do=equip][data-val="0"]'); log('메뉴의 마법책에서 다른 공방 마법을 1번에 끼움', await slot());
+  await p.keyboard.press('Escape'); await H.sleep(300); await p.evaluate(() => Growth.open());
+  await p.waitForSelector('#growth-win'); await job('gravity-mage'); log('중력술사로 돌아옴', await slot());
   log('저장된 칸', await p.evaluate(() => JSON.stringify([Growth.state().bookSlots, shopSave().slots])));
   log('오류', JSON.stringify(p.logs.slice(0, 4)));
 });

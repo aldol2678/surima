@@ -21,11 +21,11 @@ H.run(async ({ open, log }) => {
     const wait = i => Growth.readyIn(loadout[i]).toFixed(1);
     const g = () => Growth.state();
     sec(1);
-    // 1. 적을 마을 어귀까지 끌고 와 체험을 켜고 쏜 유성이, 체험을 끝낸 뒤 떨어진다
-    { const q = fd.packs[0], k0 = [g().xp10, g().gold, JSON.stringify(Journey.save().foes)]; at(q.x, q.z - 14); sec(.5, 1); for (const f of q.foes) fd.sense.hit(f, { x: player.pos.x, z: player.pos.z });
-      for (let d = 92; d > 50; d -= .35) { at(q.x * d / 106, d); __frame(50); fd.hp = 500; } const near = () => q.foes.filter(f => !f.dead).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0]; at(7, 50); sec(.2); let f = near();
-      say('[1] 마을 안', V.atHome(), '따라온 적까지', f && Math.hypot(f.x - player.pos.x, f.z - player.pos.z).toFixed(1) + 'm'); say('체험', act('preview', 9)); star(g()); syncLoadout(); say('장착', put(0, 's148')); f = near(); face(f.x, f.z); V.camera(0); sec(.1);
-      const n = cast(0); sec(1); say('시전', n, '체험 종료', act('restore'), '· 떠 있는 유성', crafts.length, '· 서클', g().circle); sec(5); say('5초 뒤 경험', k0[0], '→', g().xp10, '골드', k0[1], '→', g().gold, '남은 적', q.foes.filter(f => !f.dead).length, '/ 도감', k0[2], '→', JSON.stringify(Journey.save().foes)); }
+    // 1. 체험에서 첫 무리에게 유성을 쏘고 마을로 달려가 체험을 끝낸다. 달리기는 초속 7 m로 옮겼다
+    { const q = fd.packs[0], k0 = [g().xp10, g().gold]; say('[1] 땅에 놓는 마법이 닿는 거리', WorkshopRules.REACH, '· 체험', act('preview', 9)); star(g()); syncLoadout(); say('장착', put(0, 's148'));
+      const far = WorkshopRules.REACH + 10, l = Math.hypot(q.x, q.z), ux = q.x / l, uz = q.z / l; at(ux * (l - far), uz * (l - far)); sec(.3, 1); face(q.x, q.z); player.pitch = -.02; V.camera(0); sec(.2, 1); const s0 = V.spot({ form: 'erupt' });
+      const n = cast(0); let t = 0; while (!V.atHome() && t < 4) { const d = Math.hypot(player.pos.x, player.pos.z) - .35; at(ux * d, uz * d); __frame(50); t += .05; }
+      say('쏜 자리에서 마을 경계까지', (l - far - 52).toFixed(1) + 'm', '떨어질 자리와 무리', Math.hypot(s0.x - q.x, s0.z - q.z).toFixed(1) + 'm', '시전', n, '마을까지', t.toFixed(2) + '초', V.atHome(), '· 체험 종료', act('restore'), '서클', g().circle, '떠 있는 유성', crafts.length); sec(6); say('6초 뒤 경험', k0[0], '→', g().xp10, '골드', k0[1], '→', g().gold, '남은 적', q.foes.filter(f => !f.dead).length); }
     // 2. 대기 시간이 체험을 켰다 끄면 사라진다 (실제 캐릭터를 9서클로 놓고)
     at(0, 20); sec(1); __T.prepareCircle(9); star(shopSave().growth); syncLoadout(); say('[2] 실제 9서클', g().circle, Growth.sandbox() ? '체험' : '본 캐릭터', put(0, 's148'), put(1, 's121'));
     face(0, 60); cast(0); sec(5); cast(1); sec(1); say('유성 대기', wait(0), '비 부르기 대기', wait(1), '날씨', V.air.now); act('preview', 9); act('restore'); say('체험을 켰다 끈 뒤 유성 대기', wait(0), '비 대기', wait(1), '날씨', V.air.now);
@@ -34,7 +34,7 @@ H.run(async ({ open, log }) => {
     // 4. 유성이 떠 있는 동안 마탑에 들어갔다 나온다
     at(2, -40); sec(.3); face(2, 10); sec(.2); mana = 999; act('preview', 9); act('restore'); cast(0); sec(1); { const snd = []; const st = Settings.still; if (st) Settings.still = (...a) => { snd.push(a[0]); return st(...a); };
       const t = crafts.at(-1); player.pos.set(2, player.pos.y, -45.5); player.yaw = 0; keys.KeyW = true; for (let i = 0; i < 60 && !V.inTower(); i++) __frame(50); keys.KeyW = false;
-      say('[4] 마탑 안', V.inTower(), '떠 있는 유성', crafts.length); sec(6); say('6초 뒤 마탑 안', V.inTower(), '유성', crafts.length, '소리 낮춤 기록', snd.join(',')); V.leaveTower(); say('나온 뒤 유성', crafts.length); sec(5); say('5초 뒤 유성', crafts.length, '소리', snd.join(',')); }
+      say('[4] 마탑 안', V.inTower(), '떠 있는 유성', crafts.length); sec(6); say('6초 뒤 마탑 안', V.inTower(), '유성', crafts.length, '소리 낮춤 기록', snd.join(',')); V.leaveTower(); say('나온 뒤 유성', crafts.length); const seen = []; for (let i = 0; i < 12; i++) { sec(1); seen.push(crafts.length + '/' + V.earth.deep.toFixed(1)); } say('1초마다 유성/가장 깊은 땅', seen.join(' '), '자리', player.pos.x.toFixed(0), player.pos.z.toFixed(0), V.inTower()); at(0, 20); cast(0); const s2 = []; for (let i = 0; i < 12; i++) { sec(1); s2.push(crafts.length); } say('견줌: 그냥 쏘면 1초마다', s2.join(' ')); }
     // 5. 가르기를 긋는 중 메뉴
     at(0, 75); sec(4, 1); for (const k of ['KeyU', 'KeyI', 'KeyM', 'KeyP']) { playing = locked = true; pickCraft(4); const ok = cleaveBegin(200, 200, 'mouse'); cleave.bx = 600; window.dispatchEvent(new KeyboardEvent('keydown', { code: k, key: k, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: k, bubbles: true })); say('[5]', k, '긋기', ok, '→ 메뉴', Growth.busy || Journey.busy || V.busy(), '긋는 중', cleave.on, '쏘기', cleave.fire); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); if (Growth.busy) Growth.close(); if (Journey.busy) Journey.close(); cleaveCancel(); sec(.2, 1); }
     // 6. 싸우는 중 처음 화면으로
