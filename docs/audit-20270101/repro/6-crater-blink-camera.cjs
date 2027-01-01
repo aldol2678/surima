@@ -1,5 +1,5 @@
 /* 점검 6: 유성 분화구의 가파른 벽을 블링크로 넘으면 0.26초 동안 카메라가 땅속을 지나간다(땅 밑면이 보인다).
-   hero-view.js의 look은 블링크 전후를 곧은 선으로 이은 점에서 시야를 재는데, 그 점이 땅속이면 막는 것이 없다.
+   hero-view.js의 look은 블링크 전후를 곧은 선으로 이은 점에서 시야를 재는데, 그 점 자체가 땅속에 놓이는 것으로 보인다(코드로 짐작).
    쓰는 법: NODE_PATH="$(npm root -g)" node docs/audit-20270101/repro/6-crater-blink-camera.cjs [그림을 둘 폴더] */
 require('../harness.cjs').run(async ({ open, log }) => {
   const M = await import('../../meteor.bots.mts'), p = await open({ clock: 'fake', vp: { width: 960, height: 540 } }); await M.enter(p);
