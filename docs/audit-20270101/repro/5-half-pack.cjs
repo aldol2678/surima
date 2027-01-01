@@ -39,6 +39,11 @@ H.run(async ({ open, log }) => {
     at(8, 70); sec(3); V.goHome(); sec(30); out.push('들렀다 나왔다 다시: ' + view(pk) + ' | ' + way('q.valley.tracks') + T());
     for (const f of pk.foes) if (!f.dead) { run.wound(f, 9999, 'craft', 0, 0, 0); } sec(.2); V.goHome(); sec(30);
     out.push('남은 둘까지 잡고 마을 30초: ' + view(pk) + ' | ' + way('q.valley.tracks') + T());
+    // 금빛 숲: 의뢰를 받기 전에 사마귀 둘만 잡는다
+    const wood = V.field.packs.filter(k => k.kinds.includes('isle-028')); at(-83, 262); sec(.1);
+    for (const k of wood) for (const f of k.foes) if (f.kind === 'isle-028') run.wound(f, 9999, 'craft', 0, 0, 0); sec(.2); V.goHome(); sec(1);
+    Journey.show('quest'); press('accept', 'q.forest.seasons'); if (Journey.open) Journey.close(); S.research = { ...S.research, 'isle-049': true }; S.quests['q.forest.seasons'].got = [1, 2, 0, 0]; sec(60);
+    out.push('숲 사마귀만 잡고 의뢰, 마을 60초: ' + wood.map(view).join(' / ') + ' | 길 찾기: ' + way('q.forest.seasons') + T());
     return out;
   });
   out.forEach(l => log(l)); log('콘솔 오류', p.logs.length, p.logs.slice(0, 3));
