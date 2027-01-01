@@ -22,6 +22,7 @@ type Host = {
   tell: (message:string,error?:boolean) => void;
 };
 type Api = {
+  evolutionEnabled:boolean; canProgress:(id:string)=>boolean;
   data:Progression; state:() => Growth; level:() => {level:number}; editable:() => boolean; sandbox:() => boolean;
   navigate:(target:'merchant'|'smith') => void; open:(page:'book'|'gear',id:string) => void;
   act:(type:string,args:object) => string; previewStats:(g:Growth) => Counts;
@@ -254,7 +255,7 @@ function create(api:Api,ui:Host,place:Place|null) {
       ${meter(rank,20)}
       <div class="eq-row"><small>골드 · 보유 / 필요</small><b>${fmt(g.gold)} / ${fmt(next.gold)}</b></div>
       <div class="eq-row"><small>단련석 · 보유 / 필요</small><b>${fmt(g.stones)} / ${next.stones}</b></div>
-      ${unlock ? '<strong>'+unlock+' 해금</strong>' : ''}</div>
+      ${unlock ? '<strong>'+unlock+'</strong>' : ''}</div>
       ${!gain ? '<small class="eq-alert">상한 도달 · '+(swap ? '먼저 '+(other==='option'?'보조':'주')+' 배분으로 바꿔 보세요.' : later)+'</small>' : ''}
       ${swap ? '' : action('forge',i.id,label+' · '+gold(next.gold)+(reason?' · '+reason:''),!!reason,!!gain)}
       <small>성공률 100% · 같은 부위의 모든 장비에 적용됩니다.</small>`;
@@ -312,9 +313,9 @@ function create(api:Api,ui:Host,place:Place|null) {
       ${hunts}${prizes}</div>`;
   }
 
-  function gradeTable(i:Item) {
+  function gradeTable(i:Item,main:string) {
     const rows = grades.slice(first(i)).map(gr =>
-      `<tr><th>${gr.name}<small>Lv.${gr.level}</small></th><td>${amount(i.main,gr.mainQ)}<br>${amount(i.main,gr.mainQ+forge[20].units/4)}</td>
+      `<tr><th>${gr.name}<small>Lv.${gr.level}</small></th><td>${amount(main,gr.mainQ)}<br>${amount(main,gr.mainQ+forge[20].units/4)}</td>
        <td>${gr.optionQ ? amount(i.options[0],gr.optionQ) : '—'}<br>${gr.optionQ >= 2 ? amount(i.options[1],gr.optionQ) : '—'}</td><td>${gold(gr.duplicate)}</td></tr>`).join('');
     return `<details><summary>등급별 수치 · 중복 보상</summary><table>
       <thead><tr><th>등급</th><th>주 +0<br>주 +20</th><th>옵션 A<br>옵션 B</th><th>중복</th></tr></thead>
@@ -324,6 +325,31 @@ function create(api:Api,ui:Host,place:Place|null) {
     return `<div class="gr-head eq-hero" style="--tone:${tone[n]}">
       <div>${picture(i.id,78)}</div><div><small>${slotName[i.slot]} · ${tag(n)}</small>
       <h3>${i.name} +${rank}</h3><small>${sub}</small></div></div>`;
+  }
+  function relicView(g:Growth,i:Item,t:number,rank:number) {
+    const id=i.id, passive=api.eq.data.passive.effects;
+    const fx=passive[id as keyof typeof passive];
+    if (!('A' in fx)) return '';
+    const isActive=g.activeRelic===id, n=g.evoCount[id]||0, stage=api.eq.stage(g,id,level());
+    const controls=(type:string,options:string[],labels:string[],chosen:string,disabled:boolean)=>
+      '<div class="eq-pair">'+options.map((key,j)=>btn('eq-'+type,key,labels[j],disabled || !api.editable() || chosen===key,
+        'aria-pressed="'+(chosen===key)+'"')).join('')+'</div>';
+    const main=id==='mill-book' ? controls('millMain',['reaction','weather'],['원소 반응','날씨 지배 · 7서클'],g.circle<7?'reaction':g.millMain,t<2 || g.circle<7) : '';
+    const style=controls('style',['focus','sustain'],['집중 · 2Q × 4초','지속 · 1Q × 8초'],t<3 || rank<3 ? 'focus' : g.style[id],t<3 || rank<3);
+    const labels:Record<string,string>={hit:'다음 직접 명중 +6/9/12',guard:'피해 4/6/8 흡수',mana:'즉시 마력 +3/4/5',slow:'다음 명중 둔화 20% · 0.6/0.9/1.2초'};
+    const choose=controls('evolve',['A','B'],[fx.A,fx.B].map(a=>a.name+'<small>'+labels[a.kind]+'</small>'),
+      isActive?g.evoChoice[id]:'',!api.eq.ready(g,id,level()));
+    const stop=isActive?action('evolve','off','활성 해제',false):'';
+    const status=isActive ? '활성 · '+fx[g.evoChoice[id]].name : g.activeRelic ? '지정하면 '+byId[g.activeRelic].name+' 비활성' : '한 점만 지정 가능';
+    const place=!api.canProgress(id) ? '여기서는 진행되지 않아요 · ' : '';
+    return `<section class="eq-relic">${main}<small>영웅 +3부터 발동 방식 선택</small>${style}
+      <div class="eq-row"><h4>진화 ${['준비','Ⅰ','Ⅱ','Ⅲ'][stage]} · ${n}/10</h4><span>${isActive?'◆ ':''}${Math.ceil(g.evoCooldown)}초</span></div>
+      ${meter(n,10)}<small>${fx.trigger} · ${place}${fx.where}</small>
+      <small>영웅 장착 · +10/15/20과 누적 3/6/10회 · 공통 대기 12초</small>
+      <strong>${status}</strong>${choose}${stop}
+      <small>예약 4초 · 보스 둔화 대신 자세 +1Q · 강화와 별개</small>
+      ${api.evolutionEnabled?'':'<small class="eq-alert">추가 특성 효과는 검수 중입니다. 진도와 선택은 저장됩니다.</small>'}
+    </section>`;
   }
   function detail(g:Growth,i:Item,reward?:Reward) {
     const {id,slot} = i, held = index(g.grade[id]), rank = g.slotRank[slot];
@@ -335,7 +361,7 @@ function create(api:Api,ui:Host,place:Place|null) {
     if (reward) sub = claim <= held ? `중복 · ${gold(gr.duplicate)}` : held < 0 ? '새 품목 선택' : '등급 상승 · 강화 유지';
     else if (held > t && t >= 0) sub += ` · Lv.${grades[t+1].level}부터 ${grades[t+1].name} 적용`;
     else if (t < 0 && first(i)) sub += ' · Lv.5부터 장착';
-    if (!reward && rank > effective) sub += ` · 현재 +${effective} 적용`;
+    if (!reward && rank > effective) sub += ` · 부위 +${rank} 보존`;
     const {main,primary,secondary}=api.eq.parts(g,i,level(),n);
     const key = attrs[main];
     const base = `<div class="eq-row eq-main"><span>${icon(key.icon,25)}${key.name}</span><strong>${amount(main,primary/4)}</strong></div>`;
@@ -348,10 +374,11 @@ function create(api:Api,ui:Host,place:Place|null) {
     }).join('');
     const effect = effects[i.family === 'relic' ? id : slot];
     const time = g.cooldown[slot];
-    const special = `<div class="eq-effect"><div class="eq-row"><h4>${effect.name}</h4><small>${n < 3 ? '영웅부터' : !reward && equipped ? time ? '대기 '+Math.ceil(time)+'초' : '발동 대기 중' : '장착 시'}</small></div>
-      <small>${effect.trigger} → ${passive.duration}초간 ${attrs[effect.stat].name} ${amount(effect.stat,passive.addQ)} · 대기 ${passive.cooldown}초</small></div>`;
+    const relic=i.family==='relic', profile=api.eq.profile(reward ? candidate(g,i,n,rank) : g,id,level());
+    const special = `<div class="eq-effect"><div class="eq-row"><h4>${effect.name}</h4><small>${n < 3 && !relic ? '영웅부터' : !reward && equipped ? time ? '대기 '+Math.ceil(time)+'초' : '발동 대기 중' : '장착 시'}</small></div>
+      <small>${effect.trigger} → ${relic?profile.duration:passive.duration}초간 ${attrs[effect.stat].name} ${amount(effect.stat,relic?profile.q:passive.addQ)} · 대기 ${passive.cooldown}초</small></div>`;
     const forgeNext = smith && !!forge[rank+1] && level() >= forge[rank+1].level && t >= 0;
-    const controls = reward ? action('claim',id,'이 장비 선택',false,true) :
+    const controls = reward ? action('claim',id,reward.boss==='promotion'?'영웅으로 무료 승급':'이 장비 선택',false,true) :
       merchant ? shop(g,i) : smith ? smithy(g,i,rank,t) :
       held < 0 ? '' : action('equip',id,equipped ? '장착 해제' : worn(g,i) ? '교체 장착' : '장착',t < 0,!equipped);
     const link = !gear && held >= 0 ? btn('eq-gear',id,icon('gear',22)+'장비창에서 보기'+icon('next',16)) : '';
@@ -360,17 +387,21 @@ function create(api:Api,ui:Host,place:Place|null) {
     const outcome = reward && held >= claim || smith && !forgeNext || merchant && equipped ? '' :
       compare(g,i,reward ? claim : Math.max(held,n),rank+(forgeNext ? 1 : 0),gear && equipped && !reward);
     return `<div class="eq-body">
-      ${hero(i,n,rank,sub)}
+      ${hero(i,n,effective,sub)}
+      ${gear && held>=0 && !reward && forge[rank+1] ? `<small>${slotName[slot]} 부위 +${rank} → +${rank+1} · Lv.${forge[rank+1].level}<br>보유 / 필요 · ${fmt(g.gold)} / ${fmt(forge[rank+1].gold)}G · 단련석 ${g.stones} / ${forge[rank+1].stones}개</small>` : ''}
       ${smith && forge[rank+1] ? '' : base}
       ${[main,...i.options].includes('weather') && g.circle < 7 ? '<small class="eq-alert">날씨 지배는 7서클부터 적용됩니다.</small>' : ''}
       ${merchant ? link : ''}${controls}${smith ? link : ''}
+      ${gear && !reward && g.activeRelic && g.activeRelic===g.equipped[slot] ? '<small class="eq-alert">교체·해제 시 '+byId[g.activeRelic].name+' 진화 비활성 · 과제와 선택 유지</small>' : ''}
       ${gear && !reward && g.awake && g.awake === g.equipped[slot] ? lostMagic(g) : ''}
       ${!merchant && !reward && i.family === 'magic' ? awakening(g,i) : ''}
       ${!smith ? `<div class="eq-pair">${options}</div>` : ''}
       ${!merchant && !reward && held>=0 ? allocation(g,i,t,rank) : ''}
       ${forgeNext ? wornChange(g,i,rank+1) : ''}${outcome}
       ${gear && !reward && i.family !== 'relic' && held < 2 ? `<small>루미의 상점 · ${prices}</small>` : ''}
-      ${!smith ? special+gradeTable(i) : ''}
+      ${!smith ? special : ''}
+      ${gear && !reward && relic ? relicView(g,i,t,effective) : ''}
+      ${!smith ? gradeTable(i,main) : ''}
       ${gear ? drops(g,i) : ''}
     </div>`;
   }
@@ -416,7 +447,7 @@ function create(api:Api,ui:Host,place:Place|null) {
        ${api.data.attributes.map(a => opt(a.key,a.name,stat)).join('')}</select></div>`;
     const tiles = list.map(i => {
       const n = index(g.grade[i.id]), active = on(g,i), rank = g.slotRank[i.slot];
-      let desc = n < 0 ? '미보유' : tag(n) + (rank ? ' +' + rank : '');
+      let desc = n < 0 ? '미보유' : tag(n) + (rankAt(rank) ? ' +' + rankAt(rank) : '');
       if (merchant) {
         const next = nextPurchase(g,i);
         desc = next >= economy.standardPrice.length ? '보유 · '+grades[n].name :
@@ -515,7 +546,7 @@ function create(api:Api,ui:Host,place:Place|null) {
       cancel(); ui.draw(true); ui.tell('보유 장비나 골드가 바뀌었습니다. 다시 선택하세요.',true); return;
     }
     const {id,grade,from,rank,reward} = d;
-    const err = api.act(d.kind,{id,grade,from,rank,override:d.override,...reward});
+    const err = api.act(d.kind,{...reward,id,grade,from,rank,override:d.override});
     if (err) { ui.tell(err,true); return; }
     const duplicate = reward && index(from) >= index(grade);
     const message = id==='gold' ? '+'+gold(-d.cost) : duplicate ? '중복 · +'+gold(grades[index(grade)].duplicate) :
@@ -560,10 +591,10 @@ function create(api:Api,ui:Host,place:Place|null) {
       case 'eq-buy': if (merchant) begin('buy',value); return;
       case 'eq-forge': if (smith) begin('forge',value); return;
       case 'eq-claim': if (gear && mode === 'rewards') begin('claim',value); return;
-      case 'eq-equip': case 'eq-allocation': case 'eq-option': case 'eq-awake': {
+      case 'eq-style': case 'eq-millMain': case 'eq-evolve': case 'eq-equip': case 'eq-allocation': case 'eq-option': case 'eq-awake': {
         if (!i || (!gear && !(smith && (type === 'eq-awake' || type === 'eq-allocation')))) return;
         const err = api.act(type.slice(3),{id:i.id,option:value});
-        const message = type === 'eq-allocation' ? '추가 강화량 배분 완료' : type === 'eq-option' ? '옵션 '+value+' 적용' :
+        const message = ['eq-style','eq-millMain','eq-evolve'].includes(type) ? '유물 설정 변경' : type === 'eq-allocation' ? '추가 강화량 배분 완료' : type === 'eq-option' ? '옵션 '+value+' 적용' :
           type === 'eq-equip' ? on(g,i) ? '장착 해제' : '장착 완료' : g.awake === i.id ? '각성 해제' : '각성 완료';
         if (type === 'eq-equip' && mode === 'worn' && !err) ui.list(); else ui.draw();
         ui.tell(err || i.name+' · '+message,!!err); return;

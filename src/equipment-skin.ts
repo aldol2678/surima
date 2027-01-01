@@ -30,6 +30,10 @@ export default `
 #growth-win .eq-balance strong { font-size:21px }
 .eq-complete,#growth-win [data-do=eq-allocation][aria-pressed=true] { color:var(--jade); border-color:currentColor }
 .eq-balance .gr-meter { margin:6px 0 }
+.eq-relic { display:grid; gap:9px; padding:12px; background:var(--rpg-inset); border-radius:10px; border:1px solid #665287 }
+.eq-relic strong,.eq-relic h4 { color:#dbbeff }
+#growth-win .eq-relic button[aria-pressed=true] { color:var(--jade); opacity:1; border-color:currentColor }
+#growth-win .eq-relic button { display:block; white-space:normal; line-height:1.4; height:auto; min-height:42px }
 .eq-anvil { display:grid; grid-template-columns:repeat(3,1fr); gap:6px }
 .eq-anvil>span { text-align:center; background:var(--rpg-inset); border:1px solid var(--edge); border-radius:8px; padding:8px 0; font-weight:700 }
 .eq-anvil .next { border-color:var(--trim); color:var(--shop-color); background:var(--store) }

@@ -24,6 +24,7 @@ import E, { type Eye, type Gait, type Foe, type Mind } from './enemy-sense.ts';
 // 바깥에 부탁하는 일 (위의 설명). 모두 없어도 된다
 type IO = {
   bonuses?(): Record<string, number>;
+  absorb?(damage:number): number;
   technique?(id: string): boolean;
   blockShot?(x: number, y: number, z: number, r: number): boolean;
   gearBlock?(shot: any, x: number, z: number): boolean;
@@ -1291,11 +1292,13 @@ const FieldRules = (() => {
       return first && !swing.landed && first.by !== swing.owner && field.time - first.hit < FIRST_GAP - 1e-9;
     }
     function loseHp(damage: number, who: string) {
+      if (!field.practice && field.io.absorb) damage=field.io.absorb(damage);
       field.hp = Math.max(0, field.hp - damage);
-      if (field.hp > 0) return;
+      if (field.hp > 0) return damage;
       field.quickUntil = field.burn = field.frozen = field.thaw = 0;
       field.phase = 'down'; field.down = HERO.down; field.falls++; field.killer = who;
       field.dash = field.slow = 0; say('down', { who });
+      return damage;
     }
     function hurt(damage, who, from?, element = from?.element || from?.swing?.element || 'none') {
       if (field.scene || field.phase !== 'play' || field.hurtRest > 0 || field.safe > 0 || missed(from) || crowded(from?.swing)) return false;
@@ -1311,7 +1314,7 @@ const FieldRules = (() => {
       // 공격의 직격만 방어한다. 기둥에 깔리거나 화상이 이어지는 피해는 따로 계산한다.
       if (element !== 'crush') damage *= Math.max(.6, (1 - armor) * (1 - resist));
       field.hurtRest = HERO.hurtRest; field.stats.hits++; field.calm = 0;
-      loseHp(damage, who);
+      damage=loseHp(damage, who);
       if (field.hp > 0) {
         if (!field.practice && element === 'fire' && from?.type !== 'fire')
           field.burn = 3 * (sky()?.sky === 'drought' ? 1.2 : 1) * (1 - resist);

@@ -85,7 +85,7 @@ const FieldView = (() => {
     if (inField()) {
       Growth.proc('charm');
       if (horn || o.by.act === 'dash' || ['charge', 'breach', 'ambush', 'weave'].includes(o.by.move))
-        Growth.proc('marsh-gloves');
+        Growth.relic('marsh-gloves',o.by.swing || o);
     }
     if (blink && technique('sidestep')) refund(2);
     if (technique('slipstream')) field.tailwind = field.time + 2;
@@ -277,8 +277,19 @@ const FieldView = (() => {
     field.castRain = { x, z };
     rain.pour(x, z);
   };
+  // 구조물의 체력이 실제로 줄어든 시전만 균열의 원인으로 기록한다.
+  const cracks=new Map<number,object>();
+  view.damagePosts=(cast,go)=>{
+    if (!inField() || !rain || cast.autoRune) return go();
+    const before=rain.pillars.map(p=>p.parts.map(i=>physEngine.toughLeft(i)));
+    go();
+    rain.pillars.forEach((p,k)=>{
+      if (p.parts.some((i,j)=>physEngine.toughLeft(i)<before[k][j])) cracks.set(p.tag,cast);
+    });
+  };
   const makeRain = () => RainRules.createRain(physEngine, {
     foes: () => run.foes.map(FOE),
+    crackSource: tag=>{ const cast=cracks.get(tag); cracks.delete(tag); return cast; },
     hurt: (f: any, damage, cause, kx, ky, kz) => {
       if (cause === 'crush') {
         const land = rain.events.at(-1);
@@ -287,6 +298,10 @@ const FieldView = (() => {
       }
       const hp = f.hp, open = opening(f);
       run.wound(f, damage * field.forestPower(f), cause === 'crush' ? 'crush' : 'craft', kx, ky, kz);
+      if (cause==='crush' && f.hp<hp && target(f) && inField()) {
+        const land:any=rain.events.at(-1);
+        if (land?.type==='land' && land.p?.ownerCast) Growth.relic('giant-charm',land.p.ownerCast);
+      }
       if (cause === 'spell' && f.hp < hp) {
         // 솟음·떠밀기는 발동 사건, 가르기로 낸 틈은 맞은 적을 기록한 틈 하나가 한 시전이다.
         const cast = ky ? rain.events.at(-1) : rain.gaps.find(g => g.hit.has(f.id));
@@ -695,15 +710,21 @@ const FieldView = (() => {
   const opening = (f: any) => f.act === 'stun' || f.exposed > 0 || f.openUntil > field.time ||
     f.flankUntil > field.time || f.mill && set.mill.weak(f) > 1;
   // 같은 시전의 장판·연쇄가 여러 적에게 닿아도 조건마다 한 번만 처리한다.
-  function spellHit(cast: any, f: any, open: boolean, reaction = false, soaked = false) {
-    if (!inField() || !target(f)) return;
+  function spellHit(cast: any, f: any, open: boolean, reaction = false, soaked = false, indirect=false) {
+    if (!inField() || !target(f) || cast.autoRune) return;
+    // 원래 주문의 처리 이후, 다음 직접 적중 한 대상에만 적용한다.
+    // watch를 다시 호출하지 않아 치명·반응·연쇄 판정을 재사용하지 않는다.
+    if (!indirect && !cast.firstHit && !cast.indirect) {
+      const extra=Growth.directHit(cast,f,Growth.eq.data.boss.monsters.some(b=>b.id===f.kind));
+      if (extra && !f.dead) run.wound(f,extra*Math.min(1,view.weak(f)),'relic',0,0,0);
+    }
     if (!cast.firstHit) { cast.firstHit = true; Growth.proc('staff'); }
-    if (open && !cast.firstOpening) { cast.firstOpening = true; Growth.proc('mill-gloves'); }
-    if (soaked && !cast.firstSoak) { cast.firstSoak = true; Growth.proc('marsh-orb'); }
+    if (open && !cast.firstOpening) { cast.firstOpening = true; Growth.relic('mill-gloves',cast); }
+    if (soaked && !cast.firstSoak) { cast.firstSoak = true; Growth.relic('marsh-orb',cast); }
     if (reaction && !cast.firstReaction) {
       cast.firstReaction = true;
       Growth.proc('gloves');
-      Growth.proc('mill-book');
+      Growth.relic('mill-book',cast);
     }
   }
   function recoverOnHit(cast: any, f: any) {
@@ -725,7 +746,7 @@ const FieldView = (() => {
     go(); let sum = 0;
     list.forEach((f, i) => {
       const d = was[i].hp - f.hp;
-      if (d <= 0) return;
+      if (d <= 0 || was[i].hp<=0) return;
       sum += d;
       const wet = f.wet > 0;
       if (!f.dead && !equipment) {
@@ -747,7 +768,7 @@ const FieldView = (() => {
         const prop = cast.plan.prop;
         const reaction = !equipment && (wet && (Isle.has(prop, 'lightning') || Isle.has(prop, 'ice')) ||
           was[i].burning && Isle.has(prop, 'water'));
-        spellHit(cast, f, was[i].open, reaction, soaked);
+        spellHit(cast, f, was[i].open, reaction, soaked, jumped);
       }
       if (!equipment && d > 4) reactFx(f, cast.plan.prop);
     });
@@ -936,8 +957,8 @@ const FieldView = (() => {
     if (e.type === 'rockDodge' && inField() && target(f)) Growth.proc('spring-boots');
     if (e.type === 'hurt' && e.damage > 0 && e.element !== 'crush' && inField() && (e.from?.swing || target(e.from))) {
       Growth.proc('robe');
-      if (e.element === 'earth') Growth.proc('giant-robe');
-      if (e.element === 'water') Growth.proc('mill-boots');
+      if (e.element === 'earth') Growth.relic('giant-robe',e.from.swing || e);
+      if (e.element === 'water') Growth.relic('mill-boots',e.from.swing || e);
     }
     if (e.type === 'freeze' && e.whole && !f.trial) earn('freeze', 1, e.wet ? 'wet' : 'dry');
     if (e.type === 'miss' && field.hidden && zoneNow === 'meadow' && !f?.trial) earn('hidden');
@@ -1018,8 +1039,10 @@ const FieldView = (() => {
   view.event = (e) => {
     (globalThis as any).SurimaSheets?.field(K.fx, e);
     const f = e.foe;
-    if (e.cause === 'crush' && e.damage > 0 && target(f) && inField() && (e.type === 'hurt' || e.type === 'die'))
-      Growth.proc('giant-charm');
+    if (e.cause==='crush' && e.damage>0 && target(f) && inField()) {
+      const source=rain?.sourceAt(f.x,f.z,KIND[f.kind].radius);
+      if (source) Growth.relic('giant-charm',source);
+    }
     if (f?.mill) { if (e.type === 'hurt' || e.type === 'die') popDamage(f, e.damage); set.mill.event(e); return true; }
     if (e.type === 'hurt') { popDamage(f, e.damage); field.struck(f, null); }
     else if (e.type === 'die') { popDamage(f, e.damage); dying = f; mana = Math.min(maxMana(), mana + field.killed(f, e.cause)); dying = null; if (!f.trial) {
@@ -1043,6 +1066,7 @@ const FieldView = (() => {
   const nearPieces = (x, z) => !!awake && Math.hypot(x - set.mid[awake][0], z - set.mid[awake][1]) < set.mid[awake][2] + 4 || raised.some(g => g.on && Math.hypot(x - g.parts[0].home.x, z - g.parts[0].home.z) < 8);
   const IO = {
     bonuses: bonus, technique,
+    absorb: damage=>inField()?Growth.absorb(damage):damage,
     gearBlock: (s, x, z) => inField() && target(s.owner) && Growth.gearBlock(s, x, z),
     blockShot(x, y, z, r) {
       for (const u of crafts) {
@@ -1073,7 +1097,7 @@ const FieldView = (() => {
     rubble: (x,z) => pieces.some(p => p.disturbed && !p.chunk && !p.burst && p.pos.y > -1 && p.pos.y < 2 && Math.hypot(p.pos.x-x,p.pos.z-z)<2.4),
     walk(x, y, z, dx, dz, r, h) { const dug = relief() || earth.near(x + dx, z + dz); if (!dug && (!pieces.length || !nearPieces(x, z))) return null; const o = physEngine.walk(x, y, z, dx, 0, dz, r, h, 0.45); return { x: o[0], z: o[2], floor: o[3], bump: !!o[4], land: dug && o[3] === low(o[0], o[2]) }; }, low,
     smash(x, y, z, r, damage, power) { if (pieces.length) physEngine.damageSphere(x, y, z, r, damage, power, false); }, topple, stone, ram: (x, z, dx, dz, r) => rain.ram(x, z, dx, dz, r), rain: (x, z) => rain.raining(x, z), air: () => air, ice: floorIce,
-    packed, groundSlow: f => TerrainView.ground.slow(f),
+    packed, groundSlow: f => Math.min(TerrainView.ground.slow(f),inField()?Growth.slow(f):1),
     mud: (x, z) => packed(x, z) ? DigRules.slow(earth.at(x, z), 0) :
       Math.min(mudSlow(x, z), mix(1, RainRules.T.soft.foe, rain.softAt(x, z))),
     wall: (ax, ay, az, bx, by, bz) => pieces.length > 0 && physEngine.ray(ax, ay, az, bx, by, bz, 0.1)[0] >= 0,
@@ -1236,7 +1260,7 @@ const FieldView = (() => {
       Growth.proc('boots');
       if (b.y - low(b.x, b.z) < .2 && naturalIce(b.x, b.z) < .5 &&
           (inStream(b.x, b.z) || F.lakeAt(b.x, b.z) > .5 || rain.wetAt(b.x, b.z) >= SOAK))
-        Growth.proc('marsh-boots');
+        Growth.relic('marsh-boots',o);
     }
     if (o.kind === 'blink' && TowerRules.crossesGate(from.x,from.z,b.x,b.z,BODY.r) && canEnter()) changeFloor(1);
     return o;
@@ -1425,14 +1449,15 @@ const FieldView = (() => {
     if (e.type === 'pour' && e.x === field.castRain?.x && e.z === field.castRain?.z) {
       const wet = run.foes.filter(f => !f.dead && !f.trial && !f.mill && Math.hypot(e.x - f.x, e.z - f.z) < RainRules.T.rain.r);
       if (wet.length >= 2) earn('wet', wet.length);
-      if (inField() && wet.some(target)) Growth.proc('marsh-orb');
+      if (inField() && wet.some(target)) Growth.relic('marsh-orb',field.castRain);
       field.castRain = null;
     }
     if (e.type === 'crack') cracked(e.x, e.y, e.z);
     if (e.type === 'fall') {
       field.noiseAt(e.x, e.z, 'crash');
       if (e.p.raised) earn('fell');
-      if (inField() && view.fighting() && ['crack', 'push', 'lean'].includes(e.why)) Growth.proc('giant-staff');
+      if (inField() && view.fighting() && e.p.ownerCast && ['crack','push'].includes(e.why))
+        Growth.relic('giant-staff',e.p.ownerCast);
     }
     if (e.type === 'land' && e.targets >= 2) earn('crushMulti');
     if (e.type === 'knock') {
@@ -1826,7 +1851,7 @@ const FieldView = (() => {
     out = { children: scene.children.slice(), rest: new Set(rest), bg: scene.background.clone(), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], hemi: hemi.intensity, sun: sun.intensity, sunAt: sun.position.clone(), sunC: sun.color.clone(), shaft: wand.children.filter(o => o !== crystal && !o.isLight) };
     scene.children = scene.children.filter(o => !out.rest.has(o)); scene.add(set.group); scene.background.setRGB(0.5, 0.42, 0.4); scene.fog.color.setRGB(0.55, 0.45, 0.4); scene.fog.near = 60; scene.fog.far = 330; hemi.intensity = 0.8; sun.intensity = 2.6; sun.position.set(L.SUN[0] * 60, L.SUN[1] * 60, L.SUN[2] * 60); sun.color.setRGB(1, 0.72, 0.42);
     for (const o of out.shaft) o.visible = false; wand.visible = false; crystalMat.visible = false; scene.onBeforeRender = (r, s, c) => { if (c === camera || view.film) set.hero.draw(r); set.land.prepareGrass(c); }; craftKit.mark.visible = false; ringOn();
-    view.on = true; setRule('field'); document.body.classList.add('den', 'field'); awake = 'village'; air = makeAir(); warned = -1; slide.x = slide.z = 0; rain = makeRain(); bolt = makeBolt(); makeRaised(); loadPieces(); physEngine.setWalls([]); physEngine.setGround(L.relief);
+    cracks.clear(); view.on = true; setRule('field'); document.body.classList.add('den', 'field'); awake = 'village'; air = makeAir(); warned = -1; slide.x = slide.z = 0; rain = makeRain(); bolt = makeBolt(); makeRaised(); loadPieces(); physEngine.setWalls([]); physEngine.setGround(L.relief);
     for (const s of F.SPOTS) { layCell(s.id, cells[s.id].k); cells[s.id].all = cells[s.id].list.slice(); } for (const id in cells) { cells[id].stamp = (cells[id].stamp || 0) + 1; for (const p of cells[id].all) { p.shown = undefined; p.last = null; p.tint = undefined; p.worn = 0; } }
     for (const id of [...views.keys()]) dropFoe(id); clearFoes(); run = InvasionRules.createRun((Math.random() * 0x7fffffff) | 0, { range: true }); view.practiceResults={}; view.practiceFindings={}; field = F.createField(); field.io = IO; field.hp = field.maxHp(); field.fill(run); run.events.length = 0; runEnd = 0; hideResult();
     casts = []; found = new Set<string>(); zoneNow = 'meadow'; worldSeen = WorldRules.open(worldStore); showerT = F.SHOWER.first; showerR = F.rng(4646); openPass(beaten()); hurtT = titleT = eyeY = cross = praise = 0; held = null; clock = 0; lastTick = 0; mana = maxMana(); towerUp = true; craftRest = 0; loot = { stone: 0, wood: 0, tile: 0, tooth: 0 }; placeAt(F.START); wasAt = null; HV.rise(); K.updateCap(); K.resetFov(); set.near = false; doing = ''; view.refreshStats(); Evidence.rest(); ui.act.classList.remove('on'); saveShop(); pickCraft(Math.max(0, loadout.findIndex(p => p && !Growth.lockCircle(p)))); Journey.enter(); set.keyHint = ui.key.innerHTML; ui.key.innerHTML = keyLine(); HUD.enter(); breaks = []; breakT = 0; set.place = ''; set.placeSee = set.lootSee = 0; set.toldSee = set.toldScout = set.toldMiss = false; aimReset();

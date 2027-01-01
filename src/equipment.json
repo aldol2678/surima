@@ -74,6 +74,7 @@
     ],
     "boss": {"id": "isle-108", "name": "나이테 기어가는 고목", "gold": 180, "gradeBP": [0, 0, 6500, 3000, 500], "items": ["giant-staff", "marsh-gloves", "mill-boots"]}
   },
+  "evolution": {"minGrade": "hero", "activeLimit": 1, "sharedCooldownSec": 12, "stages": [{"rank": 10, "events": 3}, {"rank": 15, "events": 6}, {"rank": 20, "events": 10}], "effectWindowSec": 4, "slowPercent": 20, "bossStaggerUnits": 4, "values": {"hit": [6, 9, 12], "mana": [3, 4, 5], "guard": [4, 6, 8], "slow": [0.6, 0.9, 1.2]}},
   "passive": {
     "addQ": 2,
     "duration": 4,
@@ -85,15 +86,15 @@
       "gloves": {"name": "매듭", "trigger": "적에게 원소 반응 발생", "stat": "mastery"},
       "boots": {"name": "발돋움", "trigger": "블링크가 끝남", "stat": "move"},
       "charm": {"name": "고른 숨", "trigger": "적의 공격을 정확히 회피", "stat": "cost"},
-      "giant-staff": {"name": "뿌리 울림", "trigger": "내가 기둥을 처음 넘어뜨림", "stat": "chain"},
-      "giant-robe": {"name": "이끼층", "trigger": "적의 흙 공격으로 체력 감소", "stat": "resist.earth"},
-      "giant-charm": {"name": "심장의 맥", "trigger": "내 잔해가 적에게 적중", "stat": "stagger"},
-      "marsh-orb": {"name": "물숨", "trigger": "적에게 젖음 부여", "stat": "regen"},
-      "marsh-gloves": {"name": "수문", "trigger": "적의 돌진을 정확히 회피", "stat": "stagger"},
-      "marsh-boots": {"name": "갈퀴질", "trigger": "물 위에서 블링크가 끝남", "stat": "haste"},
-      "mill-book": {"name": "역회전", "trigger": "적에게 원소 반응 발생", "stat": "reaction"},
-      "mill-gloves": {"name": "톱니 맞물림", "trigger": "적의 빈틈에 주문 적중", "stat": "onHitMana"},
-      "mill-boots": {"name": "물비늘", "trigger": "적의 물 공격으로 체력 감소", "stat": "resist.water"}
+      "giant-staff": {"name": "뿌리 울림", "trigger": "내가 기둥을 처음 넘어뜨림", "stat": "chain", "where": "들녘 · 전투 중 기둥을 밀거나 깨기", "A": {"name": "뿌리 파동", "kind": "hit"}, "B": {"name": "휘감기", "kind": "slow"}},
+      "giant-robe": {"name": "이끼층", "trigger": "적의 흙 공격으로 체력 감소", "stat": "resist.earth", "where": "들녘 · 이끼거인 내려찍기", "A": {"name": "암석 보호막", "kind": "guard"}, "B": {"name": "마력 환류", "kind": "mana"}},
+      "giant-charm": {"name": "심장의 맥", "trigger": "내 잔해가 적에게 적중", "stat": "stagger", "where": "들녘 · 기둥을 적 쪽으로 밀기", "A": {"name": "파편 사격", "kind": "hit"}, "B": {"name": "파편 장벽", "kind": "guard"}},
+      "marsh-orb": {"name": "물숨", "trigger": "적에게 젖음 부여", "stat": "regen", "where": "들녘 · 물 주문 적중", "A": {"name": "물방울 회수", "kind": "mana"}, "B": {"name": "물막", "kind": "guard"}},
+      "marsh-gloves": {"name": "수문", "trigger": "적의 돌진을 정확히 회피", "stat": "stagger", "where": "들녘 · 뿔멧 돌진 회피", "A": {"name": "돌진 반격", "kind": "hit"}, "B": {"name": "진흙 덫", "kind": "slow"}},
+      "marsh-boots": {"name": "갈퀴질", "trigger": "물 위에서 블링크가 끝남", "stat": "haste", "where": "골짜기 · 물 위에서 블링크 마치기", "A": {"name": "물길 보호", "kind": "guard"}, "B": {"name": "흐름 회복", "kind": "mana"}},
+      "mill-book": {"name": "역회전", "trigger": "적에게 원소 반응 발생", "stat": "reaction", "where": "들녘 · 젖은 적에게 얼음 주문", "A": {"name": "회전 잉크", "kind": "hit"}, "B": {"name": "빈 장 채우기", "kind": "mana"}},
+      "mill-gloves": {"name": "톱니 맞물림", "trigger": "적의 빈틈에 주문 적중", "stat": "onHitMana", "where": "방앗간 · 축이 드러날 때 주문 적중", "A": {"name": "톱니 일격", "kind": "hit"}, "B": {"name": "기어 잠금", "kind": "slow"}},
+      "mill-boots": {"name": "물비늘", "trigger": "적의 물 공격으로 체력 감소", "stat": "resist.water", "where": "방앗간 · 물 분사 피격", "A": {"name": "물비늘 보호", "kind": "guard"}, "B": {"name": "물비늘 환류", "kind": "mana"}}
     }
   },
   "items": [

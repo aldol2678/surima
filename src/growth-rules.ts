@@ -335,6 +335,7 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
       refresh(copy);
     }
     if (g.v < 3) {
+      copy.spent = [];
       eq.migrate(copy);
     } else {
       if (copy.spent.length || (copy.awake && !copy.learned.includes(eq.goals[copy.awake].first))) return null;

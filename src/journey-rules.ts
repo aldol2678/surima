@@ -102,8 +102,9 @@ function createRewardStore(backing: RewardStorage) {
 let rewardStore: ReturnType<typeof createRewardStore> | undefined;
 // 동기식 게임 루프를 위해 같은 출처의 한 탭만 저장한다. 잠금이 없으면
 // 읽었던 공방 원본이 바뀐 순간부터 새로고침 전까지 쓰기를 중단한다.
-let writable=false;
-const writer=()=>writable;
+let writable=false, protectedSave=false;
+const writer=()=>writable && !protectedSave;
+function protect() { protectedSave=true; }
 function rewardStorage() {
   if (rewardStore) return rewardStore;
   const disk=window.localStorage, key=REWARD_KEYS[0], locks=navigator.locks;
@@ -127,11 +128,16 @@ function rewardStorage() {
   function check(k:string) {
     if (!REWARD_KEYS.includes(k) && k!==REWARD_KEY) return;
     if (last!==disk.getItem(key)) writable=false;
-    if (!writable) throw Error('저장 충돌 · 다른 탭을 닫고 새로고침해 주세요');
+    if (!writer()) throw Error('저장 충돌 · 다른 탭을 닫고 새로고침해 주세요');
   }
   rewardStore=createRewardStore({
     getItem:k=>disk.getItem(k),
-    setItem(k,v) { check(k); disk.setItem(k,v); if (k===key) last=v; },
+    setItem(k,v) {
+      check(k);
+      try { disk.setItem(k,v); }
+      catch (e) { if (disk.getItem(k)!==v) throw e; }
+      if (k===key) last=v;
+    },
     removeItem(k) { check(k); disk.removeItem(k); if (k===key) last=null; }
   });
   return rewardStore;
@@ -293,6 +299,6 @@ const JourneyRules = (() => {
     if (!touch) return { card: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, low: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, bag: null };
     const S = 44, card = { x: L.boss.x, y: L.boss.y, w: L.boss.w, h: S }; return { card, low: L.wide ? null : { ...card, y: card.y + S + 8 }, bag: { ...L.top.menu } };
   }
-  return { writer, KEY, WORKSHOP_KEY, REWARD_KEY, createRewardStore, rewardStorage, FOREST_QUEST, FOREST_RECEIPT, forestOpen, forestBossReady, firstForestReceipt, recoverForestClaim, claimForest, fresh, clean, parse, open, keep, phase, gotOf, goalOf, accept, claim, follow, tell, stepOf, begin, skip, meet, known, pack, unpack, unlink, seats };
+  return { writer, protect, KEY, WORKSHOP_KEY, REWARD_KEY, createRewardStore, rewardStorage, FOREST_QUEST, FOREST_RECEIPT, forestOpen, forestBossReady, firstForestReceipt, recoverForestClaim, claimForest, fresh, clean, parse, open, keep, phase, gotOf, goalOf, accept, claim, follow, tell, stepOf, begin, skip, meet, known, pack, unpack, unlink, seats };
 })();
 export default JourneyRules;

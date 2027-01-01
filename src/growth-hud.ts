@@ -209,7 +209,8 @@ function tick() {
   const g = Growth.state(), { circle, xp10 } = g;
   const demo = Growth.sandbox(), riding = FieldView.mounted();
   // 사냥은 경험치만 누적하고 마탑의 배분은 캐릭터 객체를 교체한다.
-  const status = `${g.gold}/${g.pending.length}/${circle}/${xp10}/${demo}/${riding}`;
+  const tickets=g.pending.length+Number(g.promotion==='pending');
+  const status = `${g.gold}/${g.stones}/${tickets}/${circle}/${xp10}/${demo}/${riding}`;
   if (lastStatus === status && lastCharacter === g && L === lastLayout) return;
   lastStatus = status;
   lastCharacter = g;
@@ -235,14 +236,14 @@ function tick() {
   if (layoutChanged) place(bar, L);
   const gear = bar.querySelector<HTMLButtonElement>('#gear-open')!;
   const money = bar.querySelector<HTMLElement>('#growth-gold')!;
-  gear.classList.toggle('pending', g.pending.length > 0);
-  gear.querySelector('b')!.dataset.count = g.pending.length > 9 ? '9+' : String(g.pending.length);
+  gear.classList.toggle('pending', tickets > 0);
+  gear.querySelector('b')!.dataset.count = tickets > 9 ? '9+' : String(tickets);
   const balance = g.gold.toLocaleString('ko-KR');
   const digits = bar.classList.contains('narrow') ? 4 : bar.classList.contains('compact') ? 5 : 7;
   const label = balance.length <= digits ? balance : String(g.gold).length <= digits ? String(g.gold) :
     g.gold.toLocaleString('ko-KR',{ notation:'compact', maximumFractionDigits:0 });
   money.querySelector('span')!.textContent = label;
-  gear.title = '장비 열기 · ' + balance + ' 골드' + (g.pending.length ? ' · 장비 선택 '+g.pending.length+'건' : '');
+  gear.title = '장비 열기 · ' + balance + ' 골드 · 단련석 '+g.stones+'개' + (tickets ? ' · 장비 선택 '+tickets+'건' : '');
   gear.setAttribute('aria-label',gear.title);
   if (lastGold>=0 && g.gold>lastGold && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     money.getAnimations().forEach(a=>a.cancel());

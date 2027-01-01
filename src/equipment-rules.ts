@@ -47,7 +47,7 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
       monsters:[...table.ordinary.monsters,...forest.monsters]},
     boss: {...table.boss, monsters:[...table.boss.monsters,forest.boss]}
   } : table;
-  const {items,grades,forge,ordinary,boss,economy,passive}=data;
+  const {items,grades,forge,ordinary,boss,economy,passive,evolution}=data;
   const empty=()=>inventory(data.slots);
   const fields=()=>growthFields(data.slots);
   const byId = new Map(items.map(i=>[i.id,i]));
@@ -105,8 +105,11 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
     g.v=5;
   }
   const effective=(rank:number,level:number)=>Math.min(rank,forge.filter(r=>r.level<=level).length-1);
-  const ready=(g:Growth,id:string,level:number)=>tier(g,id,level)>=3 && byId.get(id)?.family==='relic' &&
-    g.equipped[byId.get(id)!.slot]===id && effective(g.slotRank[byId.get(id)!.slot],level)>=10;
+  function ready(g:Growth,id:string,level:number) {
+    const i=byId.get(id);
+    return i?.family==='relic' && tier(g,id,level)>=gradeOf(evolution.minGrade) && g.equipped[i.slot]===id &&
+      effective(g.slotRank[i.slot],level)>=evolution.stages[0].rank;
+  }
   function validFields(g:Growth,level:number) {
     const ids=Object.keys(g.gear), relics=ids.filter(id=>byId.get(id)?.family==='relic');
     const exact=(map:object,keys:string[])=>record(map) && Object.keys(map).length===keys.length && keys.every(k=>Object.hasOwn(map,k));
@@ -119,7 +122,7 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
       exact(g.evoCount,relics) && exact(g.evoChoice,relics) &&
       relics.every(id=>int(g.evoCount[id],10) && ['A','B'].includes(g.evoChoice[id])) &&
       (g.activeRelic===null || ready(g,g.activeRelic,level)) &&
-      Number.isFinite(g.evoCooldown) && g.evoCooldown>=0 && g.evoCooldown<=12;
+      Number.isFinite(g.evoCooldown) && g.evoCooldown>=0 && g.evoCooldown<=evolution.sharedCooldownSec;
   }
   function valid(g:Growth, level:number) {
     if (![g.grade,g.option,g.bossWins,g.cooldown,g.awakeProgress].every(record) ||
@@ -168,8 +171,10 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
       const p=parts(g,i,level,t);
       add(p.main,p.primary);
       add(p.option,p.secondary);
-      if (t>=3 && active[slot]>0) add(effects.get(i.family==='relic'?id:slot)!.stat,passive.addQ*4);
+      if (active[slot]>0 && (t>=3 || i.family==='relic'))
+        add(effects.get(i.family==='relic'?id:slot)!.stat,profile(g,id,level).q*4);
     }
+    if (active.stagger>0) add('stagger',evolution.bossStaggerUnits);
     return q;
   }
   function bonus(g:Growth,level:number,active:Counts={}) {
@@ -188,19 +193,84 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
       return attrs.some(({key,cap})=>(before[key]||0)<Math.min(data.gearCapQ*4,(cap-g.stats[key])*16) &&
         (after[key]||0)>(before[key]||0) && (key!=='weather' || g.circle>=7));
     };
-    const unlock=(n:number)=>n===5 && t>=2 ? '보조 배분' : i.family!=='relic' || t<3 ? '' :
-      n===3 ? '지속 선택' : n===10 ? '진화 I' : n===15 ? '진화 II' : n===20 ? '진화 III' : '';
+    const unlock=(n:number)=>{
+      const grade=tier(g,i.id,Math.max(level,forge[n].level));
+      if (n===5 && grade>=2) return '보조 배분';
+      if (i.family!=='relic' || grade<3) return '';
+      if (n===3) return '지속 선택';
+      const idx=evolution.stages.findIndex(s=>s.rank===n);
+      return idx<0 ? '' : '진화 '+['I','II','III'][idx]+' 조건 · 누적 '+evolution.stages[idx].events+'회';
+    };
     const gain=next && (useful(next.rank) || !!unlock(next.rank));
     const future=!gain && forge.find(r=>r.rank>rank+1 && (useful(r.rank)||unlock(r.rank)));
     return {next,gain,unlock:next ? unlock(next.rank) : '',future};
   }
+  function profile(g:Growth,id:string,level:number) {
+    const i=byId.get(id)!, t=tier(g,id,level);
+    const sustain=i.family==='relic' && t>=3 && effective(g.slotRank[i.slot],level)>=3 && g.style[id]==='sustain';
+    return {q:i.family==='relic' && (sustain || t<3) ? 1 : passive.addQ,duration:passive.duration*(sustain?2:1)};
+  }
   function activate(g:Growth,level:number,active:Counts,type:string) {
     const slot=byId.get(type)?.slot ?? type, id=g.equipped[slot];
-    if (!effects.has(type) || !id || g.cooldown[slot] || tier(g,id,level)<3 ||
+    if (!effects.has(type) || !id || g.cooldown[slot] || tier(g,id,level)<(relics.includes(id)?2:3) ||
         (byId.get(id)?.family==='relic'?id:slot)!==type) return '';
     g.cooldown[slot]=passive.cooldown;
-    active[slot]=passive.duration;
+    active[slot]=profile(g,id,level).duration;
     return effects.get(type)!.name;
+  }
+  function stage(g:Growth,id:string,level:number) {
+    const i=byId.get(id);
+    if (i?.family!=='relic' || tier(g,id,level)<3) return 0;
+    const rank=effective(g.slotRank[i.slot],level);
+    return evolution.stages.filter(s=>s.rank<=rank && g.evoCount[id]>=s.events).length;
+  }
+  // 캐릭터별 저장에는 진도·공통 대기만 남긴다. 예약과 대상은 전투 세션 안에서만 유효하다.
+  function combat(active:Counts,enabled:boolean) {
+    const seen=new WeakMap<object,Set<string>>();
+    let pending:{kind:string;value:number;source:object;left:number}|null=null;
+    let slowed:{target:object;left:number}|null=null;
+    function clear() {
+      pending=slowed=null;
+      for (const key in active) delete active[key];
+    }
+    function tick(dt:number) {
+      if (pending && (pending.left-=dt)<=1e-9) pending=null;
+      if (slowed && (slowed.left-=dt)<=1e-9) slowed=null;
+    }
+    function trigger(g:Growth,kit:Growth,level:number,id:string,source:object,restore:(n:number)=>void) {
+      if (!source || typeof source!=='object' || !relics.includes(id)) return '';
+      const used=seen.get(source) || new Set<string>();
+      if (used.has(id)) return '';
+      used.add(id); seen.set(source,used);
+      const name=activate(kit,level,active,id);
+      if (!name || kit.activeRelic!==id || !ready(kit,id,level) || g.evoCooldown>0) return name;
+      const before=stage({...kit,evoCount:g.evoCount},id,level);
+      g.evoCooldown=evolution.sharedCooldownSec;
+      g.evoCount[id]=Math.min(10,g.evoCount[id]+1);
+      const effect=effects.get(id)!;
+      if (!enabled || !before || !('A' in effect)) return name;
+      const {kind,name:trait}=effect[kit.evoChoice[id]];
+      const value=evolution.values[kind as keyof typeof evolution.values][before-1];
+      if (kind==='mana') restore(value);
+      else pending={kind,value,source,left:evolution.effectWindowSec};
+      return trait;
+    }
+    function hit(source:object,target:object,boss:boolean) {
+      if (!pending || source===pending.source || pending.kind==='guard') return 0;
+      const {kind,value}=pending;
+      pending=null;
+      if (kind==='hit') return value;
+      if (boss) active.stagger=value;
+      else slowed={target,left:value};
+      return 0;
+    }
+    function absorb(damage:number) {
+      if (pending?.kind!=='guard' || damage<=0) return damage;
+      const used=Math.min(damage,pending.value);
+      if ((pending.value-=used)<=0) pending=null;
+      return damage-used;
+    }
+    return {trigger,hit,absorb,tick,clear,slow:(target:object)=>slowed?.target===target ? 1-evolution.slowPercent/100 : 1};
   }
   function progress(g:Growth,type:string,n:number) {
     if (g.awake!==type || !int(n) || !n) return false;
@@ -321,6 +391,25 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
         g.slotRank[slot]=f.rank;
         break;
       }
+      case 'style':
+        if (family!=='relic' || t<3 || effective(g.slotRank[slot],level)<3 || !['focus','sustain'].includes(a.option))
+          return '영웅 +3부터 선택할 수 있어요';
+        g.style[id]=a.option;
+        break;
+      case 'millMain':
+        if (id!=='mill-book' || g.circle<7 || !['reaction','weather'].includes(a.option)) return '7서클부터 선택할 수 있어요';
+        g.millMain=a.option;
+        break;
+      case 'evolve':
+        if (!ready(g,id,level) || !['A','B','off'].includes(a.option)) return '착용한 영웅 유물 +10부터 지정할 수 있어요';
+        if (a.option==='off') {
+          if (g.activeRelic!==id) return '활성 유물을 확인하세요';
+          g.activeRelic=null;
+        } else {
+          g.activeRelic=id;
+          g.evoChoice[id]=a.option;
+        }
+        break;
       case 'allocation':
         if (t<2 || effective(g.slotRank[slot],level)<5 || !['main','option'].includes(a.option))
           return '희귀 이상 부위 +5부터 배분할 수 있어요';
@@ -365,6 +454,6 @@ function create(table:Table, attrs:Attributes, forestEnabled=false) {
       g.pending.push({boss:b.id,win:g.bossWins[b.id]});
     }
   }
-  return {data,goals,empty,choices,fields,upgrade,effective,parts,totals,preview,ready,migrate,valid,tier,bonus,activate,progress,trade,loot,sample,forestMatch};
+  return {data,goals,empty,choices,fields,upgrade,effective,parts,totals,preview,ready,profile,stage,combat,migrate,valid,tier,bonus,activate,progress,trade,loot,sample,forestMatch};
 }
 export default {create};
