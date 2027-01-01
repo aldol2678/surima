@@ -20,17 +20,18 @@ H.run(async ({ open, log }) => {
     const w = [eq.trade(g, lv, 'claim', { boss: 'giant', win: 21, id }), eq.trade(g, lv, 'equip', { id })].filter(Boolean); if (w.length || !r.clean(JSON.parse(JSON.stringify(g)))) throw Error('준비 실패 ' + w);
     s.growth = g; s.mats.tile = 9; return JSON.parse(JSON.stringify(s));
   });
+  // 장마다 await로 끊는다: 한 evaluate 안에서 이어 돌리면 미뤄 둔 저장(queueMicrotask)이 맨 끝에 몰려 실제와 달라진다
   await T('E2 싸움 중 Shift 블링크로 장화 발동 → 마을 → 숲 보상', async () => {
     await boot({ [W]: shop, [Q]: forest, [E]: exp }); await H.enterField(p);
-    const r = await p.evaluate(() => { const o = {}, f = run.foes.find(f => f.kind === 'fox' && !f.dead), put = (x, z) => { player.pos.set(x, FieldRules.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); };
-      put(f.x, f.z - 4); player.yaw = Math.PI; let n = 0; while (!FieldView.fighting() && n++ < 600) __frame(); o['싸움 시작까지 장'] = n;
-      document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', bubbles: true })); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft', bubbles: true })); __frame();
-      for (const c of ['KeyW', 'ShiftLeft']) document.dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })); o['블링크로 생긴 쉬는 시간'] = Growth.state().cooldown;
+    const r = await p.evaluate(async () => { const o = {}, f = run.foes.find(f => f.kind === 'fox' && !f.dead), put = (x, z) => { player.pos.set(x, FieldRules.groundY(x, z) + 1.7, z); player.vel.set(0, 0, 0); }, step = async () => { __frame(); await null; };
+      put(f.x, f.z - 4); player.yaw = Math.PI; let n = 0; while (!FieldView.fighting() && n++ < 600) await step(); o['싸움 시작까지 장'] = n;
+      const key = (t, c) => document.dispatchEvent(new KeyboardEvent(t, { code: c, bubbles: true })); key('keydown', 'KeyW'); key('keydown', 'ShiftLeft'); await step(); key('keyup', 'KeyW'); key('keyup', 'ShiftLeft'); o['블링크로 생긴 쉬는 시간'] = { ...Growth.state().cooldown };
       for (const g of run.foes) if (!g.dead && Math.hypot(g.x - player.pos.x, g.z - player.pos.z) < 40) run.wound(g, 99999, 'craft', 0, 0, 0);
-      n = 0; do { __frame(); n++; } while (FieldView.fighting() && n < 900); o['싸움이 끝나기까지 초'] = +(n / 60).toFixed(1); FieldView.goHome(); for (let i = 0; i < 20; i++) __frame();
-      o['마을'] = FieldView.atHome(); o['남은 쉬는 시간 [기억, 기기]'] = [Growth.state().cooldown.boots, JSON.parse(localStorage.getItem('wizard-sandbox:workshop:v1')).growth.cooldown.boots]; Journey.show('quest'); return o; });
-    r['받기'] = await click(p, '#jn-win [data-do="claim"][data-val="q.forest.seasons"]'); await p.evaluate(() => { for (let i = 0; i < 900; i++) __frame(); }); r['창을 연 채 15초 뒤 받기'] = await click(p, '#jn-win [data-do="claim"][data-val="q.forest.seasons"]');
-    await p.evaluate(() => { Journey.close(); locked = playing = true; pauseOverlay.classList.add('hidden'); for (let i = 0; i < 780; i++) __frame(); Journey.show('quest'); }); r['닫고 13초 뒤 받기'] = await click(p, '#jn-win [data-do="claim"][data-val="q.forest.seasons"]'); return r; });
+      n = 0; do { await step(); n++; } while (FieldView.fighting() && n < 900); o['싸움이 끝나기까지 초'] = +(n / 60).toFixed(1); FieldView.goHome(); for (let i = 0; i < 20; i++) await step();
+      o['마을'] = FieldView.atHome(); Journey.show('quest'); return o; });
+    const cd = () => p.evaluate(() => [Growth.state().cooldown.boots, JSON.parse(localStorage.getItem('wizard-sandbox:workshop:v1')).growth.cooldown.boots]), sel = '#jn-win [data-do="claim"][data-val="q.forest.seasons"]';
+    r['남은 쉬는 시간 [기억, 기기]'] = await cd(); r['받기'] = await click(p, sel); await p.evaluate(async () => { for (let i = 0; i < 900; i++) { __frame(); await null; } }); r['창을 연 채 15초 뒤 [기억, 기기]'] = await cd(); r['창을 연 채 15초 뒤 받기'] = await click(p, sel);
+    await p.evaluate(async () => { Journey.close(); locked = playing = true; pauseOverlay.classList.add('hidden'); for (let i = 0; i < 780; i++) { __frame(); await null; } Journey.show('quest'); }); r['닫고 13초 뒤 받기'] = await click(p, sel); return r; });
   await T('D2 가득 찬 채 의뢰 보상, 그 뒤 여우 하나 더, 다시 열기', async () => {
     await boot({ [W]: shop, [Q]: quest }); await H.enterField(p); await p.evaluate(() => { saveShop(); Journey.keep(); Journey.show('quest'); }); await p.evaluate(fill); const disk = () => p.evaluate(([W, Q]) => [JSON.parse(localStorage.getItem(W)).mats.tile, JSON.parse(localStorage.getItem(Q)).quests['q.hunt.fox'].state], [W, Q]);
     const o = { '받기 전': await disk(), 받기: await click(p, '#jn-win [data-do="claim"][data-val="q.hunt.fox"]'), '받은 뒤 기기': await disk(), 'shopStoreOk': await p.evaluate(() => shopStoreOk) };
@@ -48,6 +49,9 @@ H.run(async ({ open, log }) => {
     await H.play(a); o['A: 이어하기 직후 기억 [마법, 석재, 의뢰]'] = await a.evaluate(() => [shopSave().spells.length, shopSave().mats.stone, Object.keys(Journey.save().quests)]);
     await a.evaluate(() => Journey.show('quest')); await a.click('#jn-win [data-do="accept"][data-val="q.gather.wood"]'); o['A: 나무 의뢰 받기 뒤 기기'] = await disk(a);
     await a.evaluate(() => Journey.show('book')); const un = await a.$('#jn-win [data-do="unequip"]'); if (un) await un.click(); o['A: 마법책 빼기 단추 ' + !!un + ' 뒤 기기'] = await disk(a); await a.context().close(); return o; });
+  await T('F3 나중 탭에서 받은 의뢰 보상을 첫 화면에 떠 있던 탭에서 한 번 더 받기', async () => {
+    const a = await open({ storage: { ...seed, [Q]: JSON.stringify(quest) } }), b = await open({ context: a.context() }), o = {}, get = async q => { await H.play(q); await q.evaluate(() => Journey.show('quest')); await q.click('#jn-win [data-do="claim"][data-val="q.hunt.fox"]'); return q.evaluate(W => JSON.parse(localStorage.getItem(W)).mats.tile, W); };
+    o['처음 기와'] = shop.mats.tile; o['B에서 받은 뒤'] = await get(b); await b.close(); o['A에서 또 받은 뒤'] = await get(a); await a.context().close(); return o; });
   await T('H2 공방을 쓴 직후 렌더러를 SIGKILL', async () => {
     const a = await open({ storage: { ...seed, [Q]: JSON.stringify({ ...quest, foes: { fox: 777 } }), [E]: JSON.stringify(exp) } }), code = await a.evaluate(() => SaveTravel.encode()), ctx = a.context();
     const o = {}; o['원래 쓰기에 걸린 ms (첫 쓰기~마지막 쓰기)'] = await a.evaluate(c => { const set = Storage.prototype.setItem, t = []; Storage.prototype.setItem = function (k, v) { set.call(this, k, v); t.push(performance.now()); }; SaveTravel.warn(c); SaveTravel.apply(c); Storage.prototype.setItem = set; return +(t.at(-1) - t[0]).toFixed(1); }, code);

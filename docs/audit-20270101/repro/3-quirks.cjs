@@ -33,19 +33,21 @@ A.run(async ({ open, log }) => {
   await part('miss', async () => { // 적에게 효과가 들어갔거나 나를 회복했는데도 '빗나감'이 뜬다
     for (const id of ['s145', 's156', 's056', 's010', 's154', 's017', 's089', 's053']) log(JSON.stringify(await p.evaluate(id => {
       const V = FieldView, field = V.field, s = __ready(id), f = __put('horn', 8); __aim(f); field.hp = 30;
-      for (const e of document.querySelectorAll('.miss')) e.remove();
-      const miss = field.stats.miss || 0; castSlot(1); let at = 0, text = '', st = {}, heal = 0;
-      for (let t = 0; t < 9; t += 1 / 30) { const h = field.hp; __frame(1000 / 30); heal = Math.max(heal, field.hp - h); const e = document.querySelector('.miss'); if (e && !at) { at = +t.toFixed(2); text = e.textContent; }
+            const miss = field.stats.miss || 0; castSlot(1); let at = 0, text = '', st = {}, heal = 0;
+      for (let t = 0; t < 9; t += 1 / 30) { const h = field.hp; __frame(1000 / 30); heal = Math.max(heal, field.hp - h); const e = [...document.querySelectorAll('.miss')].find(e => e.textContent === '빗나감'); if (e && !at) { at = +t.toFixed(2); text = e.textContent; }
         for (const k of ['blind', 'daze', 'root']) st[k] = Math.max(st[k] || 0, +(f[k] || 0).toFixed(2)); f.x = -10; f.z = 80; f.kx = f.ky = f.kz = 0; f.act = 'chase'; }
       return { id, 이름: s.name, 표시피해: s.damage, 실제피해: +(1e6 - f.hp).toFixed(1), 상태: st, 회복: +heal.toFixed(1), 글: text, 뜬때: at, 빗나감수: (field.stats.miss || 0) - miss };
     }, id)));
   });
 
-  await part('move', async () => { // 묶지 않고 나를 쫓아오는 적에게 벽·회오리·탄을 쏜다
-    for (const kind of ['horn', 'giant']) for (const id of ['s001', 's017', 's089', 's149', 's138', 's018', 's119', 's147', 's153', 's152', 's158', 's151']) log(JSON.stringify(await p.evaluate(({ id, kind }) => {
-      const V = FieldView, field = V.field, s = __ready(id), f = __put(kind, 9); __aim(f); castSlot(1);
-      for (let t = 0; t < 9; t += 1 / 30) { __frame(1000 / 30); field.hp = field.maxHp(); field.calm = 0; }
-      const r = { 적: kind, id, 이름: s.name, 형태: s.form, 마력: s.mana, 표시: s.damage, 실제: +(1e6 - f.hp).toFixed(1), 끝거리: +Math.hypot(f.x - player.pos.x, f.z - player.pos.z).toFixed(1) }; f.hp = f.max = f.was; return r;
+  await part('move', async () => { // 묶지 않은 뿔멧과 원래 체력 950인 이끼거인(제자리)에게 쏜다
+    for (const [kind, ids] of [['horn', ['s149', 's018', 's153', 's158']], ['giant', ['s001', 's089', 's149', 's138', 's018', 's119', 's147', 's152', 's153', 's158', 's155', 's151']]]) for (const id of ids) log(JSON.stringify(await p.evaluate(({ id, kind }) => {
+      const V = FieldView, field = V.field, s = __ready(id); let f;
+      if (kind === 'giant') { f = run.foes.find(f => f.kind === 'giant'); f.hp = f.max = f.was ??= f.max; f.dead = false; f.home0 ??= [f.x, f.z]; [f.x, f.z] = f.home0; f.act = 'chase'; f.t = f.stun = 0; const P = player.pos; P.set(f.x, V.low(f.x, f.z - 9) + 1.7, f.z - 9); } else f = __put(kind, 9);
+      for (const o of run.foes) if (o !== f) { o.x = 75; o.z = -75; }
+      __aim(f); const hp = f.hp, m = mana; let low = hp, beat = 0; castSlot(1); const spent = m - mana;
+      for (let t = 0; t < 9; t += 1 / 30) { __frame(1000 / 30); field.hp = field.maxHp(); field.calm = 0; if (f.hp < low) low = f.hp; if (!beat && (f.hp <= 1 || f.dead || f.act === 'down' || f.act === 'kneel')) { beat = +t.toFixed(2); break; } }
+      const r = { 적: kind, 체력: hp, id, 이름: s.name, 형태: s.form, 마력: +spent.toFixed(0), 표시: s.damage, 실제: +(hp - low).toFixed(1), 쓰러진때: beat || '-', 끝행동: f.act, 끝거리: +Math.hypot(f.x - player.pos.x, f.z - player.pos.z).toFixed(1) }; if (kind !== 'giant') f.hp = f.max = f.was; return r;
     }, { id, kind })));
   });
 
@@ -59,10 +61,10 @@ A.run(async ({ open, log }) => {
 
   await part('double', async () => { // 들판 주문은 마법책 칸에서 충전한 뒤 외우는 시간을 또 쓴다
     for (const id of ['s020', 's009', 's030', 's006']) for (const c of [0, 1]) log(JSON.stringify(await p.evaluate(({ id, c }) => {
-      const V = FieldView, s = __ready(id), f = __put('horn', 8); __aim(f); charge = 0; charging = c > 0; let hold = 0;
+      const V = FieldView, s = __ready(id), wild = { s020: 'thunder', s009: 'bolt', s030: 'rain', s006: 'push' }[id]; while (V.wildState(wild).rest > 0 || V.rain.casting) __T.frames(30); player.pos.set(-10, V.low(-10, 72) + 1.7, 72); mana = 100; for (const o of run.foes) { o.x = 75; o.z = -75; } const f = __put('horn', 8); __aim(f); charge = 0; charging = c > 0; let hold = 0;
       const full = 1 / chargeRate(); if (c) { while (hold < full - 1e-6) { __frame(1000 / 30); hold += 1 / 30; f.x = -10; f.z = 80; f.kx = f.kz = 0; } } charging = false;
-      const m = mana; castSlot(c); let t = 0, hit = 0; for (; t < 4; t += 1 / 30) { __frame(1000 / 30); f.x = -10; f.z = 80; f.act = 'chase'; if (!hit && f.hp < 1e6) hit = t; if (!V.rain.casting && id !== 's020' && id !== 's009' && t > .1) { break; } }
-      const r = { id, 이름: s.name, 표시시전: s.castSec, 누른시간: +hold.toFixed(2), '놓은 뒤 터지기까지': +(hit || t).toFixed(2), 피해: +(1e6 - f.hp).toFixed(1), 마력: +(m - mana).toFixed(1) }; f.hp = f.max = f.was; return r;
+      const m = mana; castSlot(c); const spent = m - mana; let t = 0, hit = 0; for (; t < 4; t += 1 / 30) { __frame(1000 / 30); f.x = -10; f.z = 80; f.act = 'chase'; if (!hit && f.hp < 1e6) hit = t; if (!V.rain.casting && id !== 's020' && id !== 's009' && t > .1) { break; } }
+      const r = { id, 이름: s.name, 표시시전: s.castSec, 누른시간: +hold.toFixed(2), '놓은 뒤 터지기까지': +(hit || t).toFixed(2), 피해: +(1e6 - f.hp).toFixed(1), 마력: +spent.toFixed(1) }; f.hp = f.max = f.was; return r;
     }, { id, c })));
   });
 
@@ -75,7 +77,8 @@ A.run(async ({ open, log }) => {
 
   await part('reset', async () => { // 제목 화면으로 나갔다 돌아오면 180초 대기가 사라진다
     log(JSON.stringify(await p.evaluate(() => { __ready('s151'); __aim(); castSlot(1); __T.frames(30); const before = Growth.readyIn(loadout[0]); return { 전: +before.toFixed(1) }; })));
-    log(JSON.stringify(await p.evaluate(() => { const names = ['toTitle', 'leaveField', 'exitField', 'setRule', 'useRule', 'goTitle'].filter(n => { try { return typeof eval(n) === 'function'; } catch { return false; } }); return names; })));
+    await p.evaluate(() => leaveInvasion()); await A.enterField(p, 13);
+    log(JSON.stringify(await p.evaluate(() => ({ 나갔다들어온뒤: +Growth.readyIn(loadout[0] || { skill: Growth.data.spells.find(s => s.id === 's151') }).toFixed(1) }))));
   });
   if (p.logs.length) log('콘솔: ' + p.logs.slice(0, 5).join('\n'));
 });

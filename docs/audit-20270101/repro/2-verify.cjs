@@ -6,7 +6,7 @@ require('../harness.cjs').run(async ({ open, log }) => {
   {
     const p = await open({ clock: 'fake' });
     await p.evaluate(() => { __T.prepareCircle(9); window.__rules = {};
-      for (const [n, R] of [['rain', RainRules], ['bolt', BoltRules]]) { const old = R.create; R.create = (...a) => __rules[n] = old(...a); } });
+      for (const [n, R] of [['rain', RainRules], ['bolt', BoltRules]]) { const f = n === 'rain' ? 'createRain' : 'createBolt', old = R[f]; R[f] = (...a) => __rules[n] = old(...a); } });
     await H.enterField(p);
     log(JSON.stringify(await p.evaluate(() => {
       const R = GrowthRules.create(Growth.data, Growth.eq.data), F = FieldView.field, out = {};
