@@ -13,11 +13,11 @@ H.run(async ({ open, log }) => {
     const at = (x, z) => { player.pos.set(x, F.landBase(x, z) + F.BODY.eye, z); player.vel.set(0, 0, 0); };
     const sec = (s, tough) => { for (let k = 0; k < s * 20; k++) { if (tough) fd.hp = Math.max(fd.hp, 500); __frame(50); } };
     const mats = () => { const m = shopSave().mats; return Object.keys(m).filter(k => m[k]).map(k => k + m[k]).join(' ') || '없음'; };
-    const real = () => { const m = JSON.parse(localStorage.getItem('workshop:v1') || '{}').mats || {}; return Object.keys(m).filter(k => m[k]).map(k => k + m[k]).join(' ') || '없음'; };
+    const real = () => { const m = JSON.parse(localStorage.getItem('wizard-sandbox:workshop:v1') || '{}').mats || {}; return Object.keys(m).filter(k => m[k]).map(k => k + m[k]).join(' ') || '없음'; };
     const act = (...a) => { Growth.open(); const e = Growth.act(...a); Growth.close(); playing = locked = true; return e || '됨'; };
     const kill = () => { const q = fd.packs.find(q => !q.boss && q.foes.some(f => !f.dead)); at(q.x, q.z - 25); sec(.2, 1); const n = q.foes.filter(f => !f.dead); for (const f of n) run.wound(f, 9999, 'craft', 0, 0, 0); return n.length; };
     const home = () => { let t = 0; while (V.fighting() && t < 20) { sec(.25, 1); t += .25; } V.goHome(); sec(.5); return t; };
-    sec(1); say('열쇠', Object.keys(localStorage).join(','));
+    sec(1); 
     // 가: 실제로 잡은 적의 재료가 땅에 있을 때 체험을 켠다
     say('[가] 실제로', kill(), '마리 처치'); sec(1, 1); say('땅에 떨어진 재료', fd.drops.length, '· 싸움이 끝나 귀환하기까지', home() + '초 · 마을', V.atHome(), '· 땅에', fd.drops.length, '· 내 재료', mats());
     say('체험 시작', act('preview', 3)); sec(47); say('47초 뒤 땅에', fd.drops.length); say('체험 종료', act('restore')); sec(2); say('내 재료', mats(), '· 저장', real());

@@ -7,9 +7,9 @@ H.run(async ({ open, log }) => {
   const p = await open({ clock: 'fake' });
   await p.evaluate(() => { JourneyRules.skip(Journey.save()); Journey.keep(); });
   await H.enterField(p);
-  const out = await p.evaluate(async () => {
+  const out = await p.evaluate(async () => { const keep = window.__out = [];
     renderer.render = () => {};
-    const out = [], say = (...a) => out.push(a.join(' ')), F = FieldRules, V = FieldView; let fd = V.field;
+    const out = keep, say = (...a) => out.push(a.join(' ')), F = FieldRules, V = FieldView; let fd = V.field;
     const at = (x, z) => { player.pos.set(x, F.landBase(x, z) + F.BODY.eye, z); player.vel.set(0, 0, 0); };
     const sec = (s, tough) => { for (let k = 0; k < s * 20; k++) { if (tough) fd.hp = Math.max(fd.hp, 500); __frame(50); } };
     const act = (...a) => { Growth.open(); const e = Growth.act(...a); Growth.close(); playing = locked = true; return e || '됨'; };
@@ -21,25 +21,25 @@ H.run(async ({ open, log }) => {
     const wait = i => Growth.readyIn(loadout[i]).toFixed(1);
     const g = () => Growth.state();
     sec(1);
-    // 1. 체험에서 쏜 유성이 체험을 끝낸 뒤 떨어진다
-    { const q = fd.packs[0], k0 = [g().xp10, g().gold, JSON.stringify(Journey.save().foes)];
-      say('[1] 체험', act('preview', 9)); star(g()); Growth.stats(); syncLoadout(); say('장착', put(0, 's148')); at(q.x * .43, 49); sec(.3); face(q.x, q.z); sec(.3);
-      say('마을 안', V.atHome(), '가장 가까운 적까지', Math.hypot(q.x - player.pos.x, q.z - player.pos.z).toFixed(1) + 'm'); const n = cast(0); const u = crafts.at(-1); say('시전 물체', n, '겨눈 곳과 적의 거리', u?.at ? Math.hypot(u.at.x - q.x, u.at.z - q.z).toFixed(1) : JSON.stringify(Object.keys(u || {})).slice(0, 200)); sec(1.5);
-      say('체험 종료', act('restore'), '· 남은 시전 물체', crafts.length, '· 서클', g().circle); sec(5); say('5초 뒤 경험', k0[0], '→', g().xp10, '골드', k0[1], '→', g().gold, '남은 적', q.foes.filter(f => !f.dead).length, '/ 도감', k0[2], '→', JSON.stringify(Journey.save().foes)); }
+    // 1. 적을 마을 어귀까지 끌고 와 체험을 켜고 쏜 유성이, 체험을 끝낸 뒤 떨어진다
+    { const q = fd.packs[0], k0 = [g().xp10, g().gold, JSON.stringify(Journey.save().foes)]; at(q.x, q.z - 14); sec(.5, 1); for (const f of q.foes) fd.sense.hit(f, { x: player.pos.x, z: player.pos.z });
+      for (let d = 92; d > 50; d -= .35) { at(q.x * d / 106, d); __frame(50); fd.hp = 500; } const near = () => q.foes.filter(f => !f.dead).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0]; at(7, 50); sec(.2); let f = near();
+      say('[1] 마을 안', V.atHome(), '따라온 적까지', f && Math.hypot(f.x - player.pos.x, f.z - player.pos.z).toFixed(1) + 'm'); say('체험', act('preview', 9)); star(g()); syncLoadout(); say('장착', put(0, 's148')); f = near(); face(f.x, f.z); V.camera(0); sec(.1);
+      const n = cast(0); sec(1); say('시전', n, '체험 종료', act('restore'), '· 떠 있는 유성', crafts.length, '· 서클', g().circle); sec(5); say('5초 뒤 경험', k0[0], '→', g().xp10, '골드', k0[1], '→', g().gold, '남은 적', q.foes.filter(f => !f.dead).length, '/ 도감', k0[2], '→', JSON.stringify(Journey.save().foes)); }
     // 2. 대기 시간이 체험을 켰다 끄면 사라진다 (실제 캐릭터를 9서클로 놓고)
-    at(0, 20); sec(1); __T.prepareCircle(9); star(shopSave().growth); Growth.hydrate?.(); syncLoadout(); say('[2] 실제 9서클', g().circle, Growth.sandbox() ? '체험' : '본 캐릭터', put(0, 's148'), put(1, 's121'));
+    at(0, 20); sec(1); __T.prepareCircle(9); star(shopSave().growth); syncLoadout(); say('[2] 실제 9서클', g().circle, Growth.sandbox() ? '체험' : '본 캐릭터', put(0, 's148'), put(1, 's121'));
     face(0, 60); cast(0); sec(5); cast(1); sec(1); say('유성 대기', wait(0), '비 부르기 대기', wait(1), '날씨', V.air.now); act('preview', 9); act('restore'); say('체험을 켰다 끈 뒤 유성 대기', wait(0), '비 대기', wait(1), '날씨', V.air.now);
     // 3. 외우는 중 마을 귀환
     for (const w of ['rain', 'thunder', 'bolt']) { at(0, 75); mana = 999; sec(3, 1); face(0, 95); sec(.1); const ok = V.castFromBook(w, 5); const c = !!(V.rain.casting || V.bolt.casting); V.goHome(); const z = player.pos.z; sec(2.5); say('[3]', w, '시전', ok, '외우는 중', c, '→ 귀환 뒤 자리 z', z, '외우는 중', !!(V.rain.casting || V.bolt.casting), '비', V.rain.raining ? V.rain.raining(0, 95) : ''); sec(12); }
     // 4. 유성이 떠 있는 동안 마탑에 들어갔다 나온다
     at(2, -40); sec(.3); face(2, 10); sec(.2); mana = 999; act('preview', 9); act('restore'); cast(0); sec(1); { const snd = []; const st = Settings.still; if (st) Settings.still = (...a) => { snd.push(a[0]); return st(...a); };
-      const t = crafts.at(-1); V.leaveTower; const gate = TowerRules.GATE; at(gate.x, gate.z + 1); for (let i = 0; i < 30 && !V.inTower(); i++) { V.towerGo?.(); player.vel.z = -6; keys.KeyW = true; player.yaw = 0; __frame(50); } keys.KeyW = false;
+      const t = crafts.at(-1); player.pos.set(2, player.pos.y, -45.5); player.yaw = 0; keys.KeyW = true; for (let i = 0; i < 60 && !V.inTower(); i++) __frame(50); keys.KeyW = false;
       say('[4] 마탑 안', V.inTower(), '떠 있는 유성', crafts.length); sec(6); say('6초 뒤 마탑 안', V.inTower(), '유성', crafts.length, '소리 낮춤 기록', snd.join(',')); V.leaveTower(); say('나온 뒤 유성', crafts.length); sec(5); say('5초 뒤 유성', crafts.length, '소리', snd.join(',')); }
     // 5. 가르기를 긋는 중 메뉴
     at(0, 75); sec(4, 1); for (const k of ['KeyU', 'KeyI', 'KeyM', 'KeyP']) { playing = locked = true; pickCraft(4); const ok = cleaveBegin(200, 200, 'mouse'); cleave.bx = 600; window.dispatchEvent(new KeyboardEvent('keydown', { code: k, key: k, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: k, bubbles: true })); say('[5]', k, '긋기', ok, '→ 메뉴', Growth.busy || Journey.busy || V.busy(), '긋는 중', cleave.on, '쏘기', cleave.fire); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); if (Growth.busy) Growth.close(); if (Journey.busy) Journey.close(); cleaveCancel(); sec(.2, 1); }
     // 6. 싸우는 중 처음 화면으로
     { pickCraft(0); const q = fd.packs.find(q => !q.boss && q.foes.filter(f => !f.dead).length > 1); at(q.x, q.z - 12); sec(.3, 1); const f = q.foes.find(f => !f.dead); run.wound(f, 9999, 'craft', 0, 0, 0); sec(.5, 1); fd.hp = 10; mana = 3; const m0 = JSON.stringify(shopSave().mats); say('[6] 체력', fd.hp, '마력 3 땅에', fd.drops.length, '귀환 막힘', V.fighting()); document.getElementById('quit-btn').click(); say('처음 화면 켜짐', !startOverlay.classList.contains('hidden')); FieldView.enter(); playing = started = locked = true; fd = V.field; for (let i = 0; i < 20; i++) __frame(50); say('다시 들어온 뒤 체력', fd.hp, '/', fd.maxHp(), '마력', mana.toFixed(0), '땅에', fd.drops.length, '재료 그대로', JSON.stringify(shopSave().mats) === m0, '유성 대기', wait(0)); }
     return out;
-  }).catch(e => ['중단: ' + e.message.slice(0, 600)]);
+  }).catch(async e => [...await p.evaluate(() => window.__out), '중단: ' + e.message.slice(0, 250)]);
   log(out.join('\n')); log('오류 기록', JSON.stringify(p.logs.slice(0, 4)).slice(0, 900));
 });
