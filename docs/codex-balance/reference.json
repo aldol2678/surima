@@ -1,0 +1,38 @@
+{
+  "count": 196,
+  "base": 164,
+  "frost": 16,
+  "flame": 16,
+  "zeroTableDamage": 95,
+  "circles": {
+    "1": 10,
+    "2": 13,
+    "3": 29,
+    "4": 30,
+    "5": 28,
+    "6": 36,
+    "7": 20,
+    "8": 15,
+    "9": 15
+  },
+  "access": {
+    "basic": 24,
+    "mix": 37,
+    "class": 35,
+    "item": 12,
+    "branch": 70,
+    "origin": 5,
+    "weather": 5,
+    "mentor": 8
+  },
+  "forms": {
+    "bolt": 23,
+    "target": 47,
+    "blade": 19,
+    "erupt": 33,
+    "whirl": 7,
+    "wall": 18,
+    "shower": 26,
+    "self": 23
+  }
+}
