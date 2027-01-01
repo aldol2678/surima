@@ -93,10 +93,29 @@ const FieldRules = (() => {
   const world = { open: false, forestOpen: false };
   function unlock(on: boolean) { world.open = !!on; }
   const VILLAGE = { x: 0, z: 0, r: 52 };
+  // 격자에서는 여러 원과 여러 칸에서 같은 두 축 거리가 나온다. 지형과 무관한
+  // hypot 원값만 보관한다. 소수 좌표와 표 밖의 거리는 그대로 계산한다.
+  const DX = 4 * CELL, DZ = 16 * CELL;
+  let radii: Float64Array | undefined;
+  function radius(dx: number, dz: number) {
+    const u = Math.abs(dx), v = Math.abs(dz);
+    if (!Number.isInteger(u) || !Number.isInteger(v) || u >= DX || v >= DZ) return Math.hypot(dx, dz);
+    const table = radii ??= new Float64Array(DX * DZ), i = v * DX + u;
+    return table[i] || (table[i] = Math.hypot(dx, dz));
+  }
   function edge(x, z) { // 끝까지의 거리. 안쪽이 음수
     let d = 1e9;
-    for (const [a, b, r] of MEADOW) { const e = Math.hypot(x - a, z - b) - r, h = clamp(0.5 + 0.5 * (e - d) / 9, 0, 1); d = mix(e, d, h) - 9 * h * (1 - h); }
-    for (const [a, b, r] of VALLEY) { const e = Math.hypot(x - a, z - b) - r, h = clamp(0.5 + 0.5 * (e - d) / 9, 0, 1); if (h < 1) d = mix(e, d, h) - 9 * h * (1 - h); } // 닿지 않는 원은 셈에 넣지 않는다: 첫 들판의 값이 끝자리까지 전과 같다
+    for (let i = 0; i < MEADOW.length; i++) {
+      const c = MEADOW[i], e = radius(x - c[0], z - c[1]) - c[2], h = clamp(0.5 + 0.5 * (e - d) / 9, 0, 1);
+      d = mix(e, d, h) - 9 * h * (1 - h);
+    }
+    // 골짜기는 h가 1이면 원래도 d가 바뀌지 않는다. 한 축만으로 9 m 밖이면 거리를 생략한다.
+    for (let i = 0; i < VALLEY.length; i++) {
+      const c = VALLEY[i], dz = z - c[1];
+      if (Math.abs(dz) - c[2] > d + 9) continue;
+      const e = radius(x - c[0], dz) - c[2], h = clamp(0.5 + 0.5 * (e - d) / 9, 0, 1);
+      if (h < 1) d = mix(e, d, h) - 9 * h * (1 - h);
+    }
     return d + (noise(x * 0.09 + 40, z * 0.09 + 90) - 0.5) * 6;
   }
   // 서쪽은 호수, 나머지는 바위 비탈과 숲이다
@@ -229,38 +248,78 @@ const FieldRules = (() => {
   let made = null;
   function scenery() {
     if (made) return made;
-    const R = rng(3131), trees = [], rocks = [], grid = new Map(), key = (x, z) => Math.floor(x / 4) + ',' + Math.floor(z / 4);
+    const R = rng(3131), trees = [], rocks = [], grid = new Map(), key = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4);
     const free = (x, z, gap) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of grid.get(key(x + a * 4, z + b * 4)) || []) if (Math.hypot(o.x - x, o.z - z) < gap) return false; return true; };
     const put = (list, o) => { list.push(o); const k = key(o.x, o.z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(o); };
     // 처음 보는 자리에서 길잡이 셋이 가리지 않게 비워 둔다
-    const eye = [2, 34], seen = (x, z) => Object.values(MARKS).some(m => toLine([eye, [m.x, m.z]], x, z) < 5.5 + Math.hypot(x - eye[0], z - eye[1]) * 0.028);
-    const clear = (x, z) => (forestEnabled && Math.hypot(x-FOREST_BOSS.x,z-FOREST_BOSS.z)<10) || pathD(x, z) < 4.2 || streamD(x, z) < 4 || SPOTS.some(s => Math.hypot(x - s.x, z - s.z) < s.r) || PACKS.some(p => Math.hypot(x - p.x, z - p.z) < 6) || Math.hypot(x - TREE.x, z - TREE.z) < 15 || Math.hypot(x, z) < 38;
+    const eye = [2, 34], rays = Object.values(MARKS).map(m => [eye, [m.x, m.z]]);
+    const seen = (x, z) => {
+      const width = 5.5 + Math.hypot(x - eye[0], z - eye[1]) * 0.028;
+      return rays.some(line => toLine(line, x, z) < width);
+    };
+    // 첫 solids()에서 수만 번 묻는 것은 가장 가까운 거리 대신 4.2 m 안인지다.
+    // z가 가까운 선분만 모으고 거리식과 난수 소비 순서는 그대로 둔다.
+    const gap = 4.2, rows = new Map<number, number[][][]>();
+    for (const path of PATHS) for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1], b = path[i], segment = [a, b];
+      const end = Math.floor((Math.max(a[1], b[1]) + gap) / 8);
+      for (let j = Math.floor((Math.min(a[1], b[1]) - gap) / 8); j <= end; j++) {
+        if (!rows.has(j)) rows.set(j, []);
+        rows.get(j)!.push(segment);
+      }
+    }
+    const byRoad = (x, z) => {
+      const row = rows.get(Math.floor(z / 8));
+      if (row) for (const line of row) if (toLine(line, x, z) < gap) return true;
+      return false;
+    };
+    const bank = (line: number[][], margin: number) => {
+      const zs = line.map(p => p[1]), lo = Math.min(...zs) - margin, hi = Math.max(...zs) + margin;
+      return (z: number) => z >= lo && z <= hi;
+    };
+    const stream = bank(STREAM, 4), river = bank(RIVER, 4 * RIVER_HALF / STREAM_HALF);
+    const clear = (x, z) => (forestEnabled && Math.hypot(x-FOREST_BOSS.x,z-FOREST_BOSS.z)<10)
+      || byRoad(x, z) || (stream(z) || river(z)) && streamD(x, z) < 4
+      || SPOTS.some(s => Math.abs(z - s.z) < s.r && Math.hypot(x - s.x, z - s.z) < s.r)
+      || PACKS.some(p => Math.abs(z - p.z) < 6 && Math.hypot(x - p.x, z - p.z) < 6)
+      || Math.hypot(x - TREE.x, z - TREE.z) < 15 || Math.hypot(x, z) < 38;
+    // 난수는 먼저 모두 뽑는다. 숲 밖의 최대 배치 확률을 넘으면 edge를, 탈락하면 빈자리 검사를 건너뛴다.
+    const wooded = (groves: number[][], x: number, z: number) =>
+      groves.some(g => Math.abs(z - g[1]) < g[2] && Math.hypot(x - g[0], z - g[1]) < g[2]);
     for (let i = 0; i < 9000; i++) {
-      const x = mix(-112, 112, R()), z = mix(-100, 314, R()), pick = R(), kind = R(), size = R(), d = edge(x, z), wood = GROVES.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
-      if (d > 46 || lakeAt(x, z) > 0.12 && d > -1 || clear(x, z) || d < 8 && seen(x, z)) continue;
+      const x = mix(-112, 112, R()), z = mix(-100, 314, R()), pick = R(), kind = R(), size = R(), wood = wooded(GROVES, x, z);
+      if (pick > (wood ? 0.9 : 0.5)) continue;
+      const d = edge(x, z);
+      if (d > 46 || d > -1 && lakeAt(x, z) > 0.12) continue;
       const want = d > 3 ? 0.5 * (1 - S(26, 46, d) * 0.6) : d > -1.5 ? 0 : wood ? 0.9 : d > -9 ? 0.2 : 0.012;
-      if (pick > want || !free(x, z, d > 3 ? 4 : 3.3)) continue;
+      if (pick > want || clear(x, z) || d < 8 && seen(x, z) || !free(x, z, d > 3 ? 4 : 3.3)) continue;
       const south = z > 90, k = kind < (d > 3 ? 0.62 : south ? 0.25 : 0.5) ? 'pine' : kind < 0.88 ? 'oak' : 'birch';
       put(trees, { x, z, y: d > 0 ? groundY(x, z) - 0.25 : landBase(x, z), kind: k, s: 0.8 + size * 0.55, ry: kind * 40, solid: d < 3 });
     }
     for (let i = 0; i < 1400; i++) {
-      const x = mix(-100, 100, R()), z = mix(-80, 304, R()), pick = R(), size = R(), d = edge(x, z), near = d > -5;
-      if (d > 7 || clear(x, z) || pick > (near ? 0.42 : 0.02) || !free(x, z, 2.6)) continue;
+      const x = mix(-100, 100, R()), z = mix(-80, 304, R()), pick = R(), size = R();
+      if (pick > 0.42) continue;
+      const d = edge(x, z), near = d > -5;
+      if (d > 7 || !near && pick > 0.02 || clear(x, z) || !free(x, z, 2.6)) continue;
       const s = near ? 0.6 + size * 1.5 : 0.35 + size * 0.8; put(rocks, { x, z, y: d > 0 ? groundY(x, z) - 0.2 : landBase(x, z), s, ry: pick * 60, solid: d < 2 && s > 0.6 });
     }
     HIDES.forEach(([x, z, s], i) => rocks.push({ x, z, y: landBase(x, z), s, ry: i * 2.4, solid: true }));
     /* 골짜기: 첫 들판의 난수를 건드리지 않게 씨앗을 따로 쓴다. 소나무가 많고, 물가와 들 안에도 바위가 흩어져 있다 */
     const V = rng(5151), hand = (x, z) => HAND.some(h => Math.hypot(x - h[0], z - h[1]) < h[3] + 3) || Math.abs(z - PASS.z) < 5 && Math.abs(x - PASS.x) < 16;
     for (let i = 0; i < 7200; i++) {
-      const x = mix(-112, 112, V()), z = mix(314, 634, V()), pick = V(), kind = V(), size = V(), d = edge(x, z), wood = VALLEY_GROVES.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
-      if (d > 46 || lakeAt(x, z) > 0.12 && d > -1 || clear(x, z) || hand(x, z)) continue;
+      const x = mix(-112, 112, V()), z = mix(314, 634, V()), pick = V(), kind = V(), size = V(), wood = wooded(VALLEY_GROVES, x, z);
+      if (pick > (wood ? 0.9 : 0.55)) continue;
+      const d = edge(x, z);
+      if (d > 46 || d > -1 && lakeAt(x, z) > 0.12) continue;
       const want = d > 3 ? 0.55 * (1 - S(26, 46, d) * 0.6) : d > -1.5 ? 0 : wood ? 0.9 : d > -9 ? 0.24 : 0.02;
-      if (pick > want || !free(x, z, d > 3 ? 4 : 3.3)) continue;
+      if (pick > want || clear(x, z) || hand(x, z) || !free(x, z, d > 3 ? 4 : 3.3)) continue;
       put(trees, { x, z, y: d > 0 ? groundY(x, z) - 0.25 : landBase(x, z), kind: kind < (d > 3 ? 0.72 : 0.5) ? 'pine' : kind < 0.84 ? 'oak' : 'birch', s: 0.85 + size * 0.6, ry: kind * 40, solid: d < 3 });
     }
     for (let i = 0; i < 1500; i++) {
-      const x = mix(-100, 100, V()), z = mix(304, 628, V()), pick = V(), size = V(), d = edge(x, z), near = d > -5, wet = streamD(x, z) < 9;
-      if (d > 7 || clear(x, z) || hand(x, z) || pick > (near ? 0.46 : wet ? 0.16 : 0.035) || !free(x, z, 2.6)) continue;
+      const x = mix(-100, 100, V()), z = mix(304, 628, V()), pick = V(), size = V();
+      if (pick > 0.46) continue;
+      const d = edge(x, z), near = d > -5;
+      if (d > 7 || !near && pick > (streamD(x, z) < 9 ? 0.16 : 0.035) || clear(x, z) || hand(x, z) || !free(x, z, 2.6)) continue;
       const s = near ? 0.6 + size * 1.6 : 0.35 + size * 0.9; put(rocks, { x, z, y: d > 0 ? groundY(x, z) - 0.2 : landBase(x, z), s, ry: pick * 60, solid: d < 2 && s > 0.6 });
     }
     // 숲의 외곽 비탈에 나무를 모아 심는다. 보행면 바깥이라 충돌이나 기존 배치에는 영향을 주지 않는다.
@@ -303,6 +362,11 @@ const FieldRules = (() => {
     const grid = new Map(); for (const c of list) for (let a = Math.floor((c[0] - c[2] - 1.6) / 8); a <= Math.floor((c[0] + c[2] + 1.6) / 8); a++) for (let b = Math.floor((c[1] - c[2] - 1.6) / 8); b <= Math.floor((c[1] + c[2] + 1.6) / 8); b++) { const k = a * 4096 + b; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); }
     // 목의 돌무더기는 길이 열리면 없다. 적의 눈을 가리는 것(list)에는 넣지 않는다
     return solid = { list, near: (x, z) => { const l = grid.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []; return !world.open && Math.abs(z - PASS.z) < 9 && Math.abs(x - PASS.x) < 22 ? l.concat(PASS.rocks) : l; } };
+  }
+  // edge는 두 지형 목록과 고정 잡음에만 의존한다. 문과 장애물은 별도로 비교한다.
+  function routeState() {
+    if (this.edge !== edge || this.solids !== solids) return;
+    return { terrain: JSON.stringify([MEADOW, VALLEY]), obstacles: JSON.stringify([PASS, solids().list]) };
   }
   const STALL = { x: 10.5, z: 11.5, r: 4.2 }; // 마을 공방
   // Static map protection. Check a point with half=0 and a full terrain tile with half=1.
@@ -1369,6 +1433,6 @@ const FieldRules = (() => {
   }
 
   return { CELL, BOUNDS, ZONES, zoneOf, regionAt, FOREST_ZONE, forestEnabled, FOREST_TRAIL, FOREST_PACKS, FOREST_BOSS, forestRoots, MEADOW, VALLEY, PASS, HAND, world, unlock, RIVER, RIVER_HALF, streamD, SHAPE, VILLAGE, WATER, STREAM, STREAM_HALF, PATHS, MARKS, SPOTS, SHOWER, showerAt, WAKE, REST, MAX_PIECES, TREE, TOWER, STONES, GATE, STALL, TRADERS, traderAt, PACKS, HIDES, GRASS, grassIn, KINDS, REACT, WEAK, BURN, WET, LEASH, LOSE, ATTACKERS, FIRST_GAP, BODY, BLINK, STEP, SLOW, HERO, START, MANA,
-    attackElement, rng, noise, edge, lakeAt, groundY, basePoint, landBase, toLine, pathD, pieces, scenery, solids, terrainAllowed, slide, blinkTo, trace, sight, createField };
+    attackElement, rng, noise, edge, lakeAt, groundY, basePoint, landBase, toLine, pathD, pieces, scenery, solids, routeState, terrainAllowed, slide, blinkTo, trace, sight, createField };
 })();
 export default FieldRules;
