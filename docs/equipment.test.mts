@@ -81,8 +81,9 @@ assert.equal(g.gold,110);
 kill('giant'); assert.equal(g.dry,11);
 assert.equal(g.gold,230);
 const {gold,...legacy}=g;
-const fromV3=R.clean({...legacy,v:3})!;
-assert.deepEqual(fromV3,{...g,gold:120});
+for (const key of Object.keys(eq.fields())) delete legacy[key];
+const fromV3=R.clean({...legacy,v:3,gear:{[id]:2}})!;
+assert.deepEqual(fromV3,{...g,gold:120,stones:0,killRemainder:0});
 assert.deepEqual(R.clean(fromV3),fromV3);
 assert.match(eq.loot(g,'isle-002','valley',()=>.999)!,/일반/);
 assert.equal(g.dry,0);
@@ -92,7 +93,7 @@ assert.equal(g.gold,purse+15+10);
 g.dry=11;
 assert.match(kill('horn',.1095,.4)!,/영웅/);
 assert.equal(eq.tier(g,id,7),2);
-assert.deepEqual([g.gear[id],g.option[id],g.dry],[2,'B',0]);
+assert.deepEqual([g.gear[id],g.slotRank.robe,g.option[id],g.dry],[0,2,'B',0]);
 assert.equal(R.stats(g).armor,3.75);
 const first={boss:'giant',win:1,id:'giant-staff'};
 trade('claim',{...first,id:'mill-book'},false);
@@ -139,10 +140,14 @@ const old={...g,v:2,gear:{'needle-staff':3,'bolt-staff':0},equipped:{},awake:nul
 for(const k of Object.keys(eq.empty())) delete old[k];
 const migrated=R.clean(old)!;
 assert.deepEqual(migrated.grade,{'needle-staff':'rare','bolt-staff':'common'});
-assert.deepEqual(migrated.gear,old.gear);
+assert.deepEqual(migrated.gear,{'needle-staff':0,'bolt-staff':0});
+assert.equal(migrated.slotRank.staff,3);
 assert.deepEqual(R.clean(migrated),migrated);
 // 모든 품목·강화, 누적 미수령 선택권까지 기존 8KiB 확장 칸을 넘겨도 보존한다.
-for (const i of table.items) {g.gear[i.id]=3;g.grade[i.id]='legend';g.option[i.id]='B';}
+for (const i of table.items) {g.gear[i.id]=0;g.slotRank[i.slot]=3;g.grade[i.id]='legend';
+  g.allocation[i.id]='main'; g.style[i.id]='focus';
+  if(i.family==='relic'){ g.evoCount[i.id]=0; g.evoChoice[i.id]='A'; }
+  g.option[i.id]='B';}
 trade('equip',{id:'erupt-staff'});
 trade('equip',{id:'marsh-gloves'});
 assert.equal(eq.bonus(g,45).stagger,20);

@@ -22,19 +22,43 @@ const claimed = new WeakSet<object>(), rewarded = new WeakSet<object>();
 const active:Record<string,number>={};
 let frozen:Character|undefined, owner:Character|undefined, retry=0, needsSync=false;
 const eq = rules.eq;
+const evolutionEnabled=new URLSearchParams(location.search).get('gearEvolution')==='1';
+const effects=eq.combat(active,evolutionEnabled);
+function relic(id:string,source:object) {
+  if (!source || !rule.field || !FieldView.field || FieldView.field.practice || FieldView.atHome() ||
+      FieldView.field.phase!=='play' || pending) return;
+  const g=state();
+  snapshot(g);
+  const kit=owner===g && frozen ? frozen : g;
+  const before=g.evoCooldown;
+  const name=demo ? eq.activate(kit,rules.level(kit).level,active,id) : effects.trigger(g,kit,rules.level(kit).level,id,source,n=>FieldView.refundRune(n));
+  if (!name) return;
+  if (!before && g.evoCooldown) hud.reward(name+' · 진화 '+g.evoCount[id]+'/10');
+  cached=undefined;
+  needsSync=true;
+  dirty();
+}
+function directHit(source:object,target:object,boss:boolean) {
+  if (demo || FieldView.field.practice || FieldView.atHome()) return 0;
+  const damage=effects.hit(source,target,boss);
+  if (active.stagger) cached=undefined;
+  return damage;
+}
 function snapshot(g:Character) {
   // 드롭과 레벨업은 즉시 저장하되 이미 착용한 장비의 수치는 마을에서 바뀐다.
-  if (!FieldView.atHome() && !frozen && Object.keys(g.equipped).length) {
+  if (!FieldView.atHome() && owner!==g && Object.keys(g.equipped).length) {
+    if (owner) clearBuffs();
     owner=g;
-    frozen={...g, grade:{...g.grade}, gear:{...g.gear}, option:{...g.option}};
+    frozen={...structuredClone(g),cooldown:g.cooldown};
   }
 }
 function dirty() {
   if (demo || queued) return;
+  const target=state();
   queued=true;
   queueMicrotask(()=>{
     queued=false;
-    if (demo) return;
+    if (demo || state()!==target) return;
     saveShop(false);
     if (!shopStoreOk) {
       if (!retry) FieldView.tell('저장 공간이 부족해요 · 다시 저장을 시도합니다',4);
@@ -68,11 +92,13 @@ function loot(foe:object,kind:string,zone:string) {
   if (!rule.field || !foe || claimed.has(foe) || FieldView.field?.practice || pending || demo) return;
   const g=state();
   snapshot(g);
+  const {stones,promotion}=g;
   const note=eq.loot(g,kind,zone);
   if (note===null) return;
   claimed.add(foe);
   dirty();
-  if (note) hud.reward(note);
+  const parts=[note,g.stones>stones?'단련석 +'+(g.stones-stones):'',promotion!==g.promotion?'영웅 승급권 획득':''];
+  if (parts.some(Boolean)) hud.reward(parts.filter(Boolean).join(' · '));
 }
 function proc(type:string,n=1) {
   if (!rule.field || !FieldView.field || FieldView.field.practice || pending || FieldView.field.phase==='down') return;
@@ -87,7 +113,7 @@ function proc(type:string,n=1) {
   }
   if (FieldView.atHome()) return;
   const kit=owner===g && frozen ? frozen : g;
-  if (!kit.equipped[type] && !Object.values(kit.equipped).includes(type)) return;
+  if (!kit.equipped[type]) return;
   if (eq.activate(kit,rules.level(kit).level,active,type)) {
     cached=undefined;
     needsSync=true;
@@ -96,20 +122,30 @@ function proc(type:string,n=1) {
 }
 function clearBuffs() {
   frozen=owner=cached=undefined;
-  for (const slot in active) delete active[slot];
+  effects.clear();
   needsSync=false;
 }
 function gearTick(dt:number) {
-  if (dt<=0 || !FieldView.field || FieldView.field.practice || pending) return;
+  if (FieldView.field?.practice) { clearBuffs(); return; }
+  if (dt<=0 || !FieldView.field || pending) return;
   const g=state(), home=FieldView.atHome(), down=FieldView.field.phase==='down';
-  if (frozen && (home || owner!==g)) { frozen=owner=cached=undefined; needsSync=true; }
+  if (home || down || (owner && owner!==g)) {
+    if (frozen || Object.keys(active).length) { clearBuffs(); needsSync=true; }
+  }
+  effects.tick(dt);
+  if (g.evoCooldown>0) {
+    const before=Math.ceil(g.evoCooldown);
+    g.evoCooldown-=dt;
+    if (before!==Math.ceil(g.evoCooldown)) dirty();
+    if (g.evoCooldown<=1e-9) { g.evoCooldown=0; dirty(); }
+  }
   for (const slot in active) {
     if (home || down || (active[slot]-=dt)<=0) {
       delete active[slot]; cached=undefined; needsSync=true;
     }
   }
   for (const slot in g.cooldown) {
-    if ((g.cooldown[slot]-=dt)<=0) { delete g.cooldown[slot]; dirty(); }
+    if ((g.cooldown[slot]-=dt)<=1e-9) { delete g.cooldown[slot]; dirty(); }
   }
   if (needsSync) {
     needsSync=false;
@@ -125,7 +161,10 @@ function stats() {
   return bonuses;
 }
 function hydrate(s: any, legacy: boolean) {
-  s.growth = rules.clean(s.growth) || rules.fresh(legacy);
+  const growth=s.growth===undefined ? rules.fresh(legacy) : rules.clean(s.growth);
+  if (!growth) throw Error('성장 저장을 읽을 수 없어요');
+  s.growth=growth;
+  clearBuffs();
   return s;
 }
 
@@ -173,11 +212,17 @@ function act(action: string, arg?: any): string {
   const vendor = action === 'buy' ? 'merchant' : action === 'forge' ? 'smith' : null;
   if (vendor && (panel !== vendor || FieldView.trader() !== vendor))
     return vendor === 'merchant' ? '상점에서 구매할 수 있어요' : '대장간에서 강화할 수 있어요';
-  const gearAction = !!vendor || ['equip','option','awake','claim'].includes(action);
-  if (!vendor && gearAction && panel !== 'gear' && !(panel === 'smith' && action === 'awake'))
+  const gearAction = !!vendor || ['equip','option','allocation','awake','claim','style','millMain','evolve'].includes(action);
+  if (!vendor && gearAction && panel !== 'gear' && !(panel === 'smith' && ['allocation','awake'].includes(action)))
     return '장비창에서 바꿀 수 있어요';
   if (!gearAction && panel !== 'growth' && panel !== 'book' && panel !== 'mentor') return '마탑에서 바꿀 수 있어요';
   const s = shopSave(), old = s.growth;
+  if (!demo && gearAction) {
+    try {
+      if (!J.writer()) return '다른 탭을 닫고 새로고침해 주세요.';
+      if (!J.rewardStorage().retry()) return '저장 중인 보상이 있어요. 저장 공간을 확인하세요.';
+    } catch { return '저장소에 접근할 수 없어요.'; }
+  }
   const g = structuredClone(old);
   const error = gearAction ? eq.trade(g,rules.level(g).level,action,arg) : rules.apply(g, action, arg);
   if (!error && gearAction) rules.refresh(g);
@@ -190,11 +235,13 @@ function act(action: string, arg?: any): string {
     magic.reset(); refresh(); return '';
   }
   const commit = () => {
+    if (s!==shopSave() || old!==s.growth) return '저장이 바뀌었어요. 다시 확인하세요.';
     s.growth = g;
     if (!demo) {
       saveShop(false);
       if (!shopStoreOk) {
         s.growth = old;
+        if (!J.writer()) return '다른 탭을 닫고 새로고침해 주세요.';
         return '저장하지 못해 변경을 취소했어요. 기기의 저장 공간을 확인해 주세요.';
       }
     }
@@ -264,7 +311,16 @@ function exit() {
   demo = null;
 }
 
+function canProgress(id:string) {
+  if (demo || !FieldView.field || FieldView.field.practice || FieldView.atHome()) return false;
+  if (id==='giant-staff' || id==='giant-charm')
+    return !!FieldView.rain?.pillars.length || state().circle>=rules.required('stone');
+  if (id==='mill-boots') return run.foes.some((f:any)=>!f.dead && (f.mill || f.kind.startsWith('isle-')));
+  return true;
+}
+
 const api = {
+  canProgress,relic,directHit,evolutionEnabled,absorb:effects.absorb,slow:effects.slow,
   data, state, stats, event, loot, killReward, proc, eq, previewStats: rules.stats, mats, editable, act, open, navigate, close, exit, hydrate, sandbox,
   get busy() { return busy; }, get demo() { return demo; },
   valid: (raw: any) => !!rules.clean(raw),

@@ -44,7 +44,7 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
   const itemFor = new Map(data.gear.map(row => [row.element, row.id]));
 
   function fresh(legacyParts = false): Growth {
-    return { ...eq.empty(), v: 4, gold: table.economy.initialGold, xp10: 0, circle: 1, legacyParts, stats: blankStats(),
+    return { ...eq.empty(), v: 5, gold: table.economy.initialGold, xp10: 0, circle: 1, legacyParts, stats: blankStats(),
       job: null, branch: null, passed: [], lastBranch: {}, masters: [], usedClass: false, originOpen: false,
       learned: [...basic], bookSlots: [null, null, null, null], weatherSlot: null, returnSlots: {},
       techniques: [], active: null, progress: {}, gear: {}, equipped: {}, awake: null, spent: [] };
@@ -249,12 +249,13 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
 
   // 숫자를 잘라 맞추지 않고 원본을 거절한다. 저장과 WS1 불러오기가 같은 검사를 거친다.
   function clean(raw: any): Growth | null {
-    if (!record(raw) || ![1,2,3,4].includes(raw.v) || !integer(raw.circle, 1, cap)) return null;
+    if (!record(raw) || ![1,2,3,4,5].includes(raw.v) || !integer(raw.circle, 1, cap)) return null;
+    if (raw.v<5 && Object.keys(eq.fields()).some(k=>Object.hasOwn(raw,k))) return null;
     const template = fresh();
     if (Object.keys(raw).some(key => !Object.hasOwn(template, key))) return null;
     const g: Growth = { ...raw, spent: raw.spent === undefined ? [] : raw.spent };
     if (![g.legacyParts, g.originOpen, g.usedClass].every(x => typeof x === 'boolean')) return null;
-    if (g.v === 4 && !integer(g.gold,0,Number.MAX_SAFE_INTEGER)) return null;
+    if (g.v >= 4 && !integer(g.gold,0,Number.MAX_SAFE_INTEGER)) return null;
     const legacy = g.v === 1;
     const max = legacy ? data.levels[data.circles[cap-1].minLevel-1]*10 : maxXp10;
     if (!integer(g.xp10, data.levels[data.circles[g.circle-1].minLevel-1]*10, max)) return null;
@@ -334,6 +335,7 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
       refresh(copy);
     }
     if (g.v < 3) {
+      copy.spent = [];
       eq.migrate(copy);
     } else {
       if (copy.spent.length || (copy.awake && !copy.learned.includes(eq.goals[copy.awake].first))) return null;
@@ -342,10 +344,9 @@ function create(data: Data, table: typeof import('./equipment.json'), forestEnab
         if (!copy.learned.includes(goal.first) || (n === goal.target) !== copy.learned.includes(goal.second)) return null;
       }
     }
-    // 1~3판에는 지갑이 없었다. 이전 뒤 잔액이 0이어도 보충하지 않는다.
-    if (g.v < 4) {
-      copy.v = 4;
-      copy.gold = table.economy.initialGold;
+    if (g.v<5) {
+      eq.upgrade(copy);
+      return clean(copy);
     }
     return copy;
   }

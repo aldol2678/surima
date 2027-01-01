@@ -22,6 +22,7 @@ export type Foe = { id: number; kind: string; x: number; y: number; z: number; f
 export type Loose = { idx: number; x: number; y: number; z: number };
 /** 바깥에 부탁하는 일 */
 export type Io = {
+  crackSource?(tag:number):object|undefined;
   foes(): Foe[]; hurt(f: Foe, damage: number, cause: 'crush' | 'spell', kx: number, ky: number, kz: number): void;
   daze(f: Foe, s: number): void; bend(f: Foe, face: number): void; trap(f: Foe, s: number): void; burnHero(damage: number, x: number, z: number): void;
   loose(x: number, z: number, r: number): Loose[]; raise(x: number, z: number): Post | null; // 돌기둥의 조각을 땅속에 놓는다
@@ -29,7 +30,7 @@ export type Io = {
 export type Why = 'lean' | 'push' | 'crack' | 'ram' | 'chain' | 'old';
 type Dir = { x: number; z: number };
 type Shown = { on: boolean; x: number; z: number; rx: number; rz: number; age: number; why: Why };
-export type Pillar = Post & { id: number; state: 'rise' | 'stand' | 'fall'; tx: number; tz: number; a: number; om: number; hx: number; hz: number; limit: number; soft: number; pushing: boolean; pre: Shown; due: (Dir & { om: number; why: Why }) | null; age: number; chain: number; hint: Dir | null; by: 'lean' | 'push' }; // by: 지금 기울기를 만든 것
+export type Pillar = Post & { ownerCast?:object; id: number; state: 'rise' | 'stand' | 'fall'; tx: number; tz: number; a: number; om: number; hx: number; hz: number; limit: number; soft: number; pushing: boolean; pre: Shown; due: (Dir & { om: number; why: Why }) | null; age: number; chain: number; hint: Dir | null; by: 'lean' | 'push' }; // by: 지금 기울기를 만든 것
 export type Spell = 'rain' | 'stone' | 'push';
 /** 겨눈 것: 주인공의 자리, 보는 쪽(길이 1), 겨눈 땅 */
 export type Look = { x: number; z: number; ux: number; uz: number; px: number; pz: number };
@@ -65,7 +66,7 @@ function createRain(core: Core, io: Io, o?: { random?: () => number; air?: Weath
   const wet = new Map<number, number>(), rains: { x: number; z: number; t: number }[] = [], gaps: { ax: number; az: number; bx: number; bz: number; t: number; hit: Set<number> }[] = [], events: RainEvent[] = [];
   const pillars: Pillar[] = [], leans = new Map<number, [number, number]>(), rest: Record<Spell, number> = { rain: 0, stone: 0, push: 0 };
   const log: { tag: number; why: Why; shown: number; off: number; t: number }[] = []; // 넘어간 기둥마다: 보여 준 시간과 어긋난 각(도). 시험과 봇이 읽는다
-  const laid: { x: number; z: number; hx: number; hz: number; h: number; w: number; chain: number; t: number }[] = []; // 막 누운 기둥
+  const laid: { ownerCast?:object; x: number; z: number; hx: number; hz: number; h: number; w: number; chain: number; t: number }[] = []; // 막 누운 기둥
   let hero = { x: 0, z: 0 }, casting: { spell: Spell; t: number; full: number; look: Look; spot: Dir } | null = null, tick = 0, now = 0;
   const say = (type: string, x: number, z: number, more?: object) => { events.push({ type, x, z, ...more }); };
 
@@ -124,6 +125,7 @@ function createRain(core: Core, io: Io, o?: { random?: () => number; air?: Weath
   function fall(p: Pillar, x: number, z: number, om: number, why: Why) {
     if (!ready(p, x, z) || !core.fallPillar(p.id, x, z, om)) return false;
     log.push({ tag: p.tag, why, shown: p.pre.age, off: angle(p.pre.rx, p.pre.rz, x, z) / RAD, t: now }); if (log.length > 400) log.shift();
+    if (why==='ram' || why==='old' || why==='lean') delete p.ownerCast;
     p.state = 'fall'; p.hx = x; p.hz = z; p.om = om; p.due = null; p.pre.why = why; say('fall', p.x, p.z, { p, why }); return true;
   }
   /** 이쪽으로 넘어가기로 정해졌다. 이미 보인 쪽이면 바로, 아니면 보여 준 다음에 넘어간다 */
@@ -138,6 +140,7 @@ function createRain(core: Core, io: Io, o?: { random?: () => number; air?: Weath
       const id = core.splitPillar(p.id, k); if (!id) return;
       top = { ...p, id, parts: p.parts.splice(k), tough: p.tough.splice(k), foot: p.foot + one * k, h: p.h - one * k, pre: fresh(), due: null, hint: null }; p.h = one * k; p.due = null; pillars.push(top);
     }
+    top.ownerCast=io.crackSource?.(p.tag);
     say('crack', p.x, p.z, { y: p.foot + one * k, p: top }); doom(top, d.x, d.z, T.topple.start, 'crack');
   }
   function read(dt: number) {
@@ -150,7 +153,7 @@ function createRain(core: Core, io: Io, o?: { random?: () => number; air?: Weath
       const q = kind === 4 ? of(other) : null;
       if (q) { // 옆 기둥에 닿았다. 그 기둥도 보인 쪽이면 함께 넘어가고, 아니면 부딪힌 쪽이 부서진다
         if (q.state === 'fall') continue; const om = Math.max(0.35, p.om * p.h / (p.h + q.h) * 0.75);
-        if (q.state === 'stand' && fall(q, p.hx, p.hz, om, 'chain')) { q.chain = p.chain + 1; core.slowPillar(p.id, 0.62); say('knock', q.x, q.z, { p: q, n: q.chain }); continue; }
+        if (q.state === 'stand' && fall(q, p.hx, p.hz, om, 'chain')) { q.ownerCast=p.ownerCast; q.chain = p.chain + 1; core.slowPillar(p.id, 0.62); say('knock', q.x, q.z, { p: q, n: q.chain }); continue; }
         core.pushPillar(q.id, p.hx, p.hz, 0.9, 0);
       }
       land(p, kind === 1);
@@ -161,12 +164,16 @@ function createRain(core: Core, io: Io, o?: { random?: () => number; air?: Weath
   const under = (p: Lane, ax: number, az: number, r: number) => { const a = (ax - p.x) * p.hx + (az - p.z) * p.hz, b = Math.abs((ax - p.x) * p.hz - (az - p.z) * p.hx); return a > -r && a < p.h + p.w + r && b < p.w + r; };
   const linked = (chain: number) => 1 + T.wreck.chain * Math.min(T.wreck.most, chain);
   /** 코어가 센 깔림 피해 d를 이 자리의 적이 실제로 받을 피해로 바꾼다. 도미노로 넘어온 기둥의 줄이면 더 아프다 */
+  function sourceAt(x:number,z:number,r:number) {
+    return pillars.find(p=>p.state==='fall' && p.ownerCast && under(p,x,z,r))?.ownerCast ??
+      laid.find(p=>now-p.t<T.wreck.hold && p.ownerCast && under(p,x,z,r))?.ownerCast;
+  }
   function crushed(x: number, z: number, r: number, d: number) {
     let n = 0; for (const p of pillars) if (p.state === 'fall' && p.chain > n && under(p, x, z, r)) n = p.chain; for (const p of laid) if (now - p.t < T.wreck.hold && p.chain > n && under(p, x, z, r)) n = p.chain; return d * T.wreck.crush * linked(n);
   }
   function land(p: Pillar, flat: boolean) {
     pillars.splice(pillars.indexOf(p), 1); leans.delete(p.tag); const { x, z, hx, hz, h, w } = p, K = T.topple; core.releasePillar(p.id, p.parts.length, flat ? 1.6 : 1, random); say(flat ? 'land' : 'break', x, z, { p, hx, hz, h, w, soft: p.soft }); if (!flat) return;
-    laid.push({ x, z, hx, hz, h, w, chain: p.chain, t: now }); const on = (ax: number, az: number, r: number) => under(p, ax, az, r), more = linked(p.chain);
+    laid.push({ x, z, hx, hz, h, w, chain: p.chain, t: now, ownerCast:p.ownerCast }); const on = (ax: number, az: number, r: number) => under(p, ax, az, r), more = linked(p.chain);
     for (const f of io.foes()) if (!f.dead && on(f.x, f.z, K.wide + f.r)) { const side = Math.sign((f.x - x) * hz - (f.z - z) * hx) || 1; io.hurt(f, K.shock * more, 'crush', hz * side * 3, 1.5, -hx * side * 3); io.daze(f, K.daze); } // 곁의 적도 울림에 비틀거린다. 깔린 피해는 코어가 따로 센다
     if (on(hero.x, hero.z, 0.1)) io.burnHero(K.hero, x, z);
   }
@@ -229,7 +236,7 @@ function createRain(core: Core, io: Io, o?: { random?: () => number; air?: Weath
       for (const f of io.foes()) if (!f.dead) { const d = Math.hypot(f.x - x, f.z - z); if (d < post.w + T.stone.reach + f.r) io.hurt(f, T.stone.damage, 'spell', (f.x - x) / (d || 1) * 3, T.stone.up, (f.z - z) / (d || 1) * 3); } return;
     }
     const k = c.look, g = aimPush(k), G = T.gust; say('gust', k.x, k.z, { ux: k.ux, uz: k.uz, g });
-    if (g.pillar) { const p = g.pillar, K = T.topple, d = g.dir, loose = p.due !== null || p.pre.on && p.a > p.limit * K.near; if (p.due && p.due.why !== 'ram') p.due = { ...p.due, x: d.x, z: d.z }; p.by = 'push'; core.pushPillar(p.id, d.x, d.z, loose ? 1.08 : p.soft > 0.5 ? 1.01 : 0, loose || p.soft > 0.5 ? 0 : Math.max(K.least * RAD, p.a + K.kick * RAD)); }
+    if (g.pillar) { const p = g.pillar, K = T.topple, d = g.dir, loose = p.due !== null || p.pre.on && p.a > p.limit * K.near; if (p.due && p.due.why !== 'ram') p.due = { ...p.due, x: d.x, z: d.z }; p.by = 'push'; p.ownerCast=c; core.pushPillar(p.id, d.x, d.z, loose ? 1.08 : p.soft > 0.5 ? 1.01 : 0, loose || p.soft > 0.5 ? 0 : Math.max(K.least * RAD, p.a + K.kick * RAD)); }
     for (const f of g.foes) { // 내달리는 적은 옆으로 휘고, 선 적은 한 걸음 밀린다
       if (f.act === 'dash') { const cross = Math.sin(f.face) * k.uz - Math.cos(f.face) * k.ux, side = Math.abs(cross) > 0.12 ? -Math.sign(cross) : (f.x - k.x) * k.uz - (f.z - k.z) * k.ux >= 0 ? 1 : -1; io.bend(f, f.face + side * G.bend * RAD); } else io.hurt(f, 0.01, 'spell', k.ux * G.step, 1.2, k.uz * G.step);
     }
@@ -283,7 +290,7 @@ function createRain(core: Core, io: Io, o?: { random?: () => number; air?: Weath
   /** p가 d쪽으로 넘어지면 (x, z)를 덮치는가 */
   const covers = (p: Pillar, d: Dir, x: number, z: number, r: number) => under({ x: p.x, z: p.z, hx: d.x, hz: d.z, h: p.h, w: p.w }, x, z, r);
 
-  return { step, pour, put, forget, letGo, clear, wetAt, softAt, iceAt, raining, shower, power, crushed, covers, groundHash, ram, openGap, aimPush, spot, room, why, cast, cancel, reachOf, of, events, pillars, rains, gaps, wet, rest, log, leans, get casting() { return casting; } };
+  return { step, pour, put, forget, letGo, clear, wetAt, softAt, iceAt, raining, shower, power, crushed, sourceAt, covers, groundHash, ram, openGap, aimPush, spot, room, why, cast, cancel, reachOf, of, events, pillars, rains, gaps, wet, rest, log, leans, get casting() { return casting; } };
 }
 
 const RainRules = { T, createRain, cellKey: key };

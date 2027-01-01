@@ -58,6 +58,24 @@ node docs/<이름>.e2e.js    또는  node docs/<이름>.e2e.mts     # index.html
 
 `unsupported.e2e.js`는 다른 e2e와 함께 돌리지 않고 따로 돌린다.
 
+### 장비 성장 C안
+
+Node 22.18 이상에서 `npm ci`, `npm run check`, `npm run scripts`, `node rust-core/build.mts --check`를 실행한 뒤 다음을 돌린다. 브라우저는 full.yml과 같은 Playwright 1.63.0과 Chromium을 쓴다. 전역 설치 시 `export NODE_PATH="$(npm root -g)"`로 경로를 지정한다.
+
+```bash
+set -e
+node --test docs/{equipment,reward-recovery,growth,growth-defense,forest-loot,forest-boss,forest-journey,forest-f06,journey,workshop-mats,workshop-elements}.test.mts docs/workshop.test.js
+node --test docs/gear-c*.test.mts
+for f in docs/{equipment,equipment-magic,reward-recovery,growth-gates}.e2e.js docs/trial-save.e2e.cjs docs/{mill,forest-f06,workshop-neo}.e2e.mts docs/gear-c*.e2e.*; do
+  node "$f"
+done
+git diff --check
+```
+
+- 시험 서버와 합성 저장은 프로필마다 분리한다. 추가 특성은 로컬 게임 주소에 `?gearEvolution=1`을 붙여 검수한다. 기본 설정의 저장과 전투도 따로 검사한다.
+- `trial-save.e2e.cjs`는 과거 본편 #75의 `46d2bd9219e4122d4482a73dc750530df326a32b`에서 HTML을 읽는다. 이 커밋이 없는 얕은 복제에서는 같은 원본 파일을 첫 인수로 준다. 파일 해시가 다르면 중단한다.
+- `SHOT`을 지정하면 `gear-c.e2e.js`가 비교 화면을, `RESULT`를 지정하면 `gear-c-value.e2e.js`가 측정 CSV와 요약 JSON을 해당 디렉터리에 쓴다. 먼저 출력 디렉터리를 만든다. [검수 조건과 결과](gear-c-results/QA.md)를 참고한다.
+
 ### 저절로 도는 시험 (GitHub Actions)
 
 | 파일 | 언제 | 무엇 |
