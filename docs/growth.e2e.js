@@ -38,7 +38,10 @@ async function main() {
     await click('#growth-win [data-do=stat][data-val=hp][data-delta="1"]');
     assert.deepEqual(await p.evaluate(() => [Growth.state().circle, FieldView.field.maxHp()]), [2,108]);
 
-    const saved = await snapshot();
+    // 체험을 켜면 본 캐릭터가 땅에 남긴 재료는 본 가방에 들어간다. 그 밖에는 하나도 달라지지 않는다.
+    const saved = await snapshot(), ground = await p.evaluate(() => FieldView.field.drops.map(d => d.cat));
+    assert.ok(ground.length > 0);
+    for (const cat of ground) saved[1][cat] = (saved[1][cat] || 0) + 1;
     await click('#growth-win [data-do=preview]');
     assert.deepEqual(await p.evaluate(() => [Growth.sandbox(), Growth.level().level,Growth.level().left]),[true,30,29]);
     assert.equal(await p.locator('#growth-win [data-val=gear]').count(),0);

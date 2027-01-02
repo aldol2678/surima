@@ -114,7 +114,10 @@ async function main() {
     await click('eq-gear',free);
     assert.equal(await place(),'gear');
     assert.equal(await p.locator('[data-do=eq-equip]').getAttribute('data-val'),free);
-    await resume(); await p.keyboard.press('u'); await click('preview');
+    await resume(); await p.keyboard.press('u');
+    // 체험을 켜면 본 캐릭터가 땅에 남긴 재료는 본 가방에 들어간다.
+    for (const cat of await p.evaluate(() => FieldView.field.drops.map(d => d.cat))) saved[1][cat]=(saved[1][cat]||0)+1;
+    await click('preview');
     assert.equal((await state())[0].gold,5000);
     await resume(); await p.keyboard.press('i');
     await click('eq-item','needle-staff');
