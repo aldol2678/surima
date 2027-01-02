@@ -99,9 +99,43 @@ function createRewardStore(backing: RewardStorage) {
   flush();
   return store;
 }
-let rewardStore: ReturnType<typeof createRewardStore> | undefined;
+/* 탭을 두 개 열면 먼저 연 탭의 기억은 옛것이 된다. 그 탭이 저장하면 다른 탭의 진행을 통째로 덮으므로,
+   마지막으로 보거나 쓴 값과 기기의 값이 다르면 그때부터 새로고침할 때까지 쓰지 않는다.
+   쓸 때는 공방과 복구 기록만 견준다. 나머지 키는 다른 탭이 썼다는 알림(storage)과 화면이 돌아올 때 견준다. */
+function guardStorage(disk: RewardStorage, lost: () => void) {
+  const keys = [...REWARD_KEYS, REWARD_KEY], seen: RewardValues = {};
+  let stale = false;
+  for (const k of keys) seen[k] = disk.getItem(k);
+  function check(list = keys) {
+    if (!stale && list.some(k => disk.getItem(k) !== seen[k])) { stale = true; lost(); }
+    return !stale;
+  }
+  function put(k: string, v: string | null) {
+    const mine = keys.includes(k);
+    if (mine && !check([REWARD_KEYS[0], REWARD_KEY])) throw Error('다른 탭에서 저장이 바뀌었다');
+    try { if (v === null) disk.removeItem(k); else disk.setItem(k, v); }
+    finally { if (mine && disk.getItem(k) === v) seen[k] = v; } // 썼는데 오류로 답할 수도 있다
+  }
+  return {
+    check, get stale() { return stale; },
+    getItem: (k: string) => disk.getItem(k),
+    setItem(k: string, v: string) { put(k, v); },
+    removeItem(k: string) { put(k, null); }
+  };
+}
+let rewardStore: ReturnType<typeof createRewardStore> | undefined, guard: ReturnType<typeof guardStorage> | undefined;
+const conflicts: (() => void)[] = [];
+const writer = () => !guard?.stale; // 이 탭이 저장해도 되는가
+// 다른 탭이 저장을 바꾼 것을 처음 알았을 때 한 번 부른다
+function onConflict(fn: () => void) { conflicts.push(fn); if (!writer()) fn(); }
 function rewardStorage() {
-  return rewardStore ||= createRewardStore(window.localStorage);
+  if (rewardStore) return rewardStore;
+  const g = guard = guardStorage(window.localStorage, () => { for (const fn of conflicts) fn(); });
+  window.addEventListener('storage', e => { if (!e.key || e.key === REWARD_KEY || REWARD_KEYS.includes(e.key)) g.check(); });
+  // 얼어 있던 탭이나 뒤로 가기로 돌아온 화면은 그동안의 알림을 못 받았을 수 있다
+  window.addEventListener('pageshow', e => { if (e.persisted) g.check(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) g.check(); });
+  return rewardStore = createRewardStore(g);
 }
 
 const JourneyRules = (() => {
@@ -260,6 +294,6 @@ const JourneyRules = (() => {
     if (!touch) return { card: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, low: { x: L.w - 12 - 336, y: 64, w: 336, h: 46 }, bag: null };
     const S = 44, card = { x: L.boss.x, y: L.boss.y, w: L.boss.w, h: S }; return { card, low: L.wide ? null : { ...card, y: card.y + S + 8 }, bag: { ...L.top.menu } };
   }
-  return { KEY, WORKSHOP_KEY, REWARD_KEY, createRewardStore, rewardStorage, FOREST_QUEST, FOREST_RECEIPT, forestOpen, forestBossReady, firstForestReceipt, recoverForestClaim, claimForest, fresh, clean, parse, open, keep, phase, gotOf, goalOf, accept, claim, follow, tell, stepOf, begin, skip, meet, known, pack, unpack, unlink, seats };
+  return { KEY, WORKSHOP_KEY, REWARD_KEY, createRewardStore, guardStorage, rewardStorage, writer, onConflict, FOREST_QUEST, FOREST_RECEIPT, forestOpen, forestBossReady, firstForestReceipt, recoverForestClaim, claimForest, fresh, clean, parse, open, keep, phase, gotOf, goalOf, accept, claim, follow, tell, stepOf, begin, skip, meet, known, pack, unpack, unlink, seats };
 })();
 export default JourneyRules;

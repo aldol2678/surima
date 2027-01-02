@@ -292,10 +292,15 @@ function hud(leave: () => void, choose: (chooseRoom:boolean) => void) {
   const roomKey = rooms.querySelector('kbd');
   type Room = ReturnType<typeof R.rooms>[number];
   let current: Room | undefined;
-  lift.onclick = () => { if (playing) choose(false); };
-  rooms.onclick = () => { if (playing) choose(true); };
-  open.onclick = () => { if (playing) Growth.open(); };
-  exit.onclick = () => { if (playing) leave(); };
+  // 조이스틱을 쥔 채로도 듣는다 (src/growth-hud.ts와 같은 방식)
+  const tap = (button: HTMLElement, go: () => void) => {
+    bindTap(button, () => { if (playing) go(); });
+    button.addEventListener('touchend', e => e.preventDefault(), { passive: false });
+  };
+  tap(lift, () => choose(false));
+  tap(rooms, () => choose(true));
+  tap(open, () => Growth.open());
+  tap(exit, leave);
   const status = ui.querySelector('small')!, records = ui.querySelector('aside')!;
   const mark = document.createElement('span');
   mark.className = 'hall-label';
