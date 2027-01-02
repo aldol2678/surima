@@ -1,6 +1,7 @@
 /* 회오리와 내 주변 주문은 끝까지 맞았을 때의 합이 마법책의 '완전 충전 피해'와 맞는가 (docs/audit-20270101.md의 3-01)
    NODE_PATH="$(npm root -g)" node docs/whirl-damage.e2e.mts     GAME=<다른 index.html>을 주면 그 판을 잰다 (고치기 전 판은 실패해야 한다)
-   이끼거인을 제자리에 묶고 9 m 앞에서 완전 충전으로 한 번 쏜다. 상태의 덤이 붙지 않게 장마다 지운다 */
+   이끼거인을 제자리에 묶고 9 m 앞에서 완전 충전으로 한 번 쏜다. 직접 피해와 불이 붙어 주는 피해를 따로 센다.
+   불폭풍은 둘을 더한 값을, 나머지는 직접 피해를 마법책과 견준다 */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
@@ -26,13 +27,15 @@ const rows = await p.evaluate(() => {
     must(rules.apply(g, 'slot', { slot: 0, id: s.id }));
     shopSave().growth = g; field.inVillage = true; Growth.tick(1000); syncLoadout(); field.inVillage = false; __T.frames(90); run.zones.length = 0; field.shots.length = 0;
     const pin = () => {
-      Object.assign(boss, { x, z, vx: 0, vz: 0, kx: 0, ky: 0, kz: 0, dead: false, act: 'rest', t: 0, stun: 0, burn: 0, wet: 0, chill: 0, frozen: 0, exposed: 0 });
+      Object.assign(boss, { x, z, vx: 0, vz: 0, kx: 0, ky: 0, kz: 0, dead: false, act: 'rest', t: 0, stun: 0, wet: 0, chill: 0, frozen: 0, exposed: 0 });
       player.pos.set(x, V.low(x, z - 9) + 1.7, z - 9); player.vel.set(0, 0, 0); field.hp = field.maxHp(); field.calm = 0;
     };
     pickCraft(0); mana = 100; craftRest = 0; pin(); __T.aim(x, boss.y + 2, z); __T.look(); boss.hp = boss.max = 1e6;
+    boss.burn = boss.tick = 0; let fire = 0; const wound = run.wound; run.wound = function (f: any, n: number, cause: string, ...more: any[]) { const was = f.hp, r = wound.call(this, f, n, cause, ...more); if (cause === 'burn') fire += was - f.hp; return r; };
     const plan = loadout[0]; castSlot(1); let last = 0, hp = 1e6;
     for (let t = 0; t < 9; t += 1 / 30) { pin(); __frame(1000 / 30); if (boss.hp < hp) { hp = boss.hp; last = t; } }
-    out.push({ id: s.id, 이름: s.name, 서클: s.circle, 마력: s.mana, 형태: plan.form, 표시: s.damage, 실제: Math.round(1e6 - hp), 배: +((1e6 - hp) / s.damage).toFixed(2), 끝: +last.toFixed(1) });
+    run.wound = wound; const hit = 1e6 - hp - fire, sum = s.id === 's014' ? hit + fire : hit;
+    out.push({ id: s.id, 이름: s.name, 서클: s.circle, 마력: s.mana, 형태: plan.form, 표시: s.damage, 직접: Math.round(hit), 불: Math.round(fire), 배: +(sum / s.damage).toFixed(2), 끝: +last.toFixed(1) });
   }
   return out;
 });
@@ -40,6 +43,7 @@ for (const r of rows) console.log('  ' + JSON.stringify(r));
 const bad: string[] = [];
 const check = (ok: boolean, say: string) => { if (!ok) bad.push(say); };
 check(rows.length === 14, '주문 수 ' + rows.length);
-for (const r of rows) if (r.id !== 's014') check(r.배 > 0.75 && r.배 < 1.3, r.이름 + ' ' + r.배 + '배'); // 불폭풍은 정해지지 않아 재기만 한다
+for (const r of rows) check(r.배 > 0.85 && r.배 < 1.15, r.이름 + ' ' + r.배 + '배');
+const storm = rows.find((r: any) => r.id === 's014'); check(Math.abs(storm.직접 + storm.불 - 46) <= 4, '불폭풍의 합 ' + (storm.직접 + storm.불)); // 46쯤 (알돌, 2027-01-02)
 check(!p.logs.length, p.logs.join('\n')); await browser.close(); server.close();
 if (bad.length) { console.log('실패\n  ' + bad.join('\n  ')); process.exitCode = 1; } else console.log('통과 회오리와 내 주변 주문의 합이 마법책의 피해와 맞는다');
