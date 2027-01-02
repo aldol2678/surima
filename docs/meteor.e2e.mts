@@ -74,7 +74,7 @@ test('다음에 놓을 자리의 표시가 땅을 뚫고 발치에 비치지 않
 test('유성만 바뀌었다. 다른 9서클 주문은 반지름도 때도 전과 같다', PC, async (p) => {
   await enter(p);
   const r = await p.evaluate(() => { const g = Growth.state(), slots = g.bookSlots.slice(), have = Growth.available, out: any = {}; Growth.available = () => Growth.data.spells; try { for (const s of Growth.data.spells) if (s.circle === 9) { g.bookSlots[0] = s.id; const q = GrowthMagic.hooks.compile(0, null); out[s.id] = [q.radius, q.damage, q.fall || 0, !!q.crater]; } } finally { Growth.available = have; g.bookSlots.splice(0, 4, ...slots); } return out; });
-  assert.deepEqual(r.s148, [[2.5, 11.5], 480, 4, true]); for (const id of ['s150', 's152', 's153', 's158']) assert.deepEqual(r[id], [[2.5, 10], id === 's150' ? 0 : 480, 0, false], id); assert.equal(Object.keys(r).length, 11); for (const id in r) if (id !== 's148') assert.deepEqual(r[id].slice(2), [0, false], id);
+  assert.deepEqual(r.s148, [[2.5, 11.5], 480, 4, true]); for (const id of ['s150', 's152', 's153', 's158']) assert.deepEqual(r[id], [[2.5, 10], id === 's150' ? 0 : 480 / 4.6, 0, false], id); /* 내 주변 주문은 480을 4.6초에 나눠 준다 */ assert.equal(Object.keys(r).length, 11); for (const id in r) if (id !== 's148') assert.deepEqual(r[id].slice(2), [0, false], id);
 });
 
 (async () => {

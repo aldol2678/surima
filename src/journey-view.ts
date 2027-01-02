@@ -510,6 +510,29 @@ const Journey = (() => {
   const ids = () => shopSave().spells.map((q: { id: number }) => q.id), pack = () => [...J.pack(save(), ids()) as unknown[], Evidence.pack(), ...(save().research || save().findings ? [save().research || {}] : []), ...(save().findings ? [save().findings] : [])]; // 연구일지는 여섯째 칸(EvidenceRules.SLOT)
   // 코드로 공방을 바꾼 바로 뒤에 부른다. 진행이 담기지 않은 옛 코드면 지금 진행을 그대로 둔다
   function load(more: unknown) { const s = J.unpack(more, ids()); if (s) book.save = s; else J.unlink(save()); book.broken = false; Evidence.load(more); forestRecover(); keep(); return !!s; }
+  // 다른 탭이 저장을 바꿨다. 이 탭은 더 저장하지 않으므로 계속 놀면 모두 잃는다. 판을 멈추고 새로 읽게 한다
+  function halt() {
+    playing = charging = touchJump = false; charge = 0;
+    for (const code of Object.keys(keys)) keys[code] = false;
+    joyReset(); cleaveCancel(); document.body.classList.remove('playing');
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  function moved() {
+    const d = document.createElement('dialog'); d.id = 'save-moved'; d.setAttribute('aria-labelledby', 'save-moved-title');
+    d.innerHTML = `<style>
+      #save-moved { width:min(360px,calc(100vw - 32px)); box-sizing:border-box; margin:auto; padding:20px; text-align:center; word-break:keep-all; border:1px solid var(--rpg-brass); border-radius:10px; background:var(--rpg-hud); color:var(--rpg-text); font:14px/1.6 var(--rpg-font) }
+      #save-moved::backdrop { background:#050b10cc }
+      #save-moved h2 { margin:0 0 8px; font-size:18px; color:var(--rpg-gold) } #save-moved p { margin:0 0 16px }
+      #save-moved button { width:100%; min-height:46px; border:1px solid var(--rpg-brass); border-radius:8px; background:#284435; color:#fff; font:700 15px var(--rpg-font); cursor:pointer }
+    </style><h2 id="save-moved-title">다른 탭에서 진행이 저장됐어요</h2>
+    <p>그 진행을 덮어쓰지 않도록 이 탭은 저장을 멈췄어요. 저장된 진행을 불러와 이어 해 주세요.</p>
+    <button type="button">저장된 진행 불러오기</button>`;
+    d.addEventListener('cancel', e => e.preventDefault()); d.addEventListener('close', () => d.showModal()); d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') e.preventDefault(); }); // Esc나 뒤로 가기로 닫고 계속할 수 없다
+    d.querySelector('button')!.onclick = () => location.reload();
+    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) halt(); }); // 들어가던 중이면 마우스를 놓아 단추를 누를 수 있게 한다
+    document.body.appendChild(d); d.showModal(); halt();
+  }
+  J.onConflict(() => setTimeout(moved)); // 저장하던 중에 불리므로 그 일이 끝난 뒤에 연다
   const stored = () => book.ok && Evidence.stored() && !store?.uncommitted; // 마지막 저장이 기기에 남았는가
   const guiding = () => !!J.stepOf(save(), data);
   const breaking = () => { const step = J.stepOf(save(), data); return !!step && step.type === 'break'; };

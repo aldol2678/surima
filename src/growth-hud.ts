@@ -153,7 +153,9 @@ function create() {
   </button>
   <button id="growth-broom" class="hud-board" type="button">${Icons.icon('broom', 22)}<span></span><kbd></kbd></button>`;
   for (const button of node.querySelectorAll('button')) {
-    button.addEventListener('click', () => press(button.id));
+    // 조이스틱을 쥔 채 누르면 click이 오지 않는다. 손을 떼는 순간에 듣고, 뒤따르는 click이 새로 열린 창을 누르지 않게 막는다.
+    bindTap(button, () => press(button.id));
+    button.addEventListener('touchend', e => e.preventDefault(), { passive: false });
   }
   bindShortcuts(node);
   window.addEventListener('keydown', shortcut);

@@ -94,6 +94,16 @@ function proc(type:string,n=1) {
     dirty();
   }
 }
+// 땅에 남은 재료는 늦게 날아와 그때의 가방에 들어간다. 체험을 켜거나 끄면 가방이 바뀌므로 그 전에 모두 줍는다.
+// 본 캐릭터의 것은 본 가방과 저장에 남고, 체험에서 얻은 것은 체험 가방과 함께 사라진다.
+function pocket() {
+  const drops: {cat:string}[] = FieldView.field?.drops.splice(0) || [];
+  if (!drops.length) return;
+  const bag: Record<string,number> = {};
+  for (const d of drops) bag[d.cat] = (bag[d.cat] || 0) + 1;
+  gain(bag);
+  if (!demo) for (const d of drops) Journey.tell('take',d.cat);
+}
 function clearBuffs() {
   frozen=owner=cached=undefined;
   for (const slot in active) delete active[slot];
@@ -167,7 +177,7 @@ function act(action: string, arg?: any): string {
     } else return '대화를 마친 뒤 성장 창을 열어 주세요.';
   } else if (action==='learn') return '마탑에서 해당 직업의 스승과 대화해 주세요.';
   if (action === 'restore') {
-    demo = null; magic.reset(); refresh(); return '';
+    pocket(); demo = null; magic.reset(); refresh(); return '';
   }
   // 창이 열린 뒤 위치가 달라져도 다른 지역에서 결제되지 않도록 다시 확인한다.
   const vendor = action === 'buy' ? 'merchant' : action === 'forge' ? 'smith' : null;
@@ -183,6 +193,7 @@ function act(action: string, arg?: any): string {
   if (!error && gearAction) rules.refresh(g);
   if (error) return error;
   if (action === 'preview') {
+    pocket();
     eq.sample(g);
     const amounts = { ...s.mats };
     for (const k of WorkshopRules.MATS) amounts[k] = 99;
