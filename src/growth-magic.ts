@@ -12,6 +12,8 @@ const looks: Record<string, string> = {
 // 같은 주문을 단축키와 마법 칸에 동시에 올려도 마력과 재사용 시간은 하나다.
 const fieldSpells: Record<string, string> = {s006:'push', s008:'stone', s009:'bolt', s020:'thunder', s030:'rain'};
 const skies: Record<string, string> = {s121:'rain', s122:'drought', s123:'gale', s124:'cold', s125:'clear'};
+// 본체의 회오리(FORM.whirl)는 피해를 초당 값으로 받아 4.6초 동안 준다. 마법책의 피해는 끝까지 맞았을 때의 합이다 (PLAN_SPELLBOOK.md의 읽는 법)
+const WHIRL = 4.6;
 const cooldown = new Map<string, number>();
 let weather = 0, warning = '', until = 0;
 const key = (s: Spell) => skies[s.id] ? 'weather' : s.id;
@@ -48,7 +50,7 @@ function named(s: Spell) {
   p.skill = s; p.id = s.id;
   p.cast = s.castSec / CR.CHARGE;
   p.mana = s.mana;
-  p.damage = s.damage;
+  p.damage = form === 'whirl' && s.id !== 's014' ? s.damage / WHIRL : s.damage; // 불폭풍(s014)의 24는 기획이 초당 값으로 적은 것이라 그대로 둔다
   // 보조 마법의 범위 표시는 조준점과 같다. 구조물에 피해를 주는 주문만 공방의 물리력을 낸다.
   if (!s.damage || s.form === 'self') p.struct = 0;
   if (s.form === 'shower' || s.form === 'self' || s.form === 'target')
