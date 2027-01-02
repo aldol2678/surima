@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import B from './invasion.bot.js';
-declare const clearCrafts: any, SECRET: any; // 본체의 이름. 이 시험만 쓴다
+declare const clearCrafts: any, SECRET: any, FORM: any, crafts: any[], trap: any; // 본체의 이름. 이 시험만 쓴다
 const html = readFileSync(process.env.GAME || new URL('../index.html', import.meta.url), 'utf8'), pick = process.argv[2];
 const server = createServer((_, res) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(html); });
 server.listen(0, '127.0.0.1'); await once(server, 'listening');
@@ -55,6 +55,23 @@ await check('숲: 회오리, 물벽, 비법이 들녘과 같은 자리에서 같
     const at: number[] = [], hurt = run.hurt; run.hurt = function (a: number, b: number, c: number, ...more: any[]) { at.push(Math.hypot(a - x, c - z)); return hurt.call(this, a, b, c, ...more); };
     SECRET.scatter({ plan, c: 1, body: C.bodyAt(plan, 1), struct: C.structAt(plan, 1), seen: new Map() }, new THREE.Vector3(x, 0.5 + F.landBase(x, z), z), new THREE.Vector3(0, 0, 1));
     spend(x, z, 10, 60); run.hurt = hurt; out.far = Math.max(...at);
+    // 같은 높이를 쓰는 나머지: 끝 목재의 조각이 튀는가, 칼날 덫이 나아가는가, 땅을 겨눈 칼날이 미끄러져 가는가. 나무에 막히지 않게 여러 방향 가운데 가장 먼 것을 본다
+    const reach = (x: number, z: number, go: (cast: any, d: any, h: number) => void, plan: any, frames: number) => {
+      let best = 0; const h = F.landBase(x, z);
+      for (let i = 0; i < 8; i++) {
+        settle(x, z, 10); const a = i * Math.PI / 4, cast = { plan, c: 1, body: C.bodyAt(plan, 1), struct: C.structAt(plan, 1), seen: new Map() }; fox.x = 0; fox.z = 0; fox.dead = true; go(cast, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), h);
+        for (let k = 0; k < frames; k++) { __frame(); for (const u of crafts) if (u.mesh && u.den?.kind !== 'wait') best = Math.max(best, Math.hypot(u.mesh.position.x - x, u.mesh.position.z - z)); }
+      }
+      fox.dead = false; return best;
+    };
+    const wood = { ...C.compile(C.recipe('fire', 'erupt', null, 'wood')), id: 900 }, blade = { ...C.compile(C.recipe('fire', 'blade')), id: 900 }, seed = { ...C.compile(C.recipe('fire', 'blade', 'spore')), id: 900 }; out.woods = wood.end; out.seed = seed.wait > 0; out.shard = {}; out.trap = {}; out.glide = {};
+    for (const [name, x, z] of [['들녘', 20, 70], ['숲', -68, 244], ['숲 2', -96, 250]] as [string, number, number][]) {
+      out.shard[name] = reach(x, z, (cast, d) => FORM.erupt(cast, player.pos.clone(), d, { x, z }), wood, 90);
+      out.trap[name] = reach(x, z, (cast, d) => {
+        Object.assign(fox, { dead: false, x: x + d.x * 1.2, z: z + d.z * 1.2, y: F.landBase(x + d.x * 1.2, z + d.z * 1.2) }); if (!run.foes.includes(fox)) run.foes.push(fox); trap(cast, player.pos.clone(), d, { x, z });
+      }, seed, 70);
+      out.glide[name] = reach(x, z, (cast, d, h) => FORM.blade(cast, new THREE.Vector3(x, 1.3 + h, z), d.clone().setY(-0.3).normalize(), null), blade, 60);
+    }
     return out;
   });
   console.log('  ' + JSON.stringify(r));
@@ -63,6 +80,7 @@ await check('숲: 회오리, 물벽, 비법이 들녘과 같은 자리에서 같
     assert.ok(r.sweep[n] >= r.sweep['들녘'] * 0.7 && r.sweep[n] > 0, '물벽 ' + n + ' ' + r.sweep[n]);
     for (const id in r.secret) assert.ok(Math.abs(r.secret[id][n] / r.secret[id]['들녘'] - 1) < 0.35, id + ' ' + n + ' ' + JSON.stringify(r.secret[id]));
   }
+  assert.deepEqual([r.woods, r.seed], ['wood', true]); for (const n of ['숲', '숲 2']) for (const k of ['shard', 'trap', 'glide']) assert.ok(r[k][n] > r[k]['들녘'] * 0.6, k + ' ' + n + ' ' + JSON.stringify(r[k]));
   assert.ok(r.far > 3, '흩뿌리기 조각이 가운데에 몰림 ' + r.far); clean(p); await p.context().close();
 });
 
@@ -73,7 +91,8 @@ await check('탭: 먼저 연 탭이 나중 탭의 진행을 덮지 않고, 알�
   await b.evaluate(() => { shopSave().mats.stone = 77; saveShop(); });
   await a.waitForSelector('#save-moved[open]', { timeout: 5000 });
   const r = await a.evaluate(() => { shopSave().mats.stone = 5; saveShop(); return { ok: shopStoreOk, playing, writer: JourneyRules.writer() }; });
-  assert.deepEqual(r, { ok: false, playing: false, writer: false }); assert.equal(await disk(), 77);
+  assert.deepEqual(r, { ok: false, playing: false, writer: false });
+  assert.equal(await a.evaluate(() => { canvas.requestPointerLock = () => { throw Error('거절'); }; locked = false; beginPlay(); __frame(); return playing; }), false, '창 뒤에서 다시 시작함'); assert.equal(await disk(), 77);
   for (let i = 0; i < 3; i++) await a.keyboard.press('Escape'); assert.equal(await a.locator('#save-moved[open]').count(), 1);
   assert.equal(await b.evaluate(() => { shopSave().mats.stone++; saveShop(); return shopStoreOk; }), true);
   await Promise.all([a.waitForNavigation(), a.click('#save-moved button')]); await B.wait(a, () => typeof physReady !== 'undefined' && physReady);
@@ -121,6 +140,12 @@ await check('단추: 조이스틱을 쥔 채로도, 그냥 눌러도 한 번씩 
     assert.equal((await press('#hall-ui button', hold)).open, true, '홀 성장'); await back();
     assert.equal((await press('#hall-ui button', hold, 3)).tower, false, '마을로'); await p.evaluate(() => __T.frames(40)); await back();
   }
+  // 뒤로 당긴 채 '마을로'를 눌러도 등 뒤의 문으로 도로 들어가지 않는다
+  await p.evaluate(() => { player.pos.set(2, player.pos.y, -45.5); player.yaw = 0; keys.KeyW = true; for (let i = 0; i < 60 && !FieldView.inTower(); i++) __frame(50); keys.KeyW = false; __T.frames(60); });
+  const [jx, jy] = await mid('#joystick'), [x, y] = await mid('#hall-ui button', 3);
+  await touch('touchStart', [[1, jx, jy]]); await touch('touchMove', [[1, jx, jy + 50]]); await touch('touchStart', [[1, jx, jy + 50], [2, x, y]]); await p.waitForTimeout(80); await touch('touchEnd', [[2, x, y]]); await p.waitForTimeout(100);
+  const seen = await p.evaluate(() => { const o: boolean[] = []; for (let i = 0; i < 120; i++) { __frame(); o.push(FieldView.inTower()); } return o; }); await touch('touchEnd', [[1, jx, jy + 50]]);
+  assert.equal(seen.includes(true), false, '마탑으로 도로 들어감');
   clean(p); await p.context().close();
 });
 

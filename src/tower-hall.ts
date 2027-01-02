@@ -300,7 +300,7 @@ function hud(leave: () => void, choose: (chooseRoom:boolean) => void) {
   tap(lift, () => choose(false));
   tap(rooms, () => choose(true));
   tap(open, () => Growth.open());
-  tap(exit, leave);
+  tap(exit, () => { joyReset(); leave(); }); // 뒤로 당긴 채 나가면 등 뒤의 문으로 도로 들어간다
   const status = ui.querySelector('small')!, records = ui.querySelector('aside')!;
   const mark = document.createElement('span');
   mark.className = 'hall-label';

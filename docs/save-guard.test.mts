@@ -43,6 +43,12 @@ test('의뢰만 바뀌어도 알림을 받으면 멈춘다', () => {
   assert.equal(a.g.check(), false);
   assert.throws(() => a.s.setItem(Q, 'q-a'));
 });
+test('사이트 데이터를 지운 것은 다른 탭의 진행이 아니다. 지운 뒤 다른 탭이 쓰면 멈춘다', () => {
+  const { disk, tab } = shared(), a = tab();
+  disk.clear(); a.s.setItem(W, 'w-a');
+  assert.deepEqual([disk.get(W), a.lost], ['w-a', 0]);
+  disk.clear(); disk.set(Q, 'q-b'); assert.equal(a.g.check(), false);
+});
 test('다른 탭이 남긴 복구 기록을 덮지 않는다', () => {
   const { disk, tab } = shared(), a = tab();
   disk.set(R, JSON.stringify({ v: 1, values: { [W]: 'w-b' } }));

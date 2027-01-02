@@ -530,7 +530,7 @@ const Journey = (() => {
     d.addEventListener('cancel', e => e.preventDefault()); d.addEventListener('close', () => d.showModal()); d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') e.preventDefault(); }); // Esc나 뒤로 가기로 닫고 계속할 수 없다
     d.querySelector('button')!.onclick = () => location.reload();
     document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) halt(); }); // 들어가던 중이면 마우스를 놓아 단추를 누를 수 있게 한다
-    document.body.appendChild(d); halt(); d.showModal();
+    document.body.appendChild(d); d.showModal(); halt();
   }
   J.onConflict(() => setTimeout(moved)); // 저장하던 중에 불리므로 그 일이 끝난 뒤에 연다
   const stored = () => book.ok && Evidence.stored() && !store?.uncommitted; // 마지막 저장이 기기에 남았는가

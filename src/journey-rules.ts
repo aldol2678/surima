@@ -107,6 +107,8 @@ function guardStorage(disk: RewardStorage, lost: () => void) {
   let stale = false;
   for (const k of keys) seen[k] = disk.getItem(k);
   function check(list = keys) {
+    // 사이트 데이터를 지운 것이면 덮을 남의 진행이 없다. 기억하고 있는 진행을 다시 남긴다
+    if (!stale && keys.every(k => disk.getItem(k) === null)) for (const k of keys) seen[k] = null;
     if (!stale && list.some(k => disk.getItem(k) !== seen[k])) { stale = true; lost(); }
     return !stale;
   }
